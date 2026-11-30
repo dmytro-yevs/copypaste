@@ -10,6 +10,7 @@ import '../capture/capture_control_state.dart';
 import 'desktop_window_geometry.dart';
 import 'desktop_visibility_controller.dart';
 import 'desktop_visibility_preferences.dart';
+import '../../shared/ignored_failure.dart';
 
 export 'desktop_window_geometry.dart';
 export '../capture/capture_control_state.dart';
@@ -488,7 +489,7 @@ class DesktopWindowController implements TrayMenuSurface {
   ) {
     if (_disposed) return Future<void>.value();
     _trayState = update(_trayState);
-    _trayUpdate = _trayUpdate.catchError((Object _) {}).then((_) async {
+    _trayUpdate = _trayUpdate.settled.then((_) async {
       if (!_trayReady || _disposed) return;
       await _host.updateTrayMenu(buildTrayMenu(_trayState, AppStrings.current));
     });
@@ -576,7 +577,7 @@ class DesktopWindowController implements TrayMenuSurface {
     if (!_persistenceReady || _disposed) {
       return;
     }
-    _boundsWrite = _boundsWrite.catchError((_) {}).then((_) async {
+    _boundsWrite = _boundsWrite.settled.then((_) async {
       if (!_persistenceReady || _disposed) {
         return;
       }
@@ -647,11 +648,11 @@ class DesktopWindowController implements TrayMenuSurface {
 
   Future<void> _dispose() async {
     try {
-      await _initialization?.catchError((_) {});
-      await _boundsWrite.catchError((_) {});
-      await _trayUpdate.catchError((_) {});
+      await _initialization?.settled;
+      await _boundsWrite.settled;
+      await _trayUpdate.settled;
       await visibility.settle();
-      await _taskbarRestoration?.catchError((_) {});
+      await _taskbarRestoration?.settled;
       await _host.dispose();
     } finally {
       visibility.dispose();

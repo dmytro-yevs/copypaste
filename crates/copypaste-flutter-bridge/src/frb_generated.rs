@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0-beta.5";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1089732584;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 235852237;
 
 // Section: executor
 
@@ -3633,6 +3633,43 @@ fn wire__crate__api__diagnostics__record_app_event_impl(
         },
     )
 }
+fn wire__crate__api__diagnostics__record_dart_error_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "record_dart_error",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_error_type =
+                <crate::api::diagnostics::DartErrorType>::sse_decode(&mut deserializer);
+            let api_site = <crate::api::diagnostics::DartErrorSite>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, ()>((move || {
+                    let output_ok = Result::<_, ()>::Ok({
+                        crate::api::diagnostics::record_dart_error(api_error_type, api_site);
+                    })?;
+                    Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__runtime__release_desktop_runtime_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -6400,6 +6437,45 @@ impl SseDecode for crate::api::cloud::CloudSyncSummary {
             skipped_forged: var_skippedForged,
             skipped_future: var_skippedFuture,
             skipped_too_large: var_skippedTooLarge,
+        };
+    }
+}
+
+impl SseDecode for crate::api::diagnostics::DartErrorSite {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::diagnostics::DartErrorSite::Framework,
+            1 => crate::api::diagnostics::DartErrorSite::PlatformDispatcher,
+            _ => unreachable!("Invalid variant for DartErrorSite: {}", inner),
+        };
+    }
+}
+
+impl SseDecode for crate::api::diagnostics::DartErrorType {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::diagnostics::DartErrorType::FlutterError,
+            1 => crate::api::diagnostics::DartErrorType::AssertionError,
+            2 => crate::api::diagnostics::DartErrorType::TypeError,
+            3 => crate::api::diagnostics::DartErrorType::RangeError,
+            4 => crate::api::diagnostics::DartErrorType::ArgumentError,
+            5 => crate::api::diagnostics::DartErrorType::StateError,
+            6 => crate::api::diagnostics::DartErrorType::UnsupportedError,
+            7 => crate::api::diagnostics::DartErrorType::NoSuchMethodError,
+            8 => crate::api::diagnostics::DartErrorType::ConcurrentModificationError,
+            9 => crate::api::diagnostics::DartErrorType::BridgeError,
+            10 => crate::api::diagnostics::DartErrorType::FormatException,
+            11 => crate::api::diagnostics::DartErrorType::TimeoutException,
+            12 => crate::api::diagnostics::DartErrorType::PlatformException,
+            13 => crate::api::diagnostics::DartErrorType::IoException,
+            14 => crate::api::diagnostics::DartErrorType::OtherError,
+            15 => crate::api::diagnostics::DartErrorType::OtherException,
+            16 => crate::api::diagnostics::DartErrorType::Other,
+            _ => unreachable!("Invalid variant for DartErrorType: {}", inner),
         };
     }
 }
@@ -9754,213 +9830,218 @@ fn pde_ffi_dispatcher_primary_impl(
         95 => {
             wire__crate__api__diagnostics__record_app_event_impl(port, ptr, rust_vec_len, data_len)
         }
-        96 => wire__crate__api__runtime__release_desktop_runtime_impl(
+        96 => {
+            wire__crate__api__diagnostics__record_dart_error_impl(port, ptr, rust_vec_len, data_len)
+        }
+        97 => wire__crate__api__runtime__release_desktop_runtime_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        97 => wire__crate__api__paste_queue__remove_paste_queue_entries_impl(
+        98 => wire__crate__api__paste_queue__remove_paste_queue_entries_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        98 => wire__crate__api__paste_queue__remove_pasted_queue_entries_impl(
+        99 => wire__crate__api__paste_queue__remove_pasted_queue_entries_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        99 => wire__crate__api__rules__reorder_content_rule_impl(port, ptr, rust_vec_len, data_len),
         100 => {
+            wire__crate__api__rules__reorder_content_rule_impl(port, ptr, rust_vec_len, data_len)
+        }
+        101 => {
             wire__crate__api__history__reorder_pinned_clips_impl(port, ptr, rust_vec_len, data_len)
         }
-        101 => wire__crate__api__pairing__request_nearby_pairing_impl(
+        102 => wire__crate__api__pairing__request_nearby_pairing_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        102 => wire__crate__api__devices__rescan_devices_impl(port, ptr, rust_vec_len, data_len),
-        103 => wire__crate__api__rules__reset_builtin_content_rule_impl(
+        103 => wire__crate__api__devices__rescan_devices_impl(port, ptr, rust_vec_len, data_len),
+        104 => wire__crate__api__rules__reset_builtin_content_rule_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        104 => wire__crate__api__clips__restore_clipboard_impl(port, ptr, rust_vec_len, data_len),
-        105 => wire__crate__api__storage__restore_clipboard_on_start_impl(
+        105 => wire__crate__api__clips__restore_clipboard_impl(port, ptr, rust_vec_len, data_len),
+        106 => wire__crate__api__storage__restore_clipboard_on_start_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        106 => {
+        107 => {
             wire__crate__api__rules__restore_content_rule_impl(port, ptr, rust_vec_len, data_len)
         }
-        107 => wire__crate__api__rules__restore_content_rule_conflict_impl(
+        108 => wire__crate__api__rules__restore_content_rule_conflict_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        108 => wire__crate__api__backup__restore_history_impl(port, ptr, rust_vec_len, data_len),
-        109 => wire__crate__api__pairing__reveal_pairing_invitation_impl(
+        109 => wire__crate__api__backup__restore_history_impl(port, ptr, rust_vec_len, data_len),
+        110 => wire__crate__api__pairing__reveal_pairing_invitation_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        110 => {
+        111 => {
             wire__crate__api__pairing__reveal_pairing_sas_impl(port, ptr, rust_vec_len, data_len)
         }
-        111 => wire__crate__api__paste_queue__reverse_paste_queue_impl(
+        112 => wire__crate__api__paste_queue__reverse_paste_queue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        112 => wire__crate__api__devices__revoke_device_impl(port, ptr, rust_vec_len, data_len),
-        113 => wire__crate__api__transforms__run_transform_impl(port, ptr, rust_vec_len, data_len),
-        114 => wire__crate__api__settings__runtime_settings_patch_default_impl(
+        113 => wire__crate__api__devices__revoke_device_impl(port, ptr, rust_vec_len, data_len),
+        114 => wire__crate__api__transforms__run_transform_impl(port, ptr, rust_vec_len, data_len),
+        115 => wire__crate__api__settings__runtime_settings_patch_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        115 => wire__crate__api__runtime__runtime_status_impl(port, ptr, rust_vec_len, data_len),
-        116 => wire__crate__api__clips__save_clip_edit_impl(port, ptr, rust_vec_len, data_len),
-        117 => wire__crate__api__files__save_clip_file_impl(port, ptr, rust_vec_len, data_len),
-        118 => wire__crate__api__rules__save_content_rule_impl(port, ptr, rust_vec_len, data_len),
-        119 => wire__crate__api__history__save_history_tag_impl(port, ptr, rust_vec_len, data_len),
-        120 => wire__crate__api__transforms__save_transform_pipeline_impl(
+        116 => wire__crate__api__runtime__runtime_status_impl(port, ptr, rust_vec_len, data_len),
+        117 => wire__crate__api__clips__save_clip_edit_impl(port, ptr, rust_vec_len, data_len),
+        118 => wire__crate__api__files__save_clip_file_impl(port, ptr, rust_vec_len, data_len),
+        119 => wire__crate__api__rules__save_content_rule_impl(port, ptr, rust_vec_len, data_len),
+        120 => wire__crate__api__history__save_history_tag_impl(port, ptr, rust_vec_len, data_len),
+        121 => wire__crate__api__transforms__save_transform_pipeline_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        121 => wire__crate__api__history__search_clips_impl(port, ptr, rust_vec_len, data_len),
-        122 => {
+        122 => wire__crate__api__history__search_clips_impl(port, ptr, rust_vec_len, data_len),
+        123 => {
             wire__crate__api__devices__send_clips_to_devices_impl(port, ptr, rust_vec_len, data_len)
         }
-        123 => {
+        124 => {
             wire__crate__api__runtime__set_capture_paused_impl(port, ptr, rust_vec_len, data_len)
         }
-        124 => wire__crate__api__clips__set_clip_pinned_impl(port, ptr, rust_vec_len, data_len),
-        125 => wire__crate__api__clips__set_clip_secret_impl(port, ptr, rust_vec_len, data_len),
-        126 => wire__crate__api__rules__set_content_rule_enabled_impl(
+        125 => wire__crate__api__clips__set_clip_pinned_impl(port, ptr, rust_vec_len, data_len),
+        126 => wire__crate__api__clips__set_clip_secret_impl(port, ptr, rust_vec_len, data_len),
+        127 => wire__crate__api__rules__set_content_rule_enabled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        127 => wire__crate__api__device_sync__set_device_sync_policy_impl(
+        128 => wire__crate__api__device_sync__set_device_sync_policy_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        128 => wire__crate__api__paste_queue__set_paste_queue_collecting_impl(
+        129 => wire__crate__api__paste_queue__set_paste_queue_collecting_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        129 => wire__crate__api__paste_queue__set_paste_queue_preferences_impl(
+        130 => wire__crate__api__paste_queue__set_paste_queue_preferences_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        130 => {
+        131 => {
             wire__crate__api__history__set_spoiler_revealed_impl(port, ptr, rust_vec_len, data_len)
         }
-        131 => {
+        132 => {
             wire__crate__api__devices__set_this_device_name_impl(port, ptr, rust_vec_len, data_len)
         }
-        132 => wire__crate__api__device_sync__set_this_device_sync_impl(
+        133 => wire__crate__api__device_sync__set_this_device_sync_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        133 => wire__crate__api__transforms__set_transform_preference_impl(
+        134 => wire__crate__api__transforms__set_transform_preference_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        134 => wire__crate__api__transforms__set_transform_set_member_impl(
+        135 => wire__crate__api__transforms__set_transform_set_member_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        135 => wire__crate__api__paste_queue__skip_paste_queue_entry_impl(
+        136 => wire__crate__api__paste_queue__skip_paste_queue_entry_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__clips__source_app_icon_impl(port, ptr, rust_vec_len, data_len),
-        137 => wire__crate__api__space__space_status_impl(port, ptr, rust_vec_len, data_len),
-        138 => {
+        137 => wire__crate__api__clips__source_app_icon_impl(port, ptr, rust_vec_len, data_len),
+        138 => wire__crate__api__space__space_status_impl(port, ptr, rust_vec_len, data_len),
+        139 => {
             wire__crate__api__runtime__start_desktop_runtime_impl(port, ptr, rust_vec_len, data_len)
         }
-        139 => wire__crate__api__files__start_file_download_impl(port, ptr, rust_vec_len, data_len),
-        140 => wire__crate__api__paste_queue__step_back_paste_queue_impl(
+        140 => wire__crate__api__files__start_file_download_impl(port, ptr, rust_vec_len, data_len),
+        141 => wire__crate__api__paste_queue__step_back_paste_queue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        141 => {
+        142 => {
             wire__crate__api__runtime__stop_desktop_runtime_impl(port, ptr, rust_vec_len, data_len)
         }
-        142 => wire__crate__api__storage__storage_breakdown_impl(port, ptr, rust_vec_len, data_len),
-        143 => {
+        143 => wire__crate__api__storage__storage_breakdown_impl(port, ptr, rust_vec_len, data_len),
+        144 => {
             wire__crate__api__transforms__suggest_transforms_impl(port, ptr, rust_vec_len, data_len)
         }
-        144 => wire__crate__api__devices__sync_devices_impl(port, ptr, rust_vec_len, data_len),
-        145 => wire__crate__api__rules__test_content_rule_impl(port, ptr, rust_vec_len, data_len),
-        146 => wire__crate__api__devices__this_device_name_impl(port, ptr, rust_vec_len, data_len),
-        147 => wire__crate__api__transforms__transform_catalogue_impl(
+        145 => wire__crate__api__devices__sync_devices_impl(port, ptr, rust_vec_len, data_len),
+        146 => wire__crate__api__rules__test_content_rule_impl(port, ptr, rust_vec_len, data_len),
+        147 => wire__crate__api__devices__this_device_name_impl(port, ptr, rust_vec_len, data_len),
+        148 => wire__crate__api__transforms__transform_catalogue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        148 => wire__crate__api__transforms__transform_pipelines_impl(
+        149 => wire__crate__api__transforms__transform_pipelines_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        149 => wire__crate__api__transforms__transform_preferences_impl(
+        150 => wire__crate__api__transforms__transform_preferences_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        150 => wire__crate__api__paste_queue__undo_clear_paste_queue_impl(
+        151 => wire__crate__api__paste_queue__undo_clear_paste_queue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        151 => wire__crate__api__devices__unpair_device_impl(port, ptr, rust_vec_len, data_len),
-        152 => wire__crate__api__settings__update_runtime_settings_impl(
+        152 => wire__crate__api__devices__unpair_device_impl(port, ptr, rust_vec_len, data_len),
+        153 => wire__crate__api__settings__update_runtime_settings_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        153 => wire__crate__api__storage__upgrade_backups_impl(port, ptr, rust_vec_len, data_len),
-        154 => {
+        154 => wire__crate__api__storage__upgrade_backups_impl(port, ptr, rust_vec_len, data_len),
+        155 => {
             wire__crate__api__rules__validate_content_rule_impl(port, ptr, rust_vec_len, data_len)
         }
-        155 => wire__crate__api__runtime__watch_runtime_impl(port, ptr, rust_vec_len, data_len),
+        156 => wire__crate__api__runtime__watch_runtime_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -10564,6 +10645,63 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::cloud::CloudSyncSummary>
     for crate::api::cloud::CloudSyncSummary
 {
     fn into_into_dart(self) -> crate::api::cloud::CloudSyncSummary {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::diagnostics::DartErrorSite {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Framework => 0.into_dart(),
+            Self::PlatformDispatcher => 1.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::diagnostics::DartErrorSite
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::diagnostics::DartErrorSite>
+    for crate::api::diagnostics::DartErrorSite
+{
+    fn into_into_dart(self) -> crate::api::diagnostics::DartErrorSite {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::diagnostics::DartErrorType {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::FlutterError => 0.into_dart(),
+            Self::AssertionError => 1.into_dart(),
+            Self::TypeError => 2.into_dart(),
+            Self::RangeError => 3.into_dart(),
+            Self::ArgumentError => 4.into_dart(),
+            Self::StateError => 5.into_dart(),
+            Self::UnsupportedError => 6.into_dart(),
+            Self::NoSuchMethodError => 7.into_dart(),
+            Self::ConcurrentModificationError => 8.into_dart(),
+            Self::BridgeError => 9.into_dart(),
+            Self::FormatException => 10.into_dart(),
+            Self::TimeoutException => 11.into_dart(),
+            Self::PlatformException => 12.into_dart(),
+            Self::IoException => 13.into_dart(),
+            Self::OtherError => 14.into_dart(),
+            Self::OtherException => 15.into_dart(),
+            Self::Other => 16.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::diagnostics::DartErrorType
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::diagnostics::DartErrorType>
+    for crate::api::diagnostics::DartErrorType
+{
+    fn into_into_dart(self) -> crate::api::diagnostics::DartErrorType {
         self
     }
 }
@@ -13563,6 +13701,53 @@ impl SseEncode for crate::api::cloud::CloudSyncSummary {
         <u32>::sse_encode(self.skipped_forged, serializer);
         <u32>::sse_encode(self.skipped_future, serializer);
         <u32>::sse_encode(self.skipped_too_large, serializer);
+    }
+}
+
+impl SseEncode for crate::api::diagnostics::DartErrorSite {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::diagnostics::DartErrorSite::Framework => 0,
+                crate::api::diagnostics::DartErrorSite::PlatformDispatcher => 1,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
+impl SseEncode for crate::api::diagnostics::DartErrorType {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::diagnostics::DartErrorType::FlutterError => 0,
+                crate::api::diagnostics::DartErrorType::AssertionError => 1,
+                crate::api::diagnostics::DartErrorType::TypeError => 2,
+                crate::api::diagnostics::DartErrorType::RangeError => 3,
+                crate::api::diagnostics::DartErrorType::ArgumentError => 4,
+                crate::api::diagnostics::DartErrorType::StateError => 5,
+                crate::api::diagnostics::DartErrorType::UnsupportedError => 6,
+                crate::api::diagnostics::DartErrorType::NoSuchMethodError => 7,
+                crate::api::diagnostics::DartErrorType::ConcurrentModificationError => 8,
+                crate::api::diagnostics::DartErrorType::BridgeError => 9,
+                crate::api::diagnostics::DartErrorType::FormatException => 10,
+                crate::api::diagnostics::DartErrorType::TimeoutException => 11,
+                crate::api::diagnostics::DartErrorType::PlatformException => 12,
+                crate::api::diagnostics::DartErrorType::IoException => 13,
+                crate::api::diagnostics::DartErrorType::OtherError => 14,
+                crate::api::diagnostics::DartErrorType::OtherException => 15,
+                crate::api::diagnostics::DartErrorType::Other => 16,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

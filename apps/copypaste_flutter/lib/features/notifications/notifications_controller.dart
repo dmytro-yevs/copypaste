@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../platform/notifications/pairing_notification_port.dart';
 import '../devices/devices_controller.dart';
 import '../devices/devices_gateway.dart';
+import '../../shared/ignored_failure.dart';
 
 class AppNotification {
   const AppNotification({
@@ -103,7 +104,9 @@ class NotificationsController extends ChangeNotifier {
         );
         if (_shownRequest == item.id) {
           _shownRequest = null;
-          unawaited(_platform.dismiss().catchError((Object _) {}));
+          unawaited(
+            _platform.dismiss().ignoreFailure('dismissing a notification'),
+          );
         }
         notifyListeners();
       }
@@ -133,7 +136,7 @@ class NotificationsController extends ChangeNotifier {
       }
     } else if (!item.actionable && _shownRequest == id) {
       _shownRequest = null;
-      unawaited(_platform.dismiss().catchError((Object _) {}));
+      unawaited(_platform.dismiss().ignoreFailure('dismissing a notification'));
     }
     notifyListeners();
   }
@@ -182,7 +185,7 @@ class NotificationsController extends ChangeNotifier {
     _devices.removeListener(_changed);
     unawaited(_opened?.cancel());
     if (_shownRequest != null) {
-      unawaited(_platform.dismiss().catchError((Object _) {}));
+      unawaited(_platform.dismiss().ignoreFailure('dismissing a notification'));
     }
     _items.clear();
     super.dispose();

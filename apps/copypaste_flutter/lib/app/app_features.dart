@@ -24,6 +24,7 @@ import '../features/tray/controller/tray_menu_controller.dart';
 import '../features/tray/models/tray_menu_model.dart';
 import '../features/tray/view/tray_settings_view.dart';
 import '../platform/desktop/global_shortcut.dart';
+import '../shared/ignored_failure.dart';
 
 /// The main window's feature controllers that outlive any one destination:
 /// the paste queue, the settings-backed features and the tray's feature rows. They are created with the runtime connection and
@@ -168,7 +169,11 @@ class AppFeatures {
         (shortcut == null ? null : desktopShortcutText(shortcut));
     if (_disposed || text == _quickPasteShortcut) return;
     _quickPasteShortcut = text;
-    unawaited(tray?.setQuickPasteShortcut(text).catchError((Object _) {}));
+    unawaited(
+      tray
+          ?.setQuickPasteShortcut(text)
+          .ignoreFailure('setting the tray shortcut'),
+    );
   }
 
   Future<void> _syncTrayModules() async {
@@ -189,7 +194,7 @@ class AppFeatures {
     _trayModules = entries;
     await tray
         .setModuleActions(entries, _runModuleAction)
-        .catchError((Object _) {});
+        .ignoreFailure('setting the tray module actions');
   }
 
   /// Opens the module's settings section with the action's view in a
@@ -216,7 +221,7 @@ class AppFeatures {
     unawaited(
       tray
           ?.setPasteQueue(pasteQueue.trayStatus.value)
-          .catchError((Object _) {}),
+          .ignoreFailure('setting the tray paste queue'),
     );
   }
 

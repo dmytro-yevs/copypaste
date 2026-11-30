@@ -42,4 +42,5 @@ ndk-context = "0.1.1"
 libc.workspace = true
 
 [dev-dependencies]
+copypaste-runtime-log = { path = "../copypaste-runtime-log", features = ["test-support"] }
 tempfile.workspace = true

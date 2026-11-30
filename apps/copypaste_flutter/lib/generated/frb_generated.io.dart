@@ -291,6 +291,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CloudSyncSummary dco_decode_cloud_sync_summary(dynamic raw);
 
   @protected
+  DartErrorSite dco_decode_dart_error_site(dynamic raw);
+
+  @protected
+  DartErrorType dco_decode_dart_error_type(dynamic raw);
+
+  @protected
   DeliveredText dco_decode_delivered_text(dynamic raw);
 
   @protected
@@ -1260,6 +1266,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CloudSyncSummary sse_decode_cloud_sync_summary(SseDeserializer deserializer);
+
+  @protected
+  DartErrorSite sse_decode_dart_error_site(SseDeserializer deserializer);
+
+  @protected
+  DartErrorType sse_decode_dart_error_type(SseDeserializer deserializer);
 
   @protected
   DeliveredText sse_decode_delivered_text(SseDeserializer deserializer);
@@ -2522,6 +2534,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     CloudSyncSummary self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_dart_error_site(DartErrorSite self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_dart_error_type(DartErrorType self, SseSerializer serializer);
 
   @protected
   void sse_encode_delivered_text(DeliveredText self, SseSerializer serializer);

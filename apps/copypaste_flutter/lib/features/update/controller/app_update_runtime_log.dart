@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../../generated/api/diagnostics.dart' as diagnostics;
+import '../../../shared/ignored_failure.dart';
 import '../models/app_update_models.dart';
 
 /// Records update lifecycle phases in the runtime log as fixed events.
@@ -21,5 +22,9 @@ void recordAppUpdatePhase(AppUpdatePhase phase) {
   };
   if (event == null) return;
   // Logging is best-effort and never delays the update flow.
-  unawaited(diagnostics.recordAppEvent(event: event).catchError((Object _) {}));
+  unawaited(
+    diagnostics
+        .recordAppEvent(event: event)
+        .ignoreFailure('recording an update phase'),
+  );
 }

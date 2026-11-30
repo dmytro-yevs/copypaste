@@ -10,6 +10,7 @@ import '../../shared/error_text.dart';
 import 'device_presentation.dart';
 import 'devices_gateway.dart';
 import 'pairing_progress.dart';
+import '../../shared/ignored_failure.dart';
 
 enum DevicesLoadState { loading, ready, error }
 
@@ -735,7 +736,7 @@ class DevicesController extends ChangeNotifier {
     _pairingInspectorVisible = false;
     _pairingInFlight = false;
     if (_systemScanInFlight) {
-      unawaited(_systemScanner?.cancel().catchError((Object _) {}));
+      unawaited(_systemScanner?.cancel().ignoreFailure('cancelling a scan'));
     }
     final session = _pairingSession;
     if (session == null) {
@@ -971,7 +972,7 @@ class DevicesController extends ChangeNotifier {
     if (_disposed) return;
     _disposed = true;
     if (_systemScanInFlight) {
-      unawaited(_systemScanner?.cancel().catchError((Object _) {}));
+      unawaited(_systemScanner?.cancel().ignoreFailure('cancelling a scan'));
     }
     _freshnessTimer?.cancel();
     _freshnessTimer = null;

@@ -7,11 +7,21 @@ import '../frb_generated.dart';
 import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `event`, `log_dir`, `log_level`, `log_process`, `unavailable`, `write_export`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `event`, `log_dir`, `log_level`, `log_process`, `name`, `name`, `unavailable`, `write_export`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<void> recordAppEvent({required AppLogEvent event}) =>
     RustLib.instance.api.crateApiDiagnosticsRecordAppEvent(event: event);
+
+/// Records an uncaught Dart error by its class and handler only, so the line
+/// is one of a fixed set like the [`AppLogEvent`] messages.
+Future<void> recordDartError({
+  required DartErrorType errorType,
+  required DartErrorSite site,
+}) => RustLib.instance.api.crateApiDiagnosticsRecordDartError(
+  errorType: errorType,
+  site: site,
+);
 
 /// Reads one bounded page; a filter change must restart from `cursor: None`.
 Future<DiagnosticPage> diagnosticEvents({
@@ -43,6 +53,42 @@ enum AppLogEvent {
   updateInstalling,
   updateRestartRequired,
   updateFailed,
+}
+
+/// Where Dart caught an error that nothing else handled.
+enum DartErrorSite {
+  /// `FlutterError.onError`: build, layout, paint and gesture callbacks.
+  framework,
+
+  /// `PlatformDispatcher.onError`: errors no zone or callback handled.
+  platformDispatcher,
+}
+
+/// The class of an uncaught Dart error. Its message, stack and any value it
+/// carries stay in Dart: logs are exported for support, and those can hold
+/// clip content or paths.
+enum DartErrorType {
+  flutterError,
+  assertionError,
+  typeError,
+  rangeError,
+  argumentError,
+  stateError,
+  unsupportedError,
+  noSuchMethodError,
+  concurrentModificationError,
+
+  /// A failure this bridge returned or a Rust panic.
+  bridgeError,
+  formatException,
+  timeoutException,
+  platformException,
+  ioException,
+  otherError,
+  otherException,
+
+  /// A thrown value that is neither an `Error` nor an `Exception`.
+  other,
 }
 
 class DiagnosticEvent {

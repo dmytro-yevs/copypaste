@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../models/module_prompt.dart';
 import '../repository/modules_repository.dart';
+import '../../../shared/ignored_failure.dart';
 
 /// Module prompts waiting for an answer. It rereads them on each change
 /// event and drops a prompt locally once it expires. With a [notifier], a
@@ -101,13 +102,13 @@ class ModulePromptController extends ChangeNotifier {
     }
     if (_notified == prompt.id) return;
     _notified = prompt.id;
-    unawaited(notifier.show(prompt).catchError((Object _) {}));
+    unawaited(notifier.show(prompt).ignoreFailure('showing a module prompt'));
   }
 
   void _dismissNotification() {
     if (_notified == null) return;
     _notified = null;
-    unawaited(_notifier?.dismiss().catchError((Object _) {}));
+    unawaited(_notifier?.dismiss().ignoreFailure('dismissing a module prompt'));
   }
 
   void _openFromNotification() {

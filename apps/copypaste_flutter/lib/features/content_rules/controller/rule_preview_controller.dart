@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../shared/error_text.dart';
 import '../models/content_rule_models.dart';
 import '../repository/content_rule_repository.dart';
+import '../../../shared/ignored_failure.dart';
 
 enum RulePreviewPhase {
   previewing,
@@ -140,7 +141,7 @@ class RulePreviewController extends ChangeNotifier {
   }
 
   static Future<void> _quiet(Future<void> work) =>
-      work.catchError((Object _) {});
+      work.ignoreFailure('superseded rule preview work');
 
   void _fail(Object error) {
     _phase = RulePreviewPhase.failed;
