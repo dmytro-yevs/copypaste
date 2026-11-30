@@ -506,7 +506,7 @@ impl Store {
     /// [`StoreError::NotFound`] if the row is gone or is a tombstone — a
     /// tombstone has had its `pinned` and `pin_order` cleared, so its position
     /// in the order no longer exists and seeking from it would skip rows.
-    pub fn cursor_for(&self, id: &str) -> Result<ItemCursor, StoreError> {
+    pub(crate) fn cursor_for(&self, id: &str) -> Result<ItemCursor, StoreError> {
         let conn = self.conn()?;
         conn.query_row(
             "SELECT pinned, pin_order, created_at, id FROM clipboard_items \

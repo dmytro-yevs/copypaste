@@ -42,7 +42,7 @@ impl Store {
     pub(crate) fn file_work_directory(&self) -> Option<&std::path::Path> {
         self.path.as_ref().and_then(|path| path.parent())
     }
-    pub fn set_downloaded_file(&self, id: &str, path: &str) -> Result<(), StoreError> {
+    pub(crate) fn set_downloaded_file(&self, id: &str, path: &str) -> Result<(), StoreError> {
         self.conn()?.execute("INSERT INTO downloaded_files (item_id,destination) VALUES (?1,?2) ON CONFLICT(item_id,file_index) DO UPDATE SET destination=excluded.destination",params![id,path])?;
         Ok(())
     }
@@ -168,7 +168,11 @@ impl Store {
     }
 
     /// The content-addressed body of a live item's kept copy of one member.
-    pub fn file_copy_blob(&self, id: &str, index: usize) -> Result<Option<String>, StoreError> {
+    pub(crate) fn file_copy_blob(
+        &self,
+        id: &str,
+        index: usize,
+    ) -> Result<Option<String>, StoreError> {
         Ok(self.conn()?.query_row("SELECT k.blob_id FROM file_copies k JOIN clipboard_items i ON i.id=k.item_id WHERE k.item_id=?1 AND k.file_index=?2 AND i.deleted=0",params![id, index as i64],|r|r.get(0)).optional()?)
     }
 

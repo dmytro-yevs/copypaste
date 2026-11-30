@@ -167,7 +167,7 @@ impl Store {
     ///
     /// Cloud rows deliberately have no pin metadata. Keeping this write
     /// separate prevents a local pin from re-uploading older content.
-    pub fn apply_pin_state(
+    pub(crate) fn apply_pin_state(
         &self,
         id: &str,
         pinned: bool,
@@ -278,7 +278,7 @@ impl Store {
     /// [`Store::version`] for a caller that only compares metadata: the merge
     /// reads eight scalars and the full projection makes it read and copy the
     /// ciphertext BLOB to do it.
-    pub fn version_summary(&self, id: &str) -> Result<Option<Version>, StoreError> {
+    pub(crate) fn version_summary(&self, id: &str) -> Result<Option<Version>, StoreError> {
         let conn = self.conn()?;
         let mut stmt = conn.prepare_cached(&summary_query("id = ?1"))?;
         Ok(stmt.query_row([id], row_to_version).optional()?)
@@ -290,7 +290,10 @@ impl Store {
     /// peer session up to `MAX_ITEMS_PER_MESSAGE`. Reading them one id at a
     /// time takes one pooled connection per row, and the pool is four deep, so
     /// a page-sized merge spends most of its time queueing behind itself.
-    pub fn version_summaries(&self, ids: &[&str]) -> Result<HashMap<String, Version>, StoreError> {
+    pub(crate) fn version_summaries(
+        &self,
+        ids: &[&str],
+    ) -> Result<HashMap<String, Version>, StoreError> {
         if ids.is_empty() {
             return Ok(HashMap::new());
         }
@@ -300,7 +303,10 @@ impl Store {
 
     /// The content type of each clip among `ids`, tombstones included.
     /// Organization records are not clips and are absent from the answer.
-    pub fn content_types(&self, ids: &[String]) -> Result<HashMap<String, String>, StoreError> {
+    pub(crate) fn content_types(
+        &self,
+        ids: &[String],
+    ) -> Result<HashMap<String, String>, StoreError> {
         let conn = self.conn()?;
         let mut found = HashMap::with_capacity(ids.len());
         for chunk in ids.chunks(SUMMARY_CHUNK) {
@@ -338,7 +344,7 @@ impl Store {
     }
 
     /// The rows behind a request, still encrypted. Unknown ids are omitted.
-    pub fn versions(&self, ids: &[String]) -> Result<Vec<StoredItem>, StoreError> {
+    pub(crate) fn versions(&self, ids: &[String]) -> Result<Vec<StoredItem>, StoreError> {
         self.versions_projected(item_columns!(), ids)
     }
 
@@ -386,7 +392,7 @@ impl Store {
     /// The stored size (`content_bytes`) of each clip among `ids`. A size
     /// bounds the row's plaintext from above, so a reader can group rows
     /// into reads of a known size. Organization records are absent.
-    pub fn stored_sizes(&self, ids: &[String]) -> Result<HashMap<String, u64>, StoreError> {
+    pub(crate) fn stored_sizes(&self, ids: &[String]) -> Result<HashMap<String, u64>, StoreError> {
         let conn = self.conn()?;
         let mut found = HashMap::with_capacity(ids.len());
         for chunk in ids.chunks(SUMMARY_CHUNK) {
@@ -427,7 +433,7 @@ impl Store {
     /// The upload cursor needs the same tie-break as the download cursor. A
     /// millisecond-only floor cannot drain a full page of rows that share its
     /// boundary stamp: the next scan reads that first page again forever.
-    pub fn versions_after(
+    pub(crate) fn versions_after(
         &self,
         since_ms: i64,
         after_id: Option<&str>,
@@ -471,7 +477,7 @@ impl Store {
     /// Used to reset a sync cursor to "everything": a bulk delete has to
     /// re-offer versions the cursor has already passed, and this is the bound
     /// on how far back that goes.
-    pub fn oldest_version_ms(&self) -> Result<Option<i64>, StoreError> {
+    pub(crate) fn oldest_version_ms(&self) -> Result<Option<i64>, StoreError> {
         let conn = self.conn()?;
         let oldest: Option<i64> = conn.query_row(
             "SELECT MIN(stamp) FROM (SELECT MIN(created_at) AS stamp FROM clipboard_items UNION ALL SELECT MIN(created_at) FROM organization_records)",
@@ -520,7 +526,10 @@ impl Store {
     /// SAVEPOINT, because a version that collides with the dedup index under
     /// another id is refused *individually* — rolling the page back around it
     /// would let one such row discard 499 good merges.
-    pub fn upsert_all(&self, incoming: &[IncomingItem<'_>]) -> Result<Vec<bool>, StoreError> {
+    pub(crate) fn upsert_all(
+        &self,
+        incoming: &[IncomingItem<'_>],
+    ) -> Result<Vec<bool>, StoreError> {
         if incoming.is_empty() {
             return Ok(Vec::new());
         }

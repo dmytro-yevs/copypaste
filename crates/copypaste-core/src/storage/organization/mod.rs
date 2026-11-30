@@ -519,7 +519,7 @@ impl Store {
     /// copies leave the clipboard history first, then pins that predate
     /// organization records get one. The order matters, because a seeded pin
     /// record takes the id a legacy copy of a peer's pin record already holds.
-    pub fn seed_pin_organization(&self, key: &crate::ItemKey) -> Result<(), StoreError> {
+    pub(crate) fn seed_pin_organization(&self, key: &crate::ItemKey) -> Result<(), StoreError> {
         let mut adopt = true;
         loop {
             let mut conn = self.conn()?;

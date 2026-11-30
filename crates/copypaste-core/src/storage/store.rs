@@ -162,7 +162,7 @@ impl Store {
 
     /// Serialises destructive retention with settings publication. The closure
     /// cannot escape this boundary, so it cannot be held across an await.
-    pub fn with_retention<T>(&self, work: impl FnOnce() -> T) -> T {
+    pub(crate) fn with_retention<T>(&self, work: impl FnOnce() -> T) -> T {
         let _retention = self
             .retention
             .lock()
