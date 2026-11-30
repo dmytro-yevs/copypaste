@@ -40,7 +40,7 @@ class HistoryMediaCache {
     final result = cached ?? _scope.repository.get(id).then(historySummary);
     _spoilerContent[id] = result;
     while (_spoilerContent.length > _maxCachedMedia) {
-      _spoilerContent.remove(_spoilerContent.keys.first);
+      unawaited(_spoilerContent.remove(_spoilerContent.keys.first));
     }
     return result;
   }
@@ -200,7 +200,7 @@ class HistoryMediaCache {
         }
         return null;
       } finally {
-        if (generation == _scope.generation) inFlight.remove(id);
+        if (generation == _scope.generation) unawaited(inFlight.remove(id));
       }
     }();
     inFlight[id] = request;

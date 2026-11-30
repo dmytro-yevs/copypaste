@@ -354,10 +354,12 @@ class HistoryWindowController {
     _searchTimer?.cancel();
     _searchTimer = Timer(_searchDebounce, () {
       final beginsSearch = !_query.hasSearch && value.trim().isNotEmpty;
-      updateQuery(
-        _query.copyWith(
-          search: value,
-          sort: beginsSearch ? HistorySort.relevance : _query.sort,
+      unawaited(
+        updateQuery(
+          _query.copyWith(
+            search: value,
+            sort: beginsSearch ? HistorySort.relevance : _query.sort,
+          ),
         ),
       );
     });

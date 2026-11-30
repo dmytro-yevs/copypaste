@@ -174,6 +174,8 @@ class HistoryController extends ChangeNotifier {
         : null,
   );
 
+  // Cancelled through a local copy in _cancelWatch, which the lint misses.
+  // ignore: cancel_subscriptions
   StreamSubscription<HistoryRuntimeEvent>? _watchSubscription;
   Future<void>? _watchCancellation;
   int _watchGeneration = 0;

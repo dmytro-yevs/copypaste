@@ -1,9 +1,23 @@
 include: package:flutter_lints/flutter.yaml
 
 analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
   exclude:
     - build/**
     - android/**
     - windows/**
     - macos/**
     - linux/**
+    # flutter_rust_bridge output: regenerated, and it decodes dynamic values
+    # that strict-casts rejects.
+    - lib/generated/**
+
+linter:
+  rules:
+    - avoid_dynamic_calls
+    - cancel_subscriptions
+    - discarded_futures
+    - unawaited_futures

@@ -458,7 +458,7 @@ class _ModulesSettingsViewState extends State<ModulesSettingsView> {
           ? Button.primary(
               style: AppTheme.controlButtonStyle(const ButtonStyle.primary()),
               onPressed: () {
-                closeDrawer(drawerContext);
+                unawaited(closeDrawer<void>(drawerContext));
                 unawaited(_settings(context, installed.id));
               },
               child: Text(context.l10n.modulesModuleSettings),
@@ -467,7 +467,7 @@ class _ModulesSettingsViewState extends State<ModulesSettingsView> {
           ? Button.primary(
               style: AppTheme.controlButtonStyle(const ButtonStyle.primary()),
               onPressed: () {
-                closeDrawer(drawerContext);
+                unawaited(closeDrawer<void>(drawerContext));
                 unawaited(controller.install(marketplace));
               },
               child: Text(context.l10n.modulesInstall),

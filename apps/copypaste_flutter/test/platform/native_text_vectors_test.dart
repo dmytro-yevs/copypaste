@@ -14,7 +14,8 @@ void main() {
           as Map<String, Object?>;
 
   test('file names match the shared native vectors', () {
-    for (final vector in (vectors['safeFileName'] as List).cast<Map>()) {
+    for (final vector
+        in (vectors['safeFileName'] as List).cast<Map<String, Object?>>()) {
       expect(
         safeFileName(
           vector['input'] as String,
@@ -28,7 +29,8 @@ void main() {
 
   test('capture previews match the shared native vectors', () {
     for (final vector
-        in (vectors['captureNotificationPreview'] as List).cast<Map>()) {
+        in (vectors['captureNotificationPreview'] as List)
+            .cast<Map<String, Object?>>()) {
       expect(
         CaptureNotificationPreview.textPreview(vector['input'] as String),
         vector['expected'],

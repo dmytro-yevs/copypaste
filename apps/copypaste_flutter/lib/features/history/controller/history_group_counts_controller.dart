@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import '../models/history_models.dart';
 import '../repository/history_repository.dart';
 import 'history_scope.dart';
@@ -68,7 +70,7 @@ class HistoryGroupCountsController {
     _days = days;
     _requested = days.toSet();
     _stale = true;
-    if (!_running) _run();
+    if (!_running) unawaited(_run());
   }
 
   Future<void> _run() async {

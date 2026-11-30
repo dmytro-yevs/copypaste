@@ -629,7 +629,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   /// Enabled modules with a settings surface, each its own section.
   List<InstalledModule> get _moduleSections => [
-    for (final module in widget.modules?.activeModules ?? const [])
+    for (final module
+        in widget.modules?.activeModules ?? const <InstalledModule>[])
       if (module.surfaces.settings != null) module,
   ];
 

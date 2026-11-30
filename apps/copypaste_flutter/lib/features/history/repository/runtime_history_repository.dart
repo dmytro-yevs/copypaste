@@ -395,7 +395,7 @@ class RuntimeHistoryRepository
           final records =
               jsonDecode(await runtime.fileOperations(clear: false, id: token))
                   as List;
-          final record = records.cast<Map>().firstOrNull;
+          final record = records.cast<Map<Object?, Object?>>().firstOrNull;
           if (record == null) continue;
           onProgress(record['written'] as int, record['total'] as int);
           if (record['phase'] == 'completed') {

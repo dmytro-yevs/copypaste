@@ -106,7 +106,7 @@ class _RuleEditorDrawerState extends State<RuleEditorDrawer> {
   void _dismiss() {
     if (_closing || !mounted) return;
     _closing = true;
-    unawaited(closeDrawer(context));
+    unawaited(closeDrawer<void>(context));
   }
 
   Future<void> _save() async {

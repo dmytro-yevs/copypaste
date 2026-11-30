@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../../history/models/history_models.dart';
@@ -151,9 +153,11 @@ class ApplicationDirectory {
     }
     final lookup = _Lookup<T>(load());
     memo[key] = lookup;
-    lookup.value.then<void>((value) {
-      if (value == null) lookup.missedAt = _clock();
-    }, onError: (Object _) => lookup.missedAt = _clock());
+    unawaited(
+      lookup.value.then<void>((value) {
+        if (value == null) lookup.missedAt = _clock();
+      }, onError: (Object _) => lookup.missedAt = _clock()),
+    );
     return lookup.value;
   }
 

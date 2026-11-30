@@ -76,7 +76,7 @@ class _PasteQueueDrawerState extends State<PasteQueueDrawer> {
   void _close() {
     final onClose = widget.onClose;
     if (onClose != null) return onClose();
-    unawaited(closeDrawer(context));
+    unawaited(closeDrawer<void>(context));
   }
 
   void _report(PasteQueueFeedback feedback) {

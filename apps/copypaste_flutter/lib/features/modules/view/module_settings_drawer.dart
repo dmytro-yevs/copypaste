@@ -125,7 +125,7 @@ class _ModuleSettingsDrawerState extends State<ModuleSettingsDrawer> {
     await controller.setPreferences(moduleId, draft.values);
     if (!mounted || controller.errorMessage != null) return;
     // Saving is the drawer's one action, so it also closes the drawer.
-    closeDrawer(context);
+    unawaited(closeDrawer<void>(context));
   }
 
   @override
@@ -139,7 +139,7 @@ class _ModuleSettingsDrawerState extends State<ModuleSettingsDrawer> {
   Widget build(BuildContext context) => CallbackShortcuts(
     bindings: {
       const SingleActivator(LogicalKeyboardKey.escape): () =>
-          unawaited(closeDrawer(context)),
+          unawaited(closeDrawer<void>(context)),
     },
     child: Focus(
       autofocus: true,
@@ -177,7 +177,7 @@ class _ModuleSettingsDrawerState extends State<ModuleSettingsDrawer> {
                           style: AppTheme.controlButtonStyle(
                             const ButtonStyle.ghostIcon(),
                           ),
-                          onPressed: () => closeDrawer(context),
+                          onPressed: () => closeDrawer<void>(context),
                           child: const AppIconFrame(child: Icon(LucideIcons.x)),
                         ),
                       ),
@@ -224,7 +224,7 @@ class _ModuleSettingsDrawerState extends State<ModuleSettingsDrawer> {
                           ),
                           key: ValueKey('module-settings-done-$moduleId'),
                           alignment: AppTheme.moduleSettingsActionAlignment,
-                          onPressed: () => closeDrawer(context),
+                          onPressed: () => closeDrawer<void>(context),
                           child: Text(
                             context.l10n.commonDone,
                             textAlign: TextAlign.center,

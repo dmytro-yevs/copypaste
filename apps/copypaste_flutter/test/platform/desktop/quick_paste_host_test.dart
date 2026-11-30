@@ -418,7 +418,7 @@ void main() {
     );
     for (final value in [
       null,
-      {},
+      <Object?, Object?>{},
       {'presentationId': 0},
       {'presentationId': -1},
       {'presentationId': true},

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../app/localization/app_language.dart';
@@ -34,7 +36,7 @@ class _QuickPasteAppState extends State<QuickPasteApp> {
   @override
   void initState() {
     super.initState();
-    widget.controller.initialize();
+    unawaited(widget.controller.initialize());
   }
 
   @override

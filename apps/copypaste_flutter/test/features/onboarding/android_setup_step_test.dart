@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copypaste_flutter/features/onboarding/controller/onboarding_controller.dart';
 import 'package:copypaste_flutter/features/onboarding/controller/android_onboarding_setup.dart';
 import 'package:copypaste_flutter/features/onboarding/repository/android_onboarding_store.dart';
@@ -16,7 +18,7 @@ void main() {
     final controller = _controller();
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     await tester.pumpWidget(_app(controller));
 
@@ -69,7 +71,7 @@ void main() {
     final controller = _controller();
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
     await controller.android.selectMethod(AndroidCaptureSetupMethod.adb);
     await tester.pumpWidget(_app(controller));
 
@@ -91,7 +93,7 @@ void main() {
     final controller = _controller();
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
     await controller.android.selectMode(AndroidCaptureMode.limited);
     await controller.continueFromSetup();
     var finished = false;
@@ -119,7 +121,7 @@ void main() {
     final controller = _controller();
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
     await controller.android.selectMode(AndroidCaptureMode.limited);
 
     await tester.pumpWidget(_app(controller));
@@ -137,7 +139,7 @@ void main() {
     final controller = _controller();
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     await tester.pumpWidget(_app(controller));
     expect(tester.takeException(), isNull);
@@ -155,7 +157,7 @@ void main() {
     final controller = _controller();
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     await tester.pumpWidget(_app(controller));
 

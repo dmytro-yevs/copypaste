@@ -457,7 +457,7 @@ void main() {
               onPressed: () => AppOverlays.showCompactEditor<void>(
                 context,
                 builder: (context) => Button.outline(
-                  onPressed: () => closeOverlay(context),
+                  onPressed: () => closeOverlay<void>(context),
                   child: const Text('Close editor'),
                 ),
               ),
@@ -784,7 +784,7 @@ void main() {
                       ),
                       child: Scaffold(
                         child: Button.outline(
-                          onPressed: () => closeDrawer(context),
+                          onPressed: () => closeDrawer<void>(context),
                           child: const Text('Close test drawer'),
                         ),
                       ),

@@ -3015,7 +3015,7 @@ void main() {
         expect(popupRect.left, greaterThanOrEqualTo(0));
         expect(popupRect.right, lessThanOrEqualTo(surfaceSize.width));
         expect(popupRect.bottom, lessThanOrEqualTo(surfaceSize.height));
-        for (final item in tester.widgetList<SelectItemButton>(
+        for (final item in tester.widgetList<SelectItemButton<Object?>>(
           find.byWidgetPredicate((widget) => widget is SelectItemButton),
         )) {
           final clickable = tester.widget<Clickable>(

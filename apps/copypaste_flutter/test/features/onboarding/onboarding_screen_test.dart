@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copypaste_flutter/features/onboarding/controller/macos_onboarding_setup.dart';
 import 'package:copypaste_flutter/features/onboarding/controller/onboarding_controller.dart';
 import 'package:copypaste_flutter/features/onboarding/repository/onboarding_store.dart';
@@ -115,7 +117,7 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    controller.showSetup();
+    unawaited(controller.showSetup());
     await tester.pump();
     expect(tester.takeException(), isNull);
 
@@ -137,7 +139,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     await tester.pumpWidget(
       ShadcnApp(
@@ -165,7 +167,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     await tester.pumpWidget(
       ShadcnApp(

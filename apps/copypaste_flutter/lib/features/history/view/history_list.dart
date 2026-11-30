@@ -9,6 +9,7 @@ import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/history/controller/history_controller.dart';
 import 'package:copypaste_flutter/features/history/controller/history_errors.dart';
 import 'package:copypaste_flutter/features/history/controller/history_window_controller.dart';
+import 'package:copypaste_flutter/features/history/controller/history_window_index.dart';
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/shared/state_view.dart';
@@ -386,7 +387,7 @@ class HistoryListState extends State<HistoryList> {
     HistoryClipRow(:final clip) => _clipRow(clip),
   };
 
-  String? _pageFinalSectionKey(dynamic page, DateTime now) {
+  String? _pageFinalSectionKey(HistoryWindowPage page, DateTime now) {
     if (page.ids.isEmpty) return null;
     final last = page.ids.length - 1;
     if (page.pinnedIds.contains(page.ids[last])) return 'pinned';

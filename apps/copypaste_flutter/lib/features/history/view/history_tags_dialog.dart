@@ -55,7 +55,7 @@ class _TagsEditorState extends State<_TagsEditor> {
   @override
   void initState() {
     super.initState();
-    _tags.load(widget.clipIds);
+    unawaited(_tags.load(widget.clipIds));
   }
 
   String? _editingId;
@@ -86,7 +86,7 @@ class _TagsEditorState extends State<_TagsEditor> {
         _name.clear();
       });
     } else {
-      closeOverlay(context);
+      unawaited(closeOverlay<void>(context));
     }
   }
 

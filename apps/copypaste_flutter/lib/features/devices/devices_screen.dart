@@ -215,7 +215,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
     void closeOnce(BuildContext drawerContext) {
       if (closing || !drawerContext.mounted) return;
       closing = true;
-      unawaited(closeDrawer(drawerContext));
+      unawaited(closeDrawer<void>(drawerContext));
     }
 
     try {
@@ -284,7 +284,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
     void closeOnce(BuildContext drawerContext) {
       if (closing || !drawerContext.mounted) return;
       closing = true;
-      unawaited(closeDrawer(drawerContext));
+      unawaited(closeDrawer<void>(drawerContext));
     }
 
     try {

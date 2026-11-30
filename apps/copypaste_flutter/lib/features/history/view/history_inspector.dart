@@ -274,7 +274,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
                 style: AppTheme.actionButtonStyle(
                   const ButtonStyle.ghostIcon(),
                 ),
-                onPressed: () => closeDrawer(context),
+                onPressed: () => closeDrawer<void>(context),
                 child: const AppIconFrame(child: Icon(LucideIcons.x)),
               ),
             ),

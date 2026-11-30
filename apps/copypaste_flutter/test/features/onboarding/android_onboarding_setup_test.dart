@@ -13,7 +13,7 @@ void main() {
     final store = MemoryAndroidOnboardingStore();
     final first = _controller(store: store);
     await first.initialize();
-    first.showSetup();
+    unawaited(first.showSetup());
     await Future<void>.delayed(Duration.zero);
     first.dispose();
 
@@ -40,7 +40,7 @@ void main() {
       );
       final first = _controller(store: store, setup: setup);
       await first.initialize();
-      first.showSetup();
+      unawaited(first.showSetup());
       await first.android.beginVerification();
       first.dispose();
 
@@ -150,7 +150,7 @@ void main() {
       final controller = _controller(setup: setup);
       addTearDown(controller.dispose);
       await controller.initialize();
-      controller.showSetup();
+      unawaited(controller.showSetup());
       await controller.android.beginVerification();
       setup.current = _state(
         privilegedGrants: true,
@@ -178,7 +178,7 @@ void main() {
     addTearDown(controller.dispose);
     addTearDown(setup.events.close);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
     controller.android.setMonitoring(true);
     await Future<void>.delayed(Duration.zero);
 
@@ -213,7 +213,7 @@ void main() {
       addTearDown(controller.dispose);
       addTearDown(setup.events.close);
       await controller.initialize();
-      controller.showSetup();
+      unawaited(controller.showSetup());
       controller.android.setMonitoring(true);
       await Future<void>.delayed(Duration.zero);
       await controller.android.beginVerification();
@@ -258,7 +258,7 @@ void main() {
     final controller = _controller(store: store);
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     await controller.android.selectMode(AndroidCaptureMode.limited);
     await controller.continueFromSetup();
@@ -280,7 +280,7 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     await controller.android.beginVerification();
     expect(controller.android.verifying, isTrue);
@@ -311,7 +311,7 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     await controller.android.selectCaptureMethod(
       AndroidBackgroundCaptureMethod.polling,
@@ -343,7 +343,7 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     await controller.android.beginVerification();
     setup.current = _state(

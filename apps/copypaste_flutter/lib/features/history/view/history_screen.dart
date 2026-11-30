@@ -391,7 +391,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   !drawerCloseScheduled) {
                 drawerCloseScheduled = true;
                 WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (context.mounted) unawaited(closeDrawer(context));
+                  if (context.mounted) unawaited(closeDrawer<void>(context));
                 });
               }
               return HistoryInspector(

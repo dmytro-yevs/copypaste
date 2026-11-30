@@ -91,7 +91,7 @@ class _DateEditorState extends State<_DateEditor> {
       days,
       yesterday: yesterday,
     );
-    await closeOverlay(context);
+    await closeOverlay<void>(context);
     await pending;
   }
 
@@ -180,7 +180,7 @@ class _DateEditorState extends State<_DateEditor> {
           spacing: AppSpacing.sm,
           children: [
             Button.outline(
-              onPressed: () => closeOverlay(context),
+              onPressed: () => closeOverlay<void>(context),
               child: Text(strings.commonCancel),
             ),
             Button.primary(
@@ -192,7 +192,7 @@ class _DateEditorState extends State<_DateEditor> {
                         range.start,
                         range.end,
                       );
-                      await closeOverlay(context);
+                      await closeOverlay<void>(context);
                       await pending;
                     },
               child: Text(strings.commonApply),

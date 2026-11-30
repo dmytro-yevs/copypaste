@@ -183,7 +183,7 @@ class _FileOperationsDrawer extends StatelessWidget {
                   style: AppTheme.controlButtonStyle(
                     const ButtonStyle.ghostIcon(),
                   ),
-                  onPressed: () => closeDrawer(context),
+                  onPressed: () => closeDrawer<void>(context),
                   child: const AppIconFrame(child: Icon(LucideIcons.x)),
                 ),
               ),

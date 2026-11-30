@@ -121,7 +121,7 @@ void main() {
       final entry = (body['modules'] as List).single as Map;
       entry['supported_platforms'] = ['android'];
       entry['artifacts'] = (entry['artifacts'] as List)
-          .where((artifact) => artifact['platform'] == 'android')
+          .where((artifact) => (artifact as Map)['platform'] == 'android')
           .toList();
       for (final platform in ['macos', 'windows', 'linux', 'android']) {
         for (final architecture in ['aarch64', 'x86']) {
@@ -382,18 +382,21 @@ void main() {
       (duplicate['modules'] as List).add((duplicate['modules'] as List).first);
       malformed.add(duplicate);
       for (final mutation in [
-        (Map module) => module['version'] = '0.2.0-beta',
-        (Map module) => module['title'] = '',
-        (Map module) => module['id'] = 'third-party.ocr',
-        (Map module) => (module['artifacts'] as List).add(
+        (Map<Object?, Object?> module) => module['version'] = '0.2.0-beta',
+        (Map<Object?, Object?> module) => module['title'] = '',
+        (Map<Object?, Object?> module) => module['id'] = 'third-party.ocr',
+        (Map<Object?, Object?> module) => (module['artifacts'] as List).add(
           (module['artifacts'] as List).first,
         ),
-        (Map module) => (module['artifacts'] as List).first['url'] =
-            'https://example.com/ocr.cpmodule',
-        (Map module) => (module['artifacts'] as List).first['size_bytes'] =
-            maximumModulePackageBytes + 1,
-        (Map module) =>
-            (module['artifacts'] as List).first['sha256'] = 'incorrect',
+        (Map<Object?, Object?> module) =>
+            ((module['artifacts'] as List).first as Map)['url'] =
+                'https://example.com/ocr.cpmodule',
+        (Map<Object?, Object?> module) =>
+            ((module['artifacts'] as List).first as Map)['size_bytes'] =
+                maximumModulePackageBytes + 1,
+        (Map<Object?, Object?> module) =>
+            ((module['artifacts'] as List).first as Map)['sha256'] =
+                'incorrect',
       ]) {
         final value = catalog();
         mutation((value['modules'] as List).first as Map);
@@ -484,7 +487,7 @@ void main() {
       );
       expect(await temporaryPayloads(cache), isEmpty);
       client.routes[moduleCatalogName] = _Response(
-        utf8.encode(jsonEncode({'schema_version': 1, 'modules': []})),
+        utf8.encode(jsonEncode({'schema_version': 1, 'modules': <Object?>[]})),
       );
       await expectLater(repository.list(), throwsA(isA<ModulesException>()));
       expect(await temporaryPayloads(cache), isEmpty);

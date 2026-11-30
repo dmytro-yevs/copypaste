@@ -58,7 +58,7 @@ class _SmsAccessSetupDrawerState extends State<SmsAccessSetupDrawer>
         final state = controller.state;
         return AppOverlays.drawerDismissal(
           onDismiss: () {
-            if (!controller.busy) unawaited(closeDrawer(context));
+            if (!controller.busy) unawaited(closeDrawer<void>(context));
           },
           child: Focus(
             autofocus: true,
@@ -96,7 +96,7 @@ class _SmsAccessSetupDrawerState extends State<SmsAccessSetupDrawer>
                             ),
                             onPressed: controller.busy
                                 ? null
-                                : () => closeDrawer(context),
+                                : () => closeDrawer<void>(context),
                             child: const AppIconFrame(
                               child: Icon(LucideIcons.x),
                             ),
@@ -119,7 +119,7 @@ class _SmsAccessSetupDrawerState extends State<SmsAccessSetupDrawer>
                       alignment: AppTheme.moduleSettingsActionAlignment,
                       onPressed: controller.busy
                           ? null
-                          : () => closeDrawer(context),
+                          : () => closeDrawer<void>(context),
                       child: Text(context.l10n.commonDone),
                     ),
                   ),

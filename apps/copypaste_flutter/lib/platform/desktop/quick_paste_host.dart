@@ -401,7 +401,10 @@ class MethodChannelQuickPasteContextHost
     if (call.method == 'opened') {
       final arguments = call.arguments;
       final id = arguments is Map ? arguments['presentationId'] : null;
-      if (id is! int || id <= 0 || id > 0x7fffffffffffffff) {
+      if (arguments is! Map ||
+          id is! int ||
+          id <= 0 ||
+          id > 0x7fffffffffffffff) {
         throw PlatformException(code: 'invalid_presentation');
       }
       final inspectorVisible = arguments['inspectorVisible'] ?? false;

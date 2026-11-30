@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copypaste_flutter/app/theme/app_icon_frame.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -669,24 +671,26 @@ class _AppDrawerConfiguration extends DrawerConfiguration {
     session.opener = opener;
     session.passive = passive;
     session.value = true;
-    drawer.future.whenComplete(() {
-      if (!identical(session.active, drawer)) return;
-      session.active = null;
-      session.scope = null;
-      session.opener = null;
-      session.passive = false;
-      session.value = false;
-      // Focus the user already moved elsewhere stays where it is.
-      final focusInDrawer =
-          FocusManager.instance.primaryFocus == null ||
-          (scope.currentState?.hasFocus ?? false);
-      if (focusInDrawer &&
-          opener != null &&
-          opener.context != null &&
-          opener.canRequestFocus) {
-        opener.requestFocus();
-      }
-    });
+    unawaited(
+      drawer.future.whenComplete(() {
+        if (!identical(session.active, drawer)) return;
+        session.active = null;
+        session.scope = null;
+        session.opener = null;
+        session.passive = false;
+        session.value = false;
+        // Focus the user already moved elsewhere stays where it is.
+        final focusInDrawer =
+            FocusManager.instance.primaryFocus == null ||
+            (scope.currentState?.hasFocus ?? false);
+        if (focusInDrawer &&
+            opener != null &&
+            opener.context != null &&
+            opener.canRequestFocus) {
+          opener.requestFocus();
+        }
+      }),
+    );
     return drawer;
   }
 }
@@ -766,7 +770,7 @@ class _DrawerDismissalState extends State<_DrawerDismissal> {
 
 class _DrawerSession extends ValueNotifier<bool> {
   _DrawerSession() : super(false);
-  OverlayCompleter? active;
+  OverlayCompleter<Object?>? active;
   GlobalKey<_DrawerFocusScopeState>? scope;
   FocusNode? opener;
   bool passive = false;

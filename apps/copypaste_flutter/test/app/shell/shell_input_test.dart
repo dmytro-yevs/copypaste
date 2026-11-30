@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copypaste_flutter/app/navigation/navigation.dart';
 import 'package:copypaste_flutter/app/shell/shell.dart';
 import 'package:copypaste_flutter/app/theme/app_overlays.dart';
@@ -335,7 +337,7 @@ void main() {
         tester,
         panel: (context) => AppOverlays.drawerDismissal(
           onDismiss: () {
-            if (!busy) closeDrawer(context);
+            if (!busy) unawaited(closeDrawer<void>(context));
           },
           child: const Text('Panel'),
         ),

@@ -57,6 +57,8 @@ class RuntimeEventService {
   final Future<void> Function(BigInt) _cancel;
   final Stream<runtime.RuntimeEvent> Function(BigInt) _watch;
   late final StreamController<runtime.RuntimeEvent> _events;
+  // Cancelled through a local copy in _stop, which the lint misses.
+  // ignore: cancel_subscriptions
   StreamSubscription<runtime.RuntimeEvent>? _subscription;
   Completer<bool>? _ready;
   BigInt? _id;
@@ -86,7 +88,7 @@ class RuntimeEventService {
         : (_ready = Completer<bool>());
     ready.future.ignore();
     var reportedError = false;
-    () async {
+    unawaited(() async {
       try {
         final id = await _allocate();
         if (generation != _generation) {
@@ -120,7 +122,7 @@ class RuntimeEventService {
             _id = null;
             _subscription = null;
             if (!reportedError) _ready = Completer<bool>()..future.ignore();
-            _cancel(id);
+            unawaited(_cancel(id));
             _retry = Timer(const Duration(seconds: 1), () {
               if (generation == _generation && _events.hasListener) {
                 _start();
@@ -148,7 +150,7 @@ class RuntimeEventService {
           });
         }
       }
-    }();
+    }());
   }
 
   void _stop() {
@@ -160,7 +162,7 @@ class RuntimeEventService {
     _subscription = null;
     _id = null;
     _ready = null;
-    subscription?.cancel();
-    if (id != null) _cancel(id);
+    unawaited(subscription?.cancel());
+    if (id != null) unawaited(_cancel(id));
   }
 }

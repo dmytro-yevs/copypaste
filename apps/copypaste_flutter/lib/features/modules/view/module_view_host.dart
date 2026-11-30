@@ -325,7 +325,7 @@ class ModuleViewDrawer extends StatelessWidget {
   Widget build(BuildContext context) => CallbackShortcuts(
     bindings: {
       const SingleActivator(LogicalKeyboardKey.escape): () =>
-          unawaited(closeDrawer(context)),
+          unawaited(closeDrawer<void>(context)),
     },
     child: ConstrainedBox(
       key: ValueKey('module-view-drawer-${controller.moduleId}'),
@@ -346,7 +346,7 @@ class ModuleViewDrawer extends StatelessWidget {
                     style: AppTheme.controlButtonStyle(
                       const ButtonStyle.ghostIcon(),
                     ),
-                    onPressed: () => closeDrawer(context),
+                    onPressed: () => closeDrawer<void>(context),
                     child: const AppIconFrame(child: Icon(LucideIcons.x)),
                   ),
                 ),
@@ -496,7 +496,7 @@ Future<void> showModuleViewDrawer(
         services: services,
         onFinished: (result) {
           finished = result;
-          unawaited(closeDrawer(drawerContext));
+          unawaited(closeDrawer<void>(drawerContext));
         },
       ),
     ).future;
