@@ -12,8 +12,8 @@ use copypaste_p2p::Node;
 use tokio::sync::{broadcast, watch};
 
 use crate::{
-    deadlines, features, host, peer_store, peer_sync, space, Changes, ClipboardWriter, Meta, P2p,
-    Runtime, RuntimeError, RuntimeHost, RuntimeParts, Settings, EVENT_BUFFER,
+    changes::Changes, deadlines, features, host, peer_store, peer_sync, space, ClipboardWriter,
+    Meta, P2p, Runtime, RuntimeError, RuntimeHost, RuntimeParts, Settings, EVENT_BUFFER,
 };
 
 impl Runtime {
@@ -116,16 +116,13 @@ impl Runtime {
         let modules = Arc::new(copypaste_modules::ModuleHost::new(&data_dir));
         let events = broadcast::channel(EVENT_BUFFER).0;
         let deadlines = Arc::new(deadlines::Deadlines::default());
-        let changes = Arc::new(Changes {
-            events: events.clone(),
-            store: store.clone(),
-            modules: Arc::downgrade(&modules),
-            host: Arc::clone(&host),
-            deadlines: Arc::clone(&deadlines),
-            clipboard: features::ClipboardOwner::default(),
-            library: Mutex::default(),
-            progress: Mutex::default(),
-        });
+        let changes = Arc::new(Changes::new(
+            events.clone(),
+            store.clone(),
+            Arc::downgrade(&modules),
+            Arc::clone(&host),
+            Arc::clone(&deadlines),
+        ));
         let instant_clipboard = Arc::new(copypaste_core::sync::InstantClipboard::default());
         let file_downloads = Arc::new(copypaste_core::file_download::FileDownloads::default());
         let file_jobs = Arc::new(features::FileJobs::new(
