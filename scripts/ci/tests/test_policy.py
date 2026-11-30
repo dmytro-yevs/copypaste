@@ -195,7 +195,7 @@ class ReleaseBoundaryTest(unittest.TestCase):
     def test_pull_request_reachable_calls_cannot_inherit_secrets(self):
         documents = deepcopy(self.documents)
         documents["compositor-runtime.yml"]["jobs"]["nested"] = {
-            "uses": "./.github/workflows/secret-scan.yml", "secrets": "inherit"}
+            "uses": "./.github/workflows/linux-native-qualification.yml", "secrets": "inherit"}
         self.assertIn("compositor-runtime.yml: nested would hand release secrets to pull-request code",
                       release_boundary_errors(documents))
 
