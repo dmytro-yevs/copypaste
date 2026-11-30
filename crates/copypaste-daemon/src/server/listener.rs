@@ -431,7 +431,7 @@ async fn handle_connection(
                 break;
             };
             let (modules, id, endpoint) = (
-                Arc::clone(&state.runtime.modules),
+                Arc::clone(state.runtime.modules()),
                 id.clone(),
                 endpoint.clone(),
             );
@@ -1280,7 +1280,7 @@ mod tests {
             .await;
         assert_eq!(response.id, 81);
         assert_eq!(response.error_code, Some(ErrorCode::NotReady));
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
 
         let stream = transport::connect(&path).await.expect("draining endpoint");
         let mut client = Client::new(stream);
@@ -1648,13 +1648,13 @@ mod tests {
         let bytes = vec![9; copypaste_core::file_transfer::CHUNK_BYTES * 2 + 3];
         std::fs::write(&original, &bytes).unwrap();
         let row = copypaste_core::file_import::import_file(
-            &state.store,
-            &state.keyring,
+            state.store(),
+            state.keyring(),
             &original,
             "original.bin",
             "application/octet-stream",
             original.to_str(),
-            &state.settings.get(),
+            &state.settings().get(),
         )
         .unwrap();
         let path = progress_socket_path(&dir);
@@ -1709,12 +1709,12 @@ mod tests {
         }
         drop(source);
         let row = copypaste_core::file_reference::import(
-            &state.store,
-            &state.keyring,
+            state.store(),
+            state.keyring(),
             original.to_str().unwrap(),
             "original.bin",
             "application/octet-stream",
-            &state.settings.get(),
+            &state.settings().get(),
             None,
         )
         .unwrap();
@@ -1722,7 +1722,7 @@ mod tests {
         let listener = bind(&path).unwrap();
         let (shutdown_tx, shutdown_rx) = watch::channel(false);
         let server = tokio::spawn(run(listener, Arc::clone(&state), shutdown_rx));
-        let mut changes = state.store.subscribe_file_operations();
+        let mut changes = state.store().subscribe_file_operations();
         let destination = dir.path().join("downloaded.bin");
         let mut client = Client::new(transport::connect(&path).await.unwrap());
         let response = client
@@ -1740,7 +1740,7 @@ mod tests {
         tokio::time::timeout(Duration::from_secs(5), async {
             loop {
                 let records = state
-                    .store
+                    .store()
                     .file_operations(false, None, Some("detached-operation"))
                     .unwrap();
                 if let Some(record) = records.first() {

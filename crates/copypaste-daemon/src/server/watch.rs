@@ -114,7 +114,7 @@ pub(super) async fn pump_runtime(
     filter: Option<&WatchFilter>,
 ) {
     let mut transfers =
-        WatchFilter::wants_transfers(filter).then(|| state.store.subscribe_file_operations());
+        WatchFilter::wants_transfers(filter).then(|| state.store().subscribe_file_operations());
     if !send_capture_snapshot(&state, id, writer, filter).await {
         return;
     }
@@ -210,11 +210,11 @@ async fn send_recovery(
     }
     let state = std::sync::Arc::clone(state);
     let Ok((item_count, sync_status)) = tokio::task::spawn_blocking(move || {
-        let count = state.store.count().unwrap_or(0);
+        let count = state.store().count().unwrap_or(0);
         let sync = state
-            .p2p
+            .p2p()
             .node()
-            .sync_status(state.settings.get().sync_enabled);
+            .sync_status(state.settings().get().sync_enabled);
         (count, sync)
     })
     .await

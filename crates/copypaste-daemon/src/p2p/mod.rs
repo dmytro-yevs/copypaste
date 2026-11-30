@@ -28,7 +28,7 @@ mod tests {
 
         let token = copypaste_p2p::transport::PairingToken::generate();
         let pairing_id = token.pairing_id();
-        a.p2p
+        a.p2p()
             .peers()
             .upsert(Peer {
                 pairing_id: pairing_id.clone(),
@@ -41,7 +41,7 @@ mod tests {
                 profile_observed_at_ms: 0,
             })
             .expect("store the pairing on A");
-        b.p2p
+        b.p2p()
             .peers()
             .upsert(Peer {
                 pairing_id: pairing_id.clone(),
@@ -99,7 +99,7 @@ mod tests {
                     events.recv().await.expect("event stream closed").event,
                     EventKind::Peers
                 );
-                if responder.p2p.node().pair_progress().phase
+                if responder.p2p().node().pair_progress().phase
                     == copypaste_p2p::PairingPhase::AwaitingConfirmation
                 {
                     return;
@@ -108,7 +108,7 @@ mod tests {
         })
         .await
         .expect("inbound AwaitingConfirmation event was not published");
-        assert!(responder.p2p.peers().list().is_empty());
+        assert!(responder.p2p().peers().list().is_empty());
 
         let _ = shutdown_tx.send(true);
         bridge.await.expect("pairing event bridge stopped");
@@ -123,15 +123,15 @@ mod tests {
         let bridge = tokio::spawn(receiver.runtime.forward_changes(shutdown_rx.clone()));
         let (pairing_id, addr) = pair(&receiver, &sender, shutdown_rx).await;
 
-        let peer = sender.p2p.peers().get(&pairing_id).unwrap();
-        sender.p2p.node().probe_one(&peer).await.unwrap();
+        let peer = sender.p2p().peers().get(&pairing_id).unwrap();
+        sender.p2p().node().probe_one(&peer).await.unwrap();
         let event = tokio::time::timeout(std::time::Duration::from_secs(1), events.recv())
             .await
             .unwrap()
             .unwrap();
         assert_eq!(event.event, EventKind::Peers);
         assert!(event.sync_status.is_some());
-        let observed = receiver.p2p.peers().get(&pairing_id).unwrap();
+        let observed = receiver.p2p().peers().get(&pairing_id).unwrap();
         assert!(observed.profile.is_some());
         assert!(observed.profile_observed_at_ms > 0);
         assert!(observed.last_seen_ms > 0);
@@ -140,7 +140,7 @@ mod tests {
                 .await
                 .is_err()
         );
-        assert_eq!(receiver.p2p.node().listen_addr(), Some(addr.to_string()));
+        assert_eq!(receiver.p2p().node().listen_addr(), Some(addr.to_string()));
         let _ = shutdown_tx.send(true);
         bridge.await.expect("peer event bridge stopped");
     }
@@ -186,14 +186,14 @@ mod tests {
         // The same item ids on both sides, which is what makes the second
         // session free rather than a second copy of everything.
         let ids_a: std::collections::HashSet<String> = a
-            .store
+            .store()
             .list(100, 0)
             .unwrap()
             .into_iter()
             .map(|row| row.id)
             .collect();
         let ids_b: std::collections::HashSet<String> = b
-            .store
+            .store()
             .list(100, 0)
             .unwrap()
             .into_iter()
@@ -225,7 +225,7 @@ mod tests {
         let stopped = crate::testutil::calls::sync_now(&b, 1, Some(&pairing_id)).await;
         assert!(!stopped.ok);
         assert!(contents(&b).is_empty());
-        assert_eq!(b.p2p.node().cursors().get(&pairing_id).since_ms, 0);
+        assert_eq!(b.p2p().node().cursors().get(&pairing_id).since_ms, 0);
 
         crate::server::dispatch::dispatch_store(
             &b,
@@ -240,7 +240,7 @@ mod tests {
         let resumed = crate::testutil::calls::sync_now(&b, 2, Some(&pairing_id)).await;
         assert!(resumed.ok);
         assert_eq!(contents(&b), ["off then on"]);
-        let cursor = b.p2p.node().cursors().get(&pairing_id).since_ms;
+        let cursor = b.p2p().node().cursors().get(&pairing_id).since_ms;
         assert!(
             cursor > 0,
             "the completed session did not commit its cursor"
@@ -257,7 +257,7 @@ mod tests {
         assert_eq!(results[0].error, None);
         assert_eq!(results[0].received, 0, "the replay applied an item again");
         assert_eq!(contents(&b), ["off then on"]);
-        assert!(b.p2p.node().cursors().get(&pairing_id).since_ms >= cursor);
+        assert!(b.p2p().node().cursors().get(&pairing_id).since_ms >= cursor);
         let _ = shutdown_tx.send(true);
     }
 
@@ -304,7 +304,7 @@ mod tests {
 
         // A different pairing entirely: well-formed, and unknown to A.
         let stranger = copypaste_p2p::transport::PairingToken::generate();
-        b.p2p
+        b.p2p()
             .peers()
             .upsert(Peer {
                 pairing_id: stranger.pairing_id(),
@@ -336,14 +336,14 @@ mod tests {
     fn two_states_have_distinct_device_identities() {
         let (a, _da) = test_state("alpha");
         let (b, _db) = test_state("beta");
-        assert_ne!(a.meta.device_id(), b.meta.device_id());
-        assert_eq!(a.meta.device_name(), "alpha");
+        assert_ne!(a.meta().device_id(), b.meta().device_id());
+        assert_eq!(a.meta().device_name(), "alpha");
     }
 
     #[test]
     fn a_listen_address_is_never_loopback() {
         let (state, _dir) = test_state("alpha");
-        if let Some(addr) = state.p2p.listen_addr() {
+        if let Some(addr) = state.p2p().listen_addr() {
             let parsed: SocketAddr = addr.parse().expect("a socket address");
             assert!(!parsed.ip().is_loopback(), "{addr}");
         }

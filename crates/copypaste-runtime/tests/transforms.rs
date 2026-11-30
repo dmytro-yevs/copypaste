@@ -67,14 +67,14 @@ impl Device {
     fn capture(&self, text: &str, app: Option<(&str, &str)>) -> String {
         let runtime = &self.runtime;
         let item = copypaste_core::ingest_into_with_capture_source(
-            &runtime.store,
-            &runtime.keyring,
+            runtime.store(),
+            runtime.keyring(),
             text,
             content_type::TEXT,
             copypaste_core::now_ms(),
             app.map(|(bundle, _)| bundle),
             app.map(|(_, name)| name),
-            &runtime.settings.config(),
+            &runtime.settings().config(),
         )
         .unwrap()
         .into_item();
@@ -145,7 +145,7 @@ impl Device {
 fn sync(from: &Device, to: &Device) {
     let (source, target) = (&from.runtime, &to.runtime);
     for row in source
-        .store
+        .store()
         .versions_since(0, 1000)
         .unwrap()
         .into_iter()
@@ -154,12 +154,12 @@ fn sync(from: &Device, to: &Device) {
         let bytes = if row.deleted {
             Default::default()
         } else {
-            open_version_bytes(&source.keyring, &row).unwrap()
+            open_version_bytes(source.keyring(), &row).unwrap()
         };
         let binary = content_type::is_binary(&row.content_type);
         apply_remote_version(
-            &target.store,
-            &target.keyring,
+            target.store(),
+            target.keyring(),
             to.name,
             &RemoteVersion {
                 item_id: &row.id,
@@ -266,13 +266,13 @@ fn a_failing_step_stops_the_chain_and_names_the_step() {
 fn paste_adds_no_history_row_and_restores_the_previous_clipboard() {
     let device = Device::new("a");
     device.capture("previous", None);
-    let rows = device.runtime.store.count().unwrap();
+    let rows = device.runtime.store().count().unwrap();
     let pasted = delivered(device.run(
         text("hello"),
         steps(&["case.upper"]),
         TransformAction::Paste,
     ));
-    assert_eq!(device.runtime.store.count().unwrap(), rows);
+    assert_eq!(device.runtime.store().count().unwrap(), rows);
     let (written, _, options) = device.writes().pop().unwrap();
     assert_eq!(written, "HELLO");
     assert!(options.transient);
@@ -321,7 +321,7 @@ fn copy_creates_a_plain_text_clip_with_provenance() {
         ("hello_world", content_type::TEXT)
     );
     assert!(!options.transient);
-    assert!(device.runtime.store.get(&source).unwrap().is_some());
+    assert!(device.runtime.store().get(&source).unwrap().is_some());
 }
 
 #[test]
@@ -329,7 +329,7 @@ fn save_as_new_clip_keeps_the_original_and_the_clipboard() {
     let device = Device::new("a");
     let source = device.capture("original", None);
     let writes = device.writes().len();
-    let rows = device.runtime.store.count().unwrap();
+    let rows = device.runtime.store().count().unwrap();
     let saved = item(device.run(
         TransformSource::Clip { id: source.clone() },
         steps(&["case.upper"]),
@@ -337,9 +337,9 @@ fn save_as_new_clip_keeps_the_original_and_the_clipboard() {
     ));
     assert_eq!(saved.content, "ORIGINAL");
     assert_ne!(saved.id, source);
-    assert_eq!(device.runtime.store.count().unwrap(), rows + 1);
+    assert_eq!(device.runtime.store().count().unwrap(), rows + 1);
     assert_eq!(device.writes().len(), writes);
-    assert!(device.runtime.store.get(&source).unwrap().is_some());
+    assert!(device.runtime.store().get(&source).unwrap().is_some());
 }
 
 #[test]
@@ -407,8 +407,8 @@ fn a_pipeline_with_an_unknown_step_round_trips_and_cannot_run() {
         deleted_at: None,
     });
     a.runtime
-        .store
-        .write_organization_record(&a.runtime.keyring.item_key(), record.clone())
+        .store()
+        .write_organization_record(&a.runtime.keyring().item_key(), record.clone())
         .unwrap();
     sync(&a, &b);
     let listed = &b.pipelines()[0].steps[0];
@@ -431,7 +431,7 @@ fn a_pipeline_with_an_unknown_step_round_trips_and_cannot_run() {
     sync(&b, &c);
     let stored = c
         .runtime
-        .store
+        .store()
         .organization_record(RecordKey::Pipeline("from-newer"))
         .unwrap();
     assert_eq!(stored, Some(record));

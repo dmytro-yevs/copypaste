@@ -174,7 +174,7 @@ async fn ai_tools_serve_redacted_history_over_an_endpoint_until_disabled() {
     let signer = PackageSigner::default();
     state
         .runtime
-        .modules
+        .modules()
         .trust_package_key(&signer.public_key());
     let path = test_socket_path(&dir, "daemon.sock");
     let (shutdown_tx, shutdown_rx) = watch::channel(false);

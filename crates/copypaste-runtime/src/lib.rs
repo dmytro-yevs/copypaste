@@ -77,19 +77,19 @@ pub struct RuntimeParts {
 
 /// Storage, settings and peer networking shared by every platform host.
 pub struct Runtime {
-    pub store: Store,
-    pub keyring: Arc<Keyring>,
-    pub meta: Meta,
-    pub p2p: P2p,
-    pub settings: Arc<Settings>,
-    pub modules: Arc<copypaste_modules::ModuleHost>,
-    pub spoilers: copypaste_core::spoiler::Spoilers,
-    pub instant_clipboard: Arc<copypaste_core::sync::InstantClipboard>,
-    pub file_downloads: Arc<copypaste_core::file_download::FileDownloads>,
+    store: Store,
+    keyring: Arc<Keyring>,
+    meta: Meta,
+    p2p: P2p,
+    settings: Arc<Settings>,
+    modules: Arc<copypaste_modules::ModuleHost>,
+    spoilers: copypaste_core::spoiler::Spoilers,
+    instant_clipboard: Arc<copypaste_core::sync::InstantClipboard>,
+    file_downloads: Arc<copypaste_core::file_download::FileDownloads>,
     file_jobs: Arc<features::FileJobs>,
     /// The sync view both transports read and write through. Its hooks hold
     /// no reference back to the runtime, so it can be held here.
-    pub source: Arc<StoreSource>,
+    source: Arc<StoreSource>,
     host: Arc<dyn RuntimeHost>,
     data_dir: PathBuf,
     changes: Arc<Changes>,
@@ -239,6 +239,44 @@ pub struct CaptureSourceApp {
     pub icon: Option<copypaste_core::SourceAppIconMetadata>,
 }
 
+/// What platform hosts read in place. Everything else stays behind the
+/// runtime's own methods.
+impl Runtime {
+    pub fn store(&self) -> &Store {
+        &self.store
+    }
+
+    pub fn keyring(&self) -> &Arc<Keyring> {
+        &self.keyring
+    }
+
+    pub fn meta(&self) -> &Meta {
+        &self.meta
+    }
+
+    pub fn p2p(&self) -> &P2p {
+        &self.p2p
+    }
+
+    pub fn settings(&self) -> &Arc<Settings> {
+        &self.settings
+    }
+
+    pub fn modules(&self) -> &Arc<copypaste_modules::ModuleHost> {
+        &self.modules
+    }
+
+    #[cfg(feature = "test-support")]
+    pub fn spoilers(&self) -> &copypaste_core::spoiler::Spoilers {
+        &self.spoilers
+    }
+
+    #[cfg(feature = "test-support")]
+    pub fn source(&self) -> &Arc<StoreSource> {
+        &self.source
+    }
+}
+
 impl Runtime {
     pub fn set_inference_launcher(
         &self,
@@ -373,7 +411,7 @@ impl Runtime {
                 modules.wake_sync();
             }
         });
-        let source = Arc::new(Self::source(
+        let source = Arc::new(Self::sync_source(
             &store,
             &keyring,
             &meta,
@@ -451,7 +489,7 @@ impl Runtime {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn source(
+    fn sync_source(
         store: &Store,
         keyring: &Arc<Keyring>,
         meta: &Meta,

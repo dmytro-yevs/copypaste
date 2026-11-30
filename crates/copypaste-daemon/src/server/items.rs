@@ -142,7 +142,7 @@ mod tests {
             );
             assert!(response.ok, "file import failed");
         }
-        assert_eq!(state.store.count().unwrap(), 2);
+        assert_eq!(state.store().count().unwrap(), 2);
         let Some(ResponseData::Page(page)) = list(&state, 2, 10, None).data else {
             panic!("expected page");
         };
@@ -168,11 +168,11 @@ mod tests {
     }
 
     fn seed_legacy_text(state: &AppState, id: &str, content: &str, content_type: &str) {
-        let key = state.keyring.item_key();
+        let key = state.keyring().item_key();
         let (nonce, content_ciphertext) = copypaste_core::encrypt(content.as_bytes(), &key, id)
             .expect("the current item key seals the direct legacy row");
         state
-            .store
+            .store()
             .insert(copypaste_core::NewItem {
                 id: id.to_string(),
                 content_ciphertext,
@@ -195,14 +195,14 @@ mod tests {
         metadata: Option<&copypaste_core::FileMetadata>,
     ) -> StoredItem {
         copypaste_core::ingest_binary_into_with_capture_context(
-            &state.store,
-            &state.keyring,
+            state.store(),
+            state.keyring(),
             bytes,
             content_type,
             copypaste_core::now_ms(),
             None,
             metadata,
-            &state.settings.get(),
+            &state.settings().get(),
         )
         .unwrap()
         .into_item()
@@ -318,13 +318,13 @@ mod tests {
         let (state, _dir) = test_state("old name");
         assert!(set_device_name(&state, 1, "  Kitchen Mac  ").ok);
 
-        let reopened = copypaste_runtime::Meta::open(&state.store, "ignored hostname").unwrap();
-        assert_eq!(reopened.device_id(), state.meta.device_id());
+        let reopened = copypaste_runtime::Meta::open(state.store(), "ignored hostname").unwrap();
+        assert_eq!(reopened.device_id(), state.meta().device_id());
         assert_eq!(reopened.device_name(), "Kitchen Mac");
         match status(&state, 2).data {
             Some(ResponseData::Status(status)) => {
                 assert_eq!(status.device_name, "Kitchen Mac");
-                assert_eq!(status.device_id.as_deref(), Some(state.meta.device_id()));
+                assert_eq!(status.device_id.as_deref(), Some(state.meta().device_id()));
             }
             other => panic!("{other:?}"),
         }
@@ -336,7 +336,7 @@ mod tests {
         let response = set_device_name(&state, 1, " \n\t ");
         assert!(!response.ok);
         assert_eq!(response.error_code, Some(ErrorCode::InvalidRequest));
-        assert_eq!(state.meta.device_name(), "Office Mac");
+        assert_eq!(state.meta().device_name(), "Office Mac");
     }
 
     /// Rule 4. `status` is the one reply a support flow is built on, so a path
@@ -410,14 +410,14 @@ mod tests {
         );
         seed_legacy_text(&state, "legacy-plus-one", &body, TEXT);
         let before = state
-            .store
+            .store()
             .get("legacy-plus-one")
             .unwrap()
             .unwrap()
             .content_ciphertext;
-        let source = state.store.get("legacy-plus-one").unwrap().unwrap();
+        let source = state.store().get("legacy-plus-one").unwrap().unwrap();
         state
-            .store
+            .store()
             .insert(copypaste_core::NewItem {
                 id: "legacy-wrong-aad".into(),
                 content_ciphertext: source.content_ciphertext.clone(),
@@ -499,7 +499,7 @@ mod tests {
         }
         assert_eq!(
             state
-                .store
+                .store()
                 .get("legacy-plus-one")
                 .unwrap()
                 .unwrap()
@@ -533,7 +533,7 @@ mod tests {
             TEXT,
         );
         seed_legacy_text(&state, "search-follower", "bounded search", TEXT);
-        let ranked = state.store.search("bounded search", 20).unwrap();
+        let ranked = state.store().search("bounded search", 20).unwrap();
 
         let page = match search(&state, 1, "bounded search", 20).data {
             Some(ResponseData::Page(page)) => page,
@@ -588,10 +588,10 @@ mod tests {
             matches!(snapshot.data, Some(ResponseData::SpoilerState { revealed_ids, .. }) if revealed_ids == [item.id.clone()])
         );
         assert!(set_secret(&state, 5, &item.id, true).ok);
-        assert!(state.spoilers.snapshot().1.is_empty());
+        assert!(state.spoilers().snapshot().1.is_empty());
         assert!(set_spoiler_revealed(&state, 6, Some(&item.id), true).ok);
         assert!(set_spoiler_revealed(&state, 7, None, false).ok);
-        assert!(state.spoilers.snapshot().1.is_empty());
+        assert!(state.spoilers().snapshot().1.is_empty());
         assert!(!set_spoiler_revealed(&state, 8, Some("missing"), true).ok);
         assert_eq!(writes.count(), 0);
     }
@@ -766,7 +766,7 @@ mod tests {
         // What offset pagination would have done instead: page 1 held two rows,
         // so page 2 is `OFFSET 2` — and the new capture has pushed the row that
         // was last on page 1 down into it.
-        let offset_page = state.store.list(2, 2).unwrap();
+        let offset_page = state.store().list(2, 2).unwrap();
         assert_eq!(
             offset_page[0].id, first.items[1].id,
             "offset would have repeated the last row of page 1"
@@ -864,7 +864,7 @@ mod tests {
         let first = add(1);
         let second = add(2);
         assert_eq!(first.id, second.id);
-        assert_eq!(state.store.count().unwrap(), 1);
+        assert_eq!(state.store().count().unwrap(), 1);
     }
 
     #[test]
@@ -874,14 +874,14 @@ mod tests {
             .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")
             .unwrap();
         let image = copypaste_core::ingest_binary_into_with_capture_context(
-            &state.store,
-            &state.keyring,
+            state.store(),
+            state.keyring(),
             &source,
             copypaste_ipc::content_type::IMAGE_PNG,
             copypaste_core::now_ms(),
             None,
             None,
-            &state.settings.get(),
+            &state.settings().get(),
         )
         .unwrap()
         .into_item();
@@ -988,7 +988,7 @@ mod tests {
             b"image bytes",
             None,
         );
-        let original = state.store.get(&image.id).unwrap().unwrap();
+        let original = state.store().get(&image.id).unwrap().unwrap();
         assert!(add(&state, 1, "newer text").ok);
         assert_eq!(
             crate::notify::count_requests(|| {
@@ -996,10 +996,10 @@ mod tests {
             }),
             1
         );
-        assert_eq!(state.store.list(10, 0).unwrap()[0].id, image.id);
+        assert_eq!(state.store().list(10, 0).unwrap()[0].id, image.id);
         assert_eq!(
             state
-                .store
+                .store()
                 .get(&image.id)
                 .unwrap()
                 .unwrap()
@@ -1012,7 +1012,7 @@ mod tests {
                 "recognized text".into()
             )]
         );
-        assert_eq!(state.store.count().unwrap(), 2);
+        assert_eq!(state.store().count().unwrap(), 2);
     }
 
     #[test]
@@ -1075,7 +1075,7 @@ mod tests {
             &source,
             None,
         );
-        let original = state.store.get(&item.id).unwrap().unwrap();
+        let original = state.store().get(&item.id).unwrap().unwrap();
         let preview = match image_preview(
             &state,
             1,
@@ -1092,12 +1092,12 @@ mod tests {
             other => panic!("{other:?}"),
         };
         assert_eq!((preview.width, preview.height), (320, 320));
-        let stored = state.store.get(&item.id).unwrap().unwrap();
+        let stored = state.store().get(&item.id).unwrap().unwrap();
         assert_eq!(stored.content_ciphertext, original.content_ciphertext);
         assert_eq!(
             copypaste_core::open_binary(
                 &stored.content_ciphertext,
-                &state.keyring.item_key(),
+                &state.keyring().item_key(),
                 &stored.id,
             )
             .unwrap()
@@ -1157,7 +1157,7 @@ mod tests {
             Some(ErrorCode::InvalidRequest)
         );
         assert_eq!(std::fs::read(&destination).unwrap(), original);
-        assert_eq!(state.store.count().unwrap(), 1);
+        assert_eq!(state.store().count().unwrap(), 1);
 
         let ResponseData::Item(text) = add(&state, 3, "text").data.unwrap() else {
             panic!("text clip must be added");
@@ -1174,14 +1174,14 @@ mod tests {
     fn image_preview_refuses_an_undecodable_image() {
         let (state, _dir) = test_state("image-preview-invalid");
         let image = copypaste_core::ingest_binary_into_with_capture_context(
-            &state.store,
-            &state.keyring,
+            state.store(),
+            state.keyring(),
             b"bytes",
             copypaste_ipc::content_type::IMAGE_PNG,
             copypaste_core::now_ms(),
             None,
             None,
-            &state.settings.get(),
+            &state.settings().get(),
         )
         .unwrap()
         .into_item();
@@ -1273,10 +1273,10 @@ mod tests {
             Some(ResponseData::Item(item)) => item,
             other => panic!("{other:?}"),
         };
-        assert_eq!(mine.origin_device_id, state.meta.device_id());
+        assert_eq!(mine.origin_device_id, state.meta().device_id());
         assert_eq!(
             mine.origin_device_name.as_deref(),
-            Some(state.meta.device_name().as_str())
+            Some(state.meta().device_name().as_str())
         );
 
         // A row that arrived from elsewhere must not read as local, and it has
@@ -1302,13 +1302,16 @@ mod tests {
         match get(&state, 2, "from-the-phone").data {
             Some(ResponseData::Item(item)) => {
                 assert_eq!(item.origin_device_id, "device-b");
-                assert_ne!(item.origin_device_id, state.meta.device_id());
+                assert_ne!(item.origin_device_id, state.meta().device_id());
                 assert_eq!(item.origin_device_name, None, "no session has named it yet");
             }
             other => panic!("{other:?}"),
         }
 
-        state.meta.record_device_name("device-b", "Phone").unwrap();
+        state
+            .meta()
+            .record_device_name("device-b", "Phone")
+            .unwrap();
         match list(&state, 3, 10, None).data {
             Some(ResponseData::Page(page)) => {
                 let theirs = page
@@ -1320,7 +1323,7 @@ mod tests {
                 let ours = page.items.iter().find(|item| item.id == mine.id).unwrap();
                 assert_eq!(
                     ours.origin_device_name.as_deref(),
-                    Some(state.meta.device_name().as_str())
+                    Some(state.meta().device_name().as_str())
                 );
             }
             other => panic!("{other:?}"),
@@ -1354,7 +1357,7 @@ mod tests {
             Some(ResponseData::HistoryFacets(facets)) => facets
                 .origin_devices
                 .into_iter()
-                .find(|facet| facet.id == state.meta.device_id())
+                .find(|facet| facet.id == state.meta().device_id())
                 .expect("the local device facet"),
             other => panic!("{other:?}"),
         };
@@ -1374,7 +1377,7 @@ mod tests {
         };
         assert_eq!(page.items.len(), 1);
         assert_eq!(page.items[0].id, local.id);
-        assert_eq!(page.items[0].origin_device_id, state.meta.device_id());
+        assert_eq!(page.items[0].origin_device_id, state.meta().device_id());
     }
 
     /// `CopyPaste-f72f` / UI audit finding 9. An ordinary clip is carryable and
@@ -1398,7 +1401,7 @@ mod tests {
         };
         let ahead = added.created_at.saturating_add(60_000);
         state
-            .store
+            .store()
             .set_state_all(&[
                 (
                     "module:copypaste.supabase:cloud_upload_floor_ms",
@@ -1414,14 +1417,14 @@ mod tests {
         assert!(delete(&state, 2, &added.id).ok);
 
         let floor = state
-            .store
+            .store()
             .state_ms("module:copypaste.supabase:cloud_upload_floor_ms")
             .unwrap();
         assert!(
             floor <= ahead,
             "delete left the upload floor ahead of the tombstone"
         );
-        let offered = state.store.versions_since(floor, 100).unwrap();
+        let offered = state.store().versions_since(floor, 100).unwrap();
         assert!(
             offered.iter().any(|row| row.id == added.id && row.deleted),
             "the tombstone was not offered above the floor"
@@ -1434,19 +1437,19 @@ mod tests {
         assert!(add(&state, 1, "clear me").ok);
         let ahead = copypaste_core::now_ms().saturating_add(60_000);
         state
-            .store
+            .store()
             .set_state_ms("module:copypaste.supabase:cloud_upload_floor_ms", ahead)
             .unwrap();
 
         assert!(delete_all(&state, 2, None).ok);
 
         let floor = state
-            .store
+            .store()
             .state_ms("module:copypaste.supabase:cloud_upload_floor_ms")
             .unwrap();
         assert!(floor < ahead, "delete_all left the upload floor ahead");
         assert!(
-            !state.store.versions_since(floor, 100).unwrap().is_empty(),
+            !state.store().versions_since(floor, 100).unwrap().is_empty(),
             "cleared tombstones were not offered"
         );
     }
@@ -1465,6 +1468,6 @@ mod tests {
         );
         assert!(!response.ok);
         assert_eq!(response.error_code, Some(ErrorCode::InvalidRequest));
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
     }
 }

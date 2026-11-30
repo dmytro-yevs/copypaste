@@ -88,15 +88,15 @@ impl Device {
     fn capture(&self, text: &str) -> String {
         let runtime = &self.runtime;
         copypaste_core::ingest_into_with_capture_source_metadata(
-            &runtime.store,
-            &runtime.keyring,
+            runtime.store(),
+            runtime.keyring(),
             text,
             content_type::TEXT,
             copypaste_core::now_ms(),
             None,
             None,
             None,
-            &runtime.settings.config(),
+            &runtime.settings().config(),
         )
         .unwrap()
         .into_item()
@@ -105,7 +105,7 @@ impl Device {
 
     fn secret(&self, id: &str) -> bool {
         self.runtime
-            .store
+            .store()
             .get(id)
             .unwrap()
             .unwrap()
@@ -117,16 +117,16 @@ impl Device {
 /// Every version `from` holds, applied to `to` as a cloud pull would.
 fn sync(from: &Device, to: &Device) {
     let (source, target) = (&from.runtime, &to.runtime);
-    for row in source.store.versions_since(0, 5000).unwrap() {
+    for row in source.store().versions_since(0, 5000).unwrap() {
         let bytes = if row.deleted {
             Default::default()
         } else {
-            open_version_bytes(&source.keyring, &row).unwrap()
+            open_version_bytes(source.keyring(), &row).unwrap()
         };
         let binary = content_type::is_binary(&row.content_type);
         apply_remote_version(
-            &target.store,
-            &target.keyring,
+            target.store(),
+            target.keyring(),
             to.name,
             &RemoteVersion {
                 item_id: &row.id,
@@ -195,7 +195,7 @@ fn testing_a_sample_reports_each_condition_and_stores_nothing() {
     assert_eq!(results, [TraceResult::Matched, TraceResult::Unknown]);
     assert_eq!(step.actions, ["add_tags"]);
     assert_eq!(trace.tag_ids, ["invoices"]);
-    assert_eq!(device.runtime.store.count().unwrap(), 0);
+    assert_eq!(device.runtime.store().count().unwrap(), 0);
 }
 
 #[test]
@@ -213,13 +213,13 @@ fn editing_a_rule_changes_existing_clips_only_once_applied() {
         },
     );
 
-    let store = &device.runtime.store;
+    let store = device.runtime.store();
     let save_tag = HistoryTagMutation::Save {
         id: None,
         name: "Reports".into(),
     };
     store
-        .mutate_history_tags(&device.runtime.keyring.item_key(), &save_tag)
+        .mutate_history_tags(&device.runtime.keyring().item_key(), &save_tag)
         .unwrap();
     let tag = store.history_tags(&[]).unwrap().tags.remove(0).id;
     let actions = format!(
@@ -247,7 +247,7 @@ fn editing_a_rule_changes_existing_clips_only_once_applied() {
     assert!(device.secret(&target));
     let annotations = device
         .runtime
-        .store
+        .store()
         .item_annotations(std::slice::from_ref(&target))
         .unwrap()
         .remove(&target)
@@ -274,8 +274,8 @@ fn editing_a_rule_changes_existing_clips_only_once_applied() {
         preview_token: plan.token,
         request_id: "a3".into(),
     });
-    assert!(device.runtime.store.get(&obsolete).unwrap().is_none());
-    assert!(device.runtime.store.get(&pinned).unwrap().is_some());
+    assert!(device.runtime.store().get(&obsolete).unwrap().is_none());
+    assert!(device.runtime.store().get(&pinned).unwrap().is_some());
 
     let ResponseData::RuleTrace(trace) = device
         .runtime
@@ -324,7 +324,7 @@ fn a_cancelled_preview_of_a_thousand_clips_changes_nothing() {
     assert_eq!(gone.error_code, Some(ErrorCode::NotFound));
     let secret = device
         .runtime
-        .store
+        .store()
         .list(1000, 0)
         .unwrap()
         .iter()

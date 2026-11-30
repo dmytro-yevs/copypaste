@@ -114,7 +114,7 @@ fn two_processes_get_distinct_attributions() {
     // attribution.
     let (state, _data) = test_state("two-writer-attribution");
     let now = copypaste_core::now_ms();
-    let settings = state.settings.get().clone();
+    let settings = state.settings().get().clone();
     let notes = ingest_capture(&state, &settings, first, now)
         .expect("the ordinary capture")
         .into_item();
@@ -125,19 +125,23 @@ fn two_processes_get_distinct_attributions() {
     assert_eq!(second.app_bundle_id.as_deref(), Some(CREDENTIAL_IMAGE));
     assert!(
         !state
-            .store
+            .store()
             .search("battery", 10)
             .expect("search")
             .is_empty(),
         "the second capture did not reach full-text search"
     );
     assert!(
-        !state.store.search("agenda", 10).expect("search").is_empty(),
+        !state
+            .store()
+            .search("agenda", 10)
+            .expect("search")
+            .is_empty(),
         "the ordinary item must still be findable"
     );
 
     let advertised: Vec<String> = state
-        .store
+        .store()
         .summaries_since(0, None, 100)
         .expect("summaries")
         .into_iter()

@@ -15,8 +15,8 @@ mod tests {
         let (state, _dir, writes) = crate::testutil::test_state_watching_clipboard("receiver");
         let mut events = state.subscribe_events();
         // The peer source, and the hook-free view the cloud provider receives.
-        let peer = Arc::clone(&state.source);
-        let cloud = state.source.without_version_hook();
+        let peer = Arc::clone(state.source());
+        let cloud = state.source().without_version_hook();
         let remote = |stamp| RemoteVersion {
             item_id: "remote-text",
             content: "received text",
@@ -44,7 +44,7 @@ mod tests {
         assert_eq!(writes.count(), 1);
         assert!(events.try_recv().is_err());
         state
-            .settings
+            .settings()
             .apply(&ConfigPatch {
                 instant_clipboard: Some(false),
                 ..Default::default()
@@ -53,9 +53,9 @@ mod tests {
         assert!(cloud.apply_version(&remote(200)).unwrap());
         assert_eq!(writes.count(), 1);
         assert!(events.try_recv().is_err());
-        assert!(state.settings.get().sync_enabled);
+        assert!(state.settings().get().sync_enabled);
         state
-            .settings
+            .settings()
             .apply(&ConfigPatch {
                 instant_clipboard: Some(true),
                 ..Default::default()

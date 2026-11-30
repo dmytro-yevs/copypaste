@@ -156,7 +156,7 @@ mod tests {
                 assert_eq!(pending.payload_reads, 0);
                 assert_eq!(pending.value, "private fixture");
             }
-            let settings = state.settings.get().clone();
+            let settings = state.settings().get().clone();
             assert!(state
                 .clipboard()
                 .poll_with_policy(crate::clipboard::CapturePolicy::new(&settings))
@@ -224,7 +224,7 @@ mod tests {
         ));
         assert_eq!(result.config.poll_interval_ms, 250);
         assert!(result.restart_required.is_empty());
-        assert_eq!(state.settings.get().poll_interval_ms, 250);
+        assert_eq!(state.settings().get().poll_interval_ms, 250);
     }
 
     #[test]
@@ -245,7 +245,7 @@ mod tests {
         );
         assert!(result.restart_required.is_empty());
         assert_eq!(
-            state.settings.get().storage_quota_bytes,
+            state.settings().get().storage_quota_bytes,
             copypaste_ipc::MIN_STORAGE_QUOTA_BYTES
         );
     }
@@ -268,7 +268,7 @@ mod tests {
             },
         ));
         assert_eq!(result.config.history_limit, 50);
-        assert_eq!(state.store.count().unwrap(), 50);
+        assert_eq!(state.store().count().unwrap(), 50);
         let event = events
             .try_recv()
             .expect("the real sweep must wake watchers");
@@ -321,7 +321,7 @@ mod tests {
         };
 
         effect_ready_rx.recv().unwrap();
-        let second = if state.settings.transition_is_in_progress() {
+        let second = if state.settings().transition_is_in_progress() {
             let (second_started_tx, second_started_rx) = mpsc::channel();
             let state = std::sync::Arc::clone(&state);
             let second = std::thread::spawn(move || {
@@ -360,7 +360,7 @@ mod tests {
 
         assert_eq!(applied(first.join().unwrap()).config.history_limit, 50);
         assert_eq!(applied(second.join().unwrap()).config.history_limit, 100);
-        assert_eq!(state.store.count().unwrap(), 70);
+        assert_eq!(state.store().count().unwrap(), 70);
     }
 
     #[test]
@@ -378,7 +378,7 @@ mod tests {
         assert!(!result.config.lan_visibility);
         assert!(result.restart_required.is_empty());
         assert!(!state
-            .p2p
+            .p2p()
             .node()
             .discovery()
             .expect("a discovery handle")
@@ -402,7 +402,7 @@ mod tests {
         assert!(message.contains("poll_interval_ms"));
         assert!(!message.contains('/'));
         assert_eq!(
-            state.settings.get().poll_interval_ms,
+            state.settings().get().poll_interval_ms,
             ConfigData::default().poll_interval_ms
         );
     }
@@ -410,7 +410,7 @@ mod tests {
     #[test]
     fn the_live_sync_switch_replaces_cancelled_transport_cycles() {
         let (state, _dir) = test_state("sync-transition");
-        let peers_before = state.p2p.sync_cycle().cancel_token();
+        let peers_before = state.p2p().sync_cycle().cancel_token();
 
         let off = set(
             &state,
@@ -421,7 +421,7 @@ mod tests {
             },
         );
         assert!(off.ok);
-        assert!(!state.settings.get().sync_enabled);
+        assert!(!state.settings().get().sync_enabled);
         assert!(peers_before.is_cancelled());
 
         let on = set(
@@ -433,8 +433,8 @@ mod tests {
             },
         );
         assert!(on.ok);
-        assert!(state.settings.get().sync_enabled);
-        assert!(!state.p2p.sync_cycle().cancel_token().is_cancelled());
+        assert!(state.settings().get().sync_enabled);
+        assert!(!state.p2p().sync_cycle().cancel_token().is_cancelled());
     }
 
     #[test]
@@ -489,7 +489,7 @@ mod tests {
         let capture = std::thread::spawn(move || {
             started_tx.send(()).unwrap();
             capture_state
-                .settings
+                .settings()
                 .with_capture_authority(|settings, _| {
                     // This stands for the provider boundary: the worker receives
                     // the policy published by the transition that won authority.
@@ -497,10 +497,10 @@ mod tests {
                 })
         });
         started_rx.recv().unwrap();
-        assert!(state.settings.transition_is_in_progress());
+        assert!(state.settings().transition_is_in_progress());
         release_tx.send(()).unwrap();
         assert!(setter.join().unwrap().ok);
         assert_eq!(capture.join().unwrap(), Some(0));
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
     }
 }

@@ -19,10 +19,10 @@ pub async fn run_name_refresh(state: Arc<AppState>, mut shutdown: watch::Receive
         let result = tokio::task::spawn_blocking(move || {
             let system = SystemDeviceName::current();
             refresh_on_change(&mut seen, &system, |system| {
-                if state.meta.refresh_system_name(system)? {
+                if state.meta().refresh_system_name(system)? {
                     state
-                        .meta
-                        .publish_device_name(|name| state.p2p.node().set_device_name(name));
+                        .meta()
+                        .publish_device_name(|name| state.p2p().node().set_device_name(name));
                 }
                 Ok::<_, copypaste_core::StoreError>(())
             })

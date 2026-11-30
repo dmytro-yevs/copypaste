@@ -237,7 +237,10 @@ pub extern "system" fn Java_com_copypaste_app_MainActivity_releaseRuntimeMemory(
     _env: JNIEnv,
     _class: JClass,
 ) {
-    if let Some(Err(error)) = RUNTIME.get().map(|runtime| runtime.store.release_memory()) {
+    if let Some(Err(error)) = RUNTIME
+        .get()
+        .map(|runtime| runtime.store().release_memory())
+    {
         tracing::warn!(%error, "could not release cached history pages");
     }
     purge_allocator();
@@ -1469,7 +1472,7 @@ pub(crate) async fn watch(
         .map_err(|_| crate::api::RuntimeError::internal())?;
     let mut events = runtime.subscribe_events();
     let mut runtime_events = runtime.subscribe_runtime_events();
-    let mut transfers = runtime.store.subscribe_file_operations();
+    let mut transfers = runtime.store().subscribe_file_operations();
     if sink.add(crate::client::runtime_ready()).is_err() {
         return Ok(());
     }
@@ -1524,7 +1527,7 @@ pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_fileSourceRet
         return JNI_TRUE;
     };
     let retained = runtime
-        .store
+        .store()
         .retains_file_reference(&reference.to_string_lossy())
         .unwrap_or(true);
     if retained {
