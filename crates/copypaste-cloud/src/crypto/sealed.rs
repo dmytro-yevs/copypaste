@@ -1,22 +1,15 @@
-//! Sealed rows: the metadata a format-1 row carries in plaintext columns,
-//! sealed with its payload instead.
+//! Sealed rows: a format-1 row's plaintext metadata, sealed with its payload.
 //!
 //! ```text
-//! content_type column  = SEALED_CONTENT_TYPE
-//! payload_metadata, source_app_bundle_id, source_app_name = NULL
-//! plaintext            = u32_be(header length) || header (JSON) || payload
-//! AAD                  = "copypaste/v2/cloud-row-aead|2|<len>:<item_id>"
+//! content_type column = SEALED_CONTENT_TYPE; metadata and source-app columns = NULL
+//! plaintext = u32_be(header length) || header (JSON) || payload
+//! AAD       = "copypaste/v2/cloud-row-aead|2|<len>:<item_id>"
 //! ```
 //!
-//! The header holds the content type, the payload metadata (file name, MIME
-//! type, the file's size and SHA-256, the privacy and credential flags, the
-//! source-app icon) and the source application. The row signature covers the
-//! marker and the ciphertext, so a sealed row cannot be relabelled as a
-//! format-1 row or the reverse. A tombstone has no payload to seal anything
-//! into and stays format 1.
-//!
-//! A client older than this format verifies a sealed row, fails to open it
-//! under the format-1 AAD, and skips it as undecryptable.
+//! The row signature covers the marker and the ciphertext, so a sealed row
+//! cannot be relabelled as format 1. Tombstones have no payload and stay
+//! format 1. Older clients verify a sealed row, fail to open it under the
+//! format-1 AAD, and skip it as undecryptable.
 
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
