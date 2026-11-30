@@ -223,9 +223,6 @@
       "android": 7,
       "android-native": 90
     },
-    "ci-metrics.yml": {
-      "report": 3
-    },
     "ci.yml": {
       "linux-pr-release-candidate": 3
     },

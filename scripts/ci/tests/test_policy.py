@@ -61,7 +61,7 @@ class PolicyTest(unittest.TestCase):
         import policy
         root = Path(__file__).resolve().parents[3]
         read = policy.read_workflow
-        for workflow, job, days in (("ci-metrics.yml", "report", 90), ("release.yml", "linux", 3)):
+        for workflow, job, days in (("ci.yml", "linux-pr-release-candidate", 90), ("release.yml", "linux", 3)):
             def modified(path):
                 document = read(path)
                 if path.name == workflow:
