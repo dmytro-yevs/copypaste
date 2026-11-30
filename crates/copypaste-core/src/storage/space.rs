@@ -1,6 +1,8 @@
 //! Return unused encrypted pages without rebuilding a live store or polling.
 
 use std::sync::atomic::Ordering;
+use std::sync::{Mutex, PoisonError};
+use std::thread::JoinHandle;
 use std::time::Duration;
 
 use copypaste_fs::file_lock::{lock_shared, try_lock_exclusive, TryLock};
@@ -143,11 +145,34 @@ fn reclaim(conn: &Connection, truncation: WalTruncation) -> rusqlite::Result<()>
     result.and(restored)
 }
 
+/// The background space worker's thread. Dropping the last caller-facing
+/// `Store` joins it, so no SQLite work outlives the store into process exit,
+/// where the SQLCipher and OpenSSL exit handlers free what it would read.
+#[derive(Default)]
+pub(crate) struct SpaceWorker {
+    thread: Mutex<Option<JoinHandle<()>>>,
+}
+
+impl Drop for SpaceWorker {
+    fn drop(&mut self) {
+        let thread = self
+            .thread
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner);
+        if let Some(thread) = thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
 impl Store {
     pub(super) fn request_space_reclaim(&self) {
         if !self.incremental_reclaim {
             return;
         }
+        let Some(owner) = &self.space_worker else {
+            return;
+        };
         self.reclaim_requested.store(true, Ordering::Release);
         if self
             .reclaiming
@@ -156,26 +181,41 @@ impl Store {
         {
             return;
         }
-        let store = self.clone();
-        let result = std::thread::Builder::new()
+        let mut slot = owner.thread.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(finished) = slot.take() {
+            let _ = finished.join();
+        }
+        let store = self.without_space_worker();
+        let spawned = std::thread::Builder::new()
             .name("history-space".into())
-            .spawn(move || {
-                store.reclaim_requested.store(false, Ordering::Release);
-                let result = store.conn().and_then(|conn| {
-                    reclaim(&conn, WalTruncation::AfterReclaim).map_err(Into::into)
-                });
-                if let Err(error) = &result {
-                    tracing::debug!(%error, "deferred history space maintenance");
-                }
-                store.reclaiming.store(false, Ordering::Release);
-                // A deletion arriving after the last freelist read must not
-                // disappear merely because it was coalesced with this worker.
-                if result.is_ok() && store.reclaim_requested.swap(false, Ordering::AcqRel) {
-                    store.request_space_reclaim();
-                }
-            });
-        if result.is_err() {
+            .spawn(move || store.reclaim_until_quiet());
+        match spawned {
+            Ok(thread) => *slot = Some(thread),
+            Err(_) => self.reclaiming.store(false, Ordering::Release),
+        }
+    }
+
+    fn reclaim_until_quiet(&self) {
+        loop {
+            self.reclaim_requested.store(false, Ordering::Release);
+            let result = self
+                .conn()
+                .and_then(|conn| reclaim(&conn, WalTruncation::AfterReclaim).map_err(Into::into));
+            if let Err(error) = &result {
+                tracing::debug!(%error, "deferred history space maintenance");
+            }
             self.reclaiming.store(false, Ordering::Release);
+            // A deletion arriving after the last freelist read must not
+            // disappear merely because it was coalesced with this worker.
+            let again = result.is_ok()
+                && self.reclaim_requested.swap(false, Ordering::AcqRel)
+                && self
+                    .reclaiming
+                    .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+                    .is_ok();
+            if !again {
+                return;
+            }
         }
     }
 }

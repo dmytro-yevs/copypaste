@@ -40,6 +40,8 @@ pub struct Store {
     pub(super) reclaiming: Arc<AtomicBool>,
     pub(super) reclaim_requested: Arc<AtomicBool>,
     pub(super) incremental_reclaim: bool,
+    /// Held by every caller-facing handle, never by the space worker itself.
+    pub(super) space_worker: Option<Arc<super::space::SpaceWorker>>,
     _space_lock: Option<Arc<std::fs::File>>,
     #[cfg(test)]
     before_retention: Arc<Mutex<Option<BeforeRetentionHook>>>,
@@ -108,6 +110,7 @@ impl Store {
             facet_cache: Arc::new(Mutex::new(None)),
             reclaiming: Arc::new(AtomicBool::new(false)),
             reclaim_requested: Arc::new(AtomicBool::new(false)),
+            space_worker: Some(Arc::default()),
             #[cfg(test)]
             before_retention: Arc::new(Mutex::new(None)),
         })
@@ -143,9 +146,19 @@ impl Store {
             facet_cache: Arc::new(Mutex::new(None)),
             reclaiming: Arc::new(AtomicBool::new(false)),
             reclaim_requested: Arc::new(AtomicBool::new(false)),
+            space_worker: Some(Arc::default()),
             #[cfg(test)]
             before_retention: Arc::new(Mutex::new(None)),
         })
+    }
+
+    /// The handle the space worker runs on: it must not keep its own
+    /// thread's joiner alive.
+    pub(super) fn without_space_worker(&self) -> Self {
+        Self {
+            space_worker: None,
+            ..self.clone()
+        }
     }
 
     /// Checks a connection out of the pool. `pub(super)` so the query modules
