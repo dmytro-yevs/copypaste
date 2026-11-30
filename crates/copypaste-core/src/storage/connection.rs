@@ -72,7 +72,7 @@ const CONNECTION_PRAGMAS: &[&str] = &[
 
 /// Process-wide soft cap on SQLite heap memory.
 ///
-/// The bundled build enables `SQLITE_ENABLE_MEMORY_MANAGEMENT`, so every
+/// `.cargo/config.toml` enables `SQLITE_ENABLE_MEMORY_MANAGEMENT`, so every
 /// connection shares one page-cache LRU and this limit recycles clean pages
 /// across the pool instead of letting each connection keep its own 8 MiB
 /// target warm. It is soft: no allocation fails because of it. 10 MiB is the

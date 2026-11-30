@@ -1,7 +1,7 @@
 //! Disposable, authenticated payload previews for paged History reads.
 use std::io::{Read, Write};
 
-use rusqlite::{params, Connection, DatabaseName, OptionalExtension, Row};
+use rusqlite::{params, Connection, OptionalExtension, Row, MAIN_DB};
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
 
@@ -59,7 +59,7 @@ fn hash_blob(
     rowid: i64,
     hash: &mut Sha256,
 ) -> rusqlite::Result<()> {
-    let mut blob = conn.blob_open(DatabaseName::Main, table, column, rowid, true)?;
+    let mut blob = conn.blob_open(MAIN_DB, table, column, rowid, true)?;
     let mut buffer = [0u8; HASH_BUFFER_BYTES];
     loop {
         let count = blob

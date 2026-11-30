@@ -16,10 +16,6 @@ version = 2
 # dependencies while retaining vulnerability and unsoundness checks for the
 # entire graph. Revisit this when secret-service 6 is released.
 unmaintained = "workspace"
-ignore = [
-    # Reviewed in config/reviewed-decisions/rustsec-2026-0459.md; expires 2026-12-09.
-    { id = "RUSTSEC-2026-0459", reason = "no libsqlite3-sys release bundles a fixed SQLCipher; CopyPaste never opens an untrusted -wal" },
-]
 
 [licenses]
 version = 2
@@ -39,6 +35,12 @@ allow = [
     "BSL-1.0",                # Boost Software License — clipboard-win
     "CC0-1.0",                # public-domain dedication used by a few transitives
     "CDLA-Permissive-2.0",    # webpki-roots (transitive via reqwest/hyper-rustls in copypaste-supabase)
+]
+# sqlcipher-src carries the SQLCipher amalgamation libsqlite3-sys used to embed:
+# SQLite's public-domain blessing, and libtomcrypt, which the build compiles in
+# no configuration this workspace uses.
+exceptions = [
+    { crate = "sqlcipher-src", allow = ["blessing", "WTFPL"] },
 ]
 confidence-threshold = 0.8
 
