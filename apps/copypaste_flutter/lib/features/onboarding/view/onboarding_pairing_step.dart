@@ -4,7 +4,9 @@ import '../../../app/theme/app_icon_frame.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/state_view.dart';
-import '../../devices/devices.dart';
+import '../../devices/devices_controller.dart';
+import '../../devices/devices_gateway.dart';
+import '../../devices/view/pairing_inspector.dart';
 import '../controller/onboarding_controller.dart';
 
 /// The Devices pairing ceremony inside the space step: entering a code or
