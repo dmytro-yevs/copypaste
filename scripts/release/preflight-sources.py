@@ -50,8 +50,9 @@ def require_secrets(environment, *, build, publish):
 def main():
     root = Path(__file__).parent
     environment = os.environ
-    signing = require_secrets(environment, build=environment["BUILD"] == "true",
-                              publish=environment["PUBLISH"] == "true")
+    require_secrets(environment, build=environment["BUILD"] == "true",
+                    publish=environment["PUBLISH"] == "true")
+    signing = windows_signing(environment)
     repository, commit = environment["GITHUB_REPOSITORY"], environment["RELEASE_COMMIT"]
     if environment.get("LINUX_EVIDENCE_RUN_ID") and not environment.get("LINUX_ARTIFACT_RUN_ID"):
         raise ValueError("External Linux evidence requires its original linux_artifact_run_id")
