@@ -12,7 +12,10 @@ import org.json.JSONObject
 
 internal enum class WidgetKind { Text, Link, Image, File, Color, Code }
 
-/** What tapping a row does in the quick-access activity. */
+/**
+ * What tapping a row does in the quick-access activity, as drawn. A widget
+ * host can rewrite it, so [WidgetClipGate] uses it only to add authentication.
+ */
 internal enum class WidgetTap {
     Copy,
 

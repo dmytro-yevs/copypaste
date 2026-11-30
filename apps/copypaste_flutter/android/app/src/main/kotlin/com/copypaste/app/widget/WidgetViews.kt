@@ -241,7 +241,10 @@ internal object WidgetViews {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
-    /** Row taps fill the template in, so only that PendingIntent is mutable. */
+    /**
+     * Row taps fill the template in, so only that PendingIntent is mutable.
+     * Any widget host can fill in its extras: none of them may decide privacy.
+     */
     private fun quickAccess(context: Context, id: Int, intent: Intent, mutable: Boolean): PendingIntent {
         intent.setClass(context, QuickAccessActivity::class.java).addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION or
