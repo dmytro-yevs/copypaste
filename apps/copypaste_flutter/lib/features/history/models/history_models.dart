@@ -395,6 +395,23 @@ class HistoryClipPage {
   final int skippedUndecryptable;
 }
 
+/// The local calendar day of [value], at midnight.
+DateTime historyCalendarDay(DateTime value) {
+  final local = value.toLocal();
+  return DateTime(local.year, local.month, local.day);
+}
+
+/// The History date group of [value] on the day of [now]: `today`,
+/// `yesterday` or `date-YYYY-MM-DD`, by local calendar day.
+String historyDateSectionKey(DateTime value, DateTime now) {
+  final date = historyCalendarDay(value);
+  final today = historyCalendarDay(now);
+  final yesterday = DateTime(today.year, today.month, today.day - 1);
+  if (date == today) return 'today';
+  if (date == yesterday) return 'yesterday';
+  return 'date-${date.toIso8601String().split('T').first}';
+}
+
 /// Exact sizes of the groups the History list shows for one query, counted by
 /// the runtime rather than from loaded pages.
 @immutable

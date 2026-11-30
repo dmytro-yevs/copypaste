@@ -19,16 +19,6 @@ import 'history_window_index.dart';
 
 enum HistoryLoadState { initial, loading, ready, empty, error }
 
-String _historyDateSectionKey(DateTime value, DateTime now) {
-  final local = value.toLocal();
-  final date = DateTime(local.year, local.month, local.day);
-  final today = DateTime(now.year, now.month, now.day);
-  final yesterday = DateTime(today.year, today.month, today.day - 1);
-  if (date == today) return 'today';
-  if (date == yesterday) return 'yesterday';
-  return 'date-${date.toIso8601String().split('T').first}';
-}
-
 /// Owns the query and filters, the paged row window with its resident
 /// summaries, facets and section state, and the passes that load or refresh
 /// them.
@@ -202,7 +192,7 @@ class HistoryWindowController {
           result.add(id);
           continue;
         }
-        final section = _historyDateSectionKey(
+        final section = historyDateSectionKey(
           DateTime.fromMillisecondsSinceEpoch(page.createdAtMillis[i]),
           now,
         );
