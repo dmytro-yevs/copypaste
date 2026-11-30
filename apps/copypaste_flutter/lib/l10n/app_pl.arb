@@ -625,6 +625,7 @@
   "pairingCodeIncomplete": "Wpisz pełny 8-znakowy kod parowania.",
   "pairingAddressMissing": "Wpisz adres urządzenia w formacie host:port lub skonfiguruj serwer przekaźnikowy w ustawieniach.",
   "pairingWaitingForOtherDevice": "Oczekiwanie na drugie urządzenie",
+  "pairingReplacesExisting": "Już sparowano. Akceptacja zastąpi poprzednie parowanie.",
   "pairingInviteInstructions": "Na drugim urządzeniu wybierz „Wpisz kod” lub „Skanuj kod QR”.",
   "pairingAddress": "Adres",
   "pairingVerificationCode": "Kod weryfikacyjny",

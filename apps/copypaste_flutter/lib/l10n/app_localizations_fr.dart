@@ -2267,6 +2267,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pairingWaitingForOtherDevice => 'En attente de l’autre appareil';
 
   @override
+  String get pairingReplacesExisting =>
+      'Déjà associé. Accepter remplace l’ancienne association.';
+
+  @override
   String get pairingInviteInstructions =>
       'Sur l’autre appareil, choisissez « Saisir un code » ou « Scanner un code QR ».';
 

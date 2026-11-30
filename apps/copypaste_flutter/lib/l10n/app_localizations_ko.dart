@@ -2104,6 +2104,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingWaitingForOtherDevice => '다른 기기를 기다리는 중';
 
   @override
+  String get pairingReplacesExisting => '이미 페어링되어 있습니다. 수락하면 이전 페어링을 대체합니다.';
+
+  @override
   String get pairingInviteInstructions => '다른 기기에서 ‘코드 입력’ 또는 ‘QR 스캔’을 선택하십시오.';
 
   @override

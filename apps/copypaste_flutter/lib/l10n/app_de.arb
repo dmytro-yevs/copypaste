@@ -625,6 +625,7 @@
   "pairingCodeIncomplete": "Den vollständigen 8-stelligen Kopplungscode eingeben.",
   "pairingAddressMissing": "Die host:port-Adresse des Geräts eingeben oder in den Einstellungen einen Relay-Server einrichten.",
   "pairingWaitingForOtherDevice": "Warten auf das andere Gerät",
+  "pairingReplacesExisting": "Bereits gekoppelt. Annehmen ersetzt die alte Kopplung.",
   "pairingInviteInstructions": "Auf dem anderen Gerät „Code eingeben“ oder „QR scannen“ wählen.",
   "pairingAddress": "Adresse",
   "pairingVerificationCode": "Bestätigungscode",

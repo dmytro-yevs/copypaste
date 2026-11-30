@@ -101,6 +101,7 @@ class DevicesController extends ChangeNotifier {
   DevicesLoadState _loadState = DevicesLoadState.loading;
   String? _errorMessage;
   bool _lastErrorWasAction = false;
+  bool _errorIsPairingFailure = false;
   bool _actionInFlight = false;
   bool _rescanInFlight = false;
   bool _pairingInFlight = false;
@@ -251,8 +252,13 @@ class DevicesController extends ChangeNotifier {
       _snapshot = await _gateway.load();
       _reconcileDeviceDetailsTarget(_snapshot!);
       _loadState = DevicesLoadState.ready;
-      _errorMessage = null;
-      _lastErrorWasAction = false;
+      // The runtime reports every pairing state change, a failure included,
+      // so the refresh that change triggers must not erase the failure before
+      // the pairing pane shows it. The pairing flow clears it instead.
+      if (!_errorIsPairingFailure) {
+        _errorMessage = null;
+        _lastErrorWasAction = false;
+      }
       _scheduleFreshnessRefresh(_snapshot!);
       await _adoptIncomingPairing();
     } catch (error) {
@@ -262,6 +268,7 @@ class DevicesController extends ChangeNotifier {
       _errorMessage = _snapshot == null
           ? ErrorText.reason(error)
           : devicesErrorMessage(error);
+      _errorIsPairingFailure = false;
       _lastErrorWasAction = false;
     } finally {
       _refreshInFlight = null;
@@ -580,6 +587,7 @@ class DevicesController extends ChangeNotifier {
       if (!_captureProtectionActive) {
         _pendingAddress = null;
         _errorMessage = AppStrings.current.pairingSecurePresentationUnavailable;
+        _errorIsPairingFailure = false;
         _notify();
         return false;
       }
@@ -622,6 +630,7 @@ class DevicesController extends ChangeNotifier {
     _pendingAddress = address;
     _systemScanError = null;
     _errorMessage = null;
+    _errorIsPairingFailure = false;
     _notify();
     return true;
   }
@@ -659,10 +668,11 @@ class DevicesController extends ChangeNotifier {
       }
       _invitation = qr;
       _errorMessage = null;
+      _errorIsPairingFailure = false;
       _notify();
     } catch (error) {
       if (_disposed || !identical(_pairingSession, session)) return;
-      _errorMessage = devicesErrorMessage(error);
+      _recordPairingError(error);
       _notify();
     }
   }
@@ -684,6 +694,7 @@ class DevicesController extends ChangeNotifier {
       }
       _verificationCode = code;
       _errorMessage = null;
+      _errorIsPairingFailure = false;
       _notify();
     } catch (error) {
       if (_disposed ||
@@ -691,7 +702,7 @@ class DevicesController extends ChangeNotifier {
           !identical(_verificationCodeRequest, request)) {
         return;
       }
-      _errorMessage = devicesErrorMessage(error);
+      _recordPairingError(error);
       _notify();
     }
   }
@@ -715,8 +726,9 @@ class DevicesController extends ChangeNotifier {
     try {
       await session.confirm(accept: accept);
       if (identical(_pairingSession, session)) _locallyConfirmed = accept;
+      _clearPairingError();
     } catch (error) {
-      _errorMessage = devicesErrorMessage(error);
+      _recordPairingError(error);
       // An unconfirmed request is not reported as this device's decision.
       _decisionRequest = null;
     } finally {
@@ -731,6 +743,9 @@ class DevicesController extends ChangeNotifier {
     _invitationExpiryTimer?.cancel();
     _invitationExpiryTimer = null;
     _systemScanError = null;
+    // Dropped before any notification: the pane already showed it in place,
+    // so it must not come back as a toast once the pane is gone.
+    _clearPairingError();
     final closingEpoch = ++_pairingEpoch;
     _pairingInspectorVisible = false;
     _pairingInFlight = false;
@@ -787,6 +802,7 @@ class DevicesController extends ChangeNotifier {
     final epoch = ++_pairingEpoch;
     _pairingInFlight = true;
     _errorMessage = null;
+    _errorIsPairingFailure = false;
     _notify();
     try {
       final session = await operation();
@@ -825,7 +841,7 @@ class DevicesController extends ChangeNotifier {
       if (!_disposed && epoch == _pairingEpoch) {
         // Settled first, so the failure is shown in place, not as a toast.
         _pairingInFlight = false;
-        _errorMessage = devicesErrorMessage(error);
+        _recordPairingError(error);
         _notify();
       }
     } finally {
@@ -919,7 +935,7 @@ class DevicesController extends ChangeNotifier {
       await _startPairing(_gateway.createInvitation);
     } catch (error) {
       if (!_disposed && epoch == _pairingEpoch) {
-        _errorMessage = devicesErrorMessage(error);
+        _recordPairingError(error);
         _pairingInFlight = false;
         _notify();
       }
@@ -948,6 +964,7 @@ class DevicesController extends ChangeNotifier {
       return true;
     } catch (error) {
       _errorMessage = devicesErrorMessage(error);
+      _errorIsPairingFailure = false;
       _lastErrorWasAction = true;
       return false;
     } finally {
@@ -958,8 +975,21 @@ class DevicesController extends ChangeNotifier {
 
   void _setError(Object error, [StackTrace? _]) {
     _errorMessage = devicesErrorMessage(error);
+    _errorIsPairingFailure = false;
     _lastErrorWasAction = false;
     _notify();
+  }
+
+  /// Records a failure of the pairing flow; it stays until that flow changes.
+  void _recordPairingError(Object error) {
+    _errorMessage = devicesErrorMessage(error);
+    _errorIsPairingFailure = true;
+  }
+
+  void _clearPairingError() {
+    if (!_errorIsPairingFailure) return;
+    _errorMessage = null;
+    _errorIsPairingFailure = false;
   }
 
   void _notify() {

@@ -278,6 +278,7 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
     joinedAddresses.add(address);
     return const frb.PairingCeremony(
       ceremonyId: 'join-ceremony-id',
+      replacesPairing: false,
       state: 'handshaking',
     );
   }
@@ -287,6 +288,7 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
     joinedUris.add(uri);
     return const frb.PairingCeremony(
       ceremonyId: 'uri-ceremony-id',
+      replacesPairing: false,
       state: 'handshaking',
     );
   }
@@ -296,6 +298,7 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
     required String ceremonyId,
   }) async => const frb.PairingCeremony(
     ceremonyId: 'ceremony-id',
+    replacesPairing: false,
     state: 'waiting_for_peer',
   );
 
@@ -371,6 +374,7 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
     cancelCeremonyIds.add(ceremonyId);
     return const frb.PairingCeremony(
       ceremonyId: 'ceremony-id',
+      replacesPairing: false,
       state: 'cancelled',
     );
   }
@@ -384,6 +388,7 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
     confirmedVerificationCodes.add(verificationCode);
     return const frb.PairingCeremony(
       ceremonyId: 'ceremony-id',
+      replacesPairing: false,
       state: 'confirmed',
     );
   }
@@ -392,6 +397,7 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
   Future<frb.PairingCeremony> createPairingCeremony() async =>
       frb.PairingCeremony(
         ceremonyId: 'ceremony-id',
+        replacesPairing: false,
         state: 'waiting_for_peer',
         expiresInMs: BigInt.from(60000),
       );

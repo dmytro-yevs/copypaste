@@ -625,6 +625,7 @@
   "pairingCodeIncomplete": "8 文字のペアリングコードをすべて入力してください。",
   "pairingAddressMissing": "デバイスの host:port アドレスを入力するか、設定でリレーサーバーを設定してください。",
   "pairingWaitingForOtherDevice": "もう一方のデバイスを待っています",
+  "pairingReplacesExisting": "すでにペアリング済みです。承認すると以前のペアリングが置き換えられます。",
   "pairingInviteInstructions": "もう一方のデバイスで「コードを入力」または「QR をスキャン」を選択してください。",
   "pairingAddress": "アドレス",
   "pairingVerificationCode": "確認コード",

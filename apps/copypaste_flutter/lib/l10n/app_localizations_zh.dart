@@ -2049,6 +2049,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingWaitingForOtherDevice => '正在等待另一台设备';
 
   @override
+  String get pairingReplacesExisting => '已配对。接受后将替换之前的配对。';
+
+  @override
   String get pairingInviteInstructions => '在另一台设备上，选择“输入代码”或“扫描二维码”。';
 
   @override

@@ -999,6 +999,33 @@ void main() {
     );
   }
 
+  testWidgets('warns when confirming replaces an earlier pairing', (
+    tester,
+  ) async {
+    final gateway = _ScreenGateway();
+    gateway.session.ceremony = const PairingCeremony(
+      state: PairingState.awaitingConfirmation,
+      replacesPairing: true,
+    );
+    final controller = DevicesController(
+      gateway: gateway,
+      captureProtection: _CaptureProtection(),
+    );
+    addTearDown(controller.dispose);
+    await _pumpDevices(tester, controller);
+    await tester.runAsync(
+      () => controller.joinPairingUri('copypaste://pair/v1?test=invitation'),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Already paired. Accepting replaces the old pairing.'),
+      findsOneWidget,
+    );
+    await tester.runAsync(controller.closePairing);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
   for (final platform in [TargetPlatform.macOS, TargetPlatform.windows]) {
     for (final size in [const Size(390, 844), const Size(1400, 900)]) {
       testWidgets('keeps the embedded QR scanner on $platform at $size', (

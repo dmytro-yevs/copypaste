@@ -625,6 +625,7 @@
   "pairingCodeIncomplete": "Insira o código de pareamento completo de 8 caracteres.",
   "pairingAddressMissing": "Insira o endereço host:port do dispositivo ou configure um servidor de retransmissão nas configurações.",
   "pairingWaitingForOtherDevice": "Aguardando o outro dispositivo",
+  "pairingReplacesExisting": "Já pareado. Aceitar substitui o pareamento anterior.",
   "pairingInviteInstructions": "No outro dispositivo, escolha Inserir código ou Escanear QR.",
   "pairingAddress": "Endereço",
   "pairingVerificationCode": "Código de verificação",

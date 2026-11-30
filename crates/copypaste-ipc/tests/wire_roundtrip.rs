@@ -311,6 +311,7 @@ fn every_response_data_variant_has_a_distinct_round_trip() {
             peer_device_id: Some("device-1".into()),
             peer_name: Some("Phone".into()),
             peer_addr: Some("192.0.2.1:47654".into()),
+            replaces_pairing: true,
             known_device: None,
             error_code: None,
         }),
