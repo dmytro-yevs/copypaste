@@ -4,7 +4,7 @@ use std::io::{IsTerminal, Write};
 
 use crate::cli::SpaceAction;
 use crate::error::CliError;
-use crate::{client, cloud, now_ms, out, render};
+use crate::{client, now_ms, out, render, SYNC_SETTINGS};
 
 async fn data(method: Method) -> Result<Option<ResponseData>, CliError> {
     client::into_data(client::request(method).await?)
@@ -107,6 +107,17 @@ pub async fn run(action: Option<&SpaceAction>, as_json: bool) -> Result<(), CliE
             sign_out_others,
             yes,
         } => {
+            // Refused before anything changes, rather than half done.
+            if *new_passphrase {
+                return Err(CliError::app_only(
+                    "set a new sync passphrase",
+                    &format!(
+                        "Nothing was removed. Remove the device in CopyPaste, or run this \
+                         without --new-passphrase and change the passphrase under \
+                         {SYNC_SETTINGS}."
+                    ),
+                ));
+            }
             if !yes
                 && !confirm(
                     &format!(
@@ -119,19 +130,11 @@ pub async fn run(action: Option<&SpaceAction>, as_json: bool) -> Result<(), CliE
                 out("cancelled; that device is still in the space");
                 return Ok(());
             }
-            // Read before anything changes, so a missing secret aborts cleanly.
-            let passphrase = new_passphrase
-                .then(cloud::read_new_passphrase)
-                .transpose()?;
             data(Method::Revoke {
                 pairing_id: pairing_id.clone(),
             })
             .await?;
             out(&format!("removed {pairing_id} from the space"));
-            if let Some(passphrase) = passphrase {
-                data(Method::CloudChangePassphrase { passphrase }).await?;
-                out("set a new sync passphrase for the new cloud key");
-            }
             if *sign_out_others {
                 data(Method::CloudSignOutOthers).await?;
                 out("signed other devices out of the cloud account");

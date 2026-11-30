@@ -108,8 +108,8 @@ pub fn report(command: &Command, data: Option<ResponseData>) -> Result<(), CliEr
                 let stats = client::expect_cloud_sync(data)?;
                 out(&render::cloud_sync_text(&stats));
             }
-            // Sign-in, sign-out and status all answer with the new status, so
-            // the user sees the state they just moved the daemon into.
+            // Sign-out and status both answer with the status, so the user
+            // sees the state they just moved the daemon into.
             _ => {
                 let status = client::expect_cloud_status(data)?;
                 out(&(render::cloud_status_text(&status, now_ms())));

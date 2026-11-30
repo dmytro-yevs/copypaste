@@ -161,10 +161,11 @@ pub fn status_text(status: &StatusData) -> String {
 /// screenshot of a bug report.
 pub fn cloud_status_text(status: &CloudStatusData, now_ms: i64) -> String {
     if !status.configured {
-        return "cloud sync is not configured on this daemon\n\n\
-                Start the daemon with --cloud-url and --cloud-anon-key (or set \
-                COPYPASTE_CLOUD_URL and COPYPASTE_CLOUD_ANON_KEY) to enable it."
-            .to_string();
+        return format!(
+            "cloud sync is not set up on this device\n\n\
+             Set it up in the CopyPaste app, under {}.",
+            crate::SYNC_SETTINGS
+        );
     }
 
     let mut lines = vec![
@@ -198,7 +199,10 @@ pub fn cloud_status_text(status: &CloudStatusData, now_ms: i64) -> String {
     }
     if !status.signed_in {
         lines.push(String::new());
-        lines.push("Sign in with: copypaste cloud sign-in --email you@example.com".to_string());
+        lines.push(format!(
+            "Sign in from the CopyPaste app, under {}.",
+            crate::SYNC_SETTINGS
+        ));
     }
     lines.join("\n")
 }
@@ -339,6 +343,29 @@ mod tests {
         assert!(text.contains("notify on copy   on"), "{text}");
         assert!(text.contains("sound on copy    on"), "{text}");
         assert!(text.contains("content preview  on"), "{text}");
+    }
+
+    /// Setup and sign-in happen in the app, so neither hint names a command
+    /// line flag or a daemon option.
+    #[test]
+    fn cloud_status_points_to_the_app_for_setup_and_sign_in() {
+        let mut status = CloudStatusData {
+            configured: false,
+            signed_in: false,
+            key_ready: false,
+            email: None,
+            last_sync_ms: None,
+            last_error: None,
+            poll_interval_secs: 30,
+            unreadable_uploads: 0,
+        };
+        for configured in [false, true] {
+            status.configured = configured;
+            let text = cloud_status_text(&status, 0);
+            assert!(text.contains("CopyPaste app"), "{text}");
+            assert!(text.contains(crate::SYNC_SETTINGS), "{text}");
+            assert!(!text.contains("--"), "{text}");
+        }
     }
 
     fn stats() -> CloudSyncData {

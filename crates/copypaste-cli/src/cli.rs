@@ -202,6 +202,9 @@ pub(crate) enum Command {
     },
 
     /// Sync clipboard history through a cloud account.
+    ///
+    /// Set up Supabase Sync and sign in from the CopyPaste app, under
+    /// Settings → Modules → Supabase Sync.
     Cloud {
         #[command(subcommand)]
         action: CloudAction,
@@ -345,20 +348,11 @@ pub(crate) enum ConfigAction {
 
 #[derive(Subcommand, Debug)]
 pub(crate) enum CloudAction {
-    /// Sign in to the sync account and unlock the sync key.
-    ///
-    /// The password and the sync passphrase are read from
-    /// `COPYPASTE_CLOUD_PASSWORD` and `COPYPASTE_SYNC_PASSPHRASE`, or from
-    /// stdin as two lines. There is no flag for either: process arguments are
-    /// readable by every process running as this user.
-    ///
-    /// The passphrase is what the rows are encrypted with, and the backend
-    /// never sees it. Use the same one on every device, or each device will
-    /// hold rows the others cannot read.
+    /// Only the CopyPaste app can sign in; this says where.
+    #[command(hide = true)]
     SignIn {
-        /// The account email address.
-        #[arg(long, short = 'e', value_name = "EMAIL")]
-        email: String,
+        #[arg(long = "email", short = 'e', value_name = "EMAIL")]
+        _email: Option<String>,
     },
 
     /// Forget the account, its tokens and the sync key on this device.
@@ -393,12 +387,14 @@ pub(crate) enum SpaceAction {
     /// Reject the join because the security code does not match.
     Reject,
     /// Remove a device from the space on every member.
+    ///
+    /// Set a new sync passphrase afterwards in the CopyPaste app, so the old
+    /// one no longer recovers the new cloud key.
     Remove {
         /// The pairing id, as shown by `copypaste space`.
         pairing_id: String,
-        /// Also set a new sync passphrase, read from
-        /// `COPYPASTE_SYNC_PASSPHRASE` or one stdin line.
-        #[arg(long)]
+        /// Only the CopyPaste app can set a new sync passphrase.
+        #[arg(long, hide = true)]
         new_passphrase: bool,
         /// Also end the cloud account session on every other device.
         #[arg(long)]

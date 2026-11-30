@@ -8,14 +8,12 @@
 //! Layout:
 //! * [`client`] — socket, framing, typed request/response
 //! * [`render`] — human-readable output (pure functions)
-//! * [`cloud`] — where `cloud sign-in` gets its two secrets, and why not argv
 //! * [`error`] — exit codes and the "no paths in errors" rule
 
 #![forbid(unsafe_code)]
 
 mod cli;
 mod client;
-mod cloud;
 mod doctor;
 mod error;
 mod render;
@@ -33,6 +31,9 @@ use copypaste_ipc::{ConfigPatch, ExportData, Method, Response};
 use error::CliError;
 use std::io::{IsTerminal, Read, Write};
 use std::path::Path;
+
+/// Where the app sets up cloud sync and its account.
+pub(crate) const SYNC_SETTINGS: &str = "Settings → Modules → Supabase Sync";
 
 #[cfg_attr(windows, tokio::main(flavor = "multi_thread", worker_threads = 1))]
 #[cfg_attr(not(windows), tokio::main(flavor = "current_thread"))]
@@ -188,13 +189,11 @@ async fn run(cli: Cli) -> Result<(), CliError> {
             unreachable!("handled above")
         }
         Command::Cloud { action } => match action {
-            CloudAction::SignIn { email } => {
-                let (password, passphrase) = cloud::read_credentials()?;
-                Method::CloudSignIn {
-                    email: email.clone(),
-                    password,
-                    passphrase,
-                }
+            CloudAction::SignIn { .. } => {
+                return Err(CliError::app_only(
+                    "sign in to cloud sync",
+                    &format!("Sign in under {SYNC_SETTINGS}."),
+                ))
             }
             CloudAction::SignOut => Method::CloudSignOut,
             CloudAction::Status => Method::CloudStatus,
@@ -884,5 +883,74 @@ mod tests {
             } => Method::PairCreateInvite,
             _ => return None,
         })
+    }
+
+    /// Choosing the sync account or key is the app's alone, so the command
+    /// line refuses before it asks for a secret or touches the daemon, and
+    /// says where to do it instead.
+    #[tokio::test]
+    async fn cloud_sign_in_points_to_the_app_without_reading_secrets() {
+        assert!(Method::CloudSignIn {
+            email: String::new(),
+            password: String::new(),
+            passphrase: String::new(),
+        }
+        .privileged());
+        for args in [
+            &["copypaste", "cloud", "sign-in", "--email", "a@example.com"][..],
+            &["copypaste", "cloud", "sign-in"][..],
+        ] {
+            let refused = run(parse(args)).await.expect_err("refused");
+            let message = refused.user_message();
+            assert!(
+                message.starts_with("only the CopyPaste app can sign in"),
+                "{message}"
+            );
+            assert!(message.contains(SYNC_SETTINGS), "{message}");
+            assert_eq!(refused.exit_code(), error::EXIT_OTHER);
+        }
+    }
+
+    #[test]
+    fn cloud_help_points_to_the_app_and_hides_sign_in() {
+        let mut cli = Cli::command();
+        let help = cli
+            .find_subcommand_mut("cloud")
+            .expect("cloud command")
+            .render_long_help()
+            .to_string();
+        assert!(help.contains(SYNC_SETTINGS), "{help}");
+        assert!(!help.contains("sign-in"), "{help}");
+        assert!(help.contains("sign-out"), "{help}");
+    }
+
+    /// Refused before the device is revoked, so the removal is never left
+    /// half done. With no daemon here, any request would fail differently.
+    #[tokio::test]
+    async fn space_remove_refuses_a_new_passphrase_before_removing_anything() {
+        assert!(Method::CloudChangePassphrase {
+            passphrase: String::new()
+        }
+        .privileged());
+        let args = ["copypaste", "space", "remove", "peer", "--new-passphrase"];
+        let refused = run(parse(&[&args[..], &["--yes"]].concat()))
+            .await
+            .expect_err("refused");
+        let message = refused.user_message();
+        assert!(
+            message.starts_with("only the CopyPaste app can set a new sync passphrase"),
+            "{message}"
+        );
+        assert!(message.contains("Nothing was removed"), "{message}");
+
+        let mut cli = Cli::command();
+        let help = cli
+            .find_subcommand_mut("space")
+            .and_then(|space| space.find_subcommand_mut("remove"))
+            .expect("space remove")
+            .render_long_help()
+            .to_string();
+        assert!(!help.contains("--new-passphrase"), "{help}");
+        assert!(help.contains("CopyPaste app"), "{help}");
     }
 }
