@@ -4,13 +4,14 @@
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
-use r2d2::{Pool, PooledConnection};
-use r2d2_sqlite::SqliteConnectionManager;
+use rusqlite::OpenFlags;
 use zeroize::Zeroizing;
 
 use super::connection::{build_pool, limit_process_heap, release_cached_pages, run_pragma};
 use super::model::StoreError;
+use super::pool::{Pool, PooledConnection, OPEN_POOLS};
 use super::schema::create;
 
 #[cfg(test)]
@@ -29,7 +30,7 @@ type BeforeRetentionHook = Box<dyn FnOnce() + Send>;
 /// Methods no other crate calls are `pub(crate)`.
 #[derive(Clone)]
 pub struct Store {
-    pool: Pool<SqliteConnectionManager>,
+    pool: Pool,
     pub(super) file_operation_changes:
         tokio::sync::broadcast::Sender<copypaste_ipc::FileOperationUpdate>,
     pub(super) path: Option<Arc<PathBuf>>,
@@ -46,8 +47,8 @@ pub struct Store {
 
 impl std::fmt::Debug for Store {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // Deliberately opaque: the pool's own Debug would print the database
-        // path, and a path discloses the local username.
+        // Deliberately opaque: a derived Debug would print the database path,
+        // and a path discloses the local username.
         f.write_str("Store { .. }")
     }
 }
@@ -67,8 +68,7 @@ impl Store {
         }
         let (space_lock, exclusive) = super::space::lock_store(path)?;
         let db_key = Zeroizing::new(*db_key);
-        let flags =
-            rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let flags = OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
         let conn = if path.try_exists()? {
             let backups = path
                 .parent()
@@ -96,8 +96,7 @@ impl Store {
         limit_process_heap(&conn)?;
         drop(conn);
 
-        let manager = SqliteConnectionManager::file(path).with_flags(flags);
-        let pool = build_pool(manager, db_key, false)?;
+        let pool = build_pool(path.to_owned(), flags, db_key, false)?;
         Ok(Self {
             pool,
             file_operation_changes: tokio::sync::broadcast::channel(16).0,
@@ -115,22 +114,20 @@ impl Store {
     }
 
     /// Opens a private in-memory database. A named shared-cache URI, because
-    /// `SqliteConnectionManager::memory()` would give every pooled connection
-    /// its *own* empty database; one connection is held permanently idle so the
-    /// database is not dropped when the pool goes quiet.
+    /// `:memory:` would give every pooled connection its *own* empty database;
+    /// the pool keeps one connection open, never lent, so the database is not
+    /// dropped when the pool goes quiet.
     pub fn open_in_memory(db_key: &[u8; 32]) -> Result<Self, StoreError> {
         let db_key = Zeroizing::new(*db_key);
         let uri = format!(
             "file:copypaste-{}?mode=memory&cache=shared",
             uuid::Uuid::new_v4()
         );
-        let manager = SqliteConnectionManager::file(&uri).with_flags(
-            rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE
-                | rusqlite::OpenFlags::SQLITE_OPEN_CREATE
-                | rusqlite::OpenFlags::SQLITE_OPEN_URI
-                | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
-        );
-        let pool = build_pool(manager, db_key, true)?;
+        let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
+            | OpenFlags::SQLITE_OPEN_CREATE
+            | OpenFlags::SQLITE_OPEN_URI
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let pool = build_pool(PathBuf::from(uri), flags, db_key, true)?;
         let mut conn = pool.get()?;
         limit_process_heap(&conn)?;
         create(&mut conn)?;
@@ -153,8 +150,18 @@ impl Store {
 
     /// Checks a connection out of the pool. `pub(super)` so the query modules
     /// share one pool without exposing it to callers.
-    pub(super) fn conn(&self) -> Result<PooledConnection<SqliteConnectionManager>, StoreError> {
-        Ok(self.pool.get()?)
+    pub(super) fn conn(&self) -> Result<PooledConnection, StoreError> {
+        self.pool.get()
+    }
+
+    /// Waits until every store in this process has closed its connections, or
+    /// `timeout` passes, and returns whether they all closed.
+    ///
+    /// For a process about to exit. SQLCipher and OpenSSL free their state in
+    /// exit handlers, so a store still working on another thread when they run
+    /// reads freed memory. A store closes when its last clone drops.
+    pub fn wait_for_all_closed(timeout: Duration) -> bool {
+        OPEN_POOLS.wait_until_closed(timeout)
     }
 
     /// Returns cached database pages to the allocator, for an OS memory-pressure
