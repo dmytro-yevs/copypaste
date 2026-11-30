@@ -86,7 +86,7 @@
       "\"all\" means macOS, Windows and Android; the ai_tools_mcp_* keys apply to the desktops (macOS, Windows, Linux), measured as the daemon's delta while the module serves MCP clients. Each measurement records the application, daemon or runtime, and workers separately and combined.",
       "Spec proposals, not budgets: rules_capture_evaluation_ms 50 ms, snippets_render_64k_ms 50 ms. paste_queue_idle_wakeups_per_hour is compared with the feature disabled (paste-queue AC31).",
       "binary_size_delta_bytes covers ICU4X compiled data, the bundled Windows tzdb and the YAML parser in the daemon, CLI and Android library.",
-      "Optimization registry entries RUN-107 to RUN-122 describe the behavior each key measures; RUN-115 now covers the AI Tools module (modules/ai-tools)."
+      "config/feature-package-parity.md section 5 maps RUN-107 to RUN-122 to the behavior each key measures; RUN-115 now covers the AI Tools module (modules/ai-tools)."
     ]
   }
 }

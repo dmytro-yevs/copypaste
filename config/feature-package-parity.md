@@ -277,9 +277,9 @@ The decision also asks for a one-line exception in AGENTS.md. AGENTS.md is no lo
 
 Every entry is `implemented_pending_native_evidence`, and native resource qualification is `not_established` on every listed platform. No native measurement was taken. All feature budgets in `config/runtime-resource-budgets.json` (`feature_budgets`) are null, which means unresolved and never passing.
 
-The plan numbered these entries RUN-104 to RUN-119. Those ids were taken on the branch by entries that landed after the plan's baseline, so the registry uses RUN-107 to RUN-122. RUN-115 now describes the AI Tools module's MCP endpoint:
+The plan numbered these entries RUN-104 to RUN-119. Those ids were taken on the branch by entries that landed after the plan's baseline, so these entries use RUN-107 to RUN-122. RUN-115 now describes the AI Tools module's MCP endpoint:
 
-| Plan id | Registry id | Behavior |
+| Plan id | Id | Behavior |
 |---|---|---|
 | RUN-104 | RUN-107 | One deadline task; timers only within 1 h; resume sweeps on every desktop OS |
 | RUN-105 | RUN-108 | Read-time expiry filtering; no Android alarm job |
