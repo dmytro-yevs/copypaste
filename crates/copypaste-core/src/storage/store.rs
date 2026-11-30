@@ -20,6 +20,13 @@ type BeforeRetentionHook = Box<dyn FnOnce() + Send>;
 ///
 /// Cheap to clone (the pool is reference-counted) and safe to share across
 /// threads.
+///
+/// Methods live in one `impl Store` block per domain, one file each under
+/// `storage/`: rows and history reads (`items`, `history`, `page`, `search`),
+/// sync (`versions`, `receipt`, `state`, `identity`), files (`file_*`), the
+/// library (`organization`, `rules`, `transforms`), the paste queue, module
+/// data (`organization/module_records`, `semantic_index`) and retention.
+/// Methods no other crate calls are `pub(crate)`.
 #[derive(Clone)]
 pub struct Store {
     pool: Pool<SqliteConnectionManager>,
