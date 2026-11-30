@@ -16,6 +16,10 @@ version = 2
 # dependencies while retaining vulnerability and unsoundness checks for the
 # entire graph. Revisit this when secret-service 6 is released.
 unmaintained = "workspace"
+ignore = [
+    # Reviewed in config/reviewed-decisions/rustsec-2026-0620.md; expires 2027-02-28.
+    { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend needs a nightly build; snow and ed25519-dalek 2 pin curve25519-dalek 4" },
+]
 
 [licenses]
 version = 2
