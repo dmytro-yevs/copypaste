@@ -319,7 +319,7 @@ pub(crate) mod calls {
     pub fn failed(id: u64, error: NodeError) -> Response {
         Response::err(
             id,
-            copypaste_core::p2p_contract::node_error_code(&error),
+            copypaste_runtime::p2p_contract::node_error_code(&error),
             error.to_string(),
         )
     }

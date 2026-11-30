@@ -1,4 +1,4 @@
-use crate::{
+use copypaste_core::{
     file_download::FileDownloads, file_import, file_transfer, Keyring, Store, StoreSource,
 };
 use copypaste_p2p::{
@@ -13,6 +13,47 @@ use std::{
         Arc,
     },
 };
+
+/// The tests' shorthand for a download with no token or progress.
+trait Save {
+    #[allow(clippy::too_many_arguments)]
+    async fn save(
+        &self,
+        store: &Store,
+        keyring: &Arc<Keyring>,
+        node: &Node,
+        local_device: &str,
+        id: &str,
+        destination: &std::path::Path,
+        settings: &copypaste_ipc::ConfigData,
+    ) -> Result<(), file_transfer::FileTransferError>;
+}
+impl Save for FileDownloads {
+    async fn save(
+        &self,
+        store: &Store,
+        keyring: &Arc<Keyring>,
+        node: &Node,
+        local_device: &str,
+        id: &str,
+        destination: &std::path::Path,
+        settings: &copypaste_ipc::ConfigData,
+    ) -> Result<(), file_transfer::FileTransferError> {
+        self.save_with_token(
+            store,
+            keyring,
+            node,
+            local_device,
+            settings,
+            copypaste_core::file_download::FileDownloadRequest {
+                id,
+                destination,
+                token: None,
+            },
+        )
+        .await
+    }
+}
 
 struct ObservedSource {
     source: StoreSource,
@@ -94,7 +135,7 @@ async fn exercise_download(deferred: bool) {
     }
     let config = copypaste_ipc::ConfigData::default();
     let row = if deferred {
-        crate::file_reference::import(
+        copypaste_core::file_reference::import(
             &source,
             &source_key,
             original.to_str().unwrap(),
@@ -216,7 +257,7 @@ async fn exercise_download(deferred: bool) {
                 &receiver,
                 "receiver",
                 &config,
-                crate::file_download::FileDownloadRequest {
+                copypaste_core::file_download::FileDownloadRequest {
                     id: &row.id,
                     destination: &early,
                     token: Some("pre-cancelled-token")
@@ -237,7 +278,7 @@ async fn exercise_download(deferred: bool) {
             &receiver,
             "receiver",
             &config,
-            crate::file_download::FileDownloadRequest {
+            copypaste_core::file_download::FileDownloadRequest {
                 id: &row.id,
                 destination: &destination,
                 token: Some("remote-progress"),
@@ -330,7 +371,7 @@ async fn exercise_download(deferred: bool) {
             &receiver,
             "receiver",
             &config,
-            crate::file_download::FileDownloadRequest {
+            copypaste_core::file_download::FileDownloadRequest {
                 id: &row.id,
                 destination: &cancelled,
                 token: None,
@@ -411,24 +452,6 @@ async fn exercise_download(deferred: bool) {
         .unwrap_err();
     assert!(error.to_string().contains("unavailable"));
     assert!(!offline.exists());
-}
-
-#[test]
-fn detached_admission_is_bounded_released_and_closed_on_shutdown() {
-    let downloads = FileDownloads::default();
-    let slot = downloads.reserve_background().unwrap();
-    assert!(matches!(
-        downloads.reserve_background(),
-        Err(file_transfer::FileTransferError::Busy)
-    ));
-    drop(slot);
-    let slot = downloads.reserve_background().unwrap();
-    downloads.cancel_all();
-    drop(slot);
-    assert!(matches!(
-        downloads.reserve_background(),
-        Err(file_transfer::FileTransferError::Cancelled)
-    ));
 }
 
 async fn wait_source_terminal(
@@ -540,7 +563,7 @@ async fn copied_files_download_together_into_one_folder_and_copy_back_as_a_set()
         std::fs::write(path, bytes).unwrap();
     }
     let metadata = |path: &std::path::Path| {
-        crate::FileMetadata::with_source_reference(
+        copypaste_core::FileMetadata::with_source_reference(
             path.file_name().unwrap().to_str().unwrap(),
             "application/octet-stream",
             path.to_str().unwrap(),
@@ -548,7 +571,7 @@ async fn copied_files_download_together_into_one_folder_and_copy_back_as_a_set()
         .unwrap()
     };
     let config = copypaste_ipc::ConfigData::default();
-    let set = crate::file_reference::FileReference::prepare_set(
+    let set = copypaste_core::file_reference::FileReference::prepare_set(
         files[0].0.to_str().unwrap(),
         None,
         files[1..]
@@ -582,7 +605,8 @@ async fn copied_files_download_together_into_one_folder_and_copy_back_as_a_set()
     ));
     let pair = pair(dir.path(), &source_key, source_view).await;
     let remote = pair.target.get(&row.id).unwrap().unwrap();
-    let opened = crate::ClipboardPayload::open(&remote, &pair.target_key.item_key()).unwrap();
+    let opened =
+        copypaste_core::ClipboardPayload::open(&remote, &pair.target_key.item_key()).unwrap();
     let names: Vec<_> = opened
         .file_members()
         .into_iter()
@@ -601,7 +625,7 @@ async fn copied_files_download_together_into_one_folder_and_copy_back_as_a_set()
             &pair.receiver,
             "receiver",
             &config,
-            crate::file_download::FileDownloadRequest {
+            copypaste_core::file_download::FileDownloadRequest {
                 id: &row.id,
                 destination: &folder,
                 token: None,
@@ -629,7 +653,7 @@ async fn copied_files_download_together_into_one_folder_and_copy_back_as_a_set()
         file_transfer::prepare_copy(&pair.target, &pair.target_key.item_key(), &remote, u64::MAX)
             .unwrap()
             .unwrap();
-    let crate::ClipboardPayload::File {
+    let copypaste_core::ClipboardPayload::File {
         metadata: Some(metadata),
         ..
     } = &copy.payload
@@ -684,24 +708,24 @@ async fn an_interrupted_download_resumes_from_its_last_verified_chunk() {
     // State left by an earlier run: four flushed chunks recorded as
     // verified, plus a torn tail that was written but never checkpointed.
     let destination = dir.path().join("resumed.bin");
-    let partial = crate::file_partial::partial_path(&destination);
+    let partial = copypaste_core::file_partial::partial_path(&destination);
     let verified = 4 * file_transfer::CHUNK_BYTES;
     let mut torn = bytes[..verified].to_vec();
     torn.extend_from_slice(&[0xff; 100]);
     std::fs::write(&partial, &torn).unwrap();
     pair.target
-        .put_download_partial(&crate::storage::DownloadPartial {
+        .put_download_partial(&copypaste_core::storage::DownloadPartial {
             item_id: row.id.clone(),
             file_index: 0,
             file_version: offer.sha256.clone(),
             partial_path: partial.to_string_lossy().into_owned(),
             destination: destination.to_string_lossy().into_owned(),
             verified_bytes: verified as u64,
-            updated_at: crate::now_ms(),
+            updated_at: copypaste_core::now_ms(),
         })
         .unwrap();
     assert_eq!(
-        crate::file_download::pending(&pair.target, &pair.target_key).unwrap(),
+        copypaste_core::file_download::pending(&pair.target, &pair.target_key).unwrap(),
         [(row.id.clone(), destination.clone())]
     );
 
@@ -746,7 +770,7 @@ async fn a_kept_copy_saves_after_its_original_is_gone() {
     let original = dir.path().join("notes.txt");
     std::fs::write(&original, b"kept bytes").unwrap();
     let config = copypaste_ipc::ConfigData::default();
-    let row = crate::file_reference::import(
+    let row = copypaste_core::file_reference::import(
         &store,
         &keyring,
         original.to_str().unwrap(),
@@ -756,7 +780,7 @@ async fn a_kept_copy_saves_after_its_original_is_gone() {
         None,
     )
     .unwrap();
-    assert!(crate::file_reference::keep_copy(&store, &keyring, &row.id, &config).unwrap());
+    assert!(copypaste_core::file_reference::keep_copy(&store, &keyring, &row.id, &config).unwrap());
     assert_eq!(
         store.get(&row.id).unwrap().unwrap().content_hash,
         row.content_hash
@@ -784,19 +808,23 @@ async fn a_kept_copy_saves_after_its_original_is_gone() {
 }
 
 struct FakeCloud(Vec<u8>, String);
-impl crate::file_download::CloudFileSource for FakeCloud {
+impl copypaste_core::file_download::CloudFileSource for FakeCloud {
     fn fetch(
         &self,
         _: &str,
         _: usize,
         _: u64,
-    ) -> Option<tokio::sync::mpsc::Receiver<crate::file_download::CloudChunk>> {
+    ) -> Option<tokio::sync::mpsc::Receiver<copypaste_core::file_download::CloudChunk>> {
         let (sender, receiver) = tokio::sync::mpsc::channel(2);
         sender
-            .try_send(crate::file_download::CloudChunk::Bytes(self.0.clone()))
+            .try_send(copypaste_core::file_download::CloudChunk::Bytes(
+                self.0.clone(),
+            ))
             .unwrap();
         sender
-            .try_send(crate::file_download::CloudChunk::Done(self.1.clone()))
+            .try_send(copypaste_core::file_download::CloudChunk::Done(
+                self.1.clone(),
+            ))
             .unwrap();
         Some(receiver)
     }
@@ -815,7 +843,7 @@ async fn an_unpaired_origin_falls_back_to_a_verified_cloud_copy() {
     let original = dir.path().join("notes.txt");
     std::fs::write(&original, b"cloud bytes").unwrap();
     let config = copypaste_ipc::ConfigData::default();
-    let row = crate::file_reference::import(
+    let row = copypaste_core::file_reference::import(
         &source,
         &source_key,
         original.to_str().unwrap(),

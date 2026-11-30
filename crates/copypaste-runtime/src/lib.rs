@@ -3,7 +3,8 @@
 //!
 //! Platform hosts own native clipboard capture, lifecycle and the pieces in
 //! [`RuntimeHost`]. This crate owns no cryptography, merge rules, or handshake
-//! protocol; those remain in `copypaste-core` and `copypaste-p2p`.
+//! protocol; those remain in `copypaste-core`, `copypaste-sync-model` and
+//! `copypaste-p2p`. It owns the glue between the store and the P2P node.
 
 use std::collections::BTreeMap;
 use std::collections::HashMap;
@@ -14,7 +15,7 @@ use std::sync::{Arc, Mutex, Weak};
 
 use copypaste_core::rules::compile::CompiledRuleSet;
 use copypaste_core::storage::local_state::LibraryRevision;
-use copypaste_core::{now_ms, p2p_contract, ClipboardPayload, Keyring, Store, StoreSource};
+use copypaste_core::{now_ms, ClipboardPayload, Keyring, Store, StoreSource};
 use copypaste_ipc::{
     CapabilityGuarantee, CapabilityState, CapabilityStatus, EventData, EventKind, LibraryKinds,
     OperationProgress, PlatformCapability,
@@ -34,6 +35,8 @@ pub mod host;
 pub mod messages;
 pub mod meta;
 pub mod p2p;
+pub mod p2p_contract;
+pub mod peer_store;
 mod peer_sync;
 pub mod settings;
 mod space;
@@ -288,7 +291,7 @@ impl Runtime {
             .map_err(|_| RuntimeError::Storage)?;
         let meta = Meta::open(&store, device_name).map_err(|_| RuntimeError::Storage)?;
         let settings = Arc::new(Settings::load(&store));
-        let peers = copypaste_core::peer_store::open(
+        let peers = peer_store::open(
             &store,
             &keyring,
             &data_dir.join(copypaste_p2p::peers::DEFAULT_FILE_NAME),

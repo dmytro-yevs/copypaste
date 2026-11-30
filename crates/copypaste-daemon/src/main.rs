@@ -149,7 +149,7 @@ async fn run() -> anyhow::Result<()> {
     let settings = Arc::new(Settings::load(&store));
     let source = clipboard::new_source_for_settings(&data_dir, &settings.get())
         .context("initialize the clipboard backend")?;
-    let peers = copypaste_core::peer_store::open(&store, &keyring, &peers_path)
+    let peers = copypaste_runtime::peer_store::open(&store, &keyring, &peers_path)
         .context("open the paired-device list")?;
     let device_name = meta.device_name();
     if !settings.get().lan_visibility {

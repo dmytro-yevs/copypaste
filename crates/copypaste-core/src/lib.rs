@@ -15,8 +15,6 @@ mod credentials;
 pub mod crypto;
 pub mod device_name;
 pub mod file_download;
-#[cfg(test)]
-mod file_download_tests;
 pub mod file_import;
 pub mod file_operation;
 pub mod file_partial;
@@ -28,8 +26,6 @@ pub mod history_error;
 pub mod history_item;
 pub mod image_preview;
 pub mod ingest;
-pub mod p2p_contract;
-pub mod peer_store;
 pub mod retention;
 mod rich_text;
 pub mod rules;

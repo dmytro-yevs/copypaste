@@ -187,31 +187,6 @@ impl FileDownloads {
             token.cancel();
         }
     }
-    #[cfg(test)]
-    pub(crate) async fn save(
-        &self,
-        store: &Store,
-        keyring: &Arc<Keyring>,
-        node: &impl PeerFiles,
-        local_device: &str,
-        id: &str,
-        destination: &Path,
-        settings: &copypaste_ipc::ConfigData,
-    ) -> Result<(), FileTransferError> {
-        self.save_with_token(
-            store,
-            keyring,
-            node,
-            local_device,
-            settings,
-            FileDownloadRequest {
-                id,
-                destination,
-                token: None,
-            },
-        )
-        .await
-    }
     pub async fn save_with_token<N: PeerFiles>(
         &self,
         store: &Store,
@@ -891,3 +866,25 @@ pub fn pending(
     Ok(pending)
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detached_admission_is_bounded_released_and_closed_on_shutdown() {
+        let downloads = FileDownloads::default();
+        let slot = downloads.reserve_background().unwrap();
+        assert!(matches!(
+            downloads.reserve_background(),
+            Err(file_transfer::FileTransferError::Busy)
+        ));
+        drop(slot);
+        let slot = downloads.reserve_background().unwrap();
+        downloads.cancel_all();
+        drop(slot);
+        assert!(matches!(
+            downloads.reserve_background(),
+            Err(file_transfer::FileTransferError::Cancelled)
+        ));
+    }
+}

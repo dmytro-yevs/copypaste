@@ -14,8 +14,7 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use copypaste_core::history_actions;
 use copypaste_core::image_preview::ImageThumbnail;
 use copypaste_core::{
-    now_ms, p2p_contract, ClipboardPayload, HistoryCursor, IngestError, ItemCursor, StoreError,
-    StoredItem,
+    now_ms, ClipboardPayload, HistoryCursor, IngestError, ItemCursor, StoreError, StoredItem,
 };
 use copypaste_ipc::{
     clamp_page, ConfigApplied, ConfigData, ConfigPatch, ErrorCode, ExportItem, HistoryQuery, Item,
@@ -26,6 +25,7 @@ use copypaste_p2p::peers::Peer;
 use copypaste_p2p::{NodeError, PairingPhase, PairingStatus};
 
 use crate::messages::*;
+use crate::p2p_contract;
 use crate::settings::{SettingsError, SettingsTransition};
 use crate::Runtime;
 use copypaste_modules::ModuleCaller;

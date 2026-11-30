@@ -19,7 +19,6 @@ copypaste-ipc = { path = "../copypaste-ipc" }
 # crate implements. `copypaste-p2p` drives the same contract from the same
 # crate, so the comparator is shared without the store linking the network.
 copypaste-sync-model.workspace = true
-copypaste-p2p = { path = "../copypaste-p2p" }
 # `block_in_place` only — see `sync::blocking`. Every caller of a `SyncSource`
 # is an async task, and SQLite plus an AEAD on the reactor thread is what that
 # helper exists to avoid; putting it beside the source is what stops each

@@ -41,7 +41,7 @@ pub fn discovered_device(found: DiscoveredPeer, paired: bool) -> copypaste_ipc::
             fresh_until_ms: Some(fresh_until_ms),
         }),
         presence: Some(DevicePresenceObservation {
-            state: discovery_presence_state(&found, crate::now_ms()),
+            state: discovery_presence_state(&found, copypaste_core::now_ms()),
             last_seen_ms: found.last_seen_ms,
             provenance: DeviceObservationProvenance::Observed,
             trust: DeviceObservationTrust::Local,
@@ -67,7 +67,7 @@ pub fn peer_info(
     authenticated: Option<&AuthenticatedDeviceProfile>,
     reachability: Option<&AuthenticatedReachability>,
 ) -> PeerInfo {
-    let now = crate::now_ms();
+    let now = copypaste_core::now_ms();
     let presence = peer_presence(peer, discovered, reachability, now);
     let online = presence.is_current_online_at(now);
     let (profile, profile_trust, profile_at, profile_fresh) = match authenticated {
@@ -147,7 +147,7 @@ pub fn peer_info(
 
 #[must_use]
 pub fn local_device_details(display_name: &str, endpoint: Option<&str>) -> DeviceDetails {
-    let now = crate::now_ms();
+    let now = copypaste_core::now_ms();
     DeviceDetails {
         profile: Some(profile_observation(
             display_name,
@@ -479,7 +479,7 @@ mod tests {
 
     #[test]
     fn peer_online_is_derived_from_a_current_positive_observation() {
-        let now = crate::now_ms();
+        let now = copypaste_core::now_ms();
         let peer = peer();
         let found = discovered(now);
         let info = peer_info(&peer, Some(&found), None, None);
@@ -487,7 +487,7 @@ mod tests {
 
         assert_eq!(presence.state, DevicePresence::Online);
         assert!(info.online);
-        assert!(presence.is_current_online_at(crate::now_ms()));
+        assert!(presence.is_current_online_at(copypaste_core::now_ms()));
         let encoded = serde_json::to_value(info).unwrap();
         assert_eq!(encoded["online"], true);
         assert_eq!(encoded["details"]["presence"]["state"], "online");
@@ -495,7 +495,7 @@ mod tests {
 
     #[test]
     fn absent_or_stale_discovery_fails_closed_to_unknown() {
-        let now = crate::now_ms();
+        let now = copypaste_core::now_ms();
         let peer = peer();
         let stale =
             discovered(now.saturating_sub(i64::try_from(PEER_TTL.as_millis()).unwrap_or(i64::MAX)));
@@ -538,7 +538,7 @@ mod tests {
 
     #[test]
     fn authenticated_probe_projects_rtt_and_overrides_discovery() {
-        let now = crate::now_ms();
+        let now = copypaste_core::now_ms();
         let reachability = AuthenticatedReachability::online(Some(24), now);
         let info = peer_info(&peer(), None, None, Some(&reachability));
         let details = info.details.unwrap();
@@ -555,7 +555,7 @@ mod tests {
 
     #[test]
     fn offline_survives_renewal_while_expired_online_falls_back_to_discovery() {
-        let now = crate::now_ms();
+        let now = copypaste_core::now_ms();
         let offline = AuthenticatedReachability::offline(now);
         let offline_info = peer_info(&peer(), None, None, Some(&offline));
         assert_eq!(

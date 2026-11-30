@@ -4,7 +4,7 @@ use std::path::Path;
 
 use copypaste_p2p::{PeerStore, PeerStoreError};
 
-use crate::{Keyring, Store, StoreError};
+use copypaste_core::{Keyring, Store, StoreError};
 
 const MIGRATED: &str = "lan_peer_store_encrypted";
 
