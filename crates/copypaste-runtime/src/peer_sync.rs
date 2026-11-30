@@ -3,6 +3,7 @@
 use crate::{Runtime, RuntimeError};
 use copypaste_p2p::{node::SyncCycle, Peer};
 use copypaste_sync::peer_driver::PeerSyncHost;
+use std::future::Future;
 use std::sync::{atomic::Ordering, Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::sync::watch;
@@ -191,6 +192,121 @@ impl Runtime {
             }
         }
         self.stop_peer_session().await;
+    }
+
+    /// Accept peer connections until shutdown, serving them from this history.
+    pub async fn listen(
+        self: Arc<Self>,
+        listener: tokio::net::TcpListener,
+        shutdown: watch::Receiver<bool>,
+    ) {
+        let node = Arc::clone(self.p2p.node());
+        let source = Arc::clone(&self.source);
+        let session = Arc::clone(&self);
+        let relay = Arc::clone(&self);
+        let probe = self;
+        let relay_watch = async move {
+            let mut online = relay.p2p.node().relay().subscribe_online();
+            let mut status = relay.p2p.node().relay().subscribe_status();
+            loop {
+                tokio::select! {
+                    changed = online.changed() => {
+                        if changed.is_err() {
+                            break;
+                        }
+                        // A paired device just came online on the relay.
+                        relay.p2p.wake();
+                    }
+                    changed = status.changed() => {
+                        if changed.is_err() {
+                            break;
+                        }
+                    }
+                }
+                relay.note_sync_status_changed();
+            }
+        };
+        let listen = copypaste_p2p::node::listen(
+            node,
+            listener,
+            source,
+            move |_, outcome| {
+                session.remember_device(outcome);
+                if outcome.stats.received > 0 {
+                    session.note_received_change();
+                }
+            },
+            move |sync_status_changed: bool| {
+                if sync_status_changed {
+                    probe.note_sync_status_changed();
+                } else {
+                    probe.note_peers_changed();
+                }
+            },
+            shutdown,
+        );
+        tokio::select! {
+            () = listen => {}
+            () = relay_watch => {}
+        }
+    }
+
+    /// Forward pairing, sync-status and group transitions that originate in
+    /// the node, including an inbound handshake no request started. The
+    /// receivers are subscribed before this returns, so no transition between
+    /// spawning and the first poll is lost.
+    pub fn forward_changes(
+        self: &Arc<Self>,
+        mut shutdown: watch::Receiver<bool>,
+    ) -> impl Future<Output = ()> + Send + 'static {
+        let mut pairing = self.p2p.node().subscribe_pairing_changes();
+        let mut sync = self.p2p.node().subscribe_sync_changes();
+        let mut group = self.p2p.peers().subscribe_group_changes();
+        let runtime = Arc::clone(self);
+        async move {
+            loop {
+                tokio::select! {
+                    _ = shutdown.changed() => return,
+                    changed = group.changed() => {
+                        if changed.is_err() { return; }
+                        runtime.modules.wake_sync();
+                        runtime.p2p.wake();
+                        runtime.note_peers_changed();
+                    },
+                    changed = sync.changed() => {
+                        if changed.is_err() { return; }
+                        runtime.note_sync_status_changed();
+                    },
+                    changed = pairing.changed() => {
+                        if changed.is_err() { return; }
+                        runtime.note_peers_changed();
+                    },
+                }
+            }
+        }
+    }
+
+    /// Outgoing peer sync on the shared cadence until shutdown.
+    pub async fn run_peer_sync(self: Arc<Self>, shutdown: watch::Receiver<bool>) {
+        let driver = Arc::clone(&self.p2p.driver);
+        driver.run(Arc::new(RuntimePeerHost(self)), shutdown).await;
+    }
+
+    /// One scheduled pass under an already held round permit.
+    #[cfg(test)]
+    async fn run_peer_round(
+        self: &Arc<Self>,
+        permit: copypaste_core::sync::RoundGuard,
+        shutdown: watch::Receiver<bool>,
+    ) {
+        self.p2p
+            .driver
+            .run_round(
+                Arc::new(RuntimePeerHost(Arc::clone(self))),
+                shutdown,
+                permit,
+            )
+            .await;
     }
 }
 

@@ -7,12 +7,10 @@
 //! `copypaste-p2p`. It owns the glue between the store and the P2P node.
 
 use std::collections::BTreeMap;
-use std::future::Future;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use copypaste_core::rules::compile::CompiledRuleSet;
 use copypaste_core::{Keyring, Store, StoreSource};
 use copypaste_ipc::{CapabilityGuarantee, CapabilityState, CapabilityStatus, PlatformCapability};
 use copypaste_p2p::peers::PeerStore;
@@ -51,6 +49,7 @@ pub use settings::{Settings, SettingsError, SettingsReadGuard, SettingsTransitio
 /// Change events buffered per subscriber before it is told it lagged. Small on
 /// purpose: the recovery for a lag is one extra re-read.
 pub const EVENT_BUFFER: usize = 256;
+
 /// What a host opens before the runtime is composed over it. The host owns
 /// the keyring and the store so it can report their failures its own way.
 pub struct RuntimeParts {
@@ -240,159 +239,6 @@ impl Runtime {
             self.try_start_peer_session();
         }
         Ok(())
-    }
-
-    /// Accept peer connections until shutdown, serving them from this history.
-    pub async fn listen(
-        self: Arc<Self>,
-        listener: tokio::net::TcpListener,
-        shutdown: watch::Receiver<bool>,
-    ) {
-        let node = Arc::clone(self.p2p.node());
-        let source = Arc::clone(&self.source);
-        let session = Arc::clone(&self);
-        let relay = Arc::clone(&self);
-        let probe = self;
-        let relay_watch = async move {
-            let mut online = relay.p2p.node().relay().subscribe_online();
-            let mut status = relay.p2p.node().relay().subscribe_status();
-            loop {
-                tokio::select! {
-                    changed = online.changed() => {
-                        if changed.is_err() {
-                            break;
-                        }
-                        // A paired device just came online on the relay.
-                        relay.p2p.wake();
-                    }
-                    changed = status.changed() => {
-                        if changed.is_err() {
-                            break;
-                        }
-                    }
-                }
-                relay.note_sync_status_changed();
-            }
-        };
-        let listen = copypaste_p2p::node::listen(
-            node,
-            listener,
-            source,
-            move |_, outcome| {
-                session.remember_device(outcome);
-                if outcome.stats.received > 0 {
-                    session.note_received_change();
-                }
-            },
-            move |sync_status_changed: bool| {
-                if sync_status_changed {
-                    probe.note_sync_status_changed();
-                } else {
-                    probe.note_peers_changed();
-                }
-            },
-            shutdown,
-        );
-        tokio::select! {
-            () = listen => {}
-            () = relay_watch => {}
-        }
-    }
-
-    /// Forward pairing, sync-status and group transitions that originate in
-    /// the node, including an inbound handshake no request started. The
-    /// receivers are subscribed before this returns, so no transition between
-    /// spawning and the first poll is lost.
-    pub fn forward_changes(
-        self: &Arc<Self>,
-        mut shutdown: watch::Receiver<bool>,
-    ) -> impl Future<Output = ()> + Send + 'static {
-        let mut pairing = self.p2p.node().subscribe_pairing_changes();
-        let mut sync = self.p2p.node().subscribe_sync_changes();
-        let mut group = self.p2p.peers().subscribe_group_changes();
-        let runtime = Arc::clone(self);
-        async move {
-            loop {
-                tokio::select! {
-                    _ = shutdown.changed() => return,
-                    changed = group.changed() => {
-                        if changed.is_err() { return; }
-                        runtime.modules.wake_sync();
-                        runtime.p2p.wake();
-                        runtime.note_peers_changed();
-                    },
-                    changed = sync.changed() => {
-                        if changed.is_err() { return; }
-                        runtime.note_sync_status_changed();
-                    },
-                    changed = pairing.changed() => {
-                        if changed.is_err() { return; }
-                        runtime.note_peers_changed();
-                    },
-                }
-            }
-        }
-    }
-
-    /// Outgoing peer sync on the shared cadence until shutdown.
-    pub async fn run_peer_sync(self: Arc<Self>, shutdown: watch::Receiver<bool>) {
-        let driver = Arc::clone(&self.p2p.driver);
-        driver
-            .run(Arc::new(peer_sync::RuntimePeerHost(self)), shutdown)
-            .await;
-    }
-
-    /// One scheduled pass under an already held round permit.
-    #[cfg(test)]
-    async fn run_peer_round(
-        self: &Arc<Self>,
-        permit: copypaste_core::sync::RoundGuard,
-        shutdown: watch::Receiver<bool>,
-    ) {
-        self.p2p
-            .driver
-            .run_round(
-                Arc::new(peer_sync::RuntimePeerHost(Arc::clone(self))),
-                shutdown,
-                permit,
-            )
-            .await;
-    }
-
-    /// Rotates the cloud key now, so a passphrase set right after a removal
-    /// protects the new epoch rather than the one the removed device holds.
-    pub(crate) fn rotate_space_key(&self) {
-        if let Err(error) = self.p2p.peers().rotate_space_if_needed() {
-            tracing::warn!(%error, "could not rotate the space key");
-        }
-    }
-
-    pub(crate) fn space_data(&self) -> copypaste_ipc::SpaceData {
-        let peers = self.p2p.peers();
-        let info = peers.space_info();
-        copypaste_ipc::SpaceData {
-            member: peers.group_active(),
-            key_epoch: info.as_ref().map(|info| info.epoch),
-            passphrase_recovery: info.as_ref().is_some_and(|info| info.recovery),
-            waiting_pairing_ids: info.map_or_else(Vec::new, |info| {
-                peers
-                    .list()
-                    .into_iter()
-                    .filter(|peer| {
-                        peer.device_id
-                            .as_ref()
-                            .is_some_and(|id| info.waiting.contains(id))
-                    })
-                    .map(|peer| peer.pairing_id.clone())
-                    .collect()
-            }),
-        }
-    }
-
-    /// The content rules this device runs, compiled once per rules revision
-    /// in the store and shared with capture and receipt.
-    pub fn compiled_rules(&self) -> Result<Arc<CompiledRuleSet>, copypaste_core::StoreError> {
-        Ok(self.store.content_rules()?.set)
     }
 
     #[must_use]
