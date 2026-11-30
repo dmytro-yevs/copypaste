@@ -184,7 +184,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         screen: context,
         controller: widget.controller,
         relayDraft: () => _relayDraft,
-        onRelayDraftChanged: (value) => setState(() => _relayDraft = value),
+        onRelayDraftChanged: (value) {
+          setState(() => _relayDraft = value);
+          // The compact section page is its own route; setState does not
+          // rebuild it.
+          _detailRevision.value++;
+        },
       ),
       NotificationsSettingsSection(keys: _keys, controller: widget.controller),
       DataSettingsSection(
