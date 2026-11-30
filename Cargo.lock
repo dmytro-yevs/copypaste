@@ -1005,9 +1005,9 @@ dependencies = [
  "copypaste-fs",
  "copypaste-ipc",
  "copypaste-payload",
- "copypaste-process",
  "copypaste-relay",
  "copypaste-retry",
+ "copypaste-sync-model",
  "criterion",
  "data-encoding",
  "ed25519-dalek",
@@ -1018,7 +1018,6 @@ dependencies = [
  "igd-next",
  "image",
  "mdns-sd",
- "os_info",
  "quinn",
  "rand 0.8.7",
  "rcgen",
@@ -1029,7 +1028,6 @@ dependencies = [
  "snow",
  "spake2",
  "subtle",
- "sysctl",
  "tempfile",
  "thiserror 1.0.69",
  "tokio",
@@ -1039,8 +1037,6 @@ dependencies = [
  "tracing-subscriber",
  "url",
  "uuid",
- "windows-sys 0.61.2",
- "winreg",
  "x25519-dalek",
  "zeroize",
 ]
@@ -1160,6 +1156,24 @@ dependencies = [
  "tokio",
  "tracing",
  "zeroize",
+]
+
+[[package]]
+name = "copypaste-sync-model"
+version = "0.1.4"
+dependencies = [
+ "copypaste-ipc",
+ "copypaste-payload",
+ "copypaste-process",
+ "hex",
+ "os_info",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sysctl",
+ "thiserror 1.0.69",
+ "windows-sys 0.61.2",
+ "winreg",
 ]
 
 [[package]]

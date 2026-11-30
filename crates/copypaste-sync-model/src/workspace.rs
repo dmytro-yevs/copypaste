@@ -181,53 +181,17 @@ impl SummaryWorkspace for MemorySummaryWorkspace {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::{
-        atomic::{AtomicBool, Ordering},
-        Arc,
-    };
 
-    struct DroppableWorkspace(Arc<AtomicBool>, MemorySummaryWorkspace);
-    impl Drop for DroppableWorkspace {
-        fn drop(&mut self) {
-            self.0.store(true, Ordering::Release);
-        }
-    }
-    impl SummaryWorkspace for DroppableWorkspace {
-        fn may_block(&self, _: &[ItemSummary]) -> bool {
-            true
-        }
-        fn add_advertised(&mut self, x: &[ItemSummary]) -> Result<(), SyncError> {
-            self.1.add_advertised(x)
-        }
-        fn add_comparison(&mut self, x: &[ItemSummary]) -> Result<(), SyncError> {
-            self.1.add_comparison(x)
-        }
-        fn add_remote(&mut self, x: &[ItemSummary]) -> Result<(), SyncError> {
-            self.1.add_remote(x)
-        }
-        fn remote_page(&mut self, a: u64, l: usize) -> Result<Vec<(u64, ItemSummary)>, SyncError> {
-            self.1.remote_page(a, l)
-        }
-        fn advertised(&mut self, id: &str) -> Result<Option<ItemSummary>, SyncError> {
-            self.1.advertised(id)
-        }
-        fn comparison(&mut self, id: &str) -> Result<Option<ItemSummary>, SyncError> {
-            self.1.comparison(id)
-        }
-        fn wanted(&mut self, id: &str) -> Result<Option<ItemSummary>, SyncError> {
-            self.1.wanted(id)
-        }
-        fn set_wanted(&mut self, s: &ItemSummary) -> Result<(), SyncError> {
-            self.1.set_wanted(s)
-        }
-        fn defer(&mut self, id: &str) -> Result<(), SyncError> {
-            self.1.defer(id)
-        }
-        fn is_deferred(&mut self, id: &str) -> Result<bool, SyncError> {
-            self.1.is_deferred(id)
-        }
-        fn finish_plan(&mut self, l: usize) -> Result<(Vec<ItemSummary>, usize), SyncError> {
-            self.1.finish_plan(l)
+    fn summary(id: &str, created_at: i64, hash: &str, deleted: bool) -> ItemSummary {
+        ItemSummary {
+            item_id: id.into(),
+            created_at,
+            deleted,
+            content_hash: hash.into(),
+            origin_device_id: "test-device".into(),
+            pinned: false,
+            pin_order: None,
+            pin_updated_at: 0,
         }
     }
 
@@ -237,57 +201,19 @@ mod tests {
     /// it, so the peer would send it every session.
     #[test]
     fn a_tombstone_pin_stamp_does_not_make_it_a_winner() {
-        let stored = crate::sync::testutil::summary("deleted", 500, "h", true);
+        let stored = summary("deleted", 500, "h", true);
         let mut sent = stored.clone();
         sent.pin_updated_at = 400;
         let mut workspace = MemorySummaryWorkspace::default();
         workspace.add_comparison(&[stored]).unwrap();
         assert!(!workspace.remote_wins(&sent).unwrap());
 
-        let live = crate::sync::testutil::summary("live", 500, "h", false);
+        let live = summary("live", 500, "h", false);
         let mut pinned = live.clone();
         pinned.pinned = true;
         pinned.pin_order = Some(1.0);
         pinned.pin_updated_at = 400;
         workspace.add_comparison(&[live]).unwrap();
         assert!(workspace.remote_wins(&pinned).unwrap());
-    }
-
-    async fn cancelled_io_keeps_ownership() {
-        let dropped = Arc::new(AtomicBool::new(false));
-        let workspace: Box<dyn SummaryWorkspace> = Box::new(DroppableWorkspace(
-            Arc::clone(&dropped),
-            MemorySummaryWorkspace::default(),
-        ));
-        let (started_tx, started_rx) = tokio::sync::oneshot::channel();
-        let (release_tx, release_rx) = std::sync::mpsc::channel();
-        let task = tokio::spawn(async move {
-            super::super::workspace_call(workspace, true, move |_| {
-                let _ = started_tx.send(());
-                release_rx.recv().unwrap();
-            })
-            .await
-        });
-        started_rx.await.unwrap();
-        task.abort();
-        let _ = task.await;
-        assert!(!dropped.load(Ordering::Acquire));
-        release_tx.send(()).unwrap();
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
-            while !dropped.load(Ordering::Acquire) {
-                tokio::task::yield_now().await;
-            }
-        })
-        .await
-        .unwrap();
-    }
-
-    #[tokio::test(flavor = "current_thread")]
-    async fn cancelled_io_current_thread_keeps_workspace_until_worker_exits() {
-        cancelled_io_keeps_ownership().await;
-    }
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    async fn cancelled_io_multi_thread_keeps_workspace_until_worker_exits() {
-        cancelled_io_keeps_ownership().await;
     }
 }

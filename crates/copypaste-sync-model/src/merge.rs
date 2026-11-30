@@ -100,7 +100,7 @@ pub fn merge_decision_by_summary(local: &ItemSummary, remote: &ItemSummary) -> M
 /// a local tombstone. A tombstone's leftover `pin_updated_at` (a local delete
 /// keeps it) must therefore not make a version a winner here, or the peer sends
 /// it every session and apply declines it every time.
-pub(super) fn remote_version_wins(local: &ItemSummary, remote: &ItemSummary) -> bool {
+pub fn remote_version_wins(local: &ItemSummary, remote: &ItemSummary) -> bool {
     merge_decision_by_summary(local, remote) == MergeDecision::TakeRemote
         || (!local.deleted && !remote.deleted && pin_state_wins(local, remote))
 }
@@ -131,7 +131,19 @@ pub fn pin_state_wins(local: &ItemSummary, remote: &ItemSummary) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sync::testutil::summary;
+
+    fn summary(id: &str, created_at: i64, hash: &str, deleted: bool) -> ItemSummary {
+        ItemSummary {
+            item_id: id.into(),
+            created_at,
+            deleted,
+            content_hash: hash.into(),
+            origin_device_id: "test-device".into(),
+            pinned: false,
+            pin_order: None,
+            pin_updated_at: 0,
+        }
+    }
 
     /// Every distinguishable point in the decision space: three timestamps,
     /// three hashes, both delete states, three origins.

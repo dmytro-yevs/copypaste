@@ -15,6 +15,7 @@ members = [
     "crates/copypaste-core",
     "crates/copypaste-payload",
     "crates/copypaste-source-app",
+    "crates/copypaste-sync-model",
     "crates/copypaste-p2p",
     "crates/copypaste-relay",
     "crates/copypaste-cloud",
@@ -45,6 +46,8 @@ android-release-version-code = 300001114
 # Library-first (the dependency policy). Every entry here avoids another local
 # implementation of an established primitive.
 [workspace.dependencies]
+# Workspace crates shared by the store and the transports.
+copypaste-sync-model = { path = "crates/copypaste-sync-model" }
 # crypto
 chacha20poly1305 = { version = "0.10", features = ["stream"] }
 hkdf = "0.12"

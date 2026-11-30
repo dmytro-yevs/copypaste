@@ -115,7 +115,7 @@ pub(super) fn plan(
 
         let take = match local.get(&r.item_id) {
             None => true,
-            Some(l) => super::merge::remote_version_wins(l, r),
+            Some(l) => copypaste_sync_model::merge::remote_version_wins(l, r),
         };
 
         if !take {
