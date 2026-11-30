@@ -212,6 +212,15 @@ pub enum SmsCaptureOutcome {
     Retry,
 }
 
+/// Where captured text came from, which decides how it is stored.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum TextOrigin {
+    /// The system clipboard or an explicit share: content rules run.
+    Clipboard,
+    /// A code a module recognized in an SMS: no rules, always a secret.
+    SmsCode,
+}
+
 /// One file of a native file capture; `size_bytes` is required for `content://`.
 pub struct CaptureFile<'a> {
     pub filename: &'a str,
@@ -1097,7 +1106,7 @@ impl Runtime {
             .ok_or(RuntimeError::CaptureRefused)
             .and_then(|token| {
                 let result = self
-                    .capture_text_item(token, content, true)
+                    .capture_text_item(token, content, TextOrigin::Clipboard)
                     .map(|(id, _)| id);
                 self.capture_admission().abandon(token);
                 result
@@ -1113,7 +1122,7 @@ impl Runtime {
         token: u64,
         content: &str,
     ) -> Result<copypaste_ipc::ClipboardPrivacy, RuntimeError> {
-        self.capture_text_item(token, content, true)
+        self.capture_text_item(token, content, TextOrigin::Clipboard)
             .map(|(_, privacy)| privacy)
     }
 
@@ -1122,15 +1131,15 @@ impl Runtime {
         &self,
         token: u64,
         content: &str,
-        rules: bool,
+        origin: TextOrigin,
     ) -> Result<(String, copypaste_ipc::ClipboardPrivacy), RuntimeError> {
         let mut permit = self
             .capture_admission()
             .acquire(token, CaptureScope::Commit)
             .ok_or(RuntimeError::CaptureRefused)?;
         let created_at = now_ms();
-        let plan = if rules {
-            match self.evaluate_capture(&CaptureSubject {
+        let plan = match origin {
+            TextOrigin::Clipboard => match self.evaluate_capture(&CaptureSubject {
                 text: Some(content),
                 content_type: copypaste_ipc::content_type::TEXT,
                 byte_len: content.len() as u64,
@@ -1141,9 +1150,10 @@ impl Runtime {
             }) {
                 CaptureDecision::Skip => return Err(RuntimeError::CaptureRefused),
                 CaptureDecision::Store(plan) => plan,
-            }
-        } else {
-            CapturePlan::default()
+            },
+            // Marked like a detected credential, so the producer-hint gate
+            // that refuses secrets does not drop the code.
+            TextOrigin::SmsCode => CapturePlan::concealed(),
         };
         let content = plan.text(content);
         // Detection only marks the item; producer markers alone gate capture.
@@ -1189,8 +1199,9 @@ impl Runtime {
     }
 
     /// The SMS body is invocation-only. Only the recognized code enters the
-    /// encrypted History and the normal sync source. Publication holds the
-    /// same admission scope used by native clipboard capture.
+    /// encrypted History, as a secret: masked, never indexed, synced only as
+    /// secrets are, and concealed on the system clipboard. Publication holds
+    /// the same admission scope used by native clipboard capture.
     pub fn capture_sms_operation(&self, token: u64, text: &str) -> SmsCaptureOutcome {
         let mut read = self.capture_admission().acquire(token, CaptureScope::Read);
         if read.is_none() {
@@ -1223,7 +1234,7 @@ impl Runtime {
     }
 
     fn publish_sms_code(&self, token: u64, code: &str) -> Result<(), RuntimeError> {
-        let (item_id, _) = self.capture_text_item(token, code, false)?;
+        let (item_id, privacy) = self.capture_text_item(token, code, TextOrigin::SmsCode)?;
         let completion = self
             .capture_admission()
             .acquire(token, CaptureScope::Completion)
@@ -1233,7 +1244,7 @@ impl Runtime {
                 &item_id,
                 &ClipboardPayload::Text(code.to_owned().into()),
                 copypaste_ipc::content_type::TEXT,
-                WriteOptions::copy(completion.privacy.secret),
+                WriteOptions::copy(privacy.secret || completion.privacy.secret),
             )
             .map_err(|_| RuntimeError::Capture)?;
         self.changes.clipboard.changed(Some(&item_id));
@@ -2559,6 +2570,49 @@ mod tests {
         assert!(runtime.publish_sms_code(token, "999999").is_err());
         assert_eq!(runtime.store.count().unwrap(), 1);
         runtime.capture_admission().abandon(token);
+        runtime.capture_admission().revoke_host(host).unwrap();
+    }
+
+    /// Any foreground app, the system clipboard preview and keyboard
+    /// suggestions could read a code written as ordinary text.
+    #[test]
+    fn sms_codes_are_masked_unindexed_secrets_and_written_concealed() {
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let (runtime, _dir) = fixture_with(clipboard.clone());
+        // The default skips producer-marked secrets. The mark on a code is
+        // CopyPaste's own, like a detected credential, so it is still kept.
+        assert!(runtime.settings.config().skip_secret);
+        // An earlier plain copy of the same digits is concealed with it.
+        runtime.capture_text("424242").unwrap();
+        assert_eq!(runtime.store.search("424242", 10).unwrap().len(), 1);
+        let mut events = runtime.subscribe_events();
+        let host = runtime
+            .capture_admission()
+            .open_host(CaptureKind::ModuleEvent)
+            .unwrap();
+        for code in ["007123", "424242"] {
+            let token = runtime
+                .capture_admission()
+                .begin(host, Arc::new(|| {}))
+                .unwrap();
+            runtime.publish_sms_code(token, code).unwrap();
+            runtime.capture_admission().abandon(token);
+            let id = events.try_recv().unwrap().captured_item_id.unwrap();
+            let row = runtime.store.get(&id).unwrap().unwrap();
+            assert!(row.clipboard_privacy().secret, "{code}");
+            let preview = runtime.item_value(row.clone(), true).unwrap();
+            assert!(preview.privacy.secret, "{code}");
+            assert!(preview.content.is_empty(), "{code}");
+            assert_eq!(runtime.item_value(row, false).unwrap().content, code);
+            assert!(runtime.store.search(code, 10).unwrap().is_empty(), "{code}");
+        }
+        assert_eq!(runtime.store.count().unwrap(), 2);
+        assert_eq!(*clipboard.0.lock().unwrap(), ["text:007123", "text:424242"]);
+        let concealed = WriteOptions {
+            secret: true,
+            transient: false,
+        };
+        assert_eq!(*clipboard.1.lock().unwrap(), [concealed, concealed]);
         runtime.capture_admission().revoke_host(host).unwrap();
     }
 

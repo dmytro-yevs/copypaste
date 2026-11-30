@@ -70,6 +70,14 @@ impl CapturePlan {
         }
     }
 
+    /// A capture stored as a secret without running rules.
+    pub(crate) fn concealed() -> Self {
+        Self {
+            secret: true,
+            ..Self::default()
+        }
+    }
+
     /// The text to store: the transformed result, or what was captured.
     #[must_use]
     pub fn text<'a>(&'a self, captured: &'a str) -> &'a str {
