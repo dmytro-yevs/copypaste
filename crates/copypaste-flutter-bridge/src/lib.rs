@@ -3,6 +3,10 @@
 //! Desktop calls retain the daemon's private IPC transport. Android owns an
 //! in-process history runtime and a separate bounded inference service.
 
+// The in-process Android runtime nests file-download futures generic over
+// `PeerFiles`; laying them out needs more than the default query depth.
+#![recursion_limit = "256"]
+
 pub mod api;
 mod client;
 mod export_file;
