@@ -2261,6 +2261,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pairingWaitingForOtherDevice => 'Aguardando o outro dispositivo';
 
   @override
+  String get pairingReplacesExisting =>
+      'Já pareado. Aceitar substitui o pareamento anterior.';
+
+  @override
   String get pairingInviteInstructions =>
       'No outro dispositivo, escolha Inserir código ou Escanear QR.';
 

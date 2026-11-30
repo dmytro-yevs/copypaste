@@ -625,6 +625,7 @@
   "pairingCodeIncomplete": "Saisissez le code d’association complet à 8 caractères.",
   "pairingAddressMissing": "Saisissez l’adresse host:port de l’appareil ou configurez un serveur relais dans les réglages.",
   "pairingWaitingForOtherDevice": "En attente de l’autre appareil",
+  "pairingReplacesExisting": "Déjà associé. Accepter remplace l’ancienne association.",
   "pairingInviteInstructions": "Sur l’autre appareil, choisissez « Saisir un code » ou « Scanner un code QR ».",
   "pairingAddress": "Adresse",
   "pairingVerificationCode": "Code de vérification",

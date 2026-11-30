@@ -2264,6 +2264,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pairingWaitingForOtherDevice => 'Esperando al otro dispositivo';
 
   @override
+  String get pairingReplacesExisting =>
+      'Ya está vinculado. Aceptar reemplaza la vinculación anterior.';
+
+  @override
   String get pairingInviteInstructions =>
       'En el otro dispositivo, elige Introducir código o Escanear QR.';
 

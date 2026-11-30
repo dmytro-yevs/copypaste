@@ -148,20 +148,13 @@ impl Node {
                 return Err(error);
             }
         };
-        if self.peers.contains_device(&shown.device_id, &pairing_id) {
-            self.pairing.finish(
-                &pairing_id,
-                PairingPhase::Failed,
-                Some(NodeError::AlreadyPaired),
-            );
-            let _ = session.close().await;
-            return Err(NodeError::AlreadyPaired);
-        }
+        let (shown, replaced) = self.replacement(shown);
         self.pairing
             .awaiting(&pairing_id, session.pairing_sas(), shown);
         let node = Arc::clone(self);
         tokio::spawn(async move {
-            node.complete_pairing(session, peer, control).await;
+            node.complete_pairing(session, peer, control, replaced)
+                .await;
         });
         Ok(self.pairing.progress())
     }
@@ -231,20 +224,44 @@ impl Node {
                 return Err(error);
             }
         };
-        if self.peers.contains_device(&shown.device_id, pairing_id) {
-            self.pairing.finish(
-                pairing_id,
-                PairingPhase::Failed,
-                Some(NodeError::AlreadyPaired),
-            );
-            self.republish();
-            let _ = session.close().await;
-            return Err(NodeError::AlreadyPaired);
-        }
+        let (shown, replaced) = self.replacement(shown);
         self.pairing
             .awaiting(pairing_id, session.pairing_sas(), shown);
-        self.complete_pairing(session, peer, control).await;
+        self.complete_pairing(session, peer, control, replaced)
+            .await;
         Ok(())
+    }
+
+    /// A device can still hold a pairing that the other side lost, for
+    /// example after an unpair there that never reached it. Refusing would
+    /// leave the two unable to pair ever again, so the ceremony goes on: the
+    /// confirmation says it replaces the old pairing, and only a commit both
+    /// users confirmed retires it.
+    fn replacement(&self, shown: PairingPeer) -> (PairingPeer, Option<String>) {
+        let replaced = self
+            .peers
+            .pairing_for_device(&shown.device_id, &shown.pairing_id);
+        let shown = PairingPeer {
+            replaces_pairing: replaced.is_some(),
+            ..shown
+        };
+        (shown, replaced)
+    }
+
+    /// The pairing a committed re-pair replaced: its sessions end and its
+    /// cached state goes, as for an unpair, but the device stays in the space.
+    fn retire_replaced_pairing(&self, pairing_id: &str) {
+        let sessions = {
+            let active = self
+                .active_syncs
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            Self::cancel_active_syncs_locked(&active, pairing_id)
+        };
+        for session in &sessions {
+            session.cancel();
+        }
+        self.forget_peer_state(pairing_id);
     }
 
     async fn complete_pairing(
@@ -252,6 +269,7 @@ impl Node {
         mut session: Session,
         peer: Peer,
         control: watch::Receiver<LocalDecision>,
+        replaced: Option<String>,
     ) {
         let pairing_id = peer.pairing_id.clone();
         let proposal = (|| {
@@ -288,11 +306,24 @@ impl Node {
             Ok(Err(DecisionEnd::Failed)) => (PairingPhase::Failed, Some(NodeError::Session)),
             Ok(Ok(_)) if !self.pairing.begin_commit(&pairing_id) => (PairingPhase::Cancelled, None),
             Ok(Ok(admissions)) => {
-                match persist_bilaterally(self, &mut session, &peer, admissions).await {
-                    Commit::Both => match self.confirm_group_admission(&pairing_id) {
-                        Ok(()) => (PairingPhase::Confirmed, None),
-                        Err(_) => (PairingPhase::Failed, Some(NodeError::PeerStore)),
-                    },
+                match persist_bilaterally(
+                    self,
+                    &mut session,
+                    &peer,
+                    admissions,
+                    replaced.as_deref(),
+                )
+                .await
+                {
+                    Commit::Both => {
+                        if let Some(old) = &replaced {
+                            self.retire_replaced_pairing(old);
+                        }
+                        match self.confirm_group_admission(&pairing_id) {
+                            Ok(()) => (PairingPhase::Confirmed, None),
+                            Err(_) => (PairingPhase::Failed, Some(NodeError::PeerStore)),
+                        }
+                    }
                     Commit::PeerSilent => (PairingPhase::TimedOut, Commit::PeerSilent.error()),
                     other => (PairingPhase::Failed, other.error()),
                 }
@@ -396,6 +427,7 @@ async fn establish(
         device_id,
         name,
         addr,
+        replaces_pairing: false,
     };
     Ok((session, peer, shown))
 }
@@ -480,15 +512,24 @@ async fn persist_bilaterally(
     session: &mut Session,
     peer: &Peer,
     admissions: PairAdmissions,
+    replaced: Option<&str>,
 ) -> Commit {
     let mut slot = node.peers.snapshot(&peer.pairing_id);
-    let stored = node
-        .peers
-        .upsert_from_admission(&mut slot, peer.clone(), Some(admissions))
-        .is_ok();
+    let written = match replaced {
+        Some(old) => {
+            node.peers
+                .replace_from_admission(&mut slot, peer.clone(), Some(admissions), old)
+        }
+        None => node
+            .peers
+            .upsert_from_admission(&mut slot, peer.clone(), Some(admissions))
+            .map(|()| None),
+    };
+    let stored = written.is_ok();
     let mut pending = UncommittedSlot {
         node,
         slot: stored.then_some(slot),
+        replaced: written.ok().flatten(),
     };
     let acknowledged = tokio::time::timeout(PAIRING_COMMIT_TIMEOUT, async {
         session
@@ -520,16 +561,22 @@ async fn persist_bilaterally(
     // be discarded to do it. A rollback that could not be written is a failure
     // of its own — the key is out of the candidate list, but the file still
     // names it, and saying "the peer timed out" would hide that (B4).
-    let slot = pending.slot.take();
-    if let Some(slot) = slot.filter(|_| outcome != Commit::Both) {
-        if let Err(e) = node.peers.restore(&slot) {
+    // The new slot goes first, so the device never holds two at once; the
+    // pairing it replaced then comes back.
+    let slots = [pending.slot.take(), pending.replaced.take()];
+    let mut rollback_failed = false;
+    for slot in slots.iter().flatten().filter(|_| outcome != Commit::Both) {
+        if let Err(e) = node.peers.restore(slot) {
             tracing::warn!(
-                pairing_id = %peer.pairing_id,
+                pairing_id = %slot.pairing_id(),
                 error = ?e,
                 "a pairing rollback could not be written"
             );
-            return Commit::RollbackFailed;
+            rollback_failed = true;
         }
+    }
+    if rollback_failed {
+        return Commit::RollbackFailed;
     }
     outcome
 }
@@ -558,11 +605,16 @@ impl Drop for AbandonedCeremony<'_> {
 struct UncommittedSlot<'a> {
     node: &'a Node,
     slot: Option<crate::peers::PeerSnapshot>,
+    /// The device's earlier pairing that this one replaced.
+    replaced: Option<crate::peers::PeerSnapshot>,
 }
 
 impl Drop for UncommittedSlot<'_> {
     fn drop(&mut self) {
-        if let Some(slot) = self.slot.take() {
+        for slot in [self.slot.take(), self.replaced.take()]
+            .into_iter()
+            .flatten()
+        {
             let _ = self.node.peers.restore(&slot);
         }
     }
@@ -799,7 +851,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn pairing_the_same_stable_device_twice_is_refused_without_replacing_trust() {
+    async fn pairing_a_paired_device_again_replaces_it_only_after_both_accept() {
         let initiator_dir = tempfile::tempdir().unwrap();
         let responder_dir = tempfile::tempdir().unwrap();
         let initiator = node(&initiator_dir, "initiator");
@@ -832,16 +884,24 @@ mod tests {
             Some("initiator-device-id")
         );
 
+        // A rejected re-pair leaves the established pairing in place.
         let second = responder.pair_create_invite().unwrap();
-        assert_eq!(
-            initiator
-                .pair_join(&second.code, &addr.to_string(), initiator_source.as_ref())
-                .await,
-            Err(NodeError::AlreadyPaired)
-        );
-        let refused = wait_for(&responder, PairingPhase::Failed).await;
-        assert_eq!(refused.error, Some(NodeError::AlreadyPaired));
-
+        let shown = initiator
+            .pair_join(&second.code, &addr.to_string(), initiator_source.as_ref())
+            .await
+            .unwrap();
+        assert!(shown
+            .peer
+            .as_ref()
+            .is_some_and(|peer| peer.replaces_pairing));
+        let inbound = wait_for(&responder, PairingPhase::AwaitingConfirmation).await;
+        assert!(inbound
+            .peer
+            .as_ref()
+            .is_some_and(|peer| peer.replaces_pairing));
+        responder.pair_confirm(false).unwrap();
+        wait_for(&initiator, PairingPhase::Rejected).await;
+        wait_for(&responder, PairingPhase::Rejected).await;
         assert_eq!(initiator.peers().len(), 1);
         assert_eq!(responder.peers().len(), 1);
         assert!(initiator
@@ -852,9 +912,144 @@ mod tests {
             .peers()
             .get(&responder_pairing.pairing_id)
             .is_some());
-        assert!(initiator.peers().get(&second.pairing_id).is_none());
-        assert!(responder.peers().get(&second.pairing_id).is_none());
 
+        // Accepted on both, the new pairing takes the device's one slot.
+        let third = responder.pair_create_invite().unwrap();
+        initiator
+            .pair_join(&third.code, &addr.to_string(), initiator_source.as_ref())
+            .await
+            .unwrap();
+        wait_for(&responder, PairingPhase::AwaitingConfirmation).await;
+        initiator.pair_confirm(true).unwrap();
+        responder.pair_confirm(true).unwrap();
+        wait_for(&initiator, PairingPhase::Confirmed).await;
+        wait_for(&responder, PairingPhase::Confirmed).await;
+        for node in [&initiator, &responder] {
+            let peers = node.peers().list();
+            assert_eq!(peers.len(), 1);
+            assert_eq!(peers[0].pairing_id, third.pairing_id);
+        }
+
+        let _ = shutdown.send(true);
+    }
+
+    /// The reported failure: the PC unpaired the phone, the phone never
+    /// heard, and every new pairing between them failed at once.
+    #[tokio::test]
+    async fn a_device_the_other_side_forgot_pairs_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let phone = node(&dir, "phone");
+        let pc = node(&dir, "pc");
+        let phone_source = Arc::new(TestSource::new("phone-id", Vec::new()));
+        let pc_source = Arc::new(TestSource::new("pc-id", Vec::new()));
+        let (addr, shutdown) = start_listener(Arc::clone(&pc), Arc::clone(&pc_source)).await;
+        let pair = |code: String| {
+            let phone = Arc::clone(&phone);
+            let pc = Arc::clone(&pc);
+            let phone_source = Arc::clone(&phone_source);
+            async move {
+                let shown = phone
+                    .pair_join(&code, &addr.to_string(), phone_source.as_ref())
+                    .await
+                    .unwrap();
+                let inbound = wait_for(&pc, PairingPhase::AwaitingConfirmation).await;
+                phone.pair_confirm(true).unwrap();
+                pc.pair_confirm(true).unwrap();
+                wait_for(&phone, PairingPhase::Confirmed).await;
+                wait_for(&pc, PairingPhase::Confirmed).await;
+                (shown, inbound)
+            }
+        };
+
+        pair(pc.pair_create_invite().unwrap().code).await;
+        let forgotten = pc.peers().list().pop().unwrap();
+        assert!(pc.unpair(&forgotten.pairing_id).unwrap());
+
+        let again = pc.pair_create_invite().unwrap();
+        let (shown, inbound) = pair(again.code).await;
+        assert!(shown.peer.is_some_and(|peer| peer.replaces_pairing));
+        assert!(inbound.peer.is_some_and(|peer| !peer.replaces_pairing));
+        for node in [&phone, &pc] {
+            let peers = node.peers().list();
+            assert_eq!(peers.len(), 1);
+            assert_eq!(peers[0].pairing_id, again.pairing_id);
+        }
+        let _ = shutdown.send(true);
+    }
+
+    /// An unpaired device is told over the key it still holds, drops this
+    /// one, and the two can pair again from scratch.
+    #[tokio::test]
+    async fn an_unpaired_device_is_told_and_can_pair_again() {
+        let dir = tempfile::tempdir().unwrap();
+        let phone = node(&dir, "told-phone");
+        let pc = node(&dir, "told-pc");
+        let phone_source = Arc::new(TestSource::new("phone-id", Vec::new()));
+        let pc_source = Arc::new(TestSource::new("pc-id", Vec::new()));
+        let (phone_addr, phone_shutdown) =
+            start_listener(Arc::clone(&phone), Arc::clone(&phone_source)).await;
+
+        // The PC dials the phone, so it remembers where the phone listens.
+        let first = phone.pair_create_invite().unwrap();
+        pc.pair_join(&first.code, &phone_addr.to_string(), pc_source.as_ref())
+            .await
+            .unwrap();
+        wait_for(&phone, PairingPhase::AwaitingConfirmation).await;
+        pc.pair_confirm(true).unwrap();
+        phone.pair_confirm(true).unwrap();
+        wait_for(&pc, PairingPhase::Confirmed).await;
+        wait_for(&phone, PairingPhase::Confirmed).await;
+        // The first roster exchange after a pairing is its admission; a
+        // removal can only follow it.
+        let removed = pc.peers().list().pop().unwrap();
+        pc.sync_one(&removed, pc_source.as_ref()).await.unwrap();
+
+        assert!(pc.unpair(&removed.pairing_id).unwrap());
+        pc.notify_removed(&removed).await;
+        tokio::time::timeout(Duration::from_secs(3), async {
+            while !phone.peers().list().is_empty() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .expect("the phone kept the pairing the PC removed");
+
+        let again = phone.pair_create_invite().unwrap();
+        let shown = pc
+            .pair_join(&again.code, &phone_addr.to_string(), pc_source.as_ref())
+            .await
+            .unwrap();
+        assert!(shown.peer.is_some_and(|peer| !peer.replaces_pairing));
+        wait_for(&phone, PairingPhase::AwaitingConfirmation).await;
+        pc.pair_confirm(true).unwrap();
+        phone.pair_confirm(true).unwrap();
+        wait_for(&pc, PairingPhase::Confirmed).await;
+        wait_for(&phone, PairingPhase::Confirmed).await;
+        assert_eq!(phone.peers().len(), 1);
+        assert_eq!(pc.peers().len(), 1);
+        let _ = phone_shutdown.send(true);
+    }
+
+    /// A device showing an invitation answers a nearby request with it, and
+    /// the invitation's own pane follows the ceremony.
+    #[tokio::test]
+    async fn a_nearby_request_answers_the_invitation_on_screen() {
+        let dir = tempfile::tempdir().unwrap();
+        let phone = node(&dir, "nearby-phone");
+        let pc = node(&dir, "nearby-pc");
+        let pc_source = Arc::new(TestSource::new("pc-id", Vec::new()));
+        let (addr, shutdown) = start_listener(Arc::clone(&pc), Arc::clone(&pc_source)).await;
+
+        let shown = pc.pair_create_invite().unwrap();
+        phone
+            .pair_nearby(&addr.to_string(), &TestSource::new("phone-id", vec![]))
+            .await
+            .unwrap();
+        let inbound = wait_for(&pc, PairingPhase::AwaitingConfirmation).await;
+        assert_eq!(
+            inbound.pairing_id.as_deref(),
+            Some(shown.pairing_id.as_str())
+        );
         let _ = shutdown.send(true);
     }
 

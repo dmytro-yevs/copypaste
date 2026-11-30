@@ -37,6 +37,17 @@ pub struct PairingPeer {
     pub device_id: String,
     pub name: String,
     pub addr: Option<SocketAddr>,
+    /// This device already holds a pairing with the peer, which the other
+    /// side no longer has. Confirming replaces it with this one.
+    pub replaces_pairing: bool,
+}
+
+/// The ceremony slot an unsolicited nearby request takes.
+pub(super) struct NearbyReservation {
+    pub(super) candidate: PairingCandidate,
+    /// False when the request answered the invitation already on screen;
+    /// only a slot the request opened is released when it fails.
+    pub(super) fresh: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,7 +145,7 @@ impl PairingManager {
         }
     }
 
-    pub(super) fn nearby_candidate(&self) -> Option<PairingCandidate> {
+    pub(super) fn nearby_candidate(&self) -> Option<NearbyReservation> {
         let mut next = self
             .next_nearby_request
             .lock()
@@ -143,9 +154,17 @@ impl PairingManager {
         if next.is_some_and(|deadline| now < deadline) {
             return None;
         }
-        self.create_invite(None).ok()?;
+        // An invitation on screen means its user is ready to pair, and its
+        // pane follows whichever ceremony takes it: a nearby request answers
+        // that invitation instead of being refused as busy.
+        let shown = self.invitation_candidate();
+        let fresh = shown.is_none();
+        if fresh {
+            self.create_invite(None).ok()?;
+        }
         *next = Some(now + Duration::from_secs(5));
-        self.invitation_candidate()
+        let candidate = shown.or_else(|| self.invitation_candidate())?;
+        Some(NearbyReservation { candidate, fresh })
     }
 
     pub(super) fn changes(&self) -> watch::Receiver<()> {
@@ -720,6 +739,7 @@ mod tests {
                 device_id: "device-id".into(),
                 name: "Phone".into(),
                 addr: None,
+                replaces_pairing: false,
             },
         );
         assert_eq!(manager.progress().expires_in_ms, Some(60_000));

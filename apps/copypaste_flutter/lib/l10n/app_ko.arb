@@ -625,6 +625,7 @@
   "pairingCodeIncomplete": "8자리 페어링 코드를 모두 입력하십시오.",
   "pairingAddressMissing": "기기의 host:port 주소를 입력하거나 설정에서 릴레이 서버를 구성하십시오.",
   "pairingWaitingForOtherDevice": "다른 기기를 기다리는 중",
+  "pairingReplacesExisting": "이미 페어링되어 있습니다. 수락하면 이전 페어링을 대체합니다.",
   "pairingInviteInstructions": "다른 기기에서 ‘코드 입력’ 또는 ‘QR 스캔’을 선택하십시오.",
   "pairingAddress": "주소",
   "pairingVerificationCode": "확인 코드",

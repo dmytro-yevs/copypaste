@@ -3868,6 +3868,12 @@ abstract class AppLocalizations {
   /// **'Waiting for the other device'**
   String get pairingWaitingForOtherDevice;
 
+  /// Shown while confirming a pairing when this device still holds an earlier pairing with the same device that the other device no longer has. Accepting replaces that earlier pairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Already paired. Accepting replaces the old pairing.'**
+  String get pairingReplacesExisting;
+
   /// Instructions next to a pairing code. 'Enter code' and 'Scan QR' are button names; translate them exactly as devicesEnterCode and devicesScanQr.
   ///
   /// In en, this message translates to:

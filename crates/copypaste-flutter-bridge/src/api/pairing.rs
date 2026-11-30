@@ -12,6 +12,9 @@ pub struct PairingCeremony {
     pub expires_in_ms: Option<u64>,
     pub peer_name: Option<String>,
     pub failure_message: Option<String>,
+    /// Confirming replaces an earlier pairing with this device that only
+    /// this side still holds.
+    pub replaces_pairing: bool,
 }
 
 /// Invitation material for immediate display in the active pairing inspector.

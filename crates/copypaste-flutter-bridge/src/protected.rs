@@ -40,6 +40,7 @@ pub(crate) async fn create() -> Result<PairingCeremony, RuntimeError> {
         expires_in_ms: Some(invitation.expires_in_secs.saturating_mul(1_000)),
         peer_name: None,
         failure_message: None,
+        replaces_pairing: false,
     };
     ceremonies()
         .lock()
@@ -683,6 +684,7 @@ fn sanitize(ceremony_id: &str, progress: PairingProgressData) -> PairingCeremony
         .into(),
         expires_in_ms: progress.expires_in_ms,
         peer_name: progress.peer_name,
+        replaces_pairing: progress.replaces_pairing,
         failure_message: match progress.error_code {
             Some(copypaste_ipc::ErrorCode::PairingAlreadyExists) => {
                 Some("Device is already paired.".into())
@@ -709,6 +711,7 @@ mod tests {
                 peer_device_id: Some("peer-id".into()),
                 peer_name: Some("Phone".into()),
                 peer_addr: Some("192.0.2.1:1234".into()),
+                replaces_pairing: false,
                 known_device: None,
                 error_code: None,
             },
@@ -732,6 +735,7 @@ mod tests {
                 peer_device_id: Some("existing-device-id".into()),
                 peer_name: Some("Phone".into()),
                 peer_addr: None,
+                replaces_pairing: false,
                 known_device: None,
                 error_code: Some(copypaste_ipc::ErrorCode::PairingAlreadyExists),
             },
@@ -831,6 +835,7 @@ mod tests {
             peer_device_id: None,
             peer_name: None,
             peer_addr: None,
+            replaces_pairing: false,
             known_device: None,
             error_code: None,
         }

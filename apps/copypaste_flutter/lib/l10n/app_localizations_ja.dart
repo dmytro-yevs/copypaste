@@ -2115,6 +2115,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingWaitingForOtherDevice => 'もう一方のデバイスを待っています';
 
   @override
+  String get pairingReplacesExisting => 'すでにペアリング済みです。承認すると以前のペアリングが置き換えられます。';
+
+  @override
   String get pairingInviteInstructions =>
       'もう一方のデバイスで「コードを入力」または「QR をスキャン」を選択してください。';
 

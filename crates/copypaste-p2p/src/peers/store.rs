@@ -87,16 +87,24 @@ impl PeerStore {
         guard.peers.get(pairing_id).cloned()
     }
 
-    /// Whether another pairing already represents this stable device.
+    /// The other pairing that already represents this stable device, if any.
     #[must_use]
-    pub(crate) fn contains_device(&self, device_id: &str, except_pairing_id: &str) -> bool {
+    pub(crate) fn pairing_for_device(
+        &self,
+        device_id: &str,
+        except_pairing_id: &str,
+    ) -> Option<String> {
         let Ok(guard) = self.state.read() else {
             tracing::error!("paired-devices store lock is poisoned");
-            return false;
+            return None;
         };
-        guard.peers.values().any(|peer| {
-            peer.pairing_id != except_pairing_id && peer.device_id.as_deref() == Some(device_id)
-        })
+        guard
+            .peers
+            .values()
+            .find(|peer| {
+                peer.pairing_id != except_pairing_id && peer.device_id.as_deref() == Some(device_id)
+            })
+            .map(|peer| peer.pairing_id.clone())
     }
 
     /// Insert a peer, or replace the one with the same pairing id. The file is
@@ -620,7 +628,10 @@ mod tests {
         assert_eq!(store.len(), 1);
         assert!(store.get(&established_pairing_id).is_some());
         assert!(store.get(&duplicate_pairing_id).is_none());
-        assert!(store.contains_device("phone-device-id", "different-pairing"));
+        assert_eq!(
+            store.pairing_for_device("phone-device-id", "different-pairing"),
+            Some(established_pairing_id.clone())
+        );
 
         let reopened = PeerStore::open(&path, &crate::peers::testutil::KEY).expect("reopen");
         assert_eq!(reopened.len(), 1);

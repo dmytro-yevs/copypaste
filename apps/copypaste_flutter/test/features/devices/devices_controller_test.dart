@@ -67,6 +67,23 @@ void main() {
   );
 
   test(
+    'keeps a pairing failure through a refresh until pairing closes',
+    () async {
+      await controller.start();
+      gateway.nearbyPairingError = StateError('already paired');
+      await controller.connectNearby(controller.nearbyDevices.single);
+
+      await controller.refresh();
+
+      expect(controller.pairingEntryMode, PairingEntryMode.nearby);
+      expect(controller.errorMessage, 'Something went wrong. Try again.');
+
+      await controller.closePairing();
+      expect(controller.errorMessage, isNull);
+    },
+  );
+
+  test(
     'switches an invitation to code entry while keeping protection',
     () async {
       await controller.openInvitation();
@@ -1041,6 +1058,7 @@ class _ManualFreshnessTimer implements DevicesFreshnessTimer {
 class _FakeDevicesGateway implements DevicesGateway, NearbyPairingGateway {
   DevicesPairingSession? incoming;
   String? nearbyAddress;
+  Object? nearbyPairingError;
   @override
   Future<DevicesPairingSession?> incomingPairing() async {
     final result = incoming;
@@ -1051,6 +1069,7 @@ class _FakeDevicesGateway implements DevicesGateway, NearbyPairingGateway {
   @override
   Future<DevicesPairingSession> requestNearbyPairing(String address) async {
     nearbyAddress = address;
+    if (nearbyPairingError case final error?) throw error;
     return session;
   }
 

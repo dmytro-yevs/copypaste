@@ -2267,6 +2267,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'In attesa dell\'altro dispositivo';
 
   @override
+  String get pairingReplacesExisting =>
+      'Già abbinato. Accettare sostituisce l\'abbinamento precedente.';
+
+  @override
   String get pairingInviteInstructions =>
       'Sull\'altro dispositivo, scegli Inserisci codice o Scansiona QR.';
 

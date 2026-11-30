@@ -496,6 +496,15 @@ class _PairingInspectorState extends State<PairingInspector> {
             ),
           ),
         ],
+        if (ceremony.replacesPairing &&
+            ceremony.state == PairingState.awaitingConfirmation) ...[
+          const Gap(AppSpacing.lg),
+          Alert(
+            key: const ValueKey<String>('pairing-replaces-existing'),
+            leading: AppTheme.attentionAlertIcon(context),
+            title: Text(l10n.pairingReplacesExisting),
+          ),
+        ],
         if (widget.controller.pairingProgress case PairingProgress(
           :final localDecision?,
           :final peerDecision?,

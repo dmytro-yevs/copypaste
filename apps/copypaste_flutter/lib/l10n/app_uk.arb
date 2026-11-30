@@ -625,6 +625,7 @@
   "pairingCodeIncomplete": "Введіть повний 8-символьний код сполучення.",
   "pairingAddressMissing": "Введіть адресу пристрою у форматі host:port або налаштуйте сервер-ретранслятор у налаштуваннях.",
   "pairingWaitingForOtherDevice": "Очікування іншого пристрою",
+  "pairingReplacesExisting": "Уже сполучено. Прийняття замінить попереднє сполучення.",
   "pairingInviteInstructions": "На іншому пристрої виберіть «Ввести код» або «Сканувати QR».",
   "pairingAddress": "Адреса",
   "pairingVerificationCode": "Код перевірки",

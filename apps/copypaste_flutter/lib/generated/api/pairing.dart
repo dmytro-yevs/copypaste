@@ -83,12 +83,17 @@ class PairingCeremony {
   final String? peerName;
   final String? failureMessage;
 
+  /// Confirming replaces an earlier pairing with this device that only
+  /// this side still holds.
+  final bool replacesPairing;
+
   const PairingCeremony({
     required this.ceremonyId,
     required this.state,
     this.expiresInMs,
     this.peerName,
     this.failureMessage,
+    required this.replacesPairing,
   });
 
   @override
@@ -97,7 +102,8 @@ class PairingCeremony {
       state.hashCode ^
       expiresInMs.hashCode ^
       peerName.hashCode ^
-      failureMessage.hashCode;
+      failureMessage.hashCode ^
+      replacesPairing.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -108,7 +114,8 @@ class PairingCeremony {
           state == other.state &&
           expiresInMs == other.expiresInMs &&
           peerName == other.peerName &&
-          failureMessage == other.failureMessage;
+          failureMessage == other.failureMessage &&
+          replacesPairing == other.replacesPairing;
 }
 
 /// Invitation material for immediate display in the active pairing inspector.

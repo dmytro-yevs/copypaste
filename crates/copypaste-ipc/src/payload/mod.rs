@@ -402,6 +402,10 @@ pub struct PairingProgressData {
     pub peer_device_id: Option<String>,
     pub peer_name: Option<String>,
     pub peer_addr: Option<String>,
+    /// This device still holds an earlier pairing with the peer, which the
+    /// peer no longer has; confirming replaces it.
+    #[serde(default)]
+    pub replaces_pairing: bool,
     /// Present only after bilateral confirmation and durable persistence.
     pub known_device: Option<PeerInfo>,
     pub error_code: Option<crate::ErrorCode>,

@@ -284,6 +284,7 @@ pub fn pairing_progress(
         peer_device_id: peer.map(|peer| peer.device_id.clone()),
         peer_name: peer.map(|peer| peer.name.clone()),
         peer_addr: peer.and_then(|peer| peer.addr.map(|addr| addr.to_string())),
+        replaces_pairing: peer.is_some_and(|peer| peer.replaces_pairing),
         known_device,
         error_code: status.error.as_ref().map(node_error_code),
     }
