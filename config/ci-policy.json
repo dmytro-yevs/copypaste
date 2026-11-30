@@ -260,10 +260,6 @@
     "sms-codes-module.yml": {
       "android": 7,
       "android-native": 90
-    },
-    "supabase-module.yml": {
-      "desktop": 3,
-      "android": 3
     }
   }
 }
