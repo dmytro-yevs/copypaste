@@ -1,6 +1,8 @@
-- While CopyPaste starts, History, Devices and Settings show a loading state instead of an error. The error view stays for a start that failed, with the reason and "Try again".
-- The open app uses less memory and CPU: concealed secrets outside the view, open tooltips and the tray menu no longer keep drawing frames.
-- After Quick Paste closes, the hidden app returns the memory it took. This was measured on macOS; the Windows change was not measured.
-- The interface uses one name for one thing (sync, clip, secret, app), and descriptions, toasts and loading states no longer repeat their heading.
-- Corrected texts: the pairing invite names the real steps, Transfers has "Clear history", a QR code that is not a pairing code shows "Wrong QR code", a favorite transform shows its real shortcut, and the clipboard permission of a module reads "Read the text on your clipboard".
-- Icon-only buttons have screen reader labels, and the names of shipped rules are translated.
+- Pairing works again between devices where one side still kept an old pairing: the device that kept it shows "Already paired. Accepting replaces the old pairing.", and an unpaired device now tells the other one. A pairing failure stays on screen until you close it.
+- SMS codes are kept as secrets: they are masked in History and Quick Paste, left out of search, and marked sensitive on the Android clipboard. While "Skip secret clipboard" is on, they stay on the phone.
+- On Android, copying a masked clip from the home-screen widget always asks for device authentication, and CopyPaste SMS hands over only messages from the last 15 minutes.
+- Supabase Sync: signing out on one device no longer signs out your other devices; changing the sync passphrase again stops the old passphrase from opening the history; file names, file hashes and secret flags are now encrypted with the content. Update every device that shares a Supabase project.
+- Changing the cloud endpoint, signing in, signing up and changing the sync passphrase are available only in the app. The `copypaste` command line points you to the app setting.
+- The history database uses SQLCipher 4.20 (SQLite 3.54.1), and CopyPaste closes it before quitting, which removes a crash on exit.
+- On a narrow window, a relay address typed on the Sync page can be saved.
+- The OCR, Semantic Search and Supabase Sync modules ship updated dependencies.
