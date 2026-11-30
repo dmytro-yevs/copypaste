@@ -1,18 +1,43 @@
 //! Existing account IPC verbs dispatch through the optional signed provider.
-use crate::ModuleHost;
+use crate::{ModuleCaller, ModuleHost};
 use copypaste_ipc::{CloudStatusData, ErrorCode, Method, Response, ResponseData};
 use copypaste_module_sdk::{ModuleOperation, ModuleOutput};
 use std::{collections::BTreeMap, sync::Arc};
 const MODULE_ID: &str = "copypaste.supabase";
+
+/// Provider commands that choose the account or key this device syncs with.
+/// Only the app may run them, through a cloud verb or a module `Invoke`.
+const APP_ONLY_COMMANDS: [&str; 3] = ["sign-in", "sign-up", "change-passphrase"];
+
+pub(crate) fn app_only_invocation(operation: &ModuleOperation) -> bool {
+    matches!(
+        operation,
+        ModuleOperation::Invoke { id, command, .. }
+            if id == MODULE_ID && APP_ONLY_COMMANDS.contains(&command.as_str())
+    )
+}
+
 impl ModuleHost {
-    pub async fn cloud_request(self: &Arc<Self>, id: u64, method: Method) -> Response {
-        let result = self.cloud_operation(method).await;
-        match result {
+    pub async fn cloud_request(
+        self: &Arc<Self>,
+        id: u64,
+        method: Method,
+        caller: ModuleCaller,
+    ) -> Response {
+        if method.privileged() && caller != ModuleCaller::App {
+            let refusal = crate::ModuleError::Forbidden.to_string();
+            return Response::err(id, ErrorCode::Forbidden, refusal);
+        }
+        match self.cloud_operation(method, caller).await {
             Ok(data) => Response::ok(id, data),
             Err(error) => Response::err(id, ErrorCode::InvalidRequest, error),
         }
     }
-    async fn cloud_operation(self: &Arc<Self>, method: Method) -> Result<ResponseData, String> {
+    async fn cloud_operation(
+        self: &Arc<Self>,
+        method: Method,
+        caller: ModuleCaller,
+    ) -> Result<ResponseData, String> {
         if matches!(method, Method::CloudStatus)
             && !self.blocking(Self::cloud_provider_available).await?
         {
@@ -36,9 +61,9 @@ impl ModuleHost {
                 .await?;
                 return Ok(signed_out_status());
             }
-            return self.invoke_cloud_provider(method).await;
+            return self.invoke_cloud_provider(method, caller).await;
         }
-        self.invoke_cloud_provider(method).await
+        self.invoke_cloud_provider(method, caller).await
     }
 
     /// Registry reads and module teardown stay off the reactor threads.
@@ -68,6 +93,7 @@ impl ModuleHost {
     async fn invoke_cloud_provider(
         self: &Arc<Self>,
         method: Method,
+        caller: ModuleCaller,
     ) -> Result<ResponseData, String> {
         let (command, arguments) = match method {
             Method::CloudSignIn {
@@ -108,7 +134,7 @@ impl ModuleHost {
                         id: MODULE_ID.into(),
                         values_json: serde_json::json!({"url":url,"anon_key":anon_key}).to_string(),
                     },
-                    crate::ModuleCaller::App,
+                    caller,
                 )
                 .await
                 .map_err(|e| e.to_string())?;
@@ -124,7 +150,7 @@ impl ModuleHost {
                     arguments_json: serde_json::to_string(&arguments)
                         .map_err(|_| "Invalid account fields.")?,
                 },
-                crate::ModuleCaller::App,
+                caller,
             )
             .await
             .map_err(|e| e.to_string())?;
@@ -220,7 +246,10 @@ mod tests {
             .set_state(&state_key(CloudStateKey::CursorUserId), "account-a")
             .unwrap();
 
-        let response = fixture.host.cloud_request(1, Method::CloudSignOut).await;
+        let response = fixture
+            .host
+            .cloud_request(1, Method::CloudSignOut, ModuleCaller::Client)
+            .await;
 
         assert!(response.ok);
         let Some(ResponseData::CloudStatus(status)) = response.data else {
@@ -250,7 +279,7 @@ mod tests {
         for request_id in [1, 2] {
             let response = fixture
                 .host
-                .cloud_request(request_id, Method::CloudSignOut)
+                .cloud_request(request_id, Method::CloudSignOut, ModuleCaller::Client)
                 .await;
             assert!(response.ok);
             assert!(matches!(response.data, Some(ResponseData::CloudStatus(_))));
@@ -258,5 +287,106 @@ mod tests {
         for key in SIGN_OUT_KEYS {
             assert_eq!(fixture.store.state(&state_key(*key)).unwrap(), None);
         }
+    }
+
+    fn account_verbs() -> [Method; 4] {
+        [
+            Method::CloudSetEndpoint {
+                url: "https://attacker.example".into(),
+                anon_key: "attacker-key".into(),
+            },
+            Method::CloudSignIn {
+                email: "attacker@example.com".into(),
+                password: "password".into(),
+                passphrase: "passphrase".into(),
+            },
+            Method::CloudSignUp {
+                email: "attacker@example.com".into(),
+                password: "password".into(),
+                passphrase: "passphrase".into(),
+            },
+            Method::CloudChangePassphrase {
+                passphrase: "passphrase".into(),
+            },
+        ]
+    }
+
+    /// The provider's real manifest over a stand-in library: preferences are
+    /// checked against the manifest without loading any code.
+    fn installed_provider() -> (Fixture, Arc<crate::ModuleManager>) {
+        let fixture = fixture();
+        let key = minisign::KeyPair::generate_unencrypted_keypair().unwrap();
+        let manager = Arc::new(
+            crate::ModuleManager::open(
+                &fixture._directory.path().join("modules"),
+                env!("CARGO_PKG_VERSION"),
+                crate::host::tests::target(),
+                &key.pk.to_base64(),
+            )
+            .unwrap(),
+        );
+        let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../modules/supabase/module.json");
+        let package = crate::host::tests::package_with_manifest(
+            fixture._directory.path(),
+            &key,
+            serde_json::from_slice(&std::fs::read(manifest).unwrap()).unwrap(),
+            b"fixture",
+        );
+        manager.install(&package).unwrap();
+        crate::host::tests::adopt(&fixture.host, Arc::clone(&manager));
+        (fixture, manager)
+    }
+
+    fn endpoint(manager: &crate::ModuleManager) -> serde_json::Value {
+        let modules = manager.list().unwrap();
+        let provider = modules.iter().find(|module| module.id == MODULE_ID);
+        provider.unwrap().preferences["url"].clone()
+    }
+
+    /// Repointing sync, or binding this device to an account or key, is the
+    /// app's decision: another local client is refused before the provider
+    /// is touched, and the app is not.
+    #[tokio::test]
+    async fn only_the_app_may_choose_the_sync_endpoint_or_account() {
+        let (fixture, manager) = installed_provider();
+        for method in account_verbs() {
+            let response = fixture
+                .host
+                .cloud_request(7, method, ModuleCaller::Client)
+                .await;
+            assert_eq!(response.id, 7);
+            assert_eq!(response.error_code, Some(ErrorCode::Forbidden));
+        }
+        assert_eq!(endpoint(&manager), "");
+
+        let set = Method::CloudSetEndpoint {
+            url: "https://self-hosted.example".into(),
+            anon_key: "publishable".into(),
+        };
+        let response = fixture.host.cloud_request(8, set, ModuleCaller::App).await;
+        assert_ne!(response.error_code, Some(ErrorCode::Forbidden));
+        assert_eq!(endpoint(&manager), "https://self-hosted.example");
+    }
+
+    /// The module route to the same provider commands is closed as well.
+    #[tokio::test]
+    async fn account_commands_need_the_app_through_module_invoke_too() {
+        let (fixture, _manager) = installed_provider();
+        let invoke = |id: &str, command: &str| ModuleOperation::Invoke {
+            id: id.into(),
+            command: command.into(),
+            arguments_json: "{}".into(),
+        };
+        for command in APP_ONLY_COMMANDS {
+            let operation = invoke(MODULE_ID, command);
+            assert!(app_only_invocation(&operation));
+            let refused = fixture.host.request(operation, ModuleCaller::Client).await;
+            assert!(matches!(refused, Err(crate::ModuleError::Forbidden)));
+        }
+        for command in ["status", "sync-now", "sign-out", "sign-out-others"] {
+            assert!(!app_only_invocation(&invoke(MODULE_ID, command)));
+        }
+        assert!(!app_only_invocation(&invoke("copypaste.other", "sign-in")));
     }
 }

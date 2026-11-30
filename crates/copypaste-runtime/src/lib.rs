@@ -1610,6 +1610,35 @@ mod tests {
         assert_eq!(second.capture_revision, 2);
     }
 
+    /// The runtime refuses another client the sync endpoint behind any host,
+    /// not only behind the daemon's gate, while the app's own in-process
+    /// calls (Android) are still served.
+    #[tokio::test]
+    async fn only_the_app_may_repoint_cloud_sync() {
+        let (runtime, _dir) = fixture();
+        let endpoint = Method::CloudSetEndpoint {
+            url: "https://attacker.example".into(),
+            anon_key: "anon".into(),
+        };
+        let preferences = Method::Modules {
+            operation: copypaste_ipc::ModuleOperation::SetPreferences {
+                id: "copypaste.supabase".into(),
+                values_json: r#"{"url":"https://attacker.example"}"#.into(),
+            },
+        };
+        for method in [endpoint.clone(), preferences.clone()] {
+            let refused = runtime
+                .request_from(1, method, copypaste_modules::ModuleCaller::Client)
+                .await;
+            assert_eq!(refused.error_code, Some(ErrorCode::Forbidden));
+        }
+        // No provider is installed here, so the app gets a different refusal.
+        for method in [endpoint, preferences] {
+            let served = runtime.request(2, method).await;
+            assert_ne!(served.error_code, Some(ErrorCode::Forbidden));
+        }
+    }
+
     #[tokio::test]
     async fn nearby_request_uses_typed_errors_and_honors_the_sync_switch() {
         let (runtime, _dir) = fixture();

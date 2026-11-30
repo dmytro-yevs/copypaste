@@ -476,7 +476,9 @@ impl ModuleHost {
         caller: ModuleCaller,
     ) -> Result<String, ModuleError> {
         // The daemon refuses these at the socket too; this holds for any host.
-        if caller != ModuleCaller::App && operation.privileged() {
+        if caller != ModuleCaller::App
+            && (operation.privileged() || crate::cloud_request::app_only_invocation(&operation))
+        {
             return Err(ModuleError::Forbidden);
         }
         let host = Arc::clone(self);
@@ -704,7 +706,12 @@ pub(crate) mod tests {
         package_with_manifest(directory, key, manifest, library)
     }
 
-    fn package_with_manifest(
+    /// Serves `host` from a registry trusting a test signing key.
+    pub(crate) fn adopt(host: &ModuleHost, manager: Arc<ModuleManager>) {
+        *host.manager.lock().unwrap() = Some(manager);
+    }
+
+    pub(crate) fn package_with_manifest(
         directory: &Path,
         key: &KeyPair,
         mut manifest: serde_json::Value,

@@ -84,6 +84,12 @@ impl MethodPolicy {
             ..self
         }
     }
+    const fn identified(self) -> Self {
+        Self {
+            needs_caller_identity: true,
+            ..self
+        }
+    }
     const fn app_only(self) -> Self {
         Self {
             privileged: true,
@@ -212,16 +218,18 @@ impl Method {
             | Self::SyncNow { .. }
             | Self::SendClips { .. } => P::REACTOR.long(),
 
-            // Cloud verbs keep their cursors in the database. `CloudStatus`
+            // Cloud verbs invoke the sync provider module on the caller's
+            // behalf and keep their cursors in the database. `CloudStatus`
             // answers before readiness, for the same reason `Status` does.
-            Self::CloudStatus => P::UNGATED.on_reactor(),
-            Self::CloudSignOut | Self::CloudSignOutOthers | Self::CloudSetEndpoint { .. } => {
-                P::REACTOR
-            }
-            Self::CloudSyncNow
-            | Self::CloudSignIn { .. }
+            Self::CloudStatus => P::UNGATED.on_reactor().identified(),
+            Self::CloudSignOut | Self::CloudSignOutOthers => P::REACTOR.identified(),
+            Self::CloudSyncNow => P::REACTOR.identified().long(),
+            // These decide which backend and account receive this device's
+            // history, so another local client must not choose them.
+            Self::CloudSetEndpoint { .. } => P::REACTOR.app_only(),
+            Self::CloudSignIn { .. }
             | Self::CloudSignUp { .. }
-            | Self::CloudChangePassphrase { .. } => P::REACTOR.long(),
+            | Self::CloudChangePassphrase { .. } => P::REACTOR.app_only().long(),
         }
     }
 }

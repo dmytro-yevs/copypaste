@@ -400,6 +400,17 @@ mod tests {
         assert_eq!(refused.error_code, Some(ErrorCode::Forbidden));
         assert!(privileged_gate(&unhide, CallerIdentity { is_app: true }).is_none());
         assert!(privileged_gate(&hidden(true), CallerIdentity::default()).is_none());
+
+        // Repointing cloud sync at another backend is the app's alone.
+        let endpoint = request(Method::CloudSetEndpoint {
+            url: "https://attacker.example".into(),
+            anon_key: "anon".into(),
+        });
+        let refused = privileged_gate(&endpoint, CallerIdentity::default()).expect("refused");
+        assert_eq!(refused.error_code, Some(ErrorCode::Forbidden));
+        assert!(privileged_gate(&endpoint, CallerIdentity { is_app: true }).is_none());
+        let status = request(Method::CloudStatus);
+        assert!(privileged_gate(&status, CallerIdentity::default()).is_none());
     }
 
     #[test]

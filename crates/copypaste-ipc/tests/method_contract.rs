@@ -196,6 +196,211 @@ fn every_ipc_method_has_one_executable_wire_contract() {
     );
 }
 
+/// Who may call a method over the daemon socket.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Caller {
+    /// Any same-user client, the CLI included.
+    Anyone,
+    /// Only the verified CopyPaste app.
+    App,
+    /// Decided per operation; see `per_operation_privilege_is_reviewed`.
+    PerOperation,
+}
+
+/// The reviewed privilege of every method. Exhaustive on purpose: a new method
+/// does not compile until someone decides who may call it, and changing a row
+/// is a security decision, not a refactor.
+fn caller(method: &Method) -> Caller {
+    use Caller::{Anyone, App, PerOperation};
+    match method {
+        Method::Modules { .. } => PerOperation,
+        Method::Status => Anyone,
+        Method::FileOperations { .. } => Anyone,
+        Method::ImportFileReference { .. } => Anyone,
+        Method::DownloadedFile { .. } => Anyone,
+        Method::StartFileDownload { .. } => Anyone,
+        Method::SetDeviceName { .. } => Anyone,
+        Method::List { .. } => Anyone,
+        Method::Search { .. } => Anyone,
+        Method::HistoryQuery { .. } => Anyone,
+        Method::HistoryFacets => Anyone,
+        Method::HistoryCounts { .. } => Anyone,
+        Method::HistoryTags { .. } => Anyone,
+        Method::MutateHistoryTags { .. } => Anyone,
+        Method::Copy { .. } => Anyone,
+        Method::CopyPlainText { .. } => Anyone,
+        Method::CopyText { .. } => Anyone,
+        Method::Get { .. } => Anyone,
+        Method::ImagePreview { .. } => Anyone,
+        Method::SourceAppIcon { .. } => Anyone,
+        Method::SaveFile { .. } => Anyone,
+        Method::CancelFileDownload { .. } => Anyone,
+        Method::Add { .. } => Anyone,
+        Method::ImportFile { .. } => Anyone,
+        Method::Delete { .. } => Anyone,
+        Method::DeleteAll { .. } => Anyone,
+        Method::HistoryCeiling => Anyone,
+        Method::Pin { .. } => Anyone,
+        Method::SetSecret { .. } => Anyone,
+        Method::GetSpoilerState => Anyone,
+        Method::SetSpoilerRevealed { .. } => Anyone,
+        Method::ReorderPinned { .. } => Anyone,
+        Method::PairCreateInvite => Anyone,
+        Method::PairJoin { .. } => Anyone,
+        Method::PairNearby { .. } => Anyone,
+        Method::PairProgress => Anyone,
+        Method::PairConfirm { .. } => Anyone,
+        Method::PairCancel => Anyone,
+        Method::Unpair { .. } => Anyone,
+        Method::Revoke { .. } => Anyone,
+        Method::Peers => Anyone,
+        Method::SyncNow { .. } => Anyone,
+        Method::SendClips { .. } => Anyone,
+        Method::Discovered => Anyone,
+        Method::Rescan => Anyone,
+        Method::Space => Anyone,
+        Method::SpaceLeave => Anyone,
+        Method::Export { .. } => Anyone,
+        Method::ExportStream => Anyone,
+        Method::Import { .. } => Anyone,
+        Method::Backup { .. } => Anyone,
+        Method::BackupStream { .. } => Anyone,
+        Method::Restore { .. } => Anyone,
+        // These choose the backend, account or key that receives this
+        // device's history.
+        Method::CloudSignIn { .. } => App,
+        Method::CloudSignUp { .. } => App,
+        Method::CloudSetEndpoint { .. } => App,
+        Method::CloudChangePassphrase { .. } => App,
+        Method::CloudSignOut => Anyone,
+        Method::CloudSignOutOthers => Anyone,
+        Method::CloudStatus => Anyone,
+        Method::CloudSyncNow => Anyone,
+        Method::GetConfig => Anyone,
+        Method::SetConfig { .. } => Anyone,
+        Method::SetPrivateMode { .. } => Anyone,
+        Method::GetPrivateMode => Anyone,
+        Method::Watch => Anyone,
+        Method::WatchRuntime => Anyone,
+        Method::WatchEvents { .. } => Anyone,
+        Method::Clips { .. } => PerOperation,
+        Method::PasteQueue { .. } => Anyone,
+        Method::Transforms { .. } => Anyone,
+        Method::Rules { .. } => Anyone,
+        Method::Storage { .. } => PerOperation,
+        Method::Shutdown => Anyone,
+    }
+}
+
+#[test]
+fn every_method_has_its_reviewed_privilege() {
+    let mut names = BTreeSet::new();
+    for fixture in catalog() {
+        let method: Method = serde_json::from_value(fixture).unwrap();
+        names.insert(wire_name(&method));
+        let policy = method.policy();
+        match caller(&method) {
+            Caller::App => assert!(policy.privileged, "{method:?} must be the app's"),
+            Caller::Anyone => assert!(!policy.privileged, "{method:?} became privileged"),
+            Caller::PerOperation => {}
+        }
+        // The daemon cannot refuse a caller it has not identified.
+        assert!(
+            !policy.privileged || policy.needs_caller_identity,
+            "{method:?}"
+        );
+    }
+    assert_eq!(names.len(), 74, "every Method has a sample above");
+}
+
+#[test]
+fn per_operation_privilege_is_reviewed() {
+    use copypaste_ipc::{clips::ClipOp, storage::StorageOp, ModuleOperation as Op};
+    let id = || "copypaste.supabase".to_string();
+    let modules = [
+        (Op::List, false),
+        (
+            Op::Install {
+                package_path: "p".into(),
+            },
+            true,
+        ),
+        (
+            Op::StageUpdate {
+                id: id(),
+                package_path: "p".into(),
+                app_version: "1.0.0".into(),
+            },
+            true,
+        ),
+        (
+            Op::SetEnabled {
+                id: id(),
+                enabled: true,
+                capabilities: Vec::new(),
+            },
+            true,
+        ),
+        (
+            Op::SetPreferences {
+                id: id(),
+                values_json: "{}".into(),
+            },
+            true,
+        ),
+        (Op::Remove { id: id() }, true),
+        // The module host refuses `app_only` and account commands itself.
+        (
+            Op::Invoke {
+                id: id(),
+                command: "status".into(),
+                arguments_json: "{}".into(),
+            },
+            false,
+        ),
+        (
+            Op::Connect {
+                id: id(),
+                endpoint: "mcp".into(),
+            },
+            false,
+        ),
+        (
+            Op::SetLocale {
+                locale: "en".into(),
+            },
+            true,
+        ),
+        (Op::Prompts, true),
+        (
+            Op::AnswerPrompt {
+                prompt_id: "p".into(),
+                choice: None,
+            },
+            true,
+        ),
+    ];
+    for (operation, app_only) in modules {
+        let method = Method::Modules { operation };
+        assert_eq!(method.privileged(), app_only, "{method:?}");
+    }
+    let hidden = |hidden| Method::Clips {
+        op: ClipOp::SetHiddenFromIntegrations {
+            ids: vec!["clip".into()],
+            hidden,
+        },
+    };
+    assert!(hidden(false).privileged());
+    assert!(!hidden(true).privileged());
+    for (op, app_only) in [
+        (StorageOp::Footprint, false),
+        (StorageOp::ClearCache, true),
+        (StorageOp::UpgradeBackups, false),
+    ] {
+        assert_eq!(Method::Storage { op }.privileged(), app_only);
+    }
+}
+
 /// One representative of every operation in each feature group survives a
 /// serde round trip, and the gates the daemon delegates to answer per op.
 #[test]

@@ -242,7 +242,7 @@ impl Runtime {
             | Method::CloudChangePassphrase { .. }
             | Method::CloudSignOutOthers
             | Method::CloudStatus
-            | Method::CloudSyncNow) => self.modules.cloud_request(id, method).await,
+            | Method::CloudSyncNow) => self.modules.cloud_request(id, method, caller).await,
             method => self.request_blocking(id, method),
         }
     }
