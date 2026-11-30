@@ -13,7 +13,7 @@ use crate::client;
 #[derive(Debug, Clone)]
 pub struct RuntimeEvent {
     pub sync_status: Option<RuntimeSyncStatus>,
-    pub kind: String,
+    pub kind: RuntimeEventKind,
     pub item_count: u64,
     pub captured: bool,
     pub captured_item_id: Option<String>,
@@ -21,11 +21,48 @@ pub struct RuntimeEvent {
     pub file_operation: Option<FileOperationUpdate>,
     pub capture: Option<CaptureState>,
     pub runtime_watch: bool,
-    /// Bitset of the library record kinds a `library` event covers.
+    /// Bitset of the library record kinds a `LibraryRecords` event covers.
     pub library_kinds: Option<u32>,
     pub paste_queue_revision: Option<u64>,
-    /// Counts of a long operation, on `operation_progress` events.
+    /// Counts of a long operation, on `OperationProgress` events.
     pub operation: Option<rules::OperationProgressView>,
+}
+
+/// What a [`RuntimeEvent`] tells readers to re-read. The event names a change,
+/// never its content.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuntimeEventKind {
+    /// The watch is subscribed; readers re-read all state after it.
+    Ready,
+    Items,
+    Peers,
+    PasteQueue,
+    /// Synced library records of the kinds in `library_kinds`.
+    LibraryRecords,
+    /// Counts of a long operation, in `operation`.
+    OperationProgress,
+    /// The pending prompts are read with `module_prompts`.
+    ModulePrompt,
+    /// File-transfer bytes, in `progress`.
+    Progress,
+    /// Capture and sync state, in `capture`.
+    Capture,
+    /// A transfer record, in `file_operation`.
+    FileOperations,
+}
+
+impl From<copypaste_ipc::EventKind> for RuntimeEventKind {
+    fn from(kind: copypaste_ipc::EventKind) -> Self {
+        match kind {
+            copypaste_ipc::EventKind::Items => Self::Items,
+            copypaste_ipc::EventKind::Peers => Self::Peers,
+            copypaste_ipc::EventKind::PasteQueue => Self::PasteQueue,
+            copypaste_ipc::EventKind::Library => Self::LibraryRecords,
+            // `Progress` already names file-transfer byte progress.
+            copypaste_ipc::EventKind::Progress => Self::OperationProgress,
+            copypaste_ipc::EventKind::ModulePrompt => Self::ModulePrompt,
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -161,8 +198,8 @@ pub fn allocate_runtime_watch() -> u64 {
 }
 
 /// Emits content-free backend invalidation signals until the matching Dart
-/// subscription is cancelled. A `kind` of `items` or `peers` tells the
-/// repository what to reload; it never carries a clip id or clipboard body.
+/// subscription is cancelled. A `kind` of `Items` or `Peers` tells the
+/// repository what to reload; it never carries a clipboard body.
 pub async fn watch_runtime(
     watch_id: u64,
     sink: crate::frb_generated::StreamSink<RuntimeEvent>,

@@ -12,7 +12,7 @@ import 'rules.dart';
 import 'settings.dart';
 
 // These functions are ignored because they are not marked as `pub`: `runtime_capture_state`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `from`
 
 /// Starts an app-owned desktop daemon in an explicit application data directory.
 ///
@@ -80,8 +80,8 @@ Future<BigInt> allocateRuntimeWatch() =>
     RustLib.instance.api.crateApiRuntimeAllocateRuntimeWatch();
 
 /// Emits content-free backend invalidation signals until the matching Dart
-/// subscription is cancelled. A `kind` of `items` or `peers` tells the
-/// repository what to reload; it never carries a clip id or clipboard body.
+/// subscription is cancelled. A `kind` of `Items` or `Peers` tells the
+/// repository what to reload; it never carries a clipboard body.
 Stream<RuntimeEvent> watchRuntime({required BigInt watchId}) =>
     RustLib.instance.api.crateApiRuntimeWatchRuntime(watchId: watchId);
 
@@ -140,7 +140,7 @@ class CaptureState {
 
 class RuntimeEvent {
   final RuntimeSyncStatus? syncStatus;
-  final String kind;
+  final RuntimeEventKind kind;
   final BigInt itemCount;
   final bool captured;
   final String? capturedItemId;
@@ -149,11 +149,11 @@ class RuntimeEvent {
   final CaptureState? capture;
   final bool runtimeWatch;
 
-  /// Bitset of the library record kinds a `library` event covers.
+  /// Bitset of the library record kinds a `LibraryRecords` event covers.
   final int? libraryKinds;
   final BigInt? pasteQueueRevision;
 
-  /// Counts of a long operation, on `operation_progress` events.
+  /// Counts of a long operation, on `OperationProgress` events.
   final OperationProgressView? operation;
 
   const RuntimeEvent({
@@ -203,4 +203,32 @@ class RuntimeEvent {
           libraryKinds == other.libraryKinds &&
           pasteQueueRevision == other.pasteQueueRevision &&
           operation == other.operation;
+}
+
+/// What a [`RuntimeEvent`] tells readers to re-read. The event names a change,
+/// never its content.
+enum RuntimeEventKind {
+  /// The watch is subscribed; readers re-read all state after it.
+  ready,
+  items,
+  peers,
+  pasteQueue,
+
+  /// Synced library records of the kinds in `library_kinds`.
+  libraryRecords,
+
+  /// Counts of a long operation, in `operation`.
+  operationProgress,
+
+  /// The pending prompts are read with `module_prompts`.
+  modulePrompt,
+
+  /// File-transfer bytes, in `progress`.
+  progress,
+
+  /// Capture and sync state, in `capture`.
+  capture,
+
+  /// A transfer record, in `file_operation`.
+  fileOperations,
 }

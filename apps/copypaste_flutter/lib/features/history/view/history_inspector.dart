@@ -778,7 +778,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
                 : () => transfers.cancelDownload(clip.id),
           );
         }
-        if (operation?.phase == 'completed' && operation?.localPath != null) {
+        if ((operation?.completed ?? false) && operation?.localPath != null) {
           return item(
             LucideIcons.folderOpen,
             (clip.file?.isSet ?? false)
@@ -993,7 +993,7 @@ class _DownloadButtonState extends State<_DownloadButton> {
     final progress = controller.transfers.downloadProgressFor(id);
     final operation = controller.transfers.fileOperations?.forClip(id);
     final saved =
-        operation?.phase == 'completed' && operation?.localPath != null;
+        (operation?.completed ?? false) && operation?.localPath != null;
     final percentage = ((progress ?? 0) * 100).floor();
     final showCancel = pending && _hovered && !cancelling;
     final strings = context.l10n;

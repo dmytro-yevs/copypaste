@@ -137,8 +137,8 @@ class RuntimeHistoryRepository
   @override
   Stream<HistoryRuntimeEvent> watch() {
     _ensureActive();
-    return RuntimeEventService.instance.events
-        .where((event) => event.kind == 'items' || event.kind == 'ready')
+    return RuntimeEventService.instance
+        .eventsOf(const {RuntimeEventKind.items})
         .map((_) => HistoryRuntimeEvent.itemsChanged);
   }
 
@@ -401,15 +401,22 @@ class RuntimeHistoryRepository
           final record = records.cast<Map<Object?, Object?>>().firstOrNull;
           if (record == null) continue;
           onProgress(record['written'] as int, record['total'] as int);
-          if (record['phase'] == 'completed') {
-            finished.complete();
-          } else if (record['phase'] != 'running') {
-            finished.completeError(
-              HistoryFileOperationException(
-                record['error'] as String? ??
-                    AppStrings.current.historyDownloadErrorCancelled,
-              ),
-            );
+          switch (runtime.FileOperationPhase.values.byName(
+            record['phase'] as String,
+          )) {
+            case runtime.FileOperationPhase.running:
+              break;
+            case runtime.FileOperationPhase.completed:
+              finished.complete();
+            case runtime.FileOperationPhase.failed ||
+                runtime.FileOperationPhase.cancelled ||
+                runtime.FileOperationPhase.interrupted:
+              finished.completeError(
+                HistoryFileOperationException(
+                  record['error'] as String? ??
+                      AppStrings.current.historyDownloadErrorCancelled,
+                ),
+              );
           }
         } while (checkAgain && !finished.isCompleted);
       } catch (error, trace) {
@@ -422,9 +429,11 @@ class RuntimeHistoryRepository
     final subscription = service.events.listen(
       (event) {
         final progress = event.fileOperation;
-        if (progress?.id == token && progress?.phase == 'running') {
+        if (progress?.id == token &&
+            progress?.phase == runtime.FileOperationPhase.running) {
           onProgress(progress!.written.toInt(), progress.total.toInt());
-        } else if (event.kind == 'ready' || progress?.id == token) {
+        } else if (event.kind == RuntimeEventKind.ready ||
+            progress?.id == token) {
           unawaited(reconcile());
         }
       },

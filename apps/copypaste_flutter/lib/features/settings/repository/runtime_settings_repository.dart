@@ -26,7 +26,7 @@ class RuntimeSettingsRepository
 
   @override
   Stream<void> historyChanges() => RuntimeEventService.instance.events
-      .where((event) => event.kind == 'items')
+      .where((event) => event.kind == RuntimeEventKind.items)
       .map((_) {});
 
   @override
@@ -49,7 +49,7 @@ class RuntimeSettingsRepository
     final pending = StreamController<CaptureSettingsState?>();
     var active = true;
     final subscription = service.events.listen((event) {
-      if (event.kind == 'ready') {
+      if (event.kind == RuntimeEventKind.ready) {
         pending.add(null);
       } else if (event.capture case final capture?) {
         pending.add(_captureState(capture));

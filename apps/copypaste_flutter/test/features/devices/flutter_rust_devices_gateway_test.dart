@@ -202,7 +202,7 @@ void main() {
 
     api.emitWatch(
       frb.RuntimeEvent(
-        kind: 'peers',
+        kind: frb.RuntimeEventKind.peers,
         itemCount: BigInt.zero,
         captured: false,
         runtimeWatch: false,

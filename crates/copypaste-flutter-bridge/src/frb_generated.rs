@@ -6719,11 +6719,27 @@ impl SseDecode for crate::api::devices::DiscoveredDevice {
     }
 }
 
+impl SseDecode for crate::api::files::FileOperationPhase {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::files::FileOperationPhase::Running,
+            1 => crate::api::files::FileOperationPhase::Completed,
+            2 => crate::api::files::FileOperationPhase::Failed,
+            3 => crate::api::files::FileOperationPhase::Cancelled,
+            4 => crate::api::files::FileOperationPhase::Interrupted,
+            _ => unreachable!("Invalid variant for FileOperationPhase: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::files::FileOperationUpdate {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_id = <Option<String>>::sse_decode(deserializer);
-        let mut var_phase = <Option<String>>::sse_decode(deserializer);
+        let mut var_phase =
+            <Option<crate::api::files::FileOperationPhase>>::sse_decode(deserializer);
         let mut var_written = <u64>::sse_decode(deserializer);
         let mut var_total = <u64>::sse_decode(deserializer);
         return crate::api::files::FileOperationUpdate {
@@ -7692,6 +7708,19 @@ impl SseDecode for Option<crate::api::diagnostics::DiagnosticProcess> {
     }
 }
 
+impl SseDecode for Option<crate::api::files::FileOperationPhase> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::files::FileOperationPhase>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::files::FileOperationUpdate> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8547,7 +8576,7 @@ impl SseDecode for crate::api::runtime::RuntimeEvent {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_syncStatus =
             <Option<crate::api::devices::RuntimeSyncStatus>>::sse_decode(deserializer);
-        let mut var_kind = <String>::sse_decode(deserializer);
+        let mut var_kind = <crate::api::runtime::RuntimeEventKind>::sse_decode(deserializer);
         let mut var_itemCount = <u64>::sse_decode(deserializer);
         let mut var_captured = <bool>::sse_decode(deserializer);
         let mut var_capturedItemId = <Option<String>>::sse_decode(deserializer);
@@ -8573,6 +8602,26 @@ impl SseDecode for crate::api::runtime::RuntimeEvent {
             library_kinds: var_libraryKinds,
             paste_queue_revision: var_pasteQueueRevision,
             operation: var_operation,
+        };
+    }
+}
+
+impl SseDecode for crate::api::runtime::RuntimeEventKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::runtime::RuntimeEventKind::Ready,
+            1 => crate::api::runtime::RuntimeEventKind::Items,
+            2 => crate::api::runtime::RuntimeEventKind::Peers,
+            3 => crate::api::runtime::RuntimeEventKind::PasteQueue,
+            4 => crate::api::runtime::RuntimeEventKind::LibraryRecords,
+            5 => crate::api::runtime::RuntimeEventKind::OperationProgress,
+            6 => crate::api::runtime::RuntimeEventKind::ModulePrompt,
+            7 => crate::api::runtime::RuntimeEventKind::Progress,
+            8 => crate::api::runtime::RuntimeEventKind::Capture,
+            9 => crate::api::runtime::RuntimeEventKind::FileOperations,
+            _ => unreachable!("Invalid variant for RuntimeEventKind: {}", inner),
         };
     }
 }
@@ -10961,6 +11010,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::devices::DiscoveredDevice>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::files::FileOperationPhase {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Running => 0.into_dart(),
+            Self::Completed => 1.into_dart(),
+            Self::Failed => 2.into_dart(),
+            Self::Cancelled => 3.into_dart(),
+            Self::Interrupted => 4.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::files::FileOperationPhase
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::files::FileOperationPhase>
+    for crate::api::files::FileOperationPhase
+{
+    fn into_into_dart(self) -> crate::api::files::FileOperationPhase {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::files::FileOperationUpdate {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -12037,6 +12110,35 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::runtime::RuntimeEvent>
     for crate::api::runtime::RuntimeEvent
 {
     fn into_into_dart(self) -> crate::api::runtime::RuntimeEvent {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::runtime::RuntimeEventKind {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Ready => 0.into_dart(),
+            Self::Items => 1.into_dart(),
+            Self::Peers => 2.into_dart(),
+            Self::PasteQueue => 3.into_dart(),
+            Self::LibraryRecords => 4.into_dart(),
+            Self::OperationProgress => 5.into_dart(),
+            Self::ModulePrompt => 6.into_dart(),
+            Self::Progress => 7.into_dart(),
+            Self::Capture => 8.into_dart(),
+            Self::FileOperations => 9.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::runtime::RuntimeEventKind
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::runtime::RuntimeEventKind>
+    for crate::api::runtime::RuntimeEventKind
+{
+    fn into_into_dart(self) -> crate::api::runtime::RuntimeEventKind {
         self
     }
 }
@@ -13715,11 +13817,30 @@ impl SseEncode for crate::api::devices::DiscoveredDevice {
     }
 }
 
+impl SseEncode for crate::api::files::FileOperationPhase {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::files::FileOperationPhase::Running => 0,
+                crate::api::files::FileOperationPhase::Completed => 1,
+                crate::api::files::FileOperationPhase::Failed => 2,
+                crate::api::files::FileOperationPhase::Cancelled => 3,
+                crate::api::files::FileOperationPhase::Interrupted => 4,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::files::FileOperationUpdate {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<String>>::sse_encode(self.id, serializer);
-        <Option<String>>::sse_encode(self.phase, serializer);
+        <Option<crate::api::files::FileOperationPhase>>::sse_encode(self.phase, serializer);
         <u64>::sse_encode(self.written, serializer);
         <u64>::sse_encode(self.total, serializer);
     }
@@ -14448,6 +14569,16 @@ impl SseEncode for Option<crate::api::diagnostics::DiagnosticProcess> {
     }
 }
 
+impl SseEncode for Option<crate::api::files::FileOperationPhase> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::files::FileOperationPhase>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::files::FileOperationUpdate> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15124,7 +15255,7 @@ impl SseEncode for crate::api::runtime::RuntimeEvent {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<crate::api::devices::RuntimeSyncStatus>>::sse_encode(self.sync_status, serializer);
-        <String>::sse_encode(self.kind, serializer);
+        <crate::api::runtime::RuntimeEventKind>::sse_encode(self.kind, serializer);
         <u64>::sse_encode(self.item_count, serializer);
         <bool>::sse_encode(self.captured, serializer);
         <Option<String>>::sse_encode(self.captured_item_id, serializer);
@@ -15138,6 +15269,30 @@ impl SseEncode for crate::api::runtime::RuntimeEvent {
         <Option<u32>>::sse_encode(self.library_kinds, serializer);
         <Option<u64>>::sse_encode(self.paste_queue_revision, serializer);
         <Option<crate::api::rules::OperationProgressView>>::sse_encode(self.operation, serializer);
+    }
+}
+
+impl SseEncode for crate::api::runtime::RuntimeEventKind {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::runtime::RuntimeEventKind::Ready => 0,
+                crate::api::runtime::RuntimeEventKind::Items => 1,
+                crate::api::runtime::RuntimeEventKind::Peers => 2,
+                crate::api::runtime::RuntimeEventKind::PasteQueue => 3,
+                crate::api::runtime::RuntimeEventKind::LibraryRecords => 4,
+                crate::api::runtime::RuntimeEventKind::OperationProgress => 5,
+                crate::api::runtime::RuntimeEventKind::ModulePrompt => 6,
+                crate::api::runtime::RuntimeEventKind::Progress => 7,
+                crate::api::runtime::RuntimeEventKind::Capture => 8,
+                crate::api::runtime::RuntimeEventKind::FileOperations => 9,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

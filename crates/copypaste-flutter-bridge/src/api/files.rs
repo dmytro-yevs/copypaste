@@ -105,7 +105,30 @@ pub async fn downloaded_clip_file(id: String) -> Result<Option<String>, RuntimeE
 #[derive(Debug, Clone)]
 pub struct FileOperationUpdate {
     pub id: Option<String>,
-    pub phase: Option<String>,
+    pub phase: Option<FileOperationPhase>,
     pub written: u64,
     pub total: u64,
+}
+
+/// Where a transfer stands. The transfer records name the same phases in
+/// snake case.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileOperationPhase {
+    Running,
+    Completed,
+    Failed,
+    Cancelled,
+    Interrupted,
+}
+
+impl From<copypaste_ipc::FileOperationPhase> for FileOperationPhase {
+    fn from(phase: copypaste_ipc::FileOperationPhase) -> Self {
+        match phase {
+            copypaste_ipc::FileOperationPhase::Running => Self::Running,
+            copypaste_ipc::FileOperationPhase::Completed => Self::Completed,
+            copypaste_ipc::FileOperationPhase::Failed => Self::Failed,
+            copypaste_ipc::FileOperationPhase::Cancelled => Self::Cancelled,
+            copypaste_ipc::FileOperationPhase::Interrupted => Self::Interrupted,
+        }
+    }
 }

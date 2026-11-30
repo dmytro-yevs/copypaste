@@ -244,7 +244,8 @@ class FlutterRustDevicesGateway
     if (_api is FrbGeneratedDevicesApi) {
       _runtimeWatch = RuntimeEventService.instance.events.listen(
         (event) {
-          if (event.kind == 'peers' || event.kind == 'ready') {
+          if (event.kind == RuntimeEventKind.peers ||
+              event.kind == RuntimeEventKind.ready) {
             _emitExternalPeerChange();
           }
         },
@@ -264,7 +265,9 @@ class FlutterRustDevicesGateway
         .watchRuntime(watchId: watchId)
         .listen(
           (event) {
-            if (event.kind == 'peers') _emitExternalPeerChange();
+            if (event.kind == RuntimeEventKind.peers) {
+              _emitExternalPeerChange();
+            }
           },
           onError: (Object error, StackTrace stackTrace) {
             if (!_changes.isClosed) _changes.addError(error, stackTrace);

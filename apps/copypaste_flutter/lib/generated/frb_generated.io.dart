@@ -138,6 +138,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DiagnosticProcess dco_decode_box_autoadd_diagnostic_process(dynamic raw);
 
   @protected
+  FileOperationPhase dco_decode_box_autoadd_file_operation_phase(dynamic raw);
+
+  @protected
   FileOperationUpdate dco_decode_box_autoadd_file_operation_update(dynamic raw);
 
   @protected
@@ -345,6 +348,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DiscoveredDevice dco_decode_discovered_device(dynamic raw);
+
+  @protected
+  FileOperationPhase dco_decode_file_operation_phase(dynamic raw);
 
   @protected
   FileOperationUpdate dco_decode_file_operation_update(dynamic raw);
@@ -597,6 +603,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DiagnosticProcess? dco_decode_opt_box_autoadd_diagnostic_process(dynamic raw);
 
   @protected
+  FileOperationPhase? dco_decode_opt_box_autoadd_file_operation_phase(
+    dynamic raw,
+  );
+
+  @protected
   FileOperationUpdate? dco_decode_opt_box_autoadd_file_operation_update(
     dynamic raw,
   );
@@ -779,6 +790,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuntimeEvent dco_decode_runtime_event(dynamic raw);
+
+  @protected
+  RuntimeEventKind dco_decode_runtime_event_kind(dynamic raw);
 
   @protected
   RuntimeFileStorage dco_decode_runtime_file_storage(dynamic raw);
@@ -1061,6 +1075,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FileOperationPhase sse_decode_box_autoadd_file_operation_phase(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FileOperationUpdate sse_decode_box_autoadd_file_operation_update(
     SseDeserializer deserializer,
   );
@@ -1306,6 +1325,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DiscoveredDevice sse_decode_discovered_device(SseDeserializer deserializer);
+
+  @protected
+  FileOperationPhase sse_decode_file_operation_phase(
+    SseDeserializer deserializer,
+  );
 
   @protected
   FileOperationUpdate sse_decode_file_operation_update(
@@ -1646,6 +1670,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FileOperationPhase? sse_decode_opt_box_autoadd_file_operation_phase(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FileOperationUpdate? sse_decode_opt_box_autoadd_file_operation_update(
     SseDeserializer deserializer,
   );
@@ -1878,6 +1907,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuntimeEvent sse_decode_runtime_event(SseDeserializer deserializer);
+
+  @protected
+  RuntimeEventKind sse_decode_runtime_event_kind(SseDeserializer deserializer);
 
   @protected
   RuntimeFileStorage sse_decode_runtime_file_storage(
@@ -2246,6 +2278,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_file_operation_phase(
+    FileOperationPhase self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_file_operation_update(
     FileOperationUpdate self,
     SseSerializer serializer,
@@ -2581,6 +2619,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_discovered_device(
     DiscoveredDevice self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_file_operation_phase(
+    FileOperationPhase self,
     SseSerializer serializer,
   );
 
@@ -2993,6 +3037,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_file_operation_phase(
+    FileOperationPhase? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_file_operation_update(
     FileOperationUpdate? self,
     SseSerializer serializer,
@@ -3285,6 +3335,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_runtime_event(RuntimeEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_runtime_event_kind(
+    RuntimeEventKind self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_runtime_file_storage(

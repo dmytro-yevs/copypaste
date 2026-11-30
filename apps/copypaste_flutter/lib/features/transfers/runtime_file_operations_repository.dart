@@ -11,14 +11,17 @@ class RuntimeFileOperationsRepository implements FileOperationsRepository {
   const RuntimeFileOperationsRepository();
   @override
   Stream<FileOperationsChange> watch() => RuntimeEventService.instance.events
-      .where((event) => event.kind == 'ready' || event.fileOperation != null)
+      .where(
+        (event) =>
+            event.kind == RuntimeEventKind.ready || event.fileOperation != null,
+      )
       .map((event) {
         final operation = event.fileOperation;
         return FileOperationsChange(
           id: operation?.id,
           written: operation?.written.toInt() ?? 0,
           total: operation?.total.toInt() ?? 0,
-          finished: operation?.phase != 'running',
+          finished: operation?.phase != runtime.FileOperationPhase.running,
         );
       });
   @override
@@ -42,7 +45,9 @@ class RuntimeFileOperationsRepository implements FileOperationsRepository {
               itemId: record['item_id'] as String,
               name: record['name'] as String,
               kind: FileOperationKind.values.byName(record['kind'] as String),
-              phase: record['phase'] as String,
+              phase: runtime.FileOperationPhase.values.byName(
+                record['phase'] as String,
+              ),
               sourceDevice: record['source_device'] as String,
               destinationDevice: record['destination_device'] as String,
               written: record['written'] as int,

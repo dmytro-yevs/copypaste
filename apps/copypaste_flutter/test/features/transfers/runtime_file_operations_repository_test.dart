@@ -57,7 +57,7 @@ void main() {
           itemId: clip.id,
           name: 'report.pdf',
           kind: FileOperationKind.receive,
-          phase: 'failed',
+          phase: FileOperationPhase.failed,
           sourceDevice: 'Android',
           destinationDevice: 'Mac',
           written: 0,

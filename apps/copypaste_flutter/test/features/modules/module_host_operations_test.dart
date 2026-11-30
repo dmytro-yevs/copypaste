@@ -34,7 +34,11 @@ void main() {
     var changes = 0;
     final subscription = prompts.changes().listen((_) => changes++);
     await Future<void>.delayed(Duration.zero);
-    for (final kind in ['ready', 'items', 'module_prompt']) {
+    for (final kind in [
+      runtime.RuntimeEventKind.ready,
+      runtime.RuntimeEventKind.items,
+      runtime.RuntimeEventKind.modulePrompt,
+    ]) {
       source.add(
         runtime.RuntimeEvent(
           kind: kind,

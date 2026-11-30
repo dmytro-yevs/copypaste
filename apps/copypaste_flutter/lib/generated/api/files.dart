@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `from`
 
 Future<void> saveClipFile({
   required String id,
@@ -73,9 +73,13 @@ Future<void> startFileDownload({
 Future<String?> downloadedClipFile({required String id}) =>
     RustLib.instance.api.crateApiFilesDownloadedClipFile(id: id);
 
+/// Where a transfer stands. The transfer records name the same phases in
+/// snake case.
+enum FileOperationPhase { running, completed, failed, cancelled, interrupted }
+
 class FileOperationUpdate {
   final String? id;
-  final String? phase;
+  final FileOperationPhase? phase;
   final BigInt written;
   final BigInt total;
 

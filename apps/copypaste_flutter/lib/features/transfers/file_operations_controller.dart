@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../generated/api/files.dart' show FileOperationPhase;
 import '../../shared/error_text.dart';
+
+export '../../generated/api/files.dart' show FileOperationPhase;
 
 enum FileOperationKind { import, receive, send }
 
@@ -25,8 +28,9 @@ class FileOperation {
     this.fileCount = 1,
     this.resumable = false,
   });
-  final String id, itemId, name, phase, sourceDevice, destinationDevice;
+  final String id, itemId, name, sourceDevice, destinationDevice;
   final FileOperationKind kind;
+  final FileOperationPhase phase;
   final int written, total;
   final DateTime startedAt;
   final DateTime? finishedAt;
@@ -42,25 +46,28 @@ class FileOperation {
   /// What the runtime stores in place of a secret clip's file name.
   static const hiddenName = 'Hidden file';
   bool get nameHidden => name == hiddenName;
-  bool get active => phase == 'running';
-  bool get failed => phase == 'failed' || phase == 'interrupted';
+  bool get active => phase == FileOperationPhase.running;
+  bool get completed => phase == FileOperationPhase.completed;
+  bool get failed =>
+      phase == FileOperationPhase.failed ||
+      phase == FileOperationPhase.interrupted;
   double? get progress => total > 0 ? (written / total).clamp(0, 1) : null;
   String get label {
     final strings = AppStrings.current;
     return switch (phase) {
-      'running' => switch (kind) {
+      FileOperationPhase.running => switch (kind) {
         FileOperationKind.send => strings.transfersPhaseSending,
         FileOperationKind.receive => strings.transfersPhaseDownloading,
         FileOperationKind.import => strings.transfersPhaseAdding,
       },
-      'completed' => switch (kind) {
+      FileOperationPhase.completed => switch (kind) {
         FileOperationKind.import => strings.transfersPhaseAdded,
         FileOperationKind.send => strings.transfersPhaseSent,
         FileOperationKind.receive => strings.transfersPhaseCompleted,
       },
-      'cancelled' => strings.transfersPhaseCancelled,
-      'interrupted' => strings.transfersPhaseInterrupted,
-      _ => strings.transfersPhaseFailed,
+      FileOperationPhase.cancelled => strings.transfersPhaseCancelled,
+      FileOperationPhase.interrupted => strings.transfersPhaseInterrupted,
+      FileOperationPhase.failed => strings.transfersPhaseFailed,
     };
   }
 

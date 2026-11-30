@@ -25,7 +25,7 @@ void main() {
     expect(allocations, 1);
     source.add(
       runtime.RuntimeEvent(
-        kind: 'ready',
+        kind: runtime.RuntimeEventKind.ready,
         itemCount: BigInt.zero,
         captured: false,
         runtimeWatch: true,
@@ -77,7 +77,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     source.add(
       runtime.RuntimeEvent(
-        kind: 'ready',
+        kind: runtime.RuntimeEventKind.ready,
         itemCount: BigInt.zero,
         captured: false,
         runtimeWatch: true,
