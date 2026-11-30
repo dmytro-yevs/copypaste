@@ -86,10 +86,6 @@ impl Store {
         }
         Ok(records)
     }
-
-    pub(crate) fn downloaded_file_checksum(&self, id: &str) -> Result<Option<String>, StoreError> {
-        self.downloaded_member_checksum(id, 0)
-    }
     pub(crate) fn downloaded_member_checksum(
         &self,
         id: &str,

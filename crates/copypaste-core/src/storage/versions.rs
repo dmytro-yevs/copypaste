@@ -514,45 +514,6 @@ impl Store {
         }
         Ok(true)
     }
-
-    /// [`Store::upsert`] for a whole page, under one write transaction.
-    ///
-    /// Answers positionally, one `bool` per input, so a caller can pair the
-    /// outcomes back onto the versions it offered.
-    ///
-    /// One IMMEDIATE transaction rather than one per row: a 500-row cloud page
-    /// otherwise takes 500 write locks and 500 commits, and each commit is an
-    /// fsync the next row immediately waits on. Each row still gets its own
-    /// SAVEPOINT, because a version that collides with the dedup index under
-    /// another id is refused *individually* — rolling the page back around it
-    /// would let one such row discard 499 good merges.
-    pub(crate) fn upsert_all(
-        &self,
-        incoming: &[IncomingItem<'_>],
-    ) -> Result<Vec<bool>, StoreError> {
-        if incoming.is_empty() {
-            return Ok(Vec::new());
-        }
-        let mut conn = self.conn()?;
-        let mut tx = write_tx(&mut conn)?;
-        let mut stored = Vec::with_capacity(incoming.len());
-        for item in incoming {
-            let mut savepoint = tx.savepoint()?;
-            let written = upsert_in_tx(&savepoint, item)?;
-            if written {
-                savepoint.commit()?;
-            } else {
-                savepoint.rollback()?;
-            }
-            stored.push(written);
-        }
-        tx.commit()?;
-        drop(conn);
-        if incoming.iter().any(|item| item.deleted) {
-            self.request_space_reclaim();
-        }
-        Ok(stored)
-    }
 }
 
 fn locally_expired(tx: &rusqlite::Connection, id: &str) -> Result<bool, StoreError> {
@@ -1180,55 +1141,6 @@ mod tests {
         assert_eq!(tombstone.pin_updated_at, full.pin_updated_at);
 
         assert!(s.version_summary("never-existed").unwrap().is_none());
-    }
-
-    /// One write transaction for the page, and a per-row savepoint inside it.
-    ///
-    /// The savepoint is what makes the two properties hold together: a version
-    /// the dedup index refuses is reported `false` and leaves nothing behind,
-    /// and it does not take the rest of the page down with it. Rolling the
-    /// whole page back around one such row would let a single collision
-    /// discard every other merge in a 500-row cloud page.
-    #[test]
-    fn a_refused_row_in_a_page_leaves_the_rest_of_the_page_stored() {
-        let s = store();
-        // `idx_items_dedup` includes (content_hash, content_type, minute,
-        // origin): a second id carrying the same representation from the same
-        // origin in the same bucket is the refusal being exercised.
-        assert!(s.upsert(&incoming("original", "shared-hash", T0)).unwrap());
-
-        let written = s
-            .upsert_all(&[
-                incoming("first", "hash-a", T0),
-                incoming("collides", "shared-hash", T0),
-                incoming("last", "hash-b", T0),
-            ])
-            .expect("a refused row must not fail the page");
-
-        assert_eq!(written, vec![true, false, true]);
-        assert!(s.get("first").unwrap().is_some());
-        assert!(s.get("last").unwrap().is_some());
-        assert!(
-            s.get("collides").unwrap().is_none(),
-            "a refused row was stored anyway"
-        );
-        // The refused row's `fts` delete is rolled back with it, so the row it
-        // collided with keeps its index entry.
-        assert_eq!(fts_row_count(&s, "original"), 1);
-    }
-
-    #[test]
-    fn a_page_answers_positionally_and_an_empty_page_writes_nothing() {
-        let s = store();
-        assert_eq!(s.upsert_all(&[]).unwrap(), Vec::<bool>::new());
-
-        let written = s
-            .upsert_all(&[incoming("a", "hash-a", T0), incoming("b", "hash-b", T0 + 1)])
-            .unwrap();
-        assert_eq!(written, vec![true, true]);
-        assert_eq!(s.count().unwrap(), 2);
-        assert_eq!(fts_row_count(&s, "a"), 1);
-        assert_eq!(fts_row_count(&s, "b"), 1);
     }
 
     /// The read half. A page-sized merge used to ask for every local version

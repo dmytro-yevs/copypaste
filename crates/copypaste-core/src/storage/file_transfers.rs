@@ -42,6 +42,7 @@ impl Store {
     pub(crate) fn file_work_directory(&self) -> Option<&std::path::Path> {
         self.path.as_ref().and_then(|path| path.parent())
     }
+    #[cfg(test)]
     pub(crate) fn set_downloaded_file(&self, id: &str, path: &str) -> Result<(), StoreError> {
         self.conn()?.execute("INSERT INTO downloaded_files (item_id,destination) VALUES (?1,?2) ON CONFLICT(item_id,file_index) DO UPDATE SET destination=excluded.destination",params![id,path])?;
         Ok(())
