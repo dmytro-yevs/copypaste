@@ -347,8 +347,11 @@ impl PeerSyncHost for RuntimePeerHost {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    use crate::tests::fixture;
+    use crate::capture_admission::CaptureKind;
+    use crate::tests::{fixture, seed_text};
+    use crate::CaptureSourceApp;
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    use copypaste_ipc::EventKind;
     use copypaste_sync::cadence::{MAX_POLL_INTERVAL_WITHOUT_PUSH, MIN_POLL_INTERVAL};
     use std::time::Duration;
     use tokio::sync::watch;
@@ -680,5 +683,241 @@ mod tests {
         // consulting the peer list or the cadence.
         one_round(&state).await;
         assert_eq!(state.p2p.idle().interval(), MIN_POLL_INTERVAL);
+    }
+
+    #[tokio::test]
+    async fn local_text_and_image_capture_sync_without_a_manual_request() {
+        let (receiver, _receiver_dir) = fixture();
+        let (sender, _sender_dir) = fixture();
+        receiver.start_listener().await.unwrap();
+        sender.start_listener().await.unwrap();
+        let receiver_address: std::net::SocketAddr =
+            receiver.p2p.node().listen_addr().unwrap().parse().unwrap();
+        let sender_address: std::net::SocketAddr =
+            sender.p2p.node().listen_addr().unwrap().parse().unwrap();
+        let token = copypaste_p2p::PairingToken::generate();
+        for (runtime, address) in [(&receiver, sender_address), (&sender, receiver_address)] {
+            runtime
+                .p2p
+                .node()
+                .peers()
+                .upsert(copypaste_p2p::Peer {
+                    pairing_id: token.pairing_id(),
+                    device_id: None,
+                    name: "automatic peer".into(),
+                    psk: token.psk(),
+                    last_addr: Some(address),
+                    last_seen_ms: 0,
+                    profile: None,
+                    profile_observed_at_ms: 0,
+                })
+                .unwrap();
+        }
+        let running_manual_round = sender.p2p.driver.rounds.enter().await;
+        sender.capture_text("automatic clipboard text").unwrap();
+        let png = STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=").unwrap();
+        let source = CaptureSourceApp {
+            bundle_id: "com.example.editor".into(),
+            name: Some("Editor".into()),
+            icon: copypaste_core::SourceAppIconMetadata::new(&png, 1, 1),
+        };
+        let host = sender
+            .capture_admission()
+            .open_host(CaptureKind::Implicit)
+            .unwrap();
+        let capture = sender
+            .capture_admission()
+            .begin(host, Arc::new(|| {}))
+            .unwrap();
+        sender
+            .capture_binary_operation(capture, &png, "image/png", None, None, Some(&source))
+            .unwrap();
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        drop(running_manual_round);
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while receiver.store.count().unwrap() != 2 {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        let row = receiver
+            .store
+            .list(2, 0)
+            .unwrap()
+            .into_iter()
+            .find(|row| row.content_type == "image/png")
+            .unwrap();
+        assert_eq!(&*receiver.source.open_bytes(&row).unwrap(), &png);
+        assert_eq!(row.app_bundle_id.as_deref(), Some("com.example.editor"));
+        assert_eq!(row.app_name.as_deref(), Some("Editor"));
+        assert_eq!(
+            receiver
+                .store
+                .source_app_icon_by_id(row.source_icon_id.as_deref().unwrap())
+                .unwrap()
+                .unwrap()
+                .png()
+                .unwrap(),
+            png
+        );
+        assert_eq!(
+            receiver.store.count().unwrap(),
+            sender.store.count().unwrap()
+        );
+        receiver.shutdown();
+        sender.shutdown();
+    }
+
+    #[tokio::test]
+    async fn inbound_loopback_merge_emits_items_and_peers() {
+        let (receiver, _receiver_dir) = fixture();
+        let (sender, _sender_dir) = fixture();
+        seed_text(&sender, "remote-item", "from peer");
+        receiver.start_listener().await.unwrap();
+        receiver.p2p.driver.cycle.set_enabled(false);
+        sender.start_listener().await.unwrap();
+        sender.p2p.driver.cycle.set_enabled(false);
+        let remote_addr = tokio::time::timeout(Duration::from_secs(1), async {
+            loop {
+                if let Some(address) = receiver.p2p.node().listen_addr() {
+                    break address;
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        let token = copypaste_p2p::PairingToken::generate();
+        let pairing_id = token.pairing_id();
+        for (runtime, address) in [(&receiver, None), (&sender, remote_addr.parse().ok())] {
+            runtime
+                .p2p
+                .node()
+                .peers()
+                .upsert(copypaste_p2p::Peer {
+                    pairing_id: pairing_id.clone(),
+                    device_id: None,
+                    name: "loopback".into(),
+                    psk: token.psk(),
+                    last_addr: address,
+                    last_seen_ms: 0,
+                    profile: None,
+                    profile_observed_at_ms: 0,
+                })
+                .unwrap();
+        }
+        let mut events = receiver.subscribe_events();
+        let peer = sender.p2p.node().peers().get(&pairing_id).unwrap();
+        sender
+            .p2p
+            .node()
+            .sync_one(&peer, sender.source.as_ref())
+            .await
+            .unwrap();
+        tokio::time::timeout(Duration::from_secs(1), async {
+            let mut items = false;
+            let mut peers = false;
+            while !items || !peers {
+                let event = events.recv().await.unwrap();
+                if event.sync_status.is_some() {
+                    assert_eq!(event.event, EventKind::Peers);
+                } else {
+                    items |= event.event == EventKind::Items;
+                    peers |= event.event == EventKind::Peers;
+                }
+            }
+        })
+        .await
+        .unwrap();
+        assert!(receiver.store.get("remote-item").unwrap().is_some());
+        receiver.shutdown();
+        sender.shutdown();
+    }
+
+    #[tokio::test]
+    async fn inbound_probe_emits_one_peers_event() {
+        let (receiver, _receiver_dir) = fixture();
+        let (sender, _sender_dir) = fixture();
+        receiver.start_listener().await.unwrap();
+        receiver.p2p.driver.cycle.set_enabled(false);
+        let remote_addr = tokio::time::timeout(Duration::from_secs(1), async {
+            loop {
+                if let Some(address) = receiver.p2p.node().listen_addr() {
+                    break address;
+                }
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        let token = copypaste_p2p::PairingToken::generate();
+        let pairing_id = token.pairing_id();
+        receiver
+            .p2p
+            .node()
+            .peers()
+            .upsert(copypaste_p2p::Peer {
+                pairing_id: pairing_id.clone(),
+                device_id: None,
+                name: "sender".into(),
+                psk: token.psk(),
+                last_addr: None,
+                last_seen_ms: 0,
+                profile: None,
+                profile_observed_at_ms: 0,
+            })
+            .unwrap();
+        let peer = copypaste_p2p::Peer {
+            pairing_id: pairing_id.clone(),
+            device_id: None,
+            name: "receiver".into(),
+            psk: token.psk(),
+            last_addr: remote_addr.parse().ok(),
+            last_seen_ms: 0,
+            profile: None,
+            profile_observed_at_ms: 0,
+        };
+        let mut events = receiver.subscribe_events();
+        sender.p2p.node().probe_one(&peer).await.unwrap();
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(1), events.recv())
+                .await
+                .unwrap()
+                .unwrap()
+                .event,
+            EventKind::Peers
+        );
+        let observed = receiver.p2p.node().peers().get(&pairing_id).unwrap();
+        assert!(observed.profile.is_some());
+        assert!(observed.profile_observed_at_ms > 0);
+        assert!(observed.last_seen_ms > 0);
+        assert!(
+            tokio::time::timeout(Duration::from_millis(25), events.recv())
+                .await
+                .is_err()
+        );
+        receiver.shutdown();
+    }
+
+    #[tokio::test]
+    async fn listener_starts_and_shutdown_quiesces_it() {
+        let (runtime, _dir) = fixture();
+        runtime.start_listener().await.unwrap();
+        tokio::time::timeout(Duration::from_secs(1), async {
+            while runtime.p2p.listen_addr().is_none() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        runtime.shutdown();
+        tokio::time::timeout(Duration::from_secs(1), async {
+            while runtime.listener_started.load(Ordering::Acquire) {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
     }
 }

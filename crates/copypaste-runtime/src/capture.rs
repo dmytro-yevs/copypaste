@@ -231,7 +231,7 @@ impl Runtime {
         self.settings.config().private_mode
     }
 
-    pub(crate) fn publish_sms_code(&self, token: u64, code: &str) -> Result<(), RuntimeError> {
+    fn publish_sms_code(&self, token: u64, code: &str) -> Result<(), RuntimeError> {
         let (item_id, privacy) = self.capture_text_item(token, code, TextOrigin::SmsCode)?;
         let completion = self
             .capture_admission()
@@ -469,5 +469,554 @@ impl Runtime {
         permit.committed();
         self.finish_capture(&item.id, &plan);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    use copypaste_ipc::{Method, ResponseData};
+
+    use super::*;
+    use crate::tests::{fixture, fixture_with, RecordingClipboard};
+
+    #[tokio::test]
+    async fn capture_watch_reports_runtime_and_private_transitions() {
+        let (runtime, _dir) = fixture();
+        let mut events = runtime.subscribe_runtime_events();
+        runtime.set_capture_running(true);
+        let first = events.try_recv().unwrap().capture.unwrap();
+        assert!(first.capture_running);
+        assert_eq!(first.capture_revision, 1);
+        runtime.set_capture_running(true);
+        assert!(events.try_recv().is_err());
+        let response = runtime
+            .request(1, Method::SetPrivateMode { enabled: true })
+            .await;
+        assert!(response.ok);
+        let second = events.try_recv().unwrap().capture.unwrap();
+        assert!(second.private_mode);
+        assert_eq!(second.private_mode_epoch, 1);
+        assert_eq!(second.capture_revision, 2);
+    }
+
+    #[test]
+    fn detected_credentials_are_captured_with_a_hidden_preview() {
+        let (runtime, _dir) = fixture();
+        assert!(runtime.settings.config().skip_secret);
+        // Assembled from fragments so the source holds no key-shaped literal.
+        let content = format!("-----BEGIN OPENSSH {}-----\nsynthetic", "PRIVATE KEY");
+        runtime.capture_text(&content).unwrap();
+        let row = runtime.store.list(10, 0).unwrap().pop().unwrap();
+        let preview = runtime.item_value(row, true).unwrap();
+        assert!(preview.privacy.secret);
+        assert!(preview.content.is_empty());
+        assert_eq!(
+            preview.semantic_kind,
+            Some(copypaste_ipc::SemanticKind::Credentials)
+        );
+
+        // A native host learns the detected secret so its own preview hides it.
+        let host = runtime
+            .capture_admission()
+            .open_host(CaptureKind::Implicit)
+            .unwrap();
+        let token = runtime
+            .capture_admission()
+            .begin(host, Arc::new(|| {}))
+            .unwrap();
+        let privacy = runtime
+            .capture_text_operation(token, "-----BEGIN RSA PRIVATE KEY-----\nother")
+            .unwrap();
+        assert!(privacy.secret);
+    }
+
+    #[test]
+    fn sms_code_uses_encrypted_history_events_and_clipboard_once() {
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let (runtime, _dir) = fixture_with(clipboard.clone());
+        let mut events = runtime.subscribe_events();
+        let host = runtime
+            .capture_admission()
+            .open_host(CaptureKind::ModuleEvent)
+            .unwrap();
+        let token = runtime
+            .capture_admission()
+            .begin(host, Arc::new(|| {}))
+            .unwrap();
+        runtime.publish_sms_code(token, "007123").unwrap();
+        let event = events.try_recv().unwrap();
+        let id = event.captured_item_id.unwrap();
+        let item = match runtime.get(0, &id).data {
+            Some(ResponseData::Item(item)) => item,
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(item.content, "007123");
+        assert_eq!(*clipboard.0.lock().unwrap(), ["text:007123"]);
+        assert!(runtime.publish_sms_code(token, "999999").is_err());
+        assert_eq!(runtime.store.count().unwrap(), 1);
+        runtime.capture_admission().abandon(token);
+        runtime.capture_admission().revoke_host(host).unwrap();
+    }
+
+    /// Any foreground app, the system clipboard preview and keyboard
+    /// suggestions could read a code written as ordinary text.
+    #[test]
+    fn sms_codes_are_masked_unindexed_secrets_and_written_concealed() {
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let (runtime, _dir) = fixture_with(clipboard.clone());
+        // The default skips producer-marked secrets. The mark on a code is
+        // CopyPaste's own, like a detected credential, so it is still kept.
+        assert!(runtime.settings.config().skip_secret);
+        // An earlier plain copy of the same digits is concealed with it.
+        runtime.capture_text("424242").unwrap();
+        assert_eq!(runtime.store.search("424242", 10).unwrap().len(), 1);
+        let mut events = runtime.subscribe_events();
+        let host = runtime
+            .capture_admission()
+            .open_host(CaptureKind::ModuleEvent)
+            .unwrap();
+        for code in ["007123", "424242"] {
+            let token = runtime
+                .capture_admission()
+                .begin(host, Arc::new(|| {}))
+                .unwrap();
+            runtime.publish_sms_code(token, code).unwrap();
+            runtime.capture_admission().abandon(token);
+            let id = events.try_recv().unwrap().captured_item_id.unwrap();
+            let row = runtime.store.get(&id).unwrap().unwrap();
+            assert!(row.clipboard_privacy().secret, "{code}");
+            let preview = runtime.item_value(row.clone(), true).unwrap();
+            assert!(preview.privacy.secret, "{code}");
+            assert!(preview.content.is_empty(), "{code}");
+            assert_eq!(runtime.item_value(row, false).unwrap().content, code);
+            assert!(runtime.store.search(code, 10).unwrap().is_empty(), "{code}");
+        }
+        assert_eq!(runtime.store.count().unwrap(), 2);
+        assert_eq!(*clipboard.0.lock().unwrap(), ["text:007123", "text:424242"]);
+        let concealed = WriteOptions {
+            secret: true,
+            transient: false,
+        };
+        assert_eq!(*clipboard.1.lock().unwrap(), [concealed, concealed]);
+        runtime.capture_admission().revoke_host(host).unwrap();
+    }
+
+    #[test]
+    fn no_sms_module_or_revoked_privacy_scope_never_publishes_message_bodies() {
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let (runtime, _dir) = fixture_with(clipboard.clone());
+        let host = runtime
+            .capture_admission()
+            .open_host(CaptureKind::ModuleEvent)
+            .unwrap();
+        let token = runtime
+            .capture_admission()
+            .begin(host, Arc::new(|| {}))
+            .unwrap();
+        assert_eq!(
+            runtime.capture_sms_operation(token, "Your code is 007123"),
+            SmsCaptureOutcome::Ignored
+        );
+        assert_eq!(runtime.store.count().unwrap(), 0);
+        runtime
+            .settings
+            .apply(&copypaste_ipc::ConfigPatch {
+                private_mode: Some(true),
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(runtime.publish_sms_code(token, "007123").is_err());
+        assert!(runtime
+            .capture_admission()
+            .begin(host, Arc::new(|| {}))
+            .is_none());
+        assert!(clipboard.0.lock().unwrap().is_empty());
+        assert_eq!(runtime.store.count().unwrap(), 0);
+        runtime.capture_admission().revoke_host(host).unwrap();
+    }
+
+    #[test]
+    fn sms_capture_retries_operational_refusal_but_discards_private_mode_messages() {
+        let (runtime, _dir) = fixture();
+        assert_eq!(
+            runtime.capture_sms_operation(999, "Your code is 007123"),
+            SmsCaptureOutcome::Retry
+        );
+
+        let host = runtime
+            .capture_admission()
+            .open_host(CaptureKind::ModuleEvent)
+            .unwrap();
+        let token = runtime
+            .capture_admission()
+            .begin(host, Arc::new(|| {}))
+            .unwrap();
+        runtime
+            .settings
+            .apply(&copypaste_ipc::ConfigPatch {
+                private_mode: Some(true),
+                ..Default::default()
+            })
+            .unwrap();
+
+        assert_eq!(
+            runtime.capture_sms_operation(token, "Your code is 007123"),
+            SmsCaptureOutcome::Ignored
+        );
+        runtime.capture_admission().revoke_host(host).unwrap();
+    }
+
+    #[test]
+    fn platform_capture_writes_history_and_emits_captured_events() {
+        let (runtime, _dir) = fixture();
+        let mut events = runtime.subscribe_events();
+
+        runtime.capture_text("copied on Android").unwrap();
+        let text_event = events.try_recv().unwrap();
+        assert!(text_event.captured);
+        let text_id = text_event.captured_item_id.expect("captured text ID");
+        assert_eq!(
+            runtime.store.get(&text_id).unwrap().unwrap().content_type,
+            copypaste_ipc::content_type::TEXT
+        );
+        assert_eq!(text_event.item_count, 1);
+
+        runtime
+            .capture_binary(
+                &[1, 2, 3],
+                "application/pdf",
+                Some("paper.pdf"),
+                Some("content://documents/paper.pdf"),
+            )
+            .unwrap();
+        let file_event = events.try_recv().unwrap();
+        let file_id = file_event
+            .captured_item_id
+            .as_ref()
+            .expect("captured file ID");
+        assert_ne!(file_id, &text_id);
+        assert!(file_event.captured);
+        assert_eq!(file_event.item_count, 2);
+    }
+
+    #[test]
+    fn screenshot_capture_saves_available_source_fields_and_allows_missing_attribution() {
+        let png = STANDARD.decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=").unwrap();
+        for source in [
+            None,
+            Some(CaptureSourceApp {
+                bundle_id: "com.example.editor".into(),
+                name: None,
+                icon: None,
+            }),
+            Some(CaptureSourceApp {
+                bundle_id: "com.example.editor".into(),
+                name: Some("Editor".into()),
+                icon: copypaste_core::SourceAppIconMetadata::new(&png, 1, 1),
+            }),
+        ] {
+            let (runtime, _dir) = fixture();
+            let host = runtime
+                .capture_admission()
+                .open_host(CaptureKind::Implicit)
+                .unwrap();
+            let token = runtime
+                .capture_admission()
+                .begin(host, Arc::new(|| {}))
+                .unwrap();
+            runtime
+                .capture_binary_operation(token, &png, "image/png", None, None, source.as_ref())
+                .unwrap();
+            let row = runtime.store.list(1, 0).unwrap().pop().unwrap();
+            assert_eq!(
+                row.app_bundle_id.as_deref(),
+                source.as_ref().map(|source| source.bundle_id.as_str())
+            );
+            assert_eq!(
+                row.app_name.as_deref(),
+                source.as_ref().and_then(|source| source.name.as_deref())
+            );
+            assert_eq!(&*runtime.source.open_bytes(&row).unwrap(), &png);
+            let item = match runtime.get(1, &row.id).data {
+                Some(ResponseData::Item(item)) => item,
+                other => panic!("{other:?}"),
+            };
+            assert_eq!(
+                item.source_app_icon_id.is_some(),
+                source.as_ref().is_some_and(|source| source.icon.is_some())
+            );
+            if let Some(icon_id) = item.source_app_icon_id {
+                assert_eq!(
+                    runtime
+                        .store
+                        .source_app_icon_by_id(&icon_id)
+                        .unwrap()
+                        .unwrap()
+                        .png()
+                        .unwrap(),
+                    png
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn encrypted_commit_wins_before_pause_and_pause_wins_before_new_commit() {
+        use std::sync::{mpsc, Barrier};
+        for kind in [CaptureKind::Implicit, CaptureKind::Explicit] {
+            for binary in [false, true] {
+                for duplicate in [false, true] {
+                    let (runtime, _dir) = fixture();
+                    let mut events = runtime.subscribe_events();
+                    let capture = |runtime: &Runtime, token| {
+                        if binary {
+                            runtime.capture_binary_operation(
+                                token,
+                                b"barrier file",
+                                "application/pdf",
+                                Some("paper.pdf"),
+                                Some("content://documents/paper.pdf"),
+                                None,
+                            )
+                        } else {
+                            runtime
+                                .capture_text_operation(token, "barrier text")
+                                .map(|_| ())
+                        }
+                    };
+                    let host = runtime.capture_admission().open_host(kind).unwrap();
+                    if duplicate {
+                        let token = runtime
+                            .capture_admission()
+                            .begin(host, Arc::new(|| {}))
+                            .unwrap();
+                        capture(&runtime, token).unwrap();
+                        runtime.capture_admission().abandon(token);
+                        assert!(events.try_recv().unwrap().captured);
+                    }
+                    let entered = Arc::new(Barrier::new(2));
+                    let release = Arc::new(Barrier::new(2));
+                    let commit_entered = Arc::clone(&entered);
+                    let commit_release = Arc::clone(&release);
+                    runtime.capture_admission().before_next_commit(move || {
+                        commit_entered.wait();
+                        commit_release.wait();
+                    });
+                    let invalidated = Arc::new(Barrier::new(2));
+                    let cancelled = Arc::clone(&invalidated);
+                    let token = runtime
+                        .capture_admission()
+                        .begin(
+                            host,
+                            Arc::new(move || {
+                                cancelled.wait();
+                            }),
+                        )
+                        .unwrap();
+                    let worker_runtime = Arc::clone(&runtime);
+                    let worker = std::thread::spawn(move || {
+                        if binary {
+                            worker_runtime.capture_binary_operation(
+                                token,
+                                b"barrier file",
+                                "application/pdf",
+                                Some("paper.pdf"),
+                                Some("content://documents/paper.pdf"),
+                                None,
+                            )
+                        } else {
+                            worker_runtime
+                                .capture_text_operation(token, "barrier text")
+                                .map(|_| ())
+                        }
+                    });
+                    entered.wait();
+                    let pause_runtime = Arc::clone(&runtime);
+                    let (done_tx, done_rx) = mpsc::channel();
+                    let pause = std::thread::spawn(move || {
+                        pause_runtime
+                            .settings
+                            .apply(&copypaste_ipc::ConfigPatch {
+                                private_mode: Some(true),
+                                ..Default::default()
+                            })
+                            .unwrap();
+                        done_tx.send(()).unwrap();
+                    });
+                    invalidated.wait();
+                    assert!(done_rx.try_recv().is_err());
+                    assert_eq!(
+                        runtime.store.count().unwrap(),
+                        usize::from(duplicate) as u64
+                    );
+                    release.wait();
+                    worker.join().unwrap().unwrap();
+                    done_rx.recv().unwrap();
+                    pause.join().unwrap();
+                    assert_eq!(runtime.store.count().unwrap(), 1);
+                    assert!(events.try_recv().unwrap().captured);
+                    let stored = runtime.store.list(1, 0).unwrap().pop().unwrap();
+                    assert!(capture(&runtime, token).is_err());
+                    assert_eq!(
+                        runtime.store.list(1, 0).unwrap()[0].created_at,
+                        stored.created_at
+                    );
+                    assert!(events.try_recv().is_err());
+                    assert!(runtime
+                        .capture_admission()
+                        .acquire(token, CaptureScope::Completion)
+                        .is_none());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn token_failures_and_lowered_live_caps_emit_no_success_or_duplicate_bump() {
+        let (runtime, _dir) = fixture();
+        let mut events = runtime.subscribe_events();
+        let host = runtime
+            .capture_admission()
+            .open_host(CaptureKind::Explicit)
+            .unwrap();
+        let failed = runtime
+            .capture_admission()
+            .begin(host, Arc::new(|| {}))
+            .unwrap();
+        assert!(runtime
+            .capture_binary_operation(failed, b"file", "application/pdf", None, None, None)
+            .is_err());
+        assert!(runtime
+            .capture_admission()
+            .acquire(failed, CaptureScope::Completion)
+            .is_none());
+        assert!(events.try_recv().is_err());
+        assert_eq!(runtime.store.count().unwrap(), 0);
+        let old = runtime
+            .capture_admission()
+            .begin(host, Arc::new(|| {}))
+            .unwrap();
+        let large = "x".repeat(copypaste_ipc::MIN_TEXT_SIZE_BYTES as usize + 1);
+        runtime
+            .settings
+            .apply(&copypaste_ipc::ConfigPatch {
+                max_text_size_bytes: Some(copypaste_ipc::MIN_TEXT_SIZE_BYTES),
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(runtime.capture_text_operation(old, &large).is_err());
+        let new = runtime
+            .capture_admission()
+            .begin(host, Arc::new(|| {}))
+            .unwrap();
+        assert!(runtime.capture_text_operation(new, &large).is_err());
+        assert!(runtime
+            .capture_admission()
+            .acquire(new, CaptureScope::Completion)
+            .is_none());
+        assert!(events.try_recv().is_err());
+        assert_eq!(runtime.store.count().unwrap(), 0);
+    }
+
+    #[test]
+    fn files_captured_together_become_one_clip_in_order() {
+        let (runtime, dir) = fixture();
+        let paths = ["a.txt", "b.pdf"].map(|name| {
+            let path = dir.path().join(name);
+            std::fs::write(&path, name).unwrap();
+            path.to_string_lossy().into_owned()
+        });
+        let host = runtime
+            .capture_admission()
+            .open_host(CaptureKind::Explicit)
+            .unwrap();
+        let token = runtime
+            .capture_admission()
+            .begin(host, Arc::new(|| {}))
+            .unwrap();
+        let files = [("a.txt", "text/plain"), ("b.pdf", "application/pdf")]
+            .iter()
+            .zip(&paths)
+            .map(|((filename, mime_type), reference)| CaptureFile {
+                filename,
+                mime_type,
+                reference,
+                size_bytes: 5,
+            })
+            .collect::<Vec<_>>();
+        runtime
+            .capture_file_set_operation(token, &files, None)
+            .unwrap();
+        let rows = runtime.store.list(10, 0).unwrap();
+        assert_eq!(rows.len(), 1);
+        let stored = runtime.store.file_references(&rows[0].id).unwrap();
+        assert_eq!(
+            stored
+                .into_iter()
+                .map(|(reference, _, _)| reference)
+                .collect::<Vec<_>>(),
+            paths
+        );
+    }
+
+    #[test]
+    fn activity_host_replacement_reuses_runtime_without_reviving_old_operations() {
+        let (runtime, _dir) = fixture();
+        let mut events = runtime.subscribe_events();
+        let old_host = runtime
+            .capture_admission()
+            .open_host(CaptureKind::Implicit)
+            .unwrap();
+        let old = runtime
+            .capture_admission()
+            .begin(old_host, Arc::new(|| {}))
+            .unwrap();
+        runtime.capture_admission().revoke_host(old_host).unwrap();
+        runtime.capture_admission().drain_host(old_host).unwrap();
+        assert!(runtime.capture_text_operation(old, "old activity").is_err());
+        runtime.capture_text("reopened activity").unwrap();
+        assert_eq!(runtime.store.count().unwrap(), 1);
+        assert!(events.try_recv().unwrap().captured);
+        runtime.shutdown();
+        assert!(runtime.capture_text("after true shutdown").is_err());
+        assert!(events.try_recv().is_err());
+    }
+
+    #[test]
+    fn platform_capture_fails_closed_without_source_app_attribution() {
+        let (runtime, _dir) = fixture();
+        runtime
+            .settings
+            .apply(&copypaste_ipc::ConfigPatch {
+                excluded_app_bundle_ids: Some(vec!["com.example.secret".into()]),
+                ..Default::default()
+            })
+            .unwrap();
+
+        assert!(!runtime.implicit_capture_allowed());
+        assert!(matches!(
+            runtime.capture_text("must not be captured"),
+            Err(RuntimeError::CaptureRefused)
+        ));
+        assert_eq!(runtime.store.count().unwrap(), 0);
+
+        runtime.capture_explicit_text("shared by the user").unwrap();
+        assert_eq!(runtime.store.count().unwrap(), 1);
+
+        runtime
+            .settings
+            .apply(&copypaste_ipc::ConfigPatch {
+                private_mode: Some(true),
+                ..Default::default()
+            })
+            .unwrap();
+        assert!(matches!(
+            runtime.capture_explicit_text("private"),
+            Err(RuntimeError::CaptureRefused)
+        ));
+        assert_eq!(runtime.store.count().unwrap(), 1);
     }
 }

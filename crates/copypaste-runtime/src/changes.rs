@@ -375,3 +375,117 @@ impl Runtime {
         });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use copypaste_core::{ClipboardPayload, ClipboardWriteError};
+    use copypaste_ipc::Method;
+
+    use super::*;
+    use crate::tests::{fixture, fixture_with};
+    use crate::{ClipboardWriter, WriteOptions};
+
+    #[tokio::test]
+    async fn item_and_peer_events_reach_independent_watchers() {
+        let (runtime, _dir) = fixture();
+        let mut first = runtime.subscribe_events();
+        let mut second = runtime.subscribe_events();
+        runtime.note_remote_change();
+        assert!(matches!(
+            first.recv().await.unwrap().event,
+            EventKind::Items
+        ));
+        assert!(matches!(
+            second.recv().await.unwrap().event,
+            EventKind::Items
+        ));
+        drop(first);
+        runtime.note_peers_changed();
+        assert!(matches!(
+            second.recv().await.unwrap().event,
+            EventKind::Peers
+        ));
+    }
+
+    #[tokio::test]
+    async fn library_changes_coalesce_into_one_event_and_clearing_history_reaches_the_host() {
+        #[derive(Default)]
+        struct ClearingClipboard(Mutex<usize>);
+        impl ClipboardWriter for ClearingClipboard {
+            fn write(
+                &self,
+                _: &ClipboardPayload,
+                _: &str,
+                _: WriteOptions,
+            ) -> Result<(), ClipboardWriteError> {
+                Ok(())
+            }
+            fn history_cleared(&self) {
+                *self.0.lock().unwrap() += 1;
+            }
+        }
+        let clipboard = Arc::new(ClearingClipboard::default());
+        let (runtime, _dir) = fixture_with(clipboard.clone());
+        let task = runtime.start_deadlines().unwrap();
+        let mut events = runtime.subscribe_events();
+        runtime.on_org_changed(LibraryKinds::PIPELINES);
+        runtime.on_org_changed(LibraryKinds::RULES);
+        runtime.on_org_changed(LibraryKinds::PIPELINES);
+        tokio::time::sleep(Duration::from_millis(900)).await;
+        let event = events.try_recv().unwrap();
+        assert_eq!(event.event, EventKind::Library);
+        assert_eq!(
+            event.library,
+            Some(LibraryKinds::PIPELINES.union(LibraryKinds::RULES))
+        );
+        assert!(events.try_recv().is_err(), "one event for the burst");
+
+        assert!(
+            runtime
+                .request_blocking(1, Method::DeleteAll { through: None })
+                .ok
+        );
+        assert_eq!(*clipboard.0.lock().unwrap(), 1);
+        runtime.shutdown();
+        task.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn host_surfaces_hear_history_and_capture_changes_but_not_rules() {
+        #[derive(Default)]
+        struct SurfaceClipboard(Mutex<usize>);
+        impl ClipboardWriter for SurfaceClipboard {
+            fn write(
+                &self,
+                _: &ClipboardPayload,
+                _: &str,
+                _: WriteOptions,
+            ) -> Result<(), ClipboardWriteError> {
+                Ok(())
+            }
+            fn surfaces_changed(&self) {
+                *self.0.lock().unwrap() += 1;
+            }
+        }
+        let clipboard = Arc::new(SurfaceClipboard::default());
+        let (runtime, _dir) = fixture_with(clipboard.clone());
+        let task = runtime.start_deadlines().unwrap();
+        let count = || *clipboard.0.lock().unwrap();
+
+        runtime.capture_text("shown on a widget").unwrap();
+        assert_eq!(count(), 1, "a capture changes history");
+        runtime.on_org_changed(LibraryKinds::RULES);
+        tokio::time::sleep(Duration::from_millis(900)).await;
+        assert_eq!(count(), 1, "rules are not shown on surfaces");
+        assert!(
+            runtime
+                .request_blocking(1, Method::SetPrivateMode { enabled: true })
+                .ok
+        );
+        assert_eq!(count(), 2, "pausing capture changes the surface state");
+        runtime.shutdown();
+        task.await.unwrap();
+    }
+}
