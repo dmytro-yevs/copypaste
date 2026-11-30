@@ -72,7 +72,7 @@ impl Device {
 
 /// One P2P session from `from` to `to`.
 fn send(from: &Device, to: &Device) {
-    use copypaste_p2p::sync::SyncSource;
+    use copypaste_sync_model::SyncSource;
     let ids = from
         .source
         .summaries(0)

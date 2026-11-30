@@ -111,8 +111,8 @@ mod tests {
     use std::sync::{Arc, Mutex};
 
     use copypaste_ipc::ConfigData;
-    use copypaste_p2p::protocol::SyncItem;
-    use copypaste_p2p::sync::SyncSource;
+    use copypaste_sync_model::protocol::SyncItem;
+    use copypaste_sync_model::SyncSource;
 
     use super::*;
     use crate::sync::testkit::{fixture, version};

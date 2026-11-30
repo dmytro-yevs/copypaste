@@ -6,8 +6,8 @@
 //! fetched before the local user touched anything. This is the only place both
 //! `origin_device_id`s and the current local row exist at once.
 
-use copypaste_p2p::protocol::ItemSummary;
-use copypaste_p2p::sync::{merge_decision, pin_state_wins, MergeDecision};
+use copypaste_sync_model::protocol::ItemSummary;
+use copypaste_sync_model::{merge_decision, pin_state_wins, MergeDecision};
 use tracing::{debug, warn};
 use zeroize::Zeroizing;
 

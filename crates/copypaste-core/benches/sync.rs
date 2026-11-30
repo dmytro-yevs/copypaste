@@ -14,8 +14,8 @@ use criterion::{criterion_group, criterion_main, BenchmarkId, Criterion, Through
 
 use copypaste_core::StoreSource;
 use copypaste_ipc::ConfigData;
-use copypaste_p2p::protocol::{content_hash, SyncItem};
-use copypaste_p2p::sync::SyncSource;
+use copypaste_sync_model::protocol::{content_hash, SyncItem};
+use copypaste_sync_model::SyncSource;
 
 mod support;
 use support::{clipping, fill, keyring, T0};

@@ -14,8 +14,8 @@ use std::collections::HashMap;
 
 use tracing::warn;
 
-use copypaste_p2p::protocol::ItemSummary;
-use copypaste_p2p::sync::pin_state_wins;
+use copypaste_sync_model::pin_state_wins;
+use copypaste_sync_model::protocol::ItemSummary;
 
 use super::merge::{
     apply_remote_p2p_version_with_pin_stamp, apply_remote_version, payload_is_refused,

@@ -758,6 +758,7 @@ dependencies = [
  "copypaste-p2p",
  "copypaste-payload",
  "copypaste-process",
+ "copypaste-sync-model",
  "core-foundation",
  "criterion",
  "csscolorparser",

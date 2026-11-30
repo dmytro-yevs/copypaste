@@ -42,7 +42,7 @@ const PREFIX: &str = "org:v1:";
 const LEGACY_KIND_CLASS: i64 = 1;
 const LIBRARY_KIND_CLASS: i64 = 2;
 const LARGE_MODULE_KIND_CLASS: i64 = 3;
-const _: () = assert!(LARGE_MODULE_KIND_CLASS == copypaste_p2p::ORGANIZATION_KINDS as i64);
+const _: () = assert!(LARGE_MODULE_KIND_CLASS == copypaste_sync_model::ORGANIZATION_KINDS as i64);
 const LEGACY_RECORD_BYTES: usize = 2048;
 /// The largest kind; each kind's own bound is checked once it is parsed.
 const MAX_RECORD_BYTES: usize = if module_records::MODULE_RECORD_BYTES > snippets::BODY_BYTES {

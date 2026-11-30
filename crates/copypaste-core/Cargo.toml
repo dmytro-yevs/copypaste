@@ -14,11 +14,11 @@ copypaste-clock = { path = "../copypaste-clock" }
 # way only: `copypaste-ipc` must never depend on this crate, because the CLI
 # depends on it and must not be able to open a database.
 copypaste-ipc = { path = "../copypaste-ipc" }
-# The wire model of a sync session, and `merge_decision` — the one comparator
-# both transports apply (manifest 05 INV-C2). The edge runs this way because
-# `copypaste-p2p` deliberately knows nothing about a database, and forking the
-# comparator to keep the two crates apart is the defect INV-C2 records. It adds
-# no third-party weight to the daemon: it already links `copypaste-p2p`.
+# The sync model: item versions, `merge_decision` — the one comparator both
+# transports apply (manifest 05 INV-C2) — and the `SyncSource` contract this
+# crate implements. `copypaste-p2p` drives the same contract from the same
+# crate, so the comparator is shared without the store linking the network.
+copypaste-sync-model.workspace = true
 copypaste-p2p = { path = "../copypaste-p2p" }
 # `block_in_place` only — see `sync::blocking`. Every caller of a `SyncSource`
 # is an async task, and SQLite plus an AEAD on the reactor thread is what that

@@ -445,7 +445,7 @@ fn hard_delete_in_tx(tx: &Transaction<'_>, ids: &[String]) -> rusqlite::Result<u
 /// chars, which threw away second-preimage resistance for nothing
 /// (`CopyPaste-y4v1`). Hashing the content only — not the source app or any
 /// other metadata — is what makes the same text copied from two apps dedup.
-pub use copypaste_p2p::protocol::plaintext_content_hash as compute_content_hash;
+pub use copypaste_sync_model::protocol::plaintext_content_hash as compute_content_hash;
 
 #[cfg(test)]
 mod tests {

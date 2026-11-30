@@ -19,10 +19,10 @@
 use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
-use copypaste_p2p::protocol::{
+use copypaste_sync_model::protocol::{
     ItemSummary, SyncItem, MAX_SUMMARIES_PER_MESSAGE, MAX_SUMMARY_PAGES_PER_SESSION,
 };
-use copypaste_p2p::sync::{SyncError, SyncSource};
+use copypaste_sync_model::{SyncError, SyncSource};
 use tracing::warn;
 
 use super::batch::{apply_remote_p2p_versions, P2pPin};
@@ -398,14 +398,14 @@ impl SyncSource for StoreSource {
     fn deferred_file(
         &self,
         id: &str,
-    ) -> Result<Option<Box<dyn copypaste_p2p::sync::DeferredFileSource>>, SyncError> {
+    ) -> Result<Option<Box<dyn copypaste_sync_model::DeferredFileSource>>, SyncError> {
         self.deferred_member(id, 0)
     }
     fn deferred_member(
         &self,
         id: &str,
         file: u32,
-    ) -> Result<Option<Box<dyn copypaste_p2p::sync::DeferredFileSource>>, SyncError> {
+    ) -> Result<Option<Box<dyn copypaste_sync_model::DeferredFileSource>>, SyncError> {
         let settings = self.settings_if_sync_enabled()?;
         let row = self
             .store
@@ -428,14 +428,14 @@ impl SyncSource for StoreSource {
                 store: self.store.clone(),
                 id: row.id,
                 settings: Arc::clone(&self.retention_settings),
-            }) as Box<dyn copypaste_p2p::sync::DeferredFileSource>
+            }) as Box<dyn copypaste_sync_model::DeferredFileSource>
         }))
     }
     fn observe_file_transfer(
         &self,
         id: &str,
         peer: &str,
-    ) -> Option<Box<dyn copypaste_p2p::sync::FileTransferObserver>> {
+    ) -> Option<Box<dyn copypaste_sync_model::FileTransferObserver>> {
         self.observe_member_transfer(id, 0, peer)
     }
     fn observe_member_transfer(
@@ -443,7 +443,7 @@ impl SyncSource for StoreSource {
         id: &str,
         file: u32,
         peer: &str,
-    ) -> Option<Box<dyn copypaste_p2p::sync::FileTransferObserver>> {
+    ) -> Option<Box<dyn copypaste_sync_model::FileTransferObserver>> {
         let row = self.store.get(id).ok()??;
         let payload = crate::ClipboardPayload::open(&row, &self.keyring.item_key()).ok()?;
         let metadata = match &payload {
@@ -478,7 +478,7 @@ impl SyncSource for StoreSource {
     }
     fn summary_workspace(
         &self,
-    ) -> Result<Box<dyn copypaste_p2p::sync::SummaryWorkspace>, SyncError> {
+    ) -> Result<Box<dyn copypaste_sync_model::SummaryWorkspace>, SyncError> {
         Ok(self.store.summary_workspace())
     }
     fn file_chunk(&self, id: &str, sha256: &str, index: u64) -> Result<Vec<u8>, SyncError> {
@@ -742,7 +742,7 @@ struct OutgoingOperation {
     total: u64,
     operation: crate::file_operation::FileOperationGuard,
 }
-impl copypaste_p2p::sync::FileTransferObserver for OutgoingOperation {
+impl copypaste_sync_model::FileTransferObserver for OutgoingOperation {
     fn progress(&mut self, written: u64) {
         super::blocking(|| self.operation.progress(written, self.total));
     }
@@ -753,7 +753,7 @@ impl copypaste_p2p::sync::FileTransferObserver for OutgoingOperation {
 
 /// Re-check sharing and clip privacy on every deferred-source block.
 struct SharedFileSource {
-    source: Box<dyn copypaste_p2p::sync::DeferredFileSource>,
+    source: Box<dyn copypaste_sync_model::DeferredFileSource>,
     store: Store,
     id: String,
     settings: Arc<dyn Fn() -> copypaste_ipc::ConfigData + Send + Sync>,
@@ -782,7 +782,7 @@ impl SharedFileSource {
         })
     }
 }
-impl copypaste_p2p::sync::DeferredFileSource for SharedFileSource {
+impl copypaste_sync_model::DeferredFileSource for SharedFileSource {
     fn read_chunk(&mut self) -> Result<Vec<u8>, SyncError> {
         self.check_access()?;
         self.source.read_chunk()

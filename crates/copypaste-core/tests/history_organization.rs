@@ -363,7 +363,7 @@ fn independent_memberships_merge_and_replaying_a_removed_assignment_is_safe() {
 
 #[test]
 fn p2p_fetch_and_batch_apply_keep_organization_out_of_clipboard_notifications() {
-    use copypaste_p2p::sync::SyncSource;
+    use copypaste_sync_model::SyncSource;
     use std::sync::{
         atomic::{AtomicUsize, Ordering},
         Arc,
@@ -416,7 +416,7 @@ fn p2p_fetch_and_batch_apply_keep_organization_out_of_clipboard_notifications() 
 
 #[test]
 fn a_legacy_record_copy_in_history_leaves_one_synced_version_per_id() {
-    use copypaste_p2p::sync::SyncSource;
+    use copypaste_sync_model::SyncSource;
     let (store, key) = store(50);
     let id = clip(&store, &key, "pinned", 1_000);
     store.set_pinned_synced(&id, true, &key.item_key()).unwrap();
@@ -542,7 +542,7 @@ fn source(store: &Store, secret: u8, device: &str) -> copypaste_core::StoreSourc
 
 /// One P2P session: everything `from` advertises is fetched and applied.
 fn p2p(from: &copypaste_core::StoreSource, to: &copypaste_core::StoreSource) -> Vec<bool> {
-    use copypaste_p2p::sync::SyncSource;
+    use copypaste_sync_model::SyncSource;
     let ids = from
         .summaries(0)
         .unwrap()

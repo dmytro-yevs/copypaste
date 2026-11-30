@@ -3,7 +3,7 @@ use crate::{
     file_transfer::{self, FileTransferError},
     Keyring, Store, StoredItem,
 };
-use copypaste_p2p::sync::{DeferredFileSource, SyncError};
+use copypaste_sync_model::{DeferredFileSource, SyncError};
 use std::{
     fs::File,
     io::Read,
@@ -702,7 +702,7 @@ mod tests {
 
     #[test]
     fn secrecy_redacts_operation_history_and_stops_an_open_peer_reader() {
-        use copypaste_p2p::sync::SyncSource;
+        use copypaste_sync_model::SyncSource;
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("private.bin");
         std::fs::write(&path, vec![7; file_transfer::CHUNK_BYTES * 2]).unwrap();

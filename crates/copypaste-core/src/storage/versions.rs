@@ -21,9 +21,9 @@ use super::store::Store;
 /// The version identity of one row — the four merge keys and the id.
 ///
 /// Lean on purpose: a session advertises up to
-/// `copypaste_p2p::protocol::MAX_SUMMARIES_PER_MESSAGE` of these, and reading
-/// every ciphertext to compare four scalars would hold the whole history in
-/// memory to answer "what has changed".
+/// `copypaste_sync_model::protocol::MAX_SUMMARIES_PER_MESSAGE` of these, and
+/// reading every ciphertext to compare four scalars would hold the whole
+/// history in memory to answer "what has changed".
 #[derive(Debug, Clone, PartialEq)]
 pub struct Version {
     pub id: String,
@@ -101,7 +101,7 @@ const LEGACY_CLASS_FILTER: &str = "kind_class = 1 AND ";
 /// Peers that accept library records but not large module records.
 const LIBRARY_CLASS_FILTER: &str = "kind_class IN (1, 2) AND ";
 
-const _: () = assert!(copypaste_p2p::ORGANIZATION_KINDS == 3);
+const _: () = assert!(copypaste_sync_model::ORGANIZATION_KINDS == 3);
 
 fn summary_query(predicate: &str) -> String {
     format!("SELECT {} FROM clipboard_items WHERE {predicate} UNION ALL SELECT {ORGANIZATION_VERSION_COLUMNS} FROM organization_records WHERE {predicate}", version_columns!())
@@ -251,7 +251,7 @@ impl Store {
         limit: i64,
         organization_kinds: u32,
     ) -> Result<Vec<Version>, StoreError> {
-        if organization_kinds >= copypaste_p2p::ORGANIZATION_KINDS {
+        if organization_kinds >= copypaste_sync_model::ORGANIZATION_KINDS {
             return self.summaries_since(since_ms, after_id, limit);
         }
         let conn = self.conn()?;
@@ -363,7 +363,7 @@ impl Store {
         let conn = self.conn()?;
         // One statement per batch size. A peer's batch sizes are few and
         // repeat, so they stay cached; a larger one would only evict them.
-        let cached = unique.len() <= copypaste_p2p::protocol::MAX_ITEMS_PER_MESSAGE;
+        let cached = unique.len() <= copypaste_sync_model::protocol::MAX_ITEMS_PER_MESSAGE;
         let placeholders = std::iter::repeat_n("?", unique.len())
             .collect::<Vec<_>>()
             .join(",");
@@ -786,7 +786,7 @@ mod tests {
         let legacy = ids(1);
         assert_eq!(legacy.len(), 2, "the clip and its pin record");
         assert!(legacy.contains(&clip.id) && !legacy.contains(&library));
-        assert!(ids(copypaste_p2p::ORGANIZATION_KINDS).contains(&library));
+        assert!(ids(copypaste_sync_model::ORGANIZATION_KINDS).contains(&library));
 
         let sql = version_ctes_classes(true, false, LEGACY_CLASS_FILTER)
             + "SELECT id FROM bounded_versions";

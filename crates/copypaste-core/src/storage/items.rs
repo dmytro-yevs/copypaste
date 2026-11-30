@@ -235,7 +235,7 @@ impl Store {
     /// # The bump is a version stamp, not a display hint
     ///
     /// `created_at` is merge key 1 on both sync transports
-    /// (`copypaste_p2p::sync::merge_decision`), so restamping it publishes a new
+    /// (`copypaste_sync_model::merge_decision`), so restamping it publishes a new
     /// version: the peer takes it, and the item rises on that device too. That
     /// is the intended reading of a re-copy — the user touched this item now, on
     /// this device — and it converges, because the two sides then tie on all

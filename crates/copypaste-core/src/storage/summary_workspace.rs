@@ -2,8 +2,8 @@
 
 use std::path::{Path, PathBuf};
 
-use copypaste_p2p::protocol::ItemSummary;
-use copypaste_p2p::sync::{MemorySummaryWorkspace, SummaryWorkspace, SyncError};
+use copypaste_sync_model::protocol::ItemSummary;
+use copypaste_sync_model::{MemorySummaryWorkspace, SummaryWorkspace, SyncError};
 use rand::{rngs::OsRng, RngCore};
 use rusqlite::{params, Connection, OptionalExtension};
 use zeroize::Zeroizing;

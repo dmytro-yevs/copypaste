@@ -4,7 +4,7 @@ use copypaste_core::storage::organization::{
 };
 use copypaste_core::{Keyring, Store, StoreSource};
 use copypaste_ipc::ConfigData;
-use copypaste_p2p::sync::SyncSource;
+use copypaste_sync_model::SyncSource;
 
 fn device(secret: u8, name: &str) -> (Store, Keyring, StoreSource) {
     let key = Keyring::from_secret(&[secret; 32]);
@@ -196,7 +196,7 @@ fn declared_storage_searches_keeps_replaced_values_and_withholds_large_records()
         id && a.summaries_since_for(0, None, 100, kinds).unwrap().len()
             > a.summaries_since_for(0, None, 100, 2).unwrap().len()
     };
-    assert!(offered(copypaste_p2p::ORGANIZATION_KINDS));
+    assert!(offered(copypaste_sync_model::ORGANIZATION_KINDS));
     assert!(!a
         .put_module_record(
             &ka.item_key(),

@@ -1,14 +1,14 @@
 //! The history, as a sync session sees it — one implementation for both
 //! transports and for both platforms.
 //!
-//! [`StoreSource`] is a [`copypaste_p2p::sync::SyncSource`] over a plain
+//! [`StoreSource`] is a [`copypaste_sync_model::SyncSource`] over a plain
 //! [`Store`](crate::Store). It lives here rather than in the daemon because
 //! Android has no daemon: the app links this crate in its own process and
 //! constructs the same source over the same store, and a second implementation
 //! is how the two would come apart.
 //!
 //! It is also what the cloud transport merges through. The comparator is
-//! [`copypaste_p2p::sync::merge_decision`] and it is called from exactly one
+//! [`copypaste_sync_model::merge_decision`] and it is called from exactly one
 //! place ([`merge::apply_remote_version`]); two transport-specific comparators
 //! violate manifest 05 INV-C2.
 
