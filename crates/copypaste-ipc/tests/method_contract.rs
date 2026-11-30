@@ -145,6 +145,8 @@ fn catalog() -> Vec<Value> {
         json!({"method":"send_clips","params":{"pairing_ids":["peer"],"item_ids":["item"]}}),
         json!({"method":"discovered"}),
         json!({"method":"rescan"}),
+        json!({"method":"space"}),
+        json!({"method":"space_leave"}),
         json!({"method":"export","params":{"limit":0}}),
         json!({"method":"export_stream"}),
         json!({"method":"import","params":{"items":[]}}),
@@ -155,6 +157,8 @@ fn catalog() -> Vec<Value> {
         json!({"method":"cloud_sign_up","params":{"email":"a@example.com","password":"secret","passphrase":"phrase"}}),
         json!({"method":"cloud_set_endpoint","params":{"url":"https://example.supabase.co","anon_key":"anon"}}),
         json!({"method":"cloud_sign_out"}),
+        json!({"method":"cloud_change_passphrase","params":{"passphrase":"phrase"}}),
+        json!({"method":"cloud_sign_out_others"}),
         json!({"method":"cloud_status"}),
         json!({"method":"cloud_sync_now"}),
         json!({"method":"get_config"}),
@@ -168,6 +172,7 @@ fn catalog() -> Vec<Value> {
         json!({"method":"paste_queue","params":{"op":{"op":"deliver","target":{"kind":"next"},"plain_text":null,"mode":"clipboard"}}}),
         json!({"method":"transforms","params":{"op":{"op":"run","source":{"kind":"clip","id":"item"},"steps_or_pipeline":{"kind":"pipeline","id":"p"},"action":"copy","bypass_default":false}}}),
         json!({"method":"rules","params":{"op":{"op":"apply","preview_token":"t","request_id":"r"}}}),
+        json!({"method":"storage","params":{"op":{"op":"footprint"}}}),
         json!({"method":"shutdown"}),
     ]
 }
@@ -186,7 +191,7 @@ fn every_ipc_method_has_one_executable_wire_contract() {
     }
     assert_eq!(
         names.len(),
-        69,
+        74,
         "a Method has no wire fixture, or this count was not bumped with it"
     );
 }

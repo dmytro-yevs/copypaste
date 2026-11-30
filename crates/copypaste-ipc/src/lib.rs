@@ -23,6 +23,8 @@ mod organization;
 pub mod paste_queue;
 pub mod paths;
 pub mod payload;
+mod policy;
+pub use policy::MethodPolicy;
 pub mod redact;
 mod response;
 pub mod rules;
@@ -539,67 +541,29 @@ pub enum Method {
 
 impl Method {
     /// Whether this verb needs the long client budget rather than the ordinary
-    /// one (manifest 04 §3.4, `CopyPaste-8ebg.4`).
-    ///
-    /// Shared by every client so one does not cancel work that another waits
-    /// for. Long operations span history-wide I/O, a network round trip, or a
-    /// human comparing a SAS.
+    /// one (`CopyPaste-8ebg.4`).
     #[must_use]
     pub fn is_long_running(&self) -> bool {
-        matches!(
-            self,
-            Self::Modules {
-                operation: ModuleOperation::Install { .. }
-                    | ModuleOperation::StageUpdate { .. }
-                    | ModuleOperation::Invoke { .. }
-                    | ModuleOperation::Remove { .. }
-                    | ModuleOperation::SetEnabled { .. }
-                    | ModuleOperation::SetPreferences { .. }
-            } | Self::Import { .. }
-                | Self::ExportStream
-                | Self::Backup { .. }
-                | Self::BackupStream { .. }
-                | Self::Restore { .. }
-                | Self::SaveFile { .. }
-                | Self::SyncNow { .. }
-                | Self::SendClips { .. }
-                | Self::CloudSyncNow
-                | Self::CloudSignIn { .. }
-                | Self::CloudSignUp { .. }
-                | Self::CloudChangePassphrase { .. }
-                | Self::PairJoin { .. }
-                | Self::PairNearby { .. }
-                | Self::PairConfirm { .. }
-        ) || self.feature_op().is_some_and(OpGates::is_long_running)
+        self.policy().long_running
     }
 
     /// Whether the reply is a sequence of interim frames ending in one final
     /// reply or error, all carrying the request id.
     #[must_use]
     pub fn streams_progress(&self) -> bool {
-        matches!(self, Self::ExportStream | Self::BackupStream { .. })
+        self.policy().streams_progress
     }
 
     /// Served by the daemon only to the CopyPaste app (never to the CLI).
     #[must_use]
     pub fn privileged(&self) -> bool {
-        match self {
-            Self::Modules { operation } => operation.privileged(),
-            _ => self.feature_op().is_some_and(OpGates::privileged),
-        }
+        self.policy().privileged
     }
 
-    /// Whether the daemon must settle if the caller is the app: privileged
-    /// verbs, plus module invocations and endpoints, whose outcome depends on it.
+    /// Whether the daemon must settle if the caller is the app.
     #[must_use]
     pub fn needs_caller_identity(&self) -> bool {
-        self.privileged()
-            || matches!(
-                self,
-                Self::Modules {
-                    operation: ModuleOperation::Invoke { .. } | ModuleOperation::Connect { .. }
-                }
-            )
+        self.policy().needs_caller_identity
     }
 
     /// The operation of a feature-group method, for delegated gate answers.

@@ -1,10 +1,10 @@
 //! Parsing, the gates, and routing one request to a handler.
 //!
-//! Dispatch is a `match` on `copypaste_ipc::Method`. There is no string matching
-//! anywhere in this file: the compiler enumerates the operations, so adding one
-//! to the enum fails to build here until it is handled. string dispatch cannot prove
-//! stringly-typed verbs through a chain of fall-through `match` arms spread over
-//! 21 files, and a typo produced `unknown method` at runtime.
+//! Dispatch is typed on `copypaste_ipc::Method`, with no string matching. The
+//! gates read `Method::policy`, whose exhaustive `match` fails to build until a
+//! new method is classified. String dispatch cannot prove stringly-typed verbs
+//! through a chain of fall-through `match` arms spread over 21 files, and a
+//! typo produced `unknown method` at runtime.
 
 use std::io::Read;
 use std::sync::{Arc, OnceLock};
@@ -13,7 +13,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 
-use copypaste_ipc::{ErrorCode, Method, OpGates, Request, Response, PROTOCOL_VERSION};
+use copypaste_ipc::{ErrorCode, Method, Request, Response, PROTOCOL_VERSION};
 use tracing::{debug, error};
 
 use super::listener::WireLease;
@@ -122,7 +122,7 @@ pub(super) fn gate(
     if let Some(rejection) = privileged_gate(request, caller) {
         return reject(rejection);
     }
-    if requires_ready(&request.method) && !state.is_ready() {
+    if request.method.policy().requires_ready && !state.is_ready() {
         return reject(Response::err(
             request.id,
             ErrorCode::NotReady,
@@ -193,114 +193,11 @@ fn protocol_gate(request: &Request) -> Option<Response> {
     ))
 }
 
-/// Which operations need a usable database.
-///
-/// `Status` is deliberately exempt (manifest 04 §6.1): it is how a client — and
-/// the next daemon deciding whether this socket is stale — asks what state the
-/// daemon is in, so it must answer before readiness. No `_` arm: a new method
-/// has to be classified here.
-fn requires_ready(method: &Method) -> bool {
-    match method {
-        Method::Status => false,
-        Method::Modules { .. } | Method::FileOperations { .. } | Method::ImportFileReference { .. } | Method::DownloadedFile { .. } | Method::StartFileDownload { .. } => true,
-        // Settings live in the database, so reading them needs it open. There
-        // is no degraded mode in v2 — a daemon whose database will not open
-        // does not finish starting — so nothing is lost by gating them, and
-        // `Status` remains the one question answerable before readiness.
-        | Method::GetConfig
-        | Method::SetConfig { .. }
-        | Method::GetPrivateMode
-        | Method::SetPrivateMode { .. }
-        // Discovery is a network table held in memory, and a client asking
-        // "what is on the LAN" has nothing to do with the database.
-        | Method::Discovered
-        | Method::Rescan => false,
-        Method::List { .. }
-        | Method::Search { .. }
-        | Method::HistoryQuery { .. }
-        | Method::HistoryFacets
-        | Method::HistoryCounts { .. }
-        | Method::HistoryTags { .. }
-        | Method::MutateHistoryTags { .. }
-        | Method::Copy { .. }
-        | Method::CopyPlainText { .. }
-        | Method::CopyText { .. }
-        | Method::Get { .. }
-        | Method::ImagePreview { .. }
-        | Method::SourceAppIcon { .. }
-        | Method::SaveFile { .. }
-        | Method::CancelFileDownload { .. }
-        | Method::Add { .. }
-        | Method::ImportFile { .. }
-        | Method::Delete { .. }
-        | Method::DeleteAll { .. }
-        | Method::HistoryCeiling
-        | Method::Pin { .. }
-        | Method::SetSecret { .. }
-        | Method::GetSpoilerState
-        | Method::SetSpoilerRevealed { .. }
-        | Method::ReorderPinned { .. }
-        | Method::SetDeviceName { .. }
-        // Peer operations read and write the same history, and pairing needs
-        // the device identity that comes out of the same database.
-        | Method::PairCreateInvite
-        | Method::PairJoin { .. }
-                | Method::PairNearby { .. }
-        | Method::PairProgress
-        | Method::PairConfirm { .. }
-        | Method::PairCancel
-        | Method::Unpair { .. }
-        | Method::Revoke { .. }
-        | Method::Peers
-        | Method::Space
-        | Method::SpaceLeave
-        | Method::SyncNow { .. }
-        | Method::SendClips { .. }
-        // Cloud operations touch the same history and keep their cursors in
-        // the same database, so they need it open too. `CloudStatus` is the
-        // exception, for the same reason `Status` is: it is how a client finds
-        // out what state the daemon is in.
-        | Method::CloudSignIn { .. }
-        | Method::CloudSignUp { .. }
-        | Method::CloudSetEndpoint { .. }
-        | Method::CloudSignOut
-        | Method::CloudChangePassphrase { .. }
-        | Method::CloudSignOutOthers
-        | Method::CloudSyncNow
-        // Transfer and database administration all read or write history.
-        // `Restore` is manifest 04's "recovery escape hatch" and is gated here
-        // anyway, deliberately: the degraded
-        // mode to escape from, and v2 does not.
-        | Method::Export { .. }
-        | Method::ExportStream
-        | Method::Import { .. }
-        | Method::Backup { .. }
-        | Method::BackupStream { .. }
-        | Method::Restore { .. } => true,
-        Method::CloudStatus => false,
-        // Both are intercepted in `server::listener` before dispatch — one
-        // changes what the connection is, the other ends the process — and
-        // neither reaches here. Listed rather than left to a `_` so a new
-        // method is still a compile error.
-        //
-        // `Shutdown` would be exempt anyway: a daemon whose database will not
-        // open is exactly the one a user needs to be able to stop.
-        Method::Watch | Method::WatchRuntime | Method::WatchEvents { .. } => true,
-        Method::Shutdown => false,
-        Method::Clips { .. }
-        | Method::PasteQueue { .. }
-        | Method::Transforms { .. }
-        | Method::Rules { .. }
-        | Method::Storage { .. } => method.feature_op().is_some_and(OpGates::requires_ready),
-    }
-}
-
 // Admission weights are work-class estimates based on the page,
 // content and frame limits, not measurements or a bound on all process memory.
 // One unit is MiB. The separate pool leaves control/status requests responsive.
 const BULK_PAYLOAD_UNITS: usize = 96;
 const INTERACTIVE_PAYLOAD_UNITS: usize = 32;
-const MIB: usize = 1024 * 1024;
 
 fn payload_pool(interactive: bool) -> Arc<Semaphore> {
     static BULK: OnceLock<Arc<Semaphore>> = OnceLock::new();
@@ -309,41 +206,6 @@ fn payload_pool(interactive: bool) -> Arc<Semaphore> {
         Arc::clone(INTERACTIVE.get_or_init(|| Arc::new(Semaphore::new(INTERACTIVE_PAYLOAD_UNITS))))
     } else {
         Arc::clone(BULK.get_or_init(|| Arc::new(Semaphore::new(BULK_PAYLOAD_UNITS))))
-    }
-}
-
-pub(super) fn interactive(method: &Method) -> bool {
-    matches!(
-        method,
-        Method::Copy { .. }
-            | Method::CopyPlainText { .. }
-            | Method::CopyText { .. }
-            | Method::Add { .. }
-            | Method::Delete { .. }
-            | Method::Pin { .. }
-            | Method::SetSecret { .. }
-    ) || method.feature_op().is_some_and(OpGates::interactive)
-}
-
-fn blocking_weight(method: &Method) -> u32 {
-    if let Some(op) = method.feature_op() {
-        return op.blocking_weight();
-    }
-    match method {
-        Method::Export { .. } | Method::Import { .. } | Method::ImportFile { .. } => {
-            (2 * copypaste_ipc::MAX_FRAME_BYTES / MIB) as u32
-        }
-        method if interactive(method) => (4 * copypaste_ipc::MAX_CONTENT_BYTES / MIB) as u32,
-        // Up to three chunks: queued, being written, and being read.
-        Method::Get { .. } | Method::ExportStream => {
-            (8 * copypaste_ipc::MAX_CONTENT_BYTES / MIB) as u32
-        }
-        Method::List { .. }
-        | Method::Search { .. }
-        | Method::HistoryQuery { .. }
-        | Method::HistoryFacets => (4 * copypaste_ipc::MAX_PAGE_CONTENT_BYTES / MIB) as u32,
-        Method::SourceAppIcon { .. } => 8,
-        _ => 0,
     }
 }
 
@@ -416,8 +278,9 @@ pub(super) async fn dispatch_request(
         }
         Route::Blocking(admission) => admission,
     };
-    let units = blocking_weight(&method);
-    let pool = payload_pool(interactive(&method));
+    let policy = method.policy();
+    let units = policy.blocking_weight;
+    let pool = payload_pool(policy.interactive);
     let state = Arc::clone(state);
     match blocking_work(pool, units, wire_lease, move || {
         let _admission = admission;
@@ -448,7 +311,7 @@ pub(super) async fn dispatch_stream(
 ) -> AdmittedResponse {
     let id = request.id;
     let method = request.method;
-    let units = blocking_weight(&method);
+    let units = method.policy().blocking_weight;
     let state = Arc::clone(state);
     match blocking_work(payload_pool(false), units, wire_lease, move || {
         let mut emit = |frame| frames.blocking_send(frame).is_ok();
@@ -476,6 +339,20 @@ pub(crate) fn dispatch_store(state: &AppState, id: u64, method: Method) -> Respo
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const MIB: usize = 1024 * 1024;
+
+    fn requires_ready(method: &Method) -> bool {
+        method.policy().requires_ready
+    }
+
+    fn interactive(method: &Method) -> bool {
+        method.policy().interactive
+    }
+
+    fn blocking_weight(method: &Method) -> u32 {
+        method.policy().blocking_weight
+    }
 
     #[test]
     fn request_decoder_preserves_wire_formats_and_field_order() {

@@ -1,0 +1,227 @@
+//! How every host treats each method before running it.
+//!
+//! [`Method::policy`] is the one classification. Its `match` has no wildcard
+//! arm, so a new method does not compile until someone writes its policy.
+
+use crate::limits::{content_weight_units, frame_weight_units, MAX_PAGE_CONTENT_BYTES};
+use crate::{Method, ModuleOperation, OpGates};
+
+/// What the daemon and the runtime need to know about one method.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MethodPolicy {
+    /// Needs an open database.
+    pub requires_ready: bool,
+    /// Served only to the CopyPaste app, never to the CLI or another client.
+    pub privileged: bool,
+    /// The daemon must settle whether the caller is the app: privileged verbs,
+    /// plus module work whose outcome depends on it.
+    pub needs_caller_identity: bool,
+    /// Awaited on the reactor rather than run on a blocking worker.
+    pub runs_on_reactor: bool,
+    /// Runs in the small admission pool kept for user-facing actions.
+    pub interactive: bool,
+    /// Admission units in MiB; zero bypasses the payload pool.
+    pub blocking_weight: u32,
+    /// Needs the long client budget: history-wide I/O, a network round trip,
+    /// or a human comparing a SAS. Shared by every client so one does not
+    /// cancel work another waits for (manifest 04 §3.4).
+    pub long_running: bool,
+    /// Replies with interim frames, then one final reply or error.
+    pub streams_progress: bool,
+}
+
+/// Admission units of a page reply.
+const PAGE_UNITS: u32 = (4 * MAX_PAGE_CONTENT_BYTES / (1024 * 1024)) as u32;
+
+impl MethodPolicy {
+    /// Needs the database and runs on a blocking worker.
+    const STORE: Self = Self {
+        requires_ready: true,
+        privileged: false,
+        needs_caller_identity: false,
+        runs_on_reactor: false,
+        interactive: false,
+        blocking_weight: 0,
+        long_running: false,
+        streams_progress: false,
+    };
+    const REACTOR: Self = Self {
+        runs_on_reactor: true,
+        ..Self::STORE
+    };
+    /// Answered before the database is ready.
+    const UNGATED: Self = Self {
+        requires_ready: false,
+        ..Self::STORE
+    };
+    const INTERACTIVE: Self = Self {
+        interactive: true,
+        blocking_weight: content_weight_units(4),
+        ..Self::STORE
+    };
+
+    const fn weighs(self, blocking_weight: u32) -> Self {
+        Self {
+            blocking_weight,
+            ..self
+        }
+    }
+    const fn long(self) -> Self {
+        Self {
+            long_running: true,
+            ..self
+        }
+    }
+    const fn streamed(self) -> Self {
+        Self {
+            streams_progress: true,
+            ..self
+        }
+    }
+    const fn on_reactor(self) -> Self {
+        Self {
+            runs_on_reactor: true,
+            ..self
+        }
+    }
+    const fn app_only(self) -> Self {
+        Self {
+            privileged: true,
+            needs_caller_identity: true,
+            ..self
+        }
+    }
+
+    fn feature(op: &dyn OpGates) -> Self {
+        Self {
+            requires_ready: op.requires_ready(),
+            privileged: op.privileged(),
+            needs_caller_identity: op.privileged(),
+            runs_on_reactor: false,
+            interactive: op.interactive(),
+            blocking_weight: op.blocking_weight(),
+            long_running: op.is_long_running(),
+            streams_progress: false,
+        }
+    }
+
+    fn module(operation: &ModuleOperation) -> Self {
+        let (long, identified) = match operation {
+            ModuleOperation::List
+            | ModuleOperation::SetLocale { .. }
+            | ModuleOperation::Prompts
+            | ModuleOperation::AnswerPrompt { .. } => (false, false),
+            ModuleOperation::Install { .. }
+            | ModuleOperation::StageUpdate { .. }
+            | ModuleOperation::SetEnabled { .. }
+            | ModuleOperation::SetPreferences { .. }
+            | ModuleOperation::Remove { .. } => (true, false),
+            // An `app_only` command or a privileged endpoint depends on it.
+            ModuleOperation::Invoke { .. } => (true, true),
+            ModuleOperation::Connect { .. } => (false, true),
+        };
+        let mut policy = Self::REACTOR;
+        policy.long_running = long;
+        policy.needs_caller_identity = identified;
+        if operation.privileged() {
+            policy = policy.app_only();
+        }
+        policy
+    }
+}
+
+impl Method {
+    /// How every host treats this method; see [`MethodPolicy`].
+    #[must_use]
+    pub fn policy(&self) -> MethodPolicy {
+        type P = MethodPolicy;
+        match self {
+            Self::Modules { operation } => P::module(operation),
+            Self::Clips { op } => P::feature(op),
+            Self::PasteQueue { op } => P::feature(op),
+            Self::Transforms { op } => P::feature(op),
+            Self::Rules { op } => P::feature(op),
+            Self::Storage { op } => P::feature(op),
+
+            // `Status` is how a client, and the next daemon deciding whether
+            // this socket is stale, learns the daemon's state (manifest 04
+            // §6.1); `Shutdown` must stop a daemon whose database will not open.
+            Self::Status | Self::Shutdown => P::UNGATED,
+            Self::GetConfig
+            | Self::SetConfig { .. }
+            | Self::GetPrivateMode
+            | Self::SetPrivateMode { .. } => P::UNGATED,
+            // Discovery is a network table held in memory.
+            Self::Discovered | Self::Rescan => P::UNGATED.on_reactor(),
+
+            Self::FileOperations { .. }
+            | Self::ImportFileReference { .. }
+            | Self::DownloadedFile { .. }
+            | Self::SetDeviceName { .. }
+            | Self::HistoryCounts { .. }
+            | Self::HistoryTags { .. }
+            | Self::MutateHistoryTags { .. }
+            | Self::ImagePreview { .. }
+            | Self::DeleteAll { .. }
+            | Self::HistoryCeiling
+            | Self::GetSpoilerState
+            | Self::SetSpoilerRevealed { .. }
+            | Self::ReorderPinned { .. }
+            // Intercepted by the daemon's listener before dispatch.
+            | Self::Watch
+            | Self::WatchRuntime
+            | Self::WatchEvents { .. } => P::STORE,
+            Self::List { .. }
+            | Self::Search { .. }
+            | Self::HistoryQuery { .. }
+            | Self::HistoryFacets => P::STORE.weighs(PAGE_UNITS),
+            // Up to three chunks: queued, being written, and being read.
+            Self::Get { .. } => P::STORE.weighs(content_weight_units(8)),
+            Self::ExportStream => P::STORE
+                .weighs(content_weight_units(8))
+                .long()
+                .streamed(),
+            Self::SourceAppIcon { .. } => P::STORE.weighs(8),
+            Self::Export { .. } | Self::ImportFile { .. } => P::STORE.weighs(frame_weight_units(2)),
+            Self::Import { .. } => P::STORE.weighs(frame_weight_units(2)).long(),
+            Self::SaveFile { .. } | Self::Backup { .. } | Self::Restore { .. } => P::STORE.long(),
+            Self::BackupStream { .. } => P::STORE.long().streamed(),
+            Self::Copy { .. }
+            | Self::CopyPlainText { .. }
+            | Self::CopyText { .. }
+            | Self::Add { .. }
+            | Self::Delete { .. }
+            | Self::Pin { .. }
+            | Self::SetSecret { .. } => P::INTERACTIVE,
+
+            // Peer verbs read and write history, and pairing needs the device
+            // identity kept in the same database.
+            Self::StartFileDownload { .. }
+            | Self::CancelFileDownload { .. }
+            | Self::PairCreateInvite
+            | Self::PairProgress
+            | Self::PairCancel
+            | Self::Unpair { .. }
+            | Self::Revoke { .. }
+            | Self::Peers
+            | Self::Space
+            | Self::SpaceLeave => P::REACTOR,
+            Self::PairJoin { .. }
+            | Self::PairNearby { .. }
+            | Self::PairConfirm { .. }
+            | Self::SyncNow { .. }
+            | Self::SendClips { .. } => P::REACTOR.long(),
+
+            // Cloud verbs keep their cursors in the database. `CloudStatus`
+            // answers before readiness, for the same reason `Status` does.
+            Self::CloudStatus => P::UNGATED.on_reactor(),
+            Self::CloudSignOut | Self::CloudSignOutOthers | Self::CloudSetEndpoint { .. } => {
+                P::REACTOR
+            }
+            Self::CloudSyncNow
+            | Self::CloudSignIn { .. }
+            | Self::CloudSignUp { .. }
+            | Self::CloudChangePassphrase { .. } => P::REACTOR.long(),
+        }
+    }
+}

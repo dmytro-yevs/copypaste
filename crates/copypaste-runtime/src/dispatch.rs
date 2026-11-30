@@ -54,7 +54,7 @@ impl Runtime {
     /// Decide where `method` runs and take its blocking admission.
     pub async fn route(&self, method: &Method) -> Route {
         let offer = matches!(method, Method::SaveFile { id, .. } if self.is_file_offer(id));
-        if offer || Self::runs_on_reactor(method) {
+        if offer || method.policy().runs_on_reactor {
             return Route::Reactor;
         }
         let preview = match method {
@@ -64,38 +64,6 @@ impl Runtime {
             _ => None,
         };
         Route::Blocking(BlockingAdmission { _preview: preview })
-    }
-
-    fn runs_on_reactor(method: &Method) -> bool {
-        matches!(
-            method,
-            Method::Modules { .. }
-                | Method::StartFileDownload { .. }
-                | Method::CancelFileDownload { .. }
-                | Method::PairCreateInvite
-                | Method::PairNearby { .. }
-                | Method::PairJoin { .. }
-                | Method::PairProgress
-                | Method::PairConfirm { .. }
-                | Method::PairCancel
-                | Method::Unpair { .. }
-                | Method::Revoke { .. }
-                | Method::Peers
-                | Method::SyncNow { .. }
-                | Method::SendClips { .. }
-                | Method::Discovered
-                | Method::Rescan
-                | Method::Space
-                | Method::SpaceLeave
-                | Method::CloudSignIn { .. }
-                | Method::CloudSignUp { .. }
-                | Method::CloudSetEndpoint { .. }
-                | Method::CloudSignOut
-                | Method::CloudChangePassphrase { .. }
-                | Method::CloudSignOutOthers
-                | Method::CloudStatus
-                | Method::CloudSyncNow
-        )
     }
 
     /// Dispatch one request in-process, on behalf of the app.

@@ -509,7 +509,7 @@ async fn handle_connection(
             continue;
         }
 
-        let is_interactive = super::dispatch::interactive(&request.method);
+        let is_interactive = request.method.policy().interactive;
         let response = dispatch_request(&state, request, caller, wire_lease).await;
 
         if send_in(&mut writer, &*response, is_interactive, wire_budget())
