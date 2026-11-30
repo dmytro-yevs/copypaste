@@ -19,6 +19,8 @@ unmaintained = "workspace"
 ignore = [
     # Reviewed in config/reviewed-decisions/rustsec-2026-0459.md; expires 2026-12-09.
     { id = "RUSTSEC-2026-0459", reason = "no libsqlite3-sys release bundles a fixed SQLCipher; CopyPaste never opens an untrusted -wal" },
+    # Reviewed in config/reviewed-decisions/rustsec-2026-0620.md; expires 2027-02-28.
+    { id = "RUSTSEC-2026-0620", reason = "AVX-512 backend needs nightly in curve25519-dalek 4.1.3; the workspace builds on stable and spake2 has no stable release on 5.x" },
 ]
 
 [licenses]
