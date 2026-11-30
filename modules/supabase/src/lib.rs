@@ -113,6 +113,35 @@ struct State {
     revision: Option<u64>,
     /// Created on first use and released once no account remains.
     http: Option<HttpClient>,
+    backoff: RoundBackoff,
+}
+/// Spacing of background rounds after failures that keep the account: 5 s
+/// doubling to 5 min, reset by a successful round or a new sign-in.
+#[derive(Default)]
+struct RoundBackoff {
+    schedule: Option<backon::ExponentialBackoff>,
+    delay: Option<Duration>,
+}
+impl RoundBackoff {
+    fn failed(&mut self) {
+        use backon::BackoffBuilder as _;
+        self.delay = self
+            .schedule
+            .get_or_insert_with(|| copypaste_retry::stream_reconnect_backoff().build())
+            .next();
+    }
+    fn delay(&self, scheduled: Duration) -> Duration {
+        self.delay.map_or(scheduled, |delay| scheduled.max(delay))
+    }
+}
+/// Only a session GoTrue declared dead, or rejected credentials, cost the
+/// stored session and sync key. A refusal from a proxy, a 401 from the
+/// backend after a successful refresh, or an outage is retried instead.
+fn forgets_credentials(error: &SyncError) -> bool {
+    matches!(
+        error,
+        SyncError::SessionExpired | SyncError::InvalidCredentials
+    )
 }
 impl State {
     fn http(&mut self) -> HttpClient {
@@ -231,10 +260,12 @@ impl State {
             realtime,
         });
         self.last_error = None;
+        self.backoff = RoundBackoff::default();
         self.wake.notify_one();
     }
     fn next_delay(&self) -> Duration {
-        self.account
+        let delay = self
+            .account
             .as_ref()
             .map_or(Duration::from_secs(60), |account| {
                 let until_refresh = account.driver.inspect_session(|session| {
@@ -248,7 +279,8 @@ impl State {
                     .driver
                     .poll_interval()
                     .min(Duration::from_millis(until_refresh as u64))
-            })
+            });
+        self.backoff.delay(delay)
     }
     fn status(&self) -> CloudStatusData {
         CloudStatusData {
@@ -539,18 +571,16 @@ impl State {
                     .set_state_all(&[(CloudStateKey::LastSyncMs.as_str(), &now_ms().to_string())])
                     .map_err(state_error)?;
                 self.last_error = None;
+                self.backoff = RoundBackoff::default();
                 Ok(to_wire(stats))
             }
             Err(error) => {
                 let message = describe(&error);
-                if matches!(
-                    error,
-                    SyncError::SessionExpired
-                        | SyncError::InvalidCredentials
-                        | SyncError::Unauthorized
-                ) {
+                if forgets_credentials(&error) {
                     self.stop_account().await;
                     self.host.clear_cloud_credentials().map_err(state_error)?;
+                } else {
+                    self.backoff.failed();
                 }
                 self.last_error = Some(message.into());
                 Err(message.into())
@@ -572,6 +602,7 @@ async fn run(
         wake: Arc::new(Notify::new()),
         revision: None,
         http: None,
+        backoff: RoundBackoff::default(),
     };
     let mut next_round = tokio::time::Instant::now() + Duration::from_secs(60);
     loop {
@@ -887,5 +918,41 @@ mod tests {
             data_dir: "unused".into()
         })
         .is_err());
+    }
+
+    #[test]
+    fn only_a_dead_session_or_rejected_credentials_forget_the_account() {
+        assert!(forgets_credentials(&SyncError::SessionExpired));
+        assert!(forgets_credentials(&SyncError::InvalidCredentials));
+        for kept in [
+            SyncError::Unauthorized,
+            SyncError::RateLimited,
+            SyncError::Transport("the account service did not renew the session"),
+            SyncError::Source("store"),
+            SyncError::Encrypt,
+        ] {
+            assert!(!forgets_credentials(&kept), "{kept:?}");
+        }
+    }
+
+    #[test]
+    fn failed_rounds_back_off_and_a_good_round_resets_the_spacing() {
+        let mut backoff = RoundBackoff::default();
+        let soon = Duration::from_secs(5);
+        assert_eq!(backoff.delay(soon), soon);
+        let delays: Vec<_> = (0..8)
+            .map(|_| {
+                backoff.failed();
+                backoff.delay(soon).as_secs()
+            })
+            .collect();
+        assert_eq!(delays, [5, 10, 20, 40, 80, 160, 300, 300]);
+        // A longer idle interval is never shortened by the backoff.
+        assert_eq!(
+            backoff.delay(Duration::from_secs(600)),
+            Duration::from_secs(600)
+        );
+        backoff = RoundBackoff::default();
+        assert_eq!(backoff.delay(soon), soon);
     }
 }

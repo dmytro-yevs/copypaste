@@ -24,8 +24,19 @@ pub enum AuthError {
 
     /// The refresh token is dead — expired, revoked, or already rotated away.
     /// The user must sign in again; retrying the refresh cannot help.
+    ///
+    /// Reported only when GoTrue says so in a machine-readable code (see
+    /// [`refresh_token_is_dead`]). A caller may forget the stored session on
+    /// it, so a refusal that proves less is [`AuthError::RefreshRefused`].
     #[error("the session has expired; sign in again")]
     SessionExpired,
+
+    /// The refresh grant was refused without saying the refresh token is dead:
+    /// a proxy or WAF page, a gateway's API-key check, or a GoTrue code this
+    /// client does not know. Transient: the request is retried, and the
+    /// session is kept.
+    #[error("the account service did not renew the session (status {status})")]
+    RefreshRefused { status: u16 },
 
     /// GoTrue is throttling. `retry_after_secs` is the `Retry-After` header in
     /// its delta-seconds form; the HTTP-date form is deliberately unsupported
@@ -77,8 +88,52 @@ impl AuthError {
 
     /// Whether retrying the identical request could plausibly succeed.
     pub(super) fn is_transient(&self) -> bool {
-        matches!(self, AuthError::Network(_) | AuthError::Server { .. })
+        matches!(
+            self,
+            AuthError::Network(_) | AuthError::Server { .. } | AuthError::RefreshRefused { .. }
+        )
     }
+}
+
+/// GoTrue's codes for a refresh token that can never be exchanged again:
+/// unknown or deleted, reused after rotation, or its session ended, timed out
+/// or belongs to a banned or deleted user.
+const DEAD_REFRESH_CODES: &[&str] = &[
+    "refresh_token_not_found",
+    "refresh_token_already_used",
+    "session_not_found",
+    "session_expired",
+    "user_not_found",
+    "user_banned",
+];
+
+/// Whether a refused refresh says, in a machine-readable code, that the
+/// refresh token is dead.
+///
+/// Older GoTrue answers the OAuth shape `{"error":"invalid_grant"}`; newer
+/// GoTrue answers `{"error_code":"refresh_token_not_found"}`, or `"code"`
+/// with a string under the 2024-01-01 API version. The human-readable message
+/// is never read. A body that is none of these proves nothing: a proxy, a WAF
+/// or a gateway rejecting the API key can also answer 400 or 401.
+pub(super) fn refresh_token_is_dead(body: &str) -> bool {
+    #[derive(serde::Deserialize)]
+    struct Envelope {
+        error: Option<serde_json::Value>,
+        error_code: Option<serde_json::Value>,
+        code: Option<serde_json::Value>,
+    }
+    let Ok(envelope) = serde_json::from_str::<Envelope>(body) else {
+        return false;
+    };
+    let named = |value: &Option<serde_json::Value>| {
+        value
+            .as_ref()
+            .and_then(serde_json::Value::as_str)
+            .is_some_and(|code| DEAD_REFRESH_CODES.contains(&code))
+    };
+    envelope.error.as_ref().and_then(serde_json::Value::as_str) == Some("invalid_grant")
+        || named(&envelope.error_code)
+        || named(&envelope.code)
 }
 
 /// Which grant we asked for. **This, not the response body, decides how a
@@ -97,7 +152,9 @@ pub(super) enum GrantKind {
 
 /// Turn a response into its body text, or into the error the status means.
 ///
-/// `grant` is the only input to the `400`/`422`/`401` decision.
+/// `grant` decides what a `400`/`422`/`401` means: bad credentials for the
+/// password grant, a dead session for the refresh grant. For the refresh
+/// grant, GoTrue's error code then decides whether the refusal is definitive.
 pub(super) async fn classify(response: Response, grant: GrantKind) -> Result<String, AuthError> {
     let status = response.status();
     if status.is_success() {
@@ -116,8 +173,8 @@ pub(super) async fn classify(response: Response, grant: GrantKind) -> Result<Str
 
     let retry_after = retry_after_secs(response.headers());
     let code = status.as_u16();
-    // Read the body before deciding, purely so the failure is diagnosable. It
-    // never influences the classification.
+    // Read the body before deciding so the failure is diagnosable. Only a
+    // refused refresh reads it, for GoTrue's machine-readable code.
     let body = response.text().await.unwrap_or_default();
     let detail = error_detail(&body);
 
@@ -135,7 +192,8 @@ pub(super) async fn classify(response: Response, grant: GrantKind) -> Result<Str
 
     // The disambiguation. GoTrue says `invalid_grant` for a wrong password and
     // for a dead refresh token; the grant we asked for is what tells them
-    // apart (manifest §4.6.1). Never parse `detail` to decide this.
+    // apart (manifest §4.6.1). Never parse `detail` to decide this. A refused
+    // refresh still has to name a dead token before it ends the session.
     let grant_failure = matches!(
         status,
         StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY | StatusCode::UNAUTHORIZED
@@ -146,12 +204,19 @@ pub(super) async fn classify(response: Response, grant: GrantKind) -> Result<Str
                 tracing::debug!(status = code, detail = %detail, "password grant rejected");
                 return Err(AuthError::InvalidCredentials);
             }
-            GrantKind::Refresh => {
-                tracing::debug!(status = code, detail = %detail, "refresh grant rejected");
+            GrantKind::Refresh if refresh_token_is_dead(&body) => {
+                tracing::debug!(status = code, detail = %detail, "refresh token is dead");
                 return Err(AuthError::SessionExpired);
             }
-            GrantKind::SignUp | GrantKind::Bearer => {}
+            GrantKind::Refresh | GrantKind::SignUp | GrantKind::Bearer => {}
         }
+    }
+
+    // A refusal that does not prove the token dead must not end the session:
+    // callers forget the stored credentials on `SessionExpired`.
+    if grant == GrantKind::Refresh {
+        tracing::warn!(status = code, detail = %detail, "refresh refused; keeping the session");
+        return Err(AuthError::RefreshRefused { status: code });
     }
 
     tracing::warn!(status = code, detail = %detail, "auth request rejected");
@@ -213,6 +278,78 @@ mod tests {
             let stub = Stub::start(vec![Reply::json(status, INVALID_GRANT)], 1).await;
             let err = client(&stub).refresh("t").await.unwrap_err();
             assert!(matches!(err, AuthError::SessionExpired), "{status}");
+        }
+    }
+
+    #[tokio::test]
+    async fn every_gotrue_spelling_of_a_dead_refresh_token_ends_the_session() {
+        for code in DEAD_REFRESH_CODES {
+            for body in [
+                format!(r#"{{"code":400,"error_code":"{code}","msg":"Invalid Refresh Token"}}"#),
+                format!(r#"{{"code":"{code}","message":"Invalid Refresh Token"}}"#),
+            ] {
+                let stub = Stub::start(vec![Reply::json(400, &body)], 1).await;
+                let err = client(&stub).refresh("dead").await.unwrap_err();
+                assert!(matches!(err, AuthError::SessionExpired), "{body}: {err:?}");
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn a_refused_refresh_that_names_no_dead_token_is_retried_and_kept() {
+        // A WAF page, a gateway that rejects the API key, a GoTrue code that
+        // says nothing about the token, and an unrecognised code: none of them
+        // proves the refresh token dead, so none may end the session.
+        for (status, reply) in [
+            (403, Reply::text(403, "<html>Request blocked</html>")),
+            (401, Reply::json(401, r#"{"message":"Invalid API key"}"#)),
+            (
+                400,
+                Reply::json(400, r#"{"code":400,"error_code":"validation_failed"}"#),
+            ),
+            (
+                400,
+                Reply::json(400, r#"{"error":"temporarily_unavailable"}"#),
+            ),
+            (422, Reply::text(422, "")),
+        ] {
+            let stub = Stub::start(vec![reply], 1..).await;
+            let err = client(&stub).refresh("live").await.unwrap_err();
+            assert!(
+                matches!(err, AuthError::RefreshRefused { status: s } if s == status),
+                "{status}: {err:?}"
+            );
+            assert!(stub.request_count().await > 1, "{status} was not retried");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_refused_refresh_recovers_once_the_proxy_lets_it_through() {
+        let stub = Stub::start(
+            vec![
+                Reply::text(403, "<html>blocked</html>"),
+                Reply::json(200, &session_body("at", "rt", 60)),
+            ],
+            2,
+        )
+        .await;
+        let session = client(&stub).refresh("live").await.expect("refresh");
+        assert_eq!(session.refresh_token, "rt");
+    }
+
+    #[test]
+    fn only_a_machine_readable_code_proves_a_refresh_token_dead() {
+        assert!(refresh_token_is_dead(INVALID_GRANT));
+        for body in [
+            "",
+            "not json",
+            "[]",
+            r#"{"msg":"Invalid Refresh Token: Refresh Token Not Found"}"#,
+            r#"{"error_description":"refresh_token_not_found"}"#,
+            r#"{"error":{"code":"invalid_grant"}}"#,
+            r#"{"code":400}"#,
+        ] {
+            assert!(!refresh_token_is_dead(body), "{body}");
         }
     }
 

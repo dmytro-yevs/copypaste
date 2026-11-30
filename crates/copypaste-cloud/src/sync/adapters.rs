@@ -149,12 +149,18 @@ fn classify_auth(err: crate::auth::AuthError) -> AuthFault {
     use crate::auth::AuthError as E;
     match err {
         E::InvalidCredentials => AuthFault::InvalidCredentials,
-        // All four mean "this session cannot be revived by refreshing": the
-        // token is dead, the account is unconfirmed, or the service answered
-        // something a refresh cannot use. Sign-in is the recovery, and it is
-        // the caller's decision to make, never a silent downgrade (INV-N6).
-        E::SessionExpired | E::EmailConfirmationRequired => AuthFault::SessionExpired,
-        E::Rejected { .. } | E::Malformed => AuthFault::SessionExpired,
+        // GoTrue named the refresh token dead. Sign-in is the recovery, and it
+        // is the caller's decision to make, never a silent downgrade (INV-N6).
+        E::SessionExpired => AuthFault::SessionExpired,
+        // The caller forgets the stored session and sync key on an expired
+        // one, so anything short of GoTrue saying so is transient: a proxy or
+        // WAF refusal, a 2xx that is not a session, or a sign-up-only answer.
+        E::RefreshRefused { .. }
+        | E::Rejected { .. }
+        | E::Malformed
+        | E::EmailConfirmationRequired => {
+            AuthFault::Unavailable("the account service did not renew the session")
+        }
         E::RateLimited { retry_after_secs } => AuthFault::RateLimited {
             retry_after: retry_after_secs.map(Duration::from_secs),
         },
@@ -168,5 +174,64 @@ impl AuthApi for crate::auth::SupabaseAuth {
         crate::auth::SupabaseAuth::refresh(self, refresh_token)
             .await
             .map_err(classify_auth)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use backon::ExponentialBuilder;
+
+    use super::super::fakes::{key, session, FakeRest};
+    use super::super::{CloudSync, SyncError};
+    use crate::auth::stub::{Reply, Stub};
+    use crate::auth::SupabaseAuth;
+    use crate::CloudConfig;
+
+    fn driver(stub: &Stub) -> CloudSync<FakeRest, SupabaseAuth> {
+        let config = CloudConfig::new_loopback(&stub.base_url, "anon").unwrap();
+        let auth = SupabaseAuth::new(config.clone()).with_retry_policy(
+            ExponentialBuilder::new()
+                .with_min_delay(Duration::from_millis(1))
+                .with_max_delay(Duration::from_millis(2))
+                .with_max_times(2),
+        );
+        CloudSync::new(FakeRest::default(), auth, key(), config, session("t"))
+    }
+
+    #[tokio::test]
+    async fn a_refresh_refused_by_a_proxy_keeps_the_session_for_a_later_retry() {
+        for reply in [
+            Reply::text(403, "<html>Request blocked by WAF</html>"),
+            Reply::json(401, r#"{"message":"Invalid API key"}"#),
+            Reply::json(400, r#"{"code":400,"error_code":"bad_json"}"#),
+            Reply::json(200, r#"{"nonsense":true}"#),
+            Reply::text(200, "<html>captive portal</html>"),
+        ] {
+            let stub = Stub::start(vec![reply], 1..).await;
+            let sync = driver(&stub);
+
+            let err = sync.refresh_session().await.unwrap_err();
+
+            assert!(matches!(err, SyncError::Transport(_)), "{err:?}");
+            assert!(!sync.session_is_fenced(), "{err:?} ended the session");
+        }
+    }
+
+    #[tokio::test]
+    async fn only_a_dead_refresh_token_ends_the_session() {
+        let stub = Stub::start(
+            vec![Reply::json(
+                400,
+                r#"{"code":400,"error_code":"refresh_token_not_found","msg":"Invalid Refresh Token: Refresh Token Not Found"}"#,
+            )],
+            1,
+        )
+        .await;
+        let sync = driver(&stub);
+
+        assert_eq!(sync.refresh_session().await, Err(SyncError::SessionExpired));
+        assert!(sync.session_is_fenced());
     }
 }
