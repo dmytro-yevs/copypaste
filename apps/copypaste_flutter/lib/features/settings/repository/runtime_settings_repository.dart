@@ -3,10 +3,11 @@ import '../../devices/devices_gateway.dart';
 import 'dart:async';
 import 'dart:io';
 
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
-import 'package:copypaste_flutter/generated/api/clips.dart'
-    as runtime
-    show clipPreview;
+import 'package:copypaste_flutter/generated/api/backup.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/clips.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/devices.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/runtime.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/settings.dart' as runtime;
 import 'package:copypaste_flutter/l10n/l10n.dart';
 
 import '../../../platform/notifications/capture_notification_preview.dart';

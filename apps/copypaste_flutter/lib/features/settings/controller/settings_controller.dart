@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/error.dart' as runtime;
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 

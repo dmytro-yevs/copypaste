@@ -3,13 +3,22 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
-import 'api.dart';
 import 'api/applications.dart';
+import 'api/backup.dart';
 import 'api/clips.dart';
+import 'api/cloud.dart';
 import 'api/device_sync.dart';
+import 'api/devices.dart';
 import 'api/diagnostics.dart';
+import 'api/error.dart';
+import 'api/files.dart';
+import 'api/history.dart';
+import 'api/modules.dart';
+import 'api/pairing.dart';
 import 'api/paste_queue.dart';
 import 'api/rules.dart';
+import 'api/runtime.dart';
+import 'api/settings.dart';
 import 'api/space.dart';
 import 'api/storage.dart';
 import 'api/transforms.dart';

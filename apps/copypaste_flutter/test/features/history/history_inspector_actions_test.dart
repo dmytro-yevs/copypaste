@@ -19,7 +19,7 @@ import 'package:copypaste_flutter/features/history/repository/clip_edit_preferen
 import 'package:copypaste_flutter/features/history/repository/clip_edit_repository.dart';
 import 'package:copypaste_flutter/features/transforms/repository/transform_recents_store.dart';
 import 'package:copypaste_flutter/features/transforms/repository/transform_repository.dart';
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/devices.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/clips.dart' as clip_api;
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/platform/share/platform_share_gateway.dart';
@@ -483,13 +483,13 @@ void main() {
 
   test('maps runtime annotations onto History clips', () {
     final clip = RuntimeHistoryRepository.mapListClip(
-      runtime.Clip(
+      clip_api.Clip(
         secret: false,
         transient: false,
         id: 'a',
         content: 'text',
         contentType: 'text/plain',
-        contentClass: runtime.ClipContentClass.text,
+        contentClass: clip_api.ClipContentClass.text,
         createdAtMs: 0,
         pinned: false,
         tagIds: const [],

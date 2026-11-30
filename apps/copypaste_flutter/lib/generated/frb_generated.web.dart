@@ -6,13 +6,22 @@
 // Static analysis wrongly picks the IO variant, thus ignore this
 // ignore_for_file: argument_type_not_assignable
 
-import 'api.dart';
 import 'api/applications.dart';
+import 'api/backup.dart';
 import 'api/clips.dart';
+import 'api/cloud.dart';
 import 'api/device_sync.dart';
+import 'api/devices.dart';
 import 'api/diagnostics.dart';
+import 'api/error.dart';
+import 'api/files.dart';
+import 'api/history.dart';
+import 'api/modules.dart';
+import 'api/pairing.dart';
 import 'api/paste_queue.dart';
 import 'api/rules.dart';
+import 'api/runtime.dart';
+import 'api/settings.dart';
 import 'api/space.dart';
 import 'api/storage.dart';
 import 'api/transforms.dart';

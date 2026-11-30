@@ -1291,7 +1291,7 @@ pub(crate) async fn image_preview(
     item_id: String,
     max_edge: Option<u32>,
     bounds: Option<copypaste_ipc::ImagePreviewBounds>,
-) -> Result<crate::api::ClipImagePreview, crate::api::RuntimeError> {
+) -> Result<crate::api::clips::ClipImagePreview, crate::api::RuntimeError> {
     let runtime = RUNTIME
         .get()
         .ok_or_else(crate::api::RuntimeError::not_initialized)?;
@@ -1301,7 +1301,7 @@ pub(crate) async fn image_preview(
         .map_err(|_| crate::api::RuntimeError::internal())?;
     runtime.start_module_sync();
     match runtime.image_preview_png(item_id, max_edge, bounds).await {
-        Ok(thumbnail) => Ok(crate::api::ClipImagePreview {
+        Ok(thumbnail) => Ok(crate::api::clips::ClipImagePreview {
             png_bytes: thumbnail.png,
             width: thumbnail.width,
             height: thumbnail.height,
@@ -1438,7 +1438,7 @@ pub(crate) async fn stream(
 
 async fn push_capture_snapshot(
     runtime: &Arc<copypaste_runtime::Runtime>,
-    sink: &crate::frb_generated::StreamSink<crate::api::RuntimeEvent>,
+    sink: &crate::frb_generated::StreamSink<crate::api::runtime::RuntimeEvent>,
 ) -> Result<bool, crate::api::RuntimeError> {
     let runtime = Arc::clone(runtime);
     let status = tokio::task::spawn_blocking(move || runtime.status_data())
@@ -1458,7 +1458,7 @@ async fn push_capture_snapshot(
 
 pub(crate) async fn watch(
     watch_id: u64,
-    sink: crate::frb_generated::StreamSink<crate::api::RuntimeEvent>,
+    sink: crate::frb_generated::StreamSink<crate::api::runtime::RuntimeEvent>,
 ) -> Result<(), crate::api::RuntimeError> {
     let runtime = RUNTIME
         .get()

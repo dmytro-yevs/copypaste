@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../../../generated/api.dart' as runtime;
+import '../../../generated/api/modules.dart' as runtime;
 import '../../../shared/runtime_event_service.dart';
 import '../models/module_prompt.dart';
 import 'modules_repository.dart';

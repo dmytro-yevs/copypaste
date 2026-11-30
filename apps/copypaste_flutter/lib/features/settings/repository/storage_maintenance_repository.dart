@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:copypaste_flutter/generated/api/storage.dart' as runtime;
-import 'package:copypaste_flutter/generated/api.dart' as runtime_api;
+import 'package:copypaste_flutter/generated/api/backup.dart' as runtime_api;
 
 import '../../../platform/files/runtime_data_directory.dart';
 import '../../../platform/files/temporary_artifacts.dart';

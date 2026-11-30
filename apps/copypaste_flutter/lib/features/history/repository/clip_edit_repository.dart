@@ -1,4 +1,4 @@
-import '../../../generated/api.dart' as runtime;
+import '../../../generated/api/error.dart' as runtime;
 import '../../../generated/api/clips.dart' as clips;
 import '../../../shared/error_text.dart';
 

@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
-import '../generated/api.dart' as runtime;
+import '../generated/api/error.dart' as runtime;
 import '../l10n/l10n.dart';
 
 /// A failure whose [message] is a curated sentence that is safe to show.

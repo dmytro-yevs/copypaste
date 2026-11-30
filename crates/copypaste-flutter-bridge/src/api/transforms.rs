@@ -3,8 +3,8 @@
 use copypaste_ipc::transforms::{self as ipc, TransformOp};
 use copypaste_ipc::{Method, ResponseData};
 
-use super::clips::DeliveredText;
-use super::{clip, empty_response, expect_data, Clip, RuntimeError};
+use super::clips::{clip, Clip, DeliveredText};
+use super::{empty_response, expect_data, RuntimeError};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TransformParamKind {

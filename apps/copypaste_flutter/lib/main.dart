@@ -93,7 +93,7 @@ import 'features/update/controller/app_update_runtime_log.dart';
 import 'app/window_material_controller.dart';
 import 'features/update/update.dart';
 import 'generated/frb_generated.dart';
-import 'generated/api.dart' as runtime;
+import 'generated/api/runtime.dart' as runtime;
 import 'generated/api/storage.dart' as runtime_storage;
 import 'platform/desktop/desktop_window_bootstrap.dart';
 import 'platform/desktop/desktop_window_controller.dart';

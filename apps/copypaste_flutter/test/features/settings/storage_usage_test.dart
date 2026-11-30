@@ -4,7 +4,7 @@ import 'package:copypaste_flutter/features/settings/controller/settings_controll
 import 'package:copypaste_flutter/features/settings/models/settings_models.dart';
 import 'package:copypaste_flutter/features/settings/repository/runtime_settings_repository.dart';
 import 'package:copypaste_flutter/features/settings/repository/settings_repository.dart';
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/settings.dart' as runtime;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'settings_test_support.dart';

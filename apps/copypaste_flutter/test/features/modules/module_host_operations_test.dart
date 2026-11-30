@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:copypaste_flutter/features/modules/repository/runtime_module_prompts_repository.dart';
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/runtime.dart' as runtime;
 import 'package:copypaste_flutter/shared/runtime_event_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 

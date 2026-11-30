@@ -3,7 +3,9 @@ import 'dart:typed_data';
 import 'package:copypaste_flutter/features/devices/devices_gateway.dart';
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/features/history/repository/runtime_history_repository.dart';
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/clips.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/devices.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/history.dart' as runtime;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

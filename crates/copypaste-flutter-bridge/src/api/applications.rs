@@ -1,7 +1,7 @@
 //! Applications installed on this desktop, for choosing one by name. Android
 //! lists its launcher apps in the platform host instead.
 
-use super::ClipImagePreview;
+use super::clips::ClipImagePreview;
 
 /// An application by the identifier capture attribution records for it.
 #[derive(Debug, Clone)]

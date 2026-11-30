@@ -3,7 +3,7 @@
 //! Desktop calls retain the daemon's private IPC transport. Android owns an
 //! in-process history runtime and a separate bounded inference service.
 
-mod api;
+pub mod api;
 mod client;
 mod export_file;
 #[cfg(target_os = "android")]
@@ -15,7 +15,5 @@ mod runtime;
 mod runtime_android;
 mod runtime_log;
 mod update_throttle;
-
-pub use api::*;
 
 mod frb_generated;

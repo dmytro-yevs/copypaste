@@ -10,7 +10,8 @@ use std::sync::{Mutex, OnceLock};
 use copypaste_ipc::{Method, PairingProgressData, ResponseData};
 use uuid::Uuid;
 
-use crate::api::{PairingCeremony, PairingInvitation, RuntimeError};
+use crate::api::pairing::{PairingCeremony, PairingInvitation};
+use crate::api::RuntimeError;
 
 struct SecretCeremony {
     invitation: Option<copypaste_ipc::PairingInviteData>,

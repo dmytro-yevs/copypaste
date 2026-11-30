@@ -20,7 +20,7 @@ use tokio::time::timeout;
 use tokio_util::codec::{AnyDelimiterCodec, Framed};
 
 use crate::api::RuntimeError;
-use crate::{api::RuntimeEvent, frb_generated::StreamSink};
+use crate::{api::runtime::RuntimeEvent, frb_generated::StreamSink};
 
 #[cfg(not(target_os = "android"))]
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
@@ -241,7 +241,9 @@ pub(crate) async fn watch(
 
 fn runtime_event(event: copypaste_ipc::EventData) -> RuntimeEvent {
     RuntimeEvent {
-        sync_status: event.sync_status.map(crate::api::runtime_sync_status),
+        sync_status: event
+            .sync_status
+            .map(crate::api::devices::runtime_sync_status),
         kind: match event.event {
             copypaste_ipc::EventKind::Items => "items",
             copypaste_ipc::EventKind::Peers => "peers",
@@ -301,32 +303,35 @@ pub(crate) fn typed_runtime_event(event: copypaste_ipc::RuntimeEventData) -> Run
             paste_queue_revision: None,
             operation: None,
         });
-    mapped.capture = event.capture.map(crate::api::runtime_capture_state);
+    mapped.capture = event
+        .capture
+        .map(crate::api::runtime::runtime_capture_state);
     if mapped.capture.is_some() && mapped.kind == "progress" {
         mapped.kind = "capture".into();
     }
-    mapped.progress = event.progress.map(|p| crate::api::FileProgress {
+    mapped.progress = event.progress.map(|p| crate::api::files::FileProgress {
         token: p.token,
         written: p.written,
         total: p.total,
     });
-    mapped.file_operation = event
-        .file_operation
-        .map(|value| crate::api::FileOperationUpdate {
-            id: value.id,
-            written: value.written,
-            total: value.total,
-            phase: value.phase.map(|phase| {
-                match phase {
-                    copypaste_ipc::FileOperationPhase::Running => "running",
-                    copypaste_ipc::FileOperationPhase::Completed => "completed",
-                    copypaste_ipc::FileOperationPhase::Failed => "failed",
-                    copypaste_ipc::FileOperationPhase::Cancelled => "cancelled",
-                    copypaste_ipc::FileOperationPhase::Interrupted => "interrupted",
-                }
-                .into()
-            }),
-        });
+    mapped.file_operation =
+        event
+            .file_operation
+            .map(|value| crate::api::files::FileOperationUpdate {
+                id: value.id,
+                written: value.written,
+                total: value.total,
+                phase: value.phase.map(|phase| {
+                    match phase {
+                        copypaste_ipc::FileOperationPhase::Running => "running",
+                        copypaste_ipc::FileOperationPhase::Completed => "completed",
+                        copypaste_ipc::FileOperationPhase::Failed => "failed",
+                        copypaste_ipc::FileOperationPhase::Cancelled => "cancelled",
+                        copypaste_ipc::FileOperationPhase::Interrupted => "interrupted",
+                    }
+                    .into()
+                }),
+            });
     if mapped.file_operation.is_some() {
         mapped.kind = "file_operations".into();
     }
@@ -423,7 +428,10 @@ mod tests {
             assert_eq!(mapped.captured_item_id.as_deref(), Some("captured-item"));
             let sync_status = mapped.sync_status.unwrap();
             assert_eq!(sync_status.revision, 7);
-            assert!(matches!(sync_status.phase, crate::api::SyncPhase::Syncing));
+            assert!(matches!(
+                sync_status.phase,
+                crate::api::devices::SyncPhase::Syncing
+            ));
         }
     }
 

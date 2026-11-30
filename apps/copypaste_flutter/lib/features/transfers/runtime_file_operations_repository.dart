@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
-import '../../generated/api.dart' as runtime;
+import '../../generated/api/files.dart' as runtime;
 import '../../platform/files/platform_file_gateway.dart';
 import '../../shared/runtime_event_service.dart';
 import 'file_operations_controller.dart';

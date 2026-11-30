@@ -1,4 +1,5 @@
-import '../../../generated/api.dart' as runtime;
+import '../../../generated/api/clips.dart' as runtime;
+import '../../../generated/api/history.dart' as runtime;
 import '../../../platform/applications/installed_applications.dart';
 import '../../history/models/history_models.dart';
 import '../models/application_models.dart';

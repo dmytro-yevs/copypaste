@@ -3,9 +3,10 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
-import '../api.dart';
 import '../frb_generated.dart';
 import 'clips.dart';
+import 'devices.dart';
+import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `counts`, `desktop_entry_id`, `info`, `pipeline`, `preferences_response`, `preferences`, `preview`, `source`, `step_view`, `step`, `transform_op`

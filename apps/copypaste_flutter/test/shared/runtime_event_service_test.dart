@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/runtime.dart' as runtime;
 import 'package:copypaste_flutter/shared/runtime_event_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 

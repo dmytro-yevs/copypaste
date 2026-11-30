@@ -4,7 +4,10 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/devices.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/error.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/files.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/history.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/clips.dart' as clips;
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
@@ -288,7 +291,7 @@ class RuntimeHistoryRepository
   @override
   Future<HistoryClip> get(String id) async {
     _ensureActive();
-    return _fromRuntimeDetailClip(await runtime.getClip(id: id));
+    return _fromRuntimeDetailClip(await clips.getClip(id: id));
   }
 
   @override
@@ -299,12 +302,12 @@ class RuntimeHistoryRepository
   }) async {
     _ensureActive();
     return _fromRuntimeImagePreview(
-      await runtime.clipImagePreview(
+      await clips.clipImagePreview(
         id: id,
         maxEdge: maxEdge,
         bounds: bounds == null
             ? null
-            : runtime.ClipImagePreviewBounds(
+            : clips.ClipImagePreviewBounds(
                 width: bounds.width,
                 height: bounds.height,
               ),
@@ -315,7 +318,7 @@ class RuntimeHistoryRepository
   @override
   Future<HistorySourceAppIcon?> sourceAppIcon(String id) async {
     _ensureActive();
-    final preview = await runtime.sourceAppIcon(id: id);
+    final preview = await clips.sourceAppIcon(id: id);
     if (preview == null) return null;
     return HistorySourceAppIcon(
       preview.pngBytes,
@@ -327,19 +330,19 @@ class RuntimeHistoryRepository
   @override
   Future<void> copy(String id) async {
     _ensureActive();
-    await _fileOperation(() => runtime.copyClip(id: id));
+    await _fileOperation(() => clips.copyClip(id: id));
   }
 
   @override
   Future<void> copyPlainText(String id) async {
     _ensureActive();
-    await runtime.copyClipAsPlainText(id: id);
+    await clips.copyClipAsPlainText(id: id);
   }
 
   @override
   Future<void> copyText(String id, String text) async {
     _ensureActive();
-    await runtime.copyClipText(id: id, text: text);
+    await clips.copyClipText(id: id, text: text);
   }
 
   @override
@@ -528,19 +531,19 @@ class RuntimeHistoryRepository
   @override
   Future<HistoryClip> setSecret(String id, bool secret) async {
     _ensureActive();
-    return mapDetailClip(await runtime.setClipSecret(id: id, secret: secret));
+    return mapDetailClip(await clips.setClipSecret(id: id, secret: secret));
   }
 
   @override
   Future<void> setPinned(String id, bool pinned) async {
     _ensureActive();
-    await runtime.setClipPinned(id: id, pinned: pinned);
+    await clips.setClipPinned(id: id, pinned: pinned);
   }
 
   @override
   Future<void> delete(String id) async {
     _ensureActive();
-    await runtime.deleteClip(id: id);
+    await clips.deleteClip(id: id);
   }
 
   @override
@@ -570,24 +573,23 @@ class RuntimeHistoryRepository
   }
 
   /// Maps generated Rust data at the one permitted boundary into feature data.
-  static HistoryClip mapListClip(runtime.Clip clip) => _fromRuntimeClip(clip);
+  static HistoryClip mapListClip(clips.Clip clip) => _fromRuntimeClip(clip);
 
   /// Maps the explicit get result and keeps its body out of list responses.
-  static HistoryClip mapDetailClip(runtime.Clip clip) =>
+  static HistoryClip mapDetailClip(clips.Clip clip) =>
       _fromRuntimeClip(clip, includeBody: true);
 
-  static HistoryImagePreview mapImagePreview(
-    runtime.ClipImagePreview preview,
-  ) => _fromRuntimeImagePreview(preview);
+  static HistoryImagePreview mapImagePreview(clips.ClipImagePreview preview) =>
+      _fromRuntimeImagePreview(preview);
 }
 
-HistoryClip _fromRuntimeListClip(runtime.Clip clip) =>
+HistoryClip _fromRuntimeListClip(clips.Clip clip) =>
     RuntimeHistoryRepository.mapListClip(clip);
 
-HistoryClip _fromRuntimeDetailClip(runtime.Clip clip) =>
+HistoryClip _fromRuntimeDetailClip(clips.Clip clip) =>
     RuntimeHistoryRepository.mapDetailClip(clip);
 
-HistoryClip _fromRuntimeClip(runtime.Clip clip, {bool includeBody = false}) {
+HistoryClip _fromRuntimeClip(clips.Clip clip, {bool includeBody = false}) {
   final details = clip.fileDetails;
   final imageDetails = clip.imageDetails;
   return HistoryClip(
@@ -663,70 +665,66 @@ HistoryClipAnnotations _fromRuntimeAnnotations(
   );
 }
 
-HistoryImagePreview _fromRuntimeImagePreview(
-  runtime.ClipImagePreview preview,
-) => HistoryImagePreview(
-  preview.pngBytes,
-  width: preview.width,
-  height: preview.height,
-);
+HistoryImagePreview _fromRuntimeImagePreview(clips.ClipImagePreview preview) =>
+    HistoryImagePreview(
+      preview.pngBytes,
+      width: preview.width,
+      height: preview.height,
+    );
 
 HistoryClipKind _fromRuntimeKind(
-  runtime.ClipContentClass contentClass,
-  runtime.ClipSemanticKind? semanticKind,
+  clips.ClipContentClass contentClass,
+  clips.ClipSemanticKind? semanticKind,
 ) {
-  if (contentClass != runtime.ClipContentClass.text) {
+  if (contentClass != clips.ClipContentClass.text) {
     return switch (contentClass) {
-      runtime.ClipContentClass.text => HistoryClipKind.text,
-      runtime.ClipContentClass.image => HistoryClipKind.image,
-      runtime.ClipContentClass.file => HistoryClipKind.file,
-      runtime.ClipContentClass.other => HistoryClipKind.other,
+      clips.ClipContentClass.text => HistoryClipKind.text,
+      clips.ClipContentClass.image => HistoryClipKind.image,
+      clips.ClipContentClass.file => HistoryClipKind.file,
+      clips.ClipContentClass.other => HistoryClipKind.other,
     };
   }
   return switch (semanticKind) {
-    runtime.ClipSemanticKind.plainText || null => HistoryClipKind.text,
-    runtime.ClipSemanticKind.link => HistoryClipKind.link,
-    runtime.ClipSemanticKind.email => HistoryClipKind.email,
-    runtime.ClipSemanticKind.color => HistoryClipKind.color,
-    runtime.ClipSemanticKind.phone => HistoryClipKind.phone,
-    runtime.ClipSemanticKind.code => HistoryClipKind.code,
-    runtime.ClipSemanticKind.json => HistoryClipKind.json,
-    runtime.ClipSemanticKind.path => HistoryClipKind.path,
-    runtime.ClipSemanticKind.credentials => HistoryClipKind.credentials,
+    clips.ClipSemanticKind.plainText || null => HistoryClipKind.text,
+    clips.ClipSemanticKind.link => HistoryClipKind.link,
+    clips.ClipSemanticKind.email => HistoryClipKind.email,
+    clips.ClipSemanticKind.color => HistoryClipKind.color,
+    clips.ClipSemanticKind.phone => HistoryClipKind.phone,
+    clips.ClipSemanticKind.code => HistoryClipKind.code,
+    clips.ClipSemanticKind.json => HistoryClipKind.json,
+    clips.ClipSemanticKind.path => HistoryClipKind.path,
+    clips.ClipSemanticKind.credentials => HistoryClipKind.credentials,
   };
 }
 
-List<runtime.ClipContentClass> _toRuntimeContentClasses(
-  HistoryClipKind? kind,
-) => switch (kind) {
-  HistoryClipKind.image => const [runtime.ClipContentClass.image],
-  HistoryClipKind.file => const [runtime.ClipContentClass.file],
-  HistoryClipKind.other => const [runtime.ClipContentClass.other],
-  null ||
-  HistoryClipKind.text ||
-  HistoryClipKind.link ||
-  HistoryClipKind.email ||
-  HistoryClipKind.color ||
-  HistoryClipKind.phone ||
-  HistoryClipKind.code ||
-  HistoryClipKind.json ||
-  HistoryClipKind.path ||
-  HistoryClipKind.credentials => const [],
-};
-
-List<runtime.ClipSemanticKind> _toRuntimeSemanticKinds(HistoryClipKind? kind) =>
+List<clips.ClipContentClass> _toRuntimeContentClasses(HistoryClipKind? kind) =>
     switch (kind) {
-      HistoryClipKind.text => const [runtime.ClipSemanticKind.plainText],
-      HistoryClipKind.link => const [runtime.ClipSemanticKind.link],
-      HistoryClipKind.email => const [runtime.ClipSemanticKind.email],
-      HistoryClipKind.color => const [runtime.ClipSemanticKind.color],
-      HistoryClipKind.phone => const [runtime.ClipSemanticKind.phone],
-      HistoryClipKind.code => const [runtime.ClipSemanticKind.code],
-      HistoryClipKind.json => const [runtime.ClipSemanticKind.json],
-      HistoryClipKind.path => const [runtime.ClipSemanticKind.path],
-      HistoryClipKind.credentials => const [
-        runtime.ClipSemanticKind.credentials,
-      ],
+      HistoryClipKind.image => const [clips.ClipContentClass.image],
+      HistoryClipKind.file => const [clips.ClipContentClass.file],
+      HistoryClipKind.other => const [clips.ClipContentClass.other],
+      null ||
+      HistoryClipKind.text ||
+      HistoryClipKind.link ||
+      HistoryClipKind.email ||
+      HistoryClipKind.color ||
+      HistoryClipKind.phone ||
+      HistoryClipKind.code ||
+      HistoryClipKind.json ||
+      HistoryClipKind.path ||
+      HistoryClipKind.credentials => const [],
+    };
+
+List<clips.ClipSemanticKind> _toRuntimeSemanticKinds(HistoryClipKind? kind) =>
+    switch (kind) {
+      HistoryClipKind.text => const [clips.ClipSemanticKind.plainText],
+      HistoryClipKind.link => const [clips.ClipSemanticKind.link],
+      HistoryClipKind.email => const [clips.ClipSemanticKind.email],
+      HistoryClipKind.color => const [clips.ClipSemanticKind.color],
+      HistoryClipKind.phone => const [clips.ClipSemanticKind.phone],
+      HistoryClipKind.code => const [clips.ClipSemanticKind.code],
+      HistoryClipKind.json => const [clips.ClipSemanticKind.json],
+      HistoryClipKind.path => const [clips.ClipSemanticKind.path],
+      HistoryClipKind.credentials => const [clips.ClipSemanticKind.credentials],
       null ||
       HistoryClipKind.image ||
       HistoryClipKind.file ||

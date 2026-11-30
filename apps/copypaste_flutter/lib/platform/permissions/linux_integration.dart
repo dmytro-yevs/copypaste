@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 
-import '../../generated/api.dart' as api;
+import '../../generated/api/runtime.dart' as api;
 
 enum LinuxDesktopSession { x11, wayland, unsupported }
 

@@ -1,7 +1,8 @@
 //! The device space: membership, cloud key state, leaving and passphrase.
 use copypaste_ipc::{Method, ResponseData};
 
-use super::{CloudAccountStatus, RuntimeError};
+use super::cloud::{cloud_status_response, CloudAccountStatus};
+use super::RuntimeError;
 use crate::client;
 
 #[derive(Debug, Clone)]
@@ -38,9 +39,9 @@ pub async fn leave_space() -> Result<SpaceStatus, RuntimeError> {
 pub async fn cloud_change_passphrase(
     passphrase: String,
 ) -> Result<CloudAccountStatus, RuntimeError> {
-    super::cloud_status_response(Method::CloudChangePassphrase { passphrase }).await
+    cloud_status_response(Method::CloudChangePassphrase { passphrase }).await
 }
 
 pub async fn cloud_sign_out_others() -> Result<CloudAccountStatus, RuntimeError> {
-    super::cloud_status_response(Method::CloudSignOutOthers).await
+    cloud_status_response(Method::CloudSignOutOthers).await
 }

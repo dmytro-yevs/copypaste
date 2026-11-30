@@ -1,6 +1,10 @@
 import 'dart:async';
 
-import 'package:copypaste_flutter/generated/api.dart' as frb;
+import 'package:copypaste_flutter/generated/api/cloud.dart' as frb;
+import 'package:copypaste_flutter/generated/api/devices.dart' as frb;
+import 'package:copypaste_flutter/generated/api/error.dart' as frb;
+import 'package:copypaste_flutter/generated/api/pairing.dart' as frb;
+import 'package:copypaste_flutter/generated/api/runtime.dart' as frb;
 import 'package:copypaste_flutter/generated/api/space.dart' as frb_space;
 import 'package:copypaste_flutter/generated/api/device_sync.dart' as frb;
 import 'package:copypaste_flutter/l10n/l10n.dart';

@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/runtime.dart' as runtime;
 
 /// Wire names of [runtime.RuntimeEvent.kind].
 abstract final class RuntimeEventKind {
