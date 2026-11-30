@@ -111,11 +111,11 @@ pub(crate) fn desktop_endpoint() -> Result<String, RuntimeError> {
         if !matches!(runtime.child.try_wait(), Ok(None)) {
             return Err(RuntimeError::daemon_unreachable());
         }
-        return runtime
+        runtime
             .socket_path
             .to_str()
             .map(str::to_owned)
-            .ok_or_else(RuntimeError::runtime_endpoint_invalid);
+            .ok_or_else(RuntimeError::runtime_endpoint_invalid)
     }
     #[cfg(not(target_os = "linux"))]
     {

@@ -7,7 +7,6 @@
 use std::collections::VecDeque;
 use std::os::unix::fs::MetadataExt;
 
-use x11rb::connection::Connection;
 use x11rb::protocol::res::{ClientIdMask, ClientIdSpec, ConnectionExt as _};
 use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _};
 

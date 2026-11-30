@@ -33,7 +33,7 @@ pub(super) static CSV_TO_JSON: TransformDef = TransformDef {
 /// The separator used most often on the first record, outside quotes:
 /// comma unless a tab or semicolon is more frequent.
 fn detect_delimiter(text: &str) -> u8 {
-    const CANDIDATES: [u8; 3] = [b',', b'\t', b';'];
+    const CANDIDATES: [u8; 3] = *b",\t;";
     let mut counts = [0usize; 3];
     let mut in_quotes = false;
     for byte in text.bytes() {
