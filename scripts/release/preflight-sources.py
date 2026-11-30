@@ -65,8 +65,7 @@ def main():
         if not run_id:
             continue
         values = [inventory(repository, run_id, kind) for kind in ("run", "jobs", "artifacts")]
-        workflow = ".github/workflows/ocr-module.yml" if module == "ocr" else ".github/workflows/provider-module.yml"
-        runpy.run_path(str(root / "verify-linux-module-source-run.py"))["verify"](*values, repository, commit, workflow, module)
+        runpy.run_path(str(root / "verify-linux-module-source-run.py"))["verify"](*values, repository, commit, module)
         snapshots[module] = values[-1]
     run_id = environment.get("LINUX_EVIDENCE_RUN_ID")
     if run_id:

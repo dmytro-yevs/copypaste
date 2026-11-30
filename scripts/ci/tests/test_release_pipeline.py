@@ -51,7 +51,7 @@ class ReleasePipelineTest(unittest.TestCase):
         verify = load("verify-linux-module-source-run.py")["verify"]
         jobs = self.jobs(["Build Linux supabase module / preflight", "Build Linux supabase module / desktop (linux, x86_64, ubuntu-24.04)"])
         artifacts = self.artifact("provider-supabase-linux-x86_64")
-        args = [self.run, jobs, artifacts, "owner/repo", "a" * 40, ".github/workflows/provider-module.yml", "supabase"]
+        args = [self.run, jobs, artifacts, "owner/repo", "a" * 40, "supabase"]
         verify(*args, current_run_id="123")
         for index, mutation in [(0, {**self.run, "head_sha": "b" * 40}), (1, self.jobs(["unrelated linux x86_64"])),
                                 (2, self.artifact("provider-supabase-linux-aarch64"))]:
@@ -170,17 +170,40 @@ class ReleasePipelineTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             matrix(contract, "provider", True, True)
 
+    def test_every_dispatchable_module_resolves_one_publishable_contract(self):
+        from workflow_yaml import read_workflow
+        resolve = runpy.run_path(str(ROOT / "scripts/ci/module-matrix.py"))["resolve"]
+        contract = json.loads((ROOT / "config/module-platforms.json").read_text())
+        workflow = read_workflow(ROOT / ".github/workflows/module.yml")
+        self.assertEqual(set(workflow["on"]["workflow_dispatch"]["inputs"]["module"]["options"]), set(contract["modules"]))
+        for name in contract["modules"]:
+            with self.subTest(module=name):
+                outputs = resolve(ROOT, name, False, True)
+                rows = json.loads(outputs["desktop_matrix"])
+                self.assertEqual(outputs["desktop"] == "true", bool(rows))
+                for row in rows:
+                    self.assertEqual(row["library"].split(".")[0].removeprefix("lib"), outputs["library"])
+                self.assertEqual(outputs["publisher"] == "qualified-release", not rows)
+                self.assertEqual(outputs["release_tag"], f"module-copypaste.{name}-v{outputs['version']}")
+        for name, linux_only, publish in (("snippets", True, False), ("sms-codes", True, False),
+                                          ("ocr", True, True), ("../ocr", False, False)):
+            with self.subTest(name=name, linux_only=linux_only), self.assertRaises(ValueError):
+                resolve(ROOT, name, linux_only, publish)
+
     def test_fresh_release_qualifies_complete_publishable_module_matrices(self):
         from workflow_yaml import read_workflow
         workflow = read_workflow(ROOT / ".github/workflows/release.yml")
         for module in ("supabase", "semantic-search", "ocr"):
             with self.subTest(module=module):
                 producer = workflow["jobs"]["qualification-" + module]
+                self.assertEqual(producer["uses"], "./.github/workflows/module.yml")
+                self.assertEqual(producer["with"]["module"], module)
                 self.assertIs(producer["with"]["linux_only"], False)
                 self.assertIs(producer["with"]["publish"], False)
                 self.assertIn("qualification-" + module, workflow["jobs"]["linux-native-current"]["needs"])
         sms = workflow["jobs"]["qualification-sms-codes"]
-        self.assertEqual(sms["uses"], "./.github/workflows/sms-codes-module.yml")
+        self.assertEqual(sms["uses"], "./.github/workflows/module.yml")
+        self.assertEqual(sms["with"]["module"], "sms-codes")
         self.assertIs(sms["with"]["publish"], False)
         self.assertIn("qualification-sms-codes", workflow["jobs"]["qualify"]["needs"])
         self.assertIn("needs.qualification-sms-codes.result == 'success'", workflow["jobs"]["qualify"]["if"])

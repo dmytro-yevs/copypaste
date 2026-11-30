@@ -207,7 +207,8 @@ class ReleaseBoundaryTest(unittest.TestCase):
 
     def test_signing_and_publishing_need_the_environment_and_a_trusted_dispatch_ref(self):
         for workflow, job in (("release.yml", "macos"), ("release.yml", "publish"),
-                              ("provider-module.yml", "desktop"), ("module-marketplace.yml", "publish")):
+                              ("module.yml", "desktop"), ("module.yml", "publish-qualified"),
+                              ("module-marketplace.yml", "publish")):
             with self.subTest(workflow=workflow, job=job):
                 self.assertTrue(self.rejected(workflow, job, lambda job: job.pop("environment")))
         documents = deepcopy(self.documents)

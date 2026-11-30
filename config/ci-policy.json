@@ -54,39 +54,13 @@
     "ci-configuration.yml": {
       "validate": "CI Policy Gate"
     },
-    "provider-module.yml": {
+    "module.yml": {
       "preflight": "preflight",
       "desktop": "desktop",
       "android": "android",
       "android-native": "android-native",
-      "publish": "publish"
-    },
-    "ocr-module.yml": {
-      "preflight": "preflight",
-      "desktop": "desktop",
-      "android": "android",
-      "android-native": "android-native",
-      "publish": "publish"
-    },
-    "sms-codes-module.yml": {
-      "preflight": "preflight",
-      "android": "android",
-      "android-native": "android-native",
-      "publish": "publish"
-    },
-    "ai-tools-module.yml": {
-      "preflight": "preflight",
-      "desktop": "desktop",
-      "android": "android",
-      "android-native": "android-native",
-      "publish": "publish"
-    },
-    "snippets-module.yml": {
-      "preflight": "preflight",
-      "desktop": "desktop",
-      "android": "android",
-      "android-native": "android-native",
-      "publish": "publish"
+      "publish": "publish",
+      "publish-qualified": "publish-qualified"
     }
   },
   "required_dependencies": {
@@ -167,18 +141,8 @@
       "cancel-in-progress": false,
       "queue": "max"
     },
-    "provider-module.yml": {
-      "group": "provider-module-${{ inputs.module }}${{ inputs.linux_only && format('-qualification-{0}', github.run_id) || '' }}",
-      "cancel-in-progress": false,
-      "queue": "max"
-    },
-    "ocr-module.yml": {
-      "group": "ocr-module-release${{ inputs.linux_only && format('-qualification-{0}', github.run_id) || '' }}",
-      "cancel-in-progress": false,
-      "queue": "max"
-    },
-    "sms-codes-module.yml": {
-      "group": "sms-codes-module-${{ inputs.publish && format('publish-{0}', github.ref) || github.run_id }}",
+    "module.yml": {
+      "group": "module-${{ inputs.module }}-${{ inputs.linux_only && format('qualification-{0}', github.run_id) || inputs.module != 'sms-codes' && 'release' || inputs.publish && format('publish-{0}', github.ref) || github.run_id }}",
       "cancel-in-progress": false,
       "queue": "max"
     },
@@ -189,16 +153,6 @@
     },
     "module-marketplace.yml": {
       "group": "module-marketplace",
-      "cancel-in-progress": false,
-      "queue": "max"
-    },
-    "ai-tools-module.yml": {
-      "group": "ai-tools-module-release",
-      "cancel-in-progress": false,
-      "queue": "max"
-    },
-    "snippets-module.yml": {
-      "group": "snippets-module-release",
       "cancel-in-progress": false,
       "queue": "max"
     }
@@ -213,16 +167,6 @@
     }
   },
   "artifact_retention_days": {
-    "ai-tools-module.yml": {
-      "desktop": 7,
-      "android": 7,
-      "android-native": 90
-    },
-    "snippets-module.yml": {
-      "desktop": 7,
-      "android": 7,
-      "android-native": 90
-    },
     "ci.yml": {
       "linux-pr-release-candidate": 3
     },
@@ -233,12 +177,7 @@
       "scenario": 3,
       "evidence": 90
     },
-    "ocr-module.yml": {
-      "desktop": 7,
-      "android": 7,
-      "android-native": 90
-    },
-    "provider-module.yml": {
+    "module.yml": {
       "desktop": 7,
       "android": 7,
       "android-native": 90
@@ -250,10 +189,6 @@
       "linux": 90,
       "compositor-runtime-public": 7,
       "qualify": 90
-    },
-    "sms-codes-module.yml": {
-      "android": 7,
-      "android-native": 90
     }
   }
 }

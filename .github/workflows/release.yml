@@ -296,7 +296,7 @@ jobs:
     name: Build Linux supabase module
     needs: [preflight, policy]
     if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && needs.preflight.outputs.linux_required == 'true' && inputs.linux_evidence_run_id == '' && inputs.supabase_module_run_id == ''
-    uses: ./.github/workflows/provider-module.yml
+    uses: ./.github/workflows/module.yml
     # Reusable publisher permission ceiling; publish=false leaves that job skipped.
     # Producer jobs retain the reusable workflow's read-only permissions.
     permissions:
@@ -315,7 +315,7 @@ jobs:
     name: Build Linux semantic-search module
     needs: [preflight, policy]
     if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && needs.preflight.outputs.linux_required == 'true' && inputs.linux_evidence_run_id == '' && inputs.semantic_search_module_run_id == ''
-    uses: ./.github/workflows/provider-module.yml
+    uses: ./.github/workflows/module.yml
     # Reusable publisher permission ceiling; publish=false leaves that job skipped.
     # Producer jobs retain the reusable workflow's read-only permissions.
     permissions:
@@ -334,13 +334,14 @@ jobs:
     name: Build Linux ocr module
     needs: [preflight, policy]
     if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && needs.preflight.outputs.linux_required == 'true' && inputs.linux_evidence_run_id == '' && inputs.ocr_module_run_id == ''
-    uses: ./.github/workflows/ocr-module.yml
+    uses: ./.github/workflows/module.yml
     # Reusable publisher permission ceiling; publish=false leaves that job skipped.
     # Producer jobs retain the reusable workflow's read-only permissions.
     permissions:
       contents: write
       actions: write
     with:
+      module: ocr
       linux_only: false
       publish: false
       publish_marketplace: false
@@ -352,11 +353,14 @@ jobs:
     name: Build SMS Codes module
     needs: [preflight, policy]
     if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true'
-    uses: ./.github/workflows/sms-codes-module.yml
+    uses: ./.github/workflows/module.yml
+    # Reusable publisher permission ceiling; publish=false leaves both publishers skipped.
+    # Producer jobs retain the reusable workflow's read-only permissions.
     permissions:
       contents: write
-      actions: read
+      actions: write
     with:
+      module: sms-codes
       publish: false
     secrets:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
