@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 
 use chacha20poly1305::{
-    aead::{Aead, KeyInit, Payload},
+    aead::{Aead, AeadCore, KeyInit, Payload},
     XChaCha20Poly1305, XNonce,
 };
 use hkdf::Hkdf;
@@ -377,11 +377,10 @@ impl GroupState {
             let recipient = self.roster.members.get(id).ok_or_else(invalid)?;
             let info = envelope_info(space.epoch, me, recipient)?;
             let cipher = envelope_cipher(&*self.shared_with(recipient)?, &info)?;
-            let mut nonce = [0; NONCE_LEN];
-            rand::rngs::OsRng.fill_bytes(&mut nonce);
+            let nonce = XChaCha20Poly1305::generate_nonce(&mut rand::rngs::OsRng);
             let ciphertext = cipher
                 .encrypt(
-                    XNonce::from_slice(&nonce),
+                    &nonce,
                     Payload {
                         msg: &plaintext,
                         aad: &info,
