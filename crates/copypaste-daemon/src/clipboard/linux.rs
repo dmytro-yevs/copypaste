@@ -959,6 +959,7 @@ fn worker(
         }
     }
 }
+#[allow(clippy::too_many_arguments)]
 fn command(
     c: &RustConnection,
     window: u32,
