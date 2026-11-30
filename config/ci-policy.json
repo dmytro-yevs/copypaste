@@ -229,9 +229,6 @@
     "compositor-runtime.yml": {
       "build": 7
     },
-    "linux-experimental.yml": {
-      "linux-pr-release-candidate": 3
-    },
     "linux-native-qualification.yml": {
       "scenario": 3,
       "evidence": 90
