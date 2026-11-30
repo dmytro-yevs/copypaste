@@ -304,17 +304,23 @@ impl GroupState {
         }
         Ok(true)
     }
-    /// A new passphrase protects recovery from now on. Epoch 0 is the old
-    /// passphrase key itself, so it is replaced by a random epoch first.
+    /// A new passphrase protects recovery from now on, so every change starts
+    /// a new random epoch. The previous passphrase's envelope then opens only
+    /// a key nothing writes with any more, and a device that knew the old
+    /// passphrase, removed or not, has to be sent the new key. Epoch 0 is the
+    /// first passphrase key itself.
     pub(crate) fn allow_space_recovery(&mut self) -> Result<bool, PeerStoreError> {
         if !self.active() {
             return Err(PeerStoreError::Revoked);
         }
         let space = self.space.as_mut().ok_or(PeerStoreError::Revoked)?;
-        if space.epoch > 0 {
-            return Ok(!std::mem::replace(&mut space.recovery, true));
+        let epoch = space.epoch.checked_add(1).ok_or_else(invalid)?;
+        // Removed devices not yet told of their removal still are told.
+        let notice = space.notice.take();
+        self.new_epoch(epoch, true);
+        if let Some(space) = &mut self.space {
+            space.notice = notice;
         }
-        self.new_epoch(1, true);
         Ok(true)
     }
     fn new_epoch(&mut self, epoch: u64, recovery: bool) {
@@ -431,12 +437,13 @@ impl GroupState {
         let incoming = SpaceKey::from_sealed(&sealed, &me.device_id, &sender.device_id)?;
         self.adopt(incoming)
     }
-    /// Plaintext of the passphrase envelope, when recovery is allowed.
+    /// Plaintext of the passphrase envelope, when recovery is allowed. Only
+    /// the device that set the passphrase for this epoch publishes it: any
+    /// other member may still hold an older passphrase.
     pub(crate) fn space_recovery_plaintext(&self) -> Option<(u64, Zeroizing<Vec<u8>>)> {
-        let space = self
-            .space
-            .as_ref()
-            .filter(|space| space.recovery && space.epoch > 0)?;
+        let space = self.space.as_ref().filter(|space| {
+            space.recovery && space.epoch > 0 && space.creator == self.roster.issuer
+        })?;
         let plaintext = serde_json::to_vec(&space.sealed()).ok()?;
         Some((space.epoch, Zeroizing::new(plaintext)))
     }
@@ -571,6 +578,51 @@ mod tests {
         let mut fresh = device("d");
         assert!(fresh.accept_space_recovery(epoch, &plaintext).unwrap());
         assert_eq!(*fresh.space_key().unwrap().key, *a.space_key().unwrap().key);
+    }
+
+    #[test]
+    fn every_passphrase_change_starts_an_epoch_that_only_the_new_passphrase_opens() {
+        let (mut a, mut b, _) = space();
+        deliver(&mut a, &mut b);
+        assert!(a.allow_space_recovery().unwrap());
+        let (first, first_plaintext) = a.space_recovery_plaintext().unwrap();
+        assert!(a.allow_space_recovery().unwrap());
+        let (second, second_plaintext) = a.space_recovery_plaintext().unwrap();
+        assert_eq!((first, second), (1, 2));
+        let current = a.space_key().unwrap();
+
+        // What the first passphrase sealed is a key nothing writes with now.
+        let mut stale = device("d");
+        assert!(stale
+            .accept_space_recovery(first, &first_plaintext)
+            .unwrap());
+        assert_ne!(*stale.space_key().unwrap().key, *current.key);
+        let mut fresh = device("e");
+        assert!(fresh
+            .accept_space_recovery(second, &second_plaintext)
+            .unwrap());
+        assert_eq!(*fresh.space_key().unwrap().key, *current.key);
+
+        // A member learns the epoch, but may hold an older passphrase, so
+        // only the device that set it publishes the passphrase envelope.
+        assert!(deliver(&mut a, &mut b));
+        assert!(b.space_info().unwrap().recovery);
+        assert!(b.space_recovery_plaintext().is_none());
+    }
+
+    #[test]
+    fn a_passphrase_change_keeps_a_pending_removal_notice() {
+        let (mut a, mut b, mut c) = space();
+        deliver(&mut a, &mut b);
+        deliver(&mut a, &mut c);
+        a.remove("c").unwrap();
+        assert!(a.rotate_space_if_needed().unwrap());
+        assert!(a.allow_space_recovery().unwrap());
+        assert_eq!(a.space_info().unwrap().epoch, 2);
+        let notice = a.space_removal_notice().unwrap();
+        assert_eq!(notice.previous_epoch, 0);
+        assert_eq!(notice.recipients, ["c".to_string()]);
+        assert!(*notice.previous_key == [7; 32]);
     }
 
     #[test]

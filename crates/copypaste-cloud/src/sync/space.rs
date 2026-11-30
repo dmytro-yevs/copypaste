@@ -194,14 +194,24 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             .execute(|token| async move { self.rest.fetch_space_index(&token, epoch).await })
             .await?;
         let sealed: BTreeSet<&str> = index.iter().map(|entry| entry.recipient.as_str()).collect();
-        let mut outgoing: Vec<SpaceEnvelope> = source
+        let recovery_sealed = index
+            .iter()
+            .any(|entry| entry.sender == device_id && entry.recipient == RECOVERY_RECIPIENT);
+        // Sealing for members also records new members as recipients, which
+        // the passphrase envelope then carries.
+        let members: Vec<SpaceEnvelope> = source
             .space_envelopes()?
             .into_iter()
             .filter(|envelope| {
                 envelope.epoch == epoch && !sealed.contains(envelope.recipient.as_str())
             })
             .collect();
-        if let (Some(passphrase), false) = (&self.key, sealed.contains(RECOVERY_RECIPIENT)) {
+        let mut outgoing: Vec<SpaceEnvelope> = Vec::new();
+        // First, so the passphrase envelope is stored before any member can
+        // learn the epoch and look for one. The host offers it only on the
+        // device that set the passphrase; every change is a new epoch, so an
+        // older passphrase never seals the current key.
+        if let (Some(passphrase), false) = (&self.key, recovery_sealed) {
             if let Some(recovery) = source.space_recovery()?.filter(|r| r.epoch == epoch) {
                 let (nonce, ciphertext) =
                     encrypt_row(&recovery.plaintext, passphrase, &recovery_aad(epoch))
@@ -215,6 +225,7 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 });
             }
         }
+        outgoing.extend(members);
         let notice = source.space_notice()?;
         if let (Some(notice), Some(roster)) = (&notice, source.group_snapshot()?) {
             let previous = SyncKey::from_bytes(*notice.previous_key);
@@ -575,6 +586,25 @@ mod tests {
             session("t"),
         )
     }
+    fn driver_with(backend: &Backend, passphrase_key: u8) -> CloudSync<Backend, FakeAuth> {
+        CloudSync::new(
+            backend.clone(),
+            FakeAuth::default(),
+            SyncKey::from_bytes([passphrase_key; 32]),
+            config(),
+            session("t"),
+        )
+    }
+    /// A device that signs in with only a passphrase.
+    async fn recovered_key(backend: &Backend, id: &str, passphrase_key: u8) -> Option<[u8; 32]> {
+        let device = Device::new(id);
+        let sync = driver_with(backend, passphrase_key);
+        for _ in 0..2 {
+            let _ = sync.sync(&device).await;
+        }
+        let key = device.node.peers().space_key()?;
+        (key.epoch > 0).then(|| *key.key)
+    }
     fn pairing_of(owner: &Device, device: &str) -> String {
         owner
             .node
@@ -614,6 +644,45 @@ mod tests {
         assert_eq!(stats.applied, 1);
         assert_eq!(device.text("real").as_deref(), Some("genuine"));
         assert_eq!(device.text("forged"), None);
+    }
+
+    #[tokio::test]
+    async fn a_second_passphrase_change_retires_the_first_passphrase() {
+        let backend = Backend::default();
+        let (a, b) = (Device::new("mac"), Device::new("android"));
+        let mut da = driver(&backend);
+        let db = driver(&backend);
+        for _ in 0..2 {
+            da.sync(&a).await.unwrap();
+            db.sync(&b).await.unwrap();
+        }
+        // As the module changes it: the host starts an epoch, then the
+        // account restarts under the new passphrase. `b` keeps the first one.
+        for passphrase in [1, 2] {
+            assert!(a.node.peers().allow_space_recovery().unwrap());
+            da = driver_with(&backend, passphrase);
+            da.sync(&a).await.unwrap();
+            db.sync(&b).await.unwrap();
+            da.sync(&a).await.unwrap();
+        }
+        let current = a.node.peers().space_key().unwrap();
+        assert_eq!(current.epoch, 2);
+        assert_eq!(*b.node.peers().space_key().unwrap().key, *current.key);
+        let recovery: Vec<_> = backend
+            .envelopes
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|e| e.recipient == RECOVERY_RECIPIENT)
+            .map(|e| (e.epoch, e.sender.clone()))
+            .collect();
+        assert_eq!(recovery, [(2, "mac".to_string())]);
+
+        assert_eq!(recovered_key(&backend, "ipad", 1).await, None);
+        assert_eq!(
+            recovered_key(&backend, "pixel", 2).await,
+            Some(*current.key)
+        );
     }
 
     #[tokio::test]
