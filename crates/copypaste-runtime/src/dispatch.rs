@@ -28,7 +28,7 @@ use crate::messages::*;
 use crate::p2p_contract;
 use crate::settings::{SettingsError, SettingsTransition};
 use crate::Runtime;
-use copypaste_modules::ModuleCaller;
+use copypaste_modules::{ModuleCaller, ModuleError};
 
 /// Ceiling on one `reorder_pinned` request. The frame cap bounds the bytes;
 /// this bounds the work one write transaction may hold. It is above any
@@ -124,6 +124,9 @@ impl Runtime {
             }
             Method::Modules { operation } => match self.modules.request(operation, caller).await {
                 Ok(json) => Response::ok(id, ResponseData::Modules { json }),
+                Err(error @ ModuleError::Forbidden) => {
+                    Response::err(id, ErrorCode::Forbidden, error.to_string())
+                }
                 Err(error) => Response::err(id, ErrorCode::InvalidRequest, error.to_string()),
             },
             Method::StartFileDownload {
