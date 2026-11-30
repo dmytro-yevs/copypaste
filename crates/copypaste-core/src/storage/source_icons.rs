@@ -104,8 +104,9 @@ impl Store {
                 }
             }
         }
-        // Cloud storage can read this metadata, so the capture path travels
-        // only inside the sealed file descriptor.
+        // Every receiving device reads this metadata, and clients before
+        // sealed cloud rows uploaded it in the clear, so the capture path
+        // travels only inside the sealed file descriptor.
         if let Some(file) = metadata.file.as_mut() {
             file.source_reference = None;
         }

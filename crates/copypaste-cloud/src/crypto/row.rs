@@ -4,17 +4,19 @@
 //! # What the AAD binds, and why
 //!
 //! ```text
-//! b"copypaste/v2/cloud-row-aead|" || "1" || "|" || item_id.len() || ":" || item_id
+//! b"copypaste/v2/cloud-row-aead|" || version || "|" || item_id.len() || ":" || item_id
 //! ```
 //!
 //! * The **prefix** domain-separates cloud ciphertext from the local at-rest
 //!   ciphertext in `copypaste-core` (whose AAD begins `copypaste/v2/item-aead|`).
 //!   A blob can never be moved between the two domains and still authenticate,
 //!   even if the two keys were somehow confused.
-//! * The **schema version** makes the current format fail closed. It is bound
-//!   into the AAD rather than carried as an attacker-controlled dispatch field.
-//!   A row under any other value gets `AuthFailed`; there is no alternate
-//!   decoder or fallback open path.
+//! * The **schema version** makes each format fail closed under the other. It
+//!   is bound into the AAD rather than carried as an attacker-controlled
+//!   dispatch field. `1` seals a payload alone, its metadata in plaintext
+//!   columns ([`encrypt_row`]); `2` seals a payload with that metadata
+//!   ([`super::sealed`]). Which one a row uses is decided by its signed
+//!   `content_type`, never by trying both, so there is no fallback open path.
 //! * The **`item_id`** is the cross-device logical identity. Binding it means a
 //!   row lifted out of one item and pasted into another fails authentication.
 //!   That matters more here than locally: manifest 05 §5.3 records that an
@@ -51,17 +53,25 @@ pub const TAG_LEN: usize = 16;
 /// `copypaste/v2/item-aead|`, which is what domain-separates the two.
 const CLOUD_AAD_PREFIX: &[u8] = b"copypaste/v2/cloud-row-aead|";
 
-/// Cloud ciphertext schema version, bound into the AAD. A bump makes every
-/// previously-written row fail authentication — deliberately.
+/// Cloud ciphertext schema version of a payload sealed alone, bound into the
+/// AAD. A bump makes every previously-written row fail authentication —
+/// deliberately.
 const CLOUD_AAD_SCHEMA_VERSION: u32 = 1;
+
+/// Schema version of a sealed row's framed metadata and payload.
+pub(super) const SEALED_AAD_SCHEMA_VERSION: u32 = 2;
 
 /// Associated data for a cloud row. See the module docs for the layout and the
 /// reason behind each field.
 fn cloud_aad(item_id: &str) -> Vec<u8> {
+    versioned_aad(item_id, CLOUD_AAD_SCHEMA_VERSION)
+}
+
+pub(super) fn versioned_aad(item_id: &str, version: u32) -> Vec<u8> {
     let id = item_id.as_bytes();
     let mut aad = Vec::with_capacity(CLOUD_AAD_PREFIX.len() + 32 + id.len());
     aad.extend_from_slice(CLOUD_AAD_PREFIX);
-    aad.extend_from_slice(CLOUD_AAD_SCHEMA_VERSION.to_string().as_bytes());
+    aad.extend_from_slice(version.to_string().as_bytes());
     aad.push(b'|');
     aad.extend_from_slice(id.len().to_string().as_bytes());
     aad.push(b':');
@@ -89,17 +99,25 @@ pub fn encrypt_row(
     key: &SyncKey,
     item_id: &str,
 ) -> Result<(String, String), CloudCryptoError> {
+    seal(plaintext, key, &cloud_aad(item_id))
+}
+
+/// [`encrypt_row`] under any associated data.
+pub(super) fn seal(
+    plaintext: &[u8],
+    key: &SyncKey,
+    aad: &[u8],
+) -> Result<(String, String), CloudCryptoError> {
     let cipher = XChaCha20Poly1305::new(Key::from_slice(key.material()));
 
     let nonce_bytes: [u8; NONCE_LEN] = OsRng.gen();
 
-    let aad = cloud_aad(item_id);
     let ciphertext = cipher
         .encrypt(
             XNonce::from_slice(&nonce_bytes),
             Payload {
                 msg: plaintext,
-                aad: &aad,
+                aad,
             },
         )
         .map_err(|_| CloudCryptoError::Internal("AEAD rejected the plaintext (too large)"))?;
@@ -124,6 +142,16 @@ pub fn decrypt_row(
     key: &SyncKey,
     item_id: &str,
 ) -> Result<Zeroizing<Vec<u8>>, CloudCryptoError> {
+    open(ciphertext_b64, nonce_b64, key, &cloud_aad(item_id))
+}
+
+/// [`decrypt_row`] under any associated data.
+pub(super) fn open(
+    ciphertext_b64: &str,
+    nonce_b64: &str,
+    key: &SyncKey,
+    aad: &[u8],
+) -> Result<Zeroizing<Vec<u8>>, CloudCryptoError> {
     let nonce = B64
         .decode(nonce_b64)
         .map_err(|_| CloudCryptoError::Malformed)?;
@@ -140,14 +168,13 @@ pub fn decrypt_row(
     }
 
     let cipher = XChaCha20Poly1305::new(Key::from_slice(key.material()));
-    let aad = cloud_aad(item_id);
 
     cipher
         .decrypt(
             XNonce::from_slice(&nonce),
             Payload {
                 msg: &ciphertext,
-                aad: &aad,
+                aad,
             },
         )
         .map(Zeroizing::new)

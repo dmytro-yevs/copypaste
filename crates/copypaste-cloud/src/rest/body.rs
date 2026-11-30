@@ -10,14 +10,17 @@ use reqwest::Response;
 
 use super::error::RestError;
 use super::item::CloudItem;
+use crate::crypto::sealed::MAX_SEALED_OVERHEAD;
 use crate::crypto::TAG_LEN;
 
-/// The base64 spelling of the largest sealed item this client accepts. No
-/// column of a row this device could accept is longer.
-pub const MAX_PAYLOAD_B64_BYTES: usize = match encoded_len(MAX_CONTENT_BYTES + TAG_LEN, true) {
-    Some(len) => len,
-    None => panic!("the payload bound overflows"),
-};
+/// The base64 spelling of the largest sealed item this client accepts, its
+/// sealed metadata included. No column of a row this device could accept is
+/// longer.
+pub const MAX_PAYLOAD_B64_BYTES: usize =
+    match encoded_len(MAX_CONTENT_BYTES + MAX_SEALED_OVERHEAD + TAG_LEN, true) {
+        Some(len) => len,
+        None => panic!("the payload bound overflows"),
+    };
 
 /// Longest string that is never dropped for crowding a row: every bounded small
 /// column, the longest being a 255-character bundle id, with every character
