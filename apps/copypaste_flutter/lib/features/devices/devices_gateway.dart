@@ -219,6 +219,7 @@ class PairingCeremony {
     this.peerName,
     this.expiresIn,
     this.failureMessage,
+    this.replacesPairing = false,
   });
 
   final PairingState state;
@@ -226,6 +227,10 @@ class PairingCeremony {
   final String? peerName;
   final Duration? expiresIn;
   final String? failureMessage;
+
+  /// This device still holds an earlier pairing with the peer, which the
+  /// peer no longer has. Accepting replaces it.
+  final bool replacesPairing;
 }
 
 /// This device's space. Members are the [DevicesSnapshot.peers].

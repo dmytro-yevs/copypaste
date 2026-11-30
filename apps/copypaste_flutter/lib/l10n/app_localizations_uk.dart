@@ -2263,6 +2263,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pairingWaitingForOtherDevice => 'Очікування іншого пристрою';
 
   @override
+  String get pairingReplacesExisting =>
+      'Уже сполучено. Прийняття замінить попереднє сполучення.';
+
+  @override
   String get pairingInviteInstructions =>
       'На іншому пристрої виберіть «Ввести код» або «Сканувати QR».';
 

@@ -2231,6 +2231,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingWaitingForOtherDevice => 'Diğer cihaz bekleniyor';
 
   @override
+  String get pairingReplacesExisting =>
+      'Zaten eşlenmiş. Kabul etmek eski eşlemenin yerini alır.';
+
+  @override
   String get pairingInviteInstructions =>
       'Diğer cihazda Kod gir veya QR tara\'yı seçin.';
 

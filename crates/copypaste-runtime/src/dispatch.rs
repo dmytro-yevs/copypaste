@@ -145,6 +145,15 @@ impl Runtime {
                 .unwrap_or_else(|| pairing_id.clone()),
             _ => String::new(),
         };
+        // Taken with their keys before removal: telling the other device
+        // needs the very pairing this one is about to drop.
+        let removed_peers: Vec<Peer> = match &method {
+            Method::Unpair { pairing_id } | Method::Revoke { pairing_id } => {
+                self.p2p.peers().get(pairing_id).into_iter().collect()
+            }
+            Method::SpaceLeave => self.p2p.peers().list(),
+            _ => Vec::new(),
+        };
         match method {
             Method::SaveFile {
                 id: item_id,
@@ -212,6 +221,7 @@ impl Runtime {
                 Ok(true) => {
                     self.rotate_space_key();
                     self.on_device_removed(&removed_device);
+                    self.notify_removed(removed_peers);
                     self.note_peers_changed();
                     tracing::info!(%pairing_id, "unpaired a device");
                     Response::ok(id, ResponseData::Empty {})
@@ -225,6 +235,7 @@ impl Runtime {
                 Ok(removed) => {
                     self.rotate_space_key();
                     self.on_device_removed(&removed_device);
+                    self.notify_removed(removed_peers);
                     self.note_peers_changed();
                     tracing::info!(%pairing_id, removed, "revoked a pairing");
                     Response::ok(id, ResponseData::Empty {})
@@ -243,7 +254,10 @@ impl Runtime {
             }
             Method::Space => Response::ok(id, ResponseData::Space(self.space_data())),
             Method::SpaceLeave => match self.p2p.peers().leave_space() {
-                Ok(_) => {
+                Ok(left) => {
+                    if left {
+                        self.notify_removed(removed_peers);
+                    }
                     self.note_peers_changed();
                     tracing::info!("left the device space");
                     Response::ok(id, ResponseData::Space(self.space_data()))
@@ -1362,6 +1376,20 @@ impl Runtime {
         } else if !widening.devices.is_empty() {
             self.p2p.node().rewind_sync(Some(&widening.devices));
         }
+    }
+
+    /// Tells each device removed here, in the background, so it drops this
+    /// one as well. The user's action has already succeeded either way.
+    fn notify_removed(&self, peers: Vec<Peer>) {
+        if peers.is_empty() {
+            return;
+        }
+        let node = Arc::clone(self.p2p.node());
+        tokio::spawn(async move {
+            for peer in peers {
+                node.notify_removed(&peer).await;
+            }
+        });
     }
 
     fn pair_create_invite(&self, id: u64) -> Response {

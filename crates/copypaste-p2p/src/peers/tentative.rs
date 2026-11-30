@@ -116,6 +116,63 @@ impl PeerStore {
         Ok(())
     }
 
+    /// [`Self::upsert_from_admission`] for a device paired again under a new
+    /// key: its earlier pairing `replaced` leaves in the same write, so one
+    /// device never holds two slots. The device stays in the space; only its
+    /// key changes. Returns that slot as it stood, for [`Self::restore`] to
+    /// bring back if the new pairing does not commit, or `None` when it no
+    /// longer named this device.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::upsert_from_admission`]; the replaced slot is untouched.
+    pub(crate) fn replace_from_admission(
+        &self,
+        snapshot: &mut PeerSnapshot,
+        peer: Peer,
+        admission: Option<crate::group::PairAdmissions>,
+        replaced: &str,
+    ) -> Result<Option<PeerSnapshot>, PeerStoreError> {
+        let mut guard = self.state.write().map_err(|_| PeerStoreError::Poisoned)?;
+        if generation(&guard, &snapshot.pairing_id) != snapshot.generation {
+            return Err(PeerStoreError::Contended);
+        }
+        let same_device = peer.device_id.is_some()
+            && guard
+                .peers
+                .get(replaced)
+                .is_some_and(|old| old.device_id == peer.device_id);
+        let old = same_device.then(|| {
+            let previous = guard.peers.remove(replaced);
+            let previous_admission = guard.pair_admissions.remove(replaced);
+            // Transient: it only marks a pairing whose roster merge is still
+            // owed, which an established pairing has already done.
+            guard.group_admissions.remove(replaced);
+            (previous, previous_admission)
+        });
+        if let Err(error) = self.upsert_locked_certified(&mut guard, peer, admission) {
+            if let Some((previous, previous_admission)) = old {
+                if let Some(previous) = previous {
+                    guard.peers.insert(replaced.to_string(), previous);
+                }
+                if let Some(value) = previous_admission {
+                    guard.pair_admissions.insert(replaced.to_string(), value);
+                }
+            }
+            return Err(error);
+        }
+        snapshot.generation = generation(&guard, &snapshot.pairing_id);
+        Ok(old.map(|(previous, previous_admission)| {
+            bump(&mut guard, replaced);
+            PeerSnapshot {
+                previous_admission,
+                pairing_id: replaced.to_string(),
+                previous,
+                generation: generation(&guard, replaced),
+            }
+        }))
+    }
+
     /// Put the slot back the way [`Self::snapshot`] found it. Never a pairing
     /// that was revoked meanwhile: that would hand the id back.
     ///

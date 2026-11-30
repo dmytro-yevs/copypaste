@@ -147,6 +147,7 @@ async fn serve_peer<S, F, P>(
         });
     }
     let mut nearby_id = None;
+    let mut nearby_fresh = false;
     let addr = stream.peer_addr();
     let relayed = stream.is_relayed();
     let (session, pairing_id) = match Session::accept_with_membership(
@@ -161,9 +162,10 @@ async fn serve_peer<S, F, P>(
             {
                 return None;
             }
-            let candidate = node.pairing.nearby_candidate()?;
-            nearby_id = Some(candidate.token.pairing_id.clone());
-            Some(candidate)
+            let reservation = node.pairing.nearby_candidate()?;
+            nearby_id = Some(reservation.candidate.token.pairing_id.clone());
+            nearby_fresh = reservation.fresh;
+            Some(reservation.candidate)
         },
         || node.peers().metadata_psks(),
     )
@@ -171,7 +173,8 @@ async fn serve_peer<S, F, P>(
     {
         Ok(accepted) => accepted,
         Err(e) => {
-            if let Some(id) = &nearby_id {
+            // An invitation the user is showing stays open for the next try.
+            if let Some(id) = nearby_id.as_ref().filter(|_| nearby_fresh) {
                 node.pairing.cancel_reservation(id);
             }
             if relayed && pending.is_some() {

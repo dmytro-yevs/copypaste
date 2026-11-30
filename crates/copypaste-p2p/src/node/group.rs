@@ -107,6 +107,49 @@ impl Node {
             .map_err(|_| NodeError::Handshake)?;
         Ok((session, peer))
     }
+    /// Tells a device that was just removed here — unpaired, revoked, or left
+    /// behind when this device left the space — what the roster now says.
+    ///
+    /// Without it the other device never learns: this side has already
+    /// dropped the key, so no later session can carry the roster to it, and
+    /// it keeps a pairing that refuses every new one. The notice uses the key
+    /// `peer` still holds and the ordinary roster exchange, which the other
+    /// device applies by dropping this one. Best effort: a device out of
+    /// reach keeps its record until a re-pair replaces it.
+    pub async fn notify_removed(&self, peer: &crate::Peer) {
+        let Ok(snapshot) = self.peers.stored_group() else {
+            return;
+        };
+        for candidate in self.dial_candidates_with_sources(peer, false) {
+            let Ok(session) = crate::Session::connect_to(&candidate.endpoint, &peer.psk).await
+            else {
+                continue;
+            };
+            let mut channel = NoiseChannel::new(session);
+            let delivered = tokio::time::timeout(REMOVAL_NOTICE_TIMEOUT, async {
+                channel
+                    .send(SyncMessage::Group {
+                        protocol_version: VersionRange::SUPPORTED.min,
+                        max_protocol_version: VersionRange::SUPPORTED.wire_max(),
+                        snapshot: snapshot.clone(),
+                    })
+                    .await
+                    .map_err(super::dial::session_error)?;
+                // The reply is the other device's roster. Nothing here pairs
+                // with it any more; it only shows the notice arrived.
+                channel.recv().await.map_err(super::dial::session_error)?;
+                Ok::<_, NodeError>(())
+            })
+            .await;
+            channel.close().await;
+            tracing::debug!(
+                pairing_id = %peer.pairing_id,
+                delivered = matches!(delivered, Ok(Ok(()))),
+                "told a removed device"
+            );
+            return;
+        }
+    }
     pub fn prepare_group<S: SyncSource>(&self, source: &S) -> Result<GroupSnapshot, NodeError> {
         self.peers
             .group_snapshot(
@@ -261,6 +304,10 @@ impl Node {
         Ok(())
     }
 }
+
+/// The roster exchange of a removal notice, once connected. It runs after the
+/// user's action has already succeeded, so it is kept short.
+const REMOVAL_NOTICE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 
 fn group_error(error: crate::PeerStoreError) -> NodeError {
     use copypaste_ipc::sync_issue::SyncIssueCode as Code;

@@ -2734,6 +2734,10 @@
   "@pairingWaitingForOtherDevice": {
     "description": "Pairing status after this device confirmed and the other device has not confirmed yet."
   },
+  "pairingReplacesExisting": "Already paired. Accepting replaces the old pairing.",
+  "@pairingReplacesExisting": {
+    "description": "Shown while confirming a pairing when this device still holds an earlier pairing with the same device that the other device no longer has. Accepting replaces that earlier pairing."
+  },
   "pairingInviteInstructions": "On the other device, choose Enter code or Scan QR.",
   "@pairingInviteInstructions": {
     "description": "Instructions next to a pairing code. 'Enter code' and 'Scan QR' are button names; translate them exactly as devicesEnterCode and devicesScanQr."

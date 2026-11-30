@@ -762,6 +762,7 @@ class FlutterRustPairingSession implements DevicesPairingSession {
       },
       peerName: ceremony.peerName,
       failureMessage: ceremony.failureMessage,
+      replacesPairing: ceremony.replacesPairing,
       expiresIn: ceremony.expiresInMs == null
           ? null
           : Duration(milliseconds: ceremony.expiresInMs!.toInt()),

@@ -625,6 +625,7 @@
   "pairingCodeIncomplete": "Inserisci il codice di abbinamento completo di 8 caratteri.",
   "pairingAddressMissing": "Inserisci l'indirizzo host:port del dispositivo o configura un server relay nelle impostazioni.",
   "pairingWaitingForOtherDevice": "In attesa dell'altro dispositivo",
+  "pairingReplacesExisting": "Già abbinato. Accettare sostituisce l'abbinamento precedente.",
   "pairingInviteInstructions": "Sull'altro dispositivo, scegli Inserisci codice o Scansiona QR.",
   "pairingAddress": "Indirizzo",
   "pairingVerificationCode": "Codice di verifica",

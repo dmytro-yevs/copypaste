@@ -625,6 +625,7 @@
   "pairingCodeIncomplete": "请输入完整的 8 位配对代码。",
   "pairingAddressMissing": "请输入设备的 host:port 地址，或在设置中配置中继服务器。",
   "pairingWaitingForOtherDevice": "正在等待另一台设备",
+  "pairingReplacesExisting": "已配对。接受后将替换之前的配对。",
   "pairingInviteInstructions": "在另一台设备上，选择“输入代码”或“扫描二维码”。",
   "pairingAddress": "地址",
   "pairingVerificationCode": "验证码",

@@ -2259,6 +2259,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pairingWaitingForOtherDevice => 'Warten auf das andere Gerät';
 
   @override
+  String get pairingReplacesExisting =>
+      'Bereits gekoppelt. Annehmen ersetzt die alte Kopplung.';
+
+  @override
   String get pairingInviteInstructions =>
       'Auf dem anderen Gerät „Code eingeben“ oder „QR scannen“ wählen.';
 
