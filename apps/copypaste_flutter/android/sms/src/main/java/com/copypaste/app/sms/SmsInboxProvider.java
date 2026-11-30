@@ -19,12 +19,15 @@ import android.provider.Telephony;
 /**
  * Read-only bridge to new inbox messages for the CopyPaste app, which holds no
  * SMS permission itself. Only packages signed with the CopyPaste key can read
- * it; the caller chooses the starting message and never receives older ones.
+ * it; the caller chooses the starting message and never receives older ones,
+ * nor any message received before {@link #RECENT_WINDOW_MS} ago.
  */
 public final class SmsInboxProvider extends ContentProvider {
     static final String BRIDGE_PERMISSION = "com.copypaste.app.permission.SMS_BRIDGE";
     private static final String OTP_OP = "android:read_otp_sms";
     private static final int PAGE_LIMIT = 32;
+    /** A code is useful for minutes, so older messages never leave this app. */
+    static final long RECENT_WINDOW_MS = 15 * 60 * 1000L;
 
     private ContentObserver inboxObserver;
 
@@ -40,7 +43,8 @@ public final class SmsInboxProvider extends ContentProvider {
         if (!granted(context)) return null;
         observeInbox(context, uri);
         long after = parameter(uri, "after");
-        long since = parameter(uri, "since");
+        // The caller's lower bound can only narrow the read, never widen it.
+        long since = since(parameter(uri, "since"), System.currentTimeMillis());
         // The inbox is read as this app, never on behalf of the caller's identity.
         long identity = Binder.clearCallingIdentity();
         try {
@@ -91,6 +95,11 @@ public final class SmsInboxProvider extends ContentProvider {
             }
         };
         context.getContentResolver().registerContentObserver(Telephony.Sms.CONTENT_URI, true, inboxObserver);
+    }
+
+    /** The earliest receipt time served: the caller's, or the recent window's start. */
+    static long since(long requested, long now) {
+        return Math.max(requested, now - RECENT_WINDOW_MS);
     }
 
     private static long parameter(Uri uri, String name) {
