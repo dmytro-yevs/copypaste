@@ -37,6 +37,7 @@ pub struct RuntimeSettingsData {
     pub auto_download_files: bool,
     pub restore_clipboard_on_start: bool,
     pub log_level: RuntimeLogLevel,
+    pub secret_unlock: RuntimeSecretUnlock,
     /// Absent when the runtime did not report it; never an estimate.
     pub storage_usage: Option<RuntimeStorageUsage>,
 }
@@ -97,6 +98,51 @@ impl From<RuntimeLogLevel> for copypaste_ipc::LogVerbosity {
     }
 }
 
+/// When secret clips ask the device owner to verify.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuntimeSecretUnlock {
+    Always,
+    Session,
+    OneMinute,
+    FiveMinutes,
+    FifteenMinutes,
+    ThirtyMinutes,
+    OneHour,
+    Never,
+}
+
+impl From<copypaste_ipc::SecretUnlock> for RuntimeSecretUnlock {
+    fn from(unlock: copypaste_ipc::SecretUnlock) -> Self {
+        use copypaste_ipc::SecretUnlock as S;
+        match unlock {
+            S::Always => Self::Always,
+            S::Session => Self::Session,
+            S::OneMinute => Self::OneMinute,
+            S::FiveMinutes => Self::FiveMinutes,
+            S::FifteenMinutes => Self::FifteenMinutes,
+            S::ThirtyMinutes => Self::ThirtyMinutes,
+            S::OneHour => Self::OneHour,
+            S::Never => Self::Never,
+        }
+    }
+}
+
+impl From<RuntimeSecretUnlock> for copypaste_ipc::SecretUnlock {
+    fn from(unlock: RuntimeSecretUnlock) -> Self {
+        use RuntimeSecretUnlock as R;
+        match unlock {
+            R::Always => Self::Always,
+            R::Session => Self::Session,
+            R::OneMinute => Self::OneMinute,
+            R::FiveMinutes => Self::FiveMinutes,
+            R::FifteenMinutes => Self::FifteenMinutes,
+            R::ThirtyMinutes => Self::ThirtyMinutes,
+            R::OneHour => Self::OneHour,
+            R::Never => Self::Never,
+        }
+    }
+}
+
 /// History weighed against the storage quota, from one settings reply.
 /// Pinned clips are outside the quota and outside these values.
 #[derive(Debug, Clone)]
@@ -128,6 +174,7 @@ pub struct RuntimeSettingsPatch {
     pub auto_download_files: Option<bool>,
     pub restore_clipboard_on_start: Option<bool>,
     pub log_level: Option<RuntimeLogLevel>,
+    pub secret_unlock: Option<RuntimeSecretUnlock>,
 }
 
 pub async fn get_runtime_settings() -> Result<RuntimeSettingsData, RuntimeError> {
@@ -162,6 +209,7 @@ pub async fn update_runtime_settings(
             auto_download_files: patch.auto_download_files,
             restore_clipboard_on_start: patch.restore_clipboard_on_start,
             log_level: patch.log_level.map(Into::into),
+            secret_unlock: patch.secret_unlock.map(Into::into),
             ..Default::default()
         },
     })
@@ -201,6 +249,7 @@ fn runtime_settings(applied: copypaste_ipc::ConfigApplied) -> RuntimeSettingsDat
         auto_download_files: config.auto_download_files,
         restore_clipboard_on_start: config.restore_clipboard_on_start,
         log_level: config.log_level.into(),
+        secret_unlock: config.secret_unlock.into(),
     }
 }
 

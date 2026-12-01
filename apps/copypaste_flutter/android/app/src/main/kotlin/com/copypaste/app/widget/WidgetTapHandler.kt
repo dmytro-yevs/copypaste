@@ -15,6 +15,7 @@ import com.copypaste.app.RuntimeAccess
 import com.copypaste.app.RuntimeAccessWorker
 import com.copypaste.app.RuntimeErrorCode
 import com.copypaste.app.RuntimeReply
+import com.copypaste.app.SecretAccess
 import com.copypaste.app.deliverTextOp
 import com.copypaste.app.quickaccess.op
 import org.json.JSONArray
@@ -22,12 +23,12 @@ import org.json.JSONObject
 
 /**
  * Copies a tapped widget row (quick-access W2) from the quick-access activity.
- * Secret and masked clips need the device owner first; the runtime writes them
- * with the sensitive flag. Any widget host can fill in the row's extras, so
- * they name the clip but [WidgetClipGate] decides from the runtime whether to
- * authenticate. A module result runs the surface's activate command: its
- * delivery is copied (after authentication when it asks for it), and a form
- * opens the app. Finishes [activity] when done.
+ * Secret and masked clips need the device owner while secrets are locked; the
+ * runtime writes them with the sensitive flag. Any widget host can fill in
+ * the row's extras, so they name the clip but [WidgetClipGate] decides from
+ * the runtime whether to authenticate. A module result runs the surface's
+ * activate command: its delivery is copied (after authentication when it
+ * asks for it), and a form opens the app. Finishes [activity] when done.
  */
 internal class WidgetTapHandler(
     private val activity: Activity,
@@ -43,7 +44,7 @@ internal class WidgetTapHandler(
         runtime.perform({ access -> WidgetClipGate.of(access, id, hint, nowMs()) }) { gate ->
             when (gate) {
                 WidgetClipGate.Copy -> copy(id)
-                WidgetClipGate.Authenticate -> authenticated { copy(id) }
+                WidgetClipGate.Authenticate -> authenticated(id) { copy(id) }
                 WidgetClipGate.Refuse -> done(false)
             }
         }
@@ -54,13 +55,25 @@ internal class WidgetTapHandler(
 
     fun dispose() = authenticator.dispose()
 
-    /** Without a screen lock there is no owner to verify, as everywhere else on the device. */
-    private fun authenticated(action: () -> Unit) {
+    /**
+     * Without a screen lock there is no owner to verify, as everywhere else on
+     * the device. Otherwise the runtime says whether the clip [id] (any secret
+     * when null) needs the owner, and records a verification.
+     */
+    private fun authenticated(id: String?, action: () -> Unit) {
         if (DeviceAuthenticator.availability(activity) == DeviceAuthenticator.Availability.NotConfigured) {
             return action()
         }
-        authenticator.authenticate(activity.getString(R.string.widget_auth_reason)) { outcome ->
-            if (outcome == DeviceAuthenticator.Outcome.Success) action() else activity.finish()
+        runtime.perform({ SecretAccess.read(it) }) { access ->
+            if (access.open(id)) return@perform action()
+            authenticator.authenticate(activity.getString(R.string.widget_auth_reason)) { outcome ->
+                if (outcome == DeviceAuthenticator.Outcome.Success) {
+                    SecretAccess.recordUnlock(runtime)
+                    action()
+                } else {
+                    activity.finish()
+                }
+            }
         }
     }
 
@@ -77,7 +90,7 @@ internal class WidgetTapHandler(
             when (output) {
                 is ModuleOutput.Deliver -> {
                     val delivery = output.delivery
-                    if (delivery.requireAuth) authenticated { write(module, delivery) } else write(module, delivery)
+                    if (delivery.requireAuth) authenticated(null) { write(module, delivery) } else write(module, delivery)
                 }
                 // Forms are filled in in the app.
                 is ModuleOutput.View -> {

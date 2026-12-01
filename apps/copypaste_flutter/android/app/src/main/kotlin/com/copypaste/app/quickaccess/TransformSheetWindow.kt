@@ -8,6 +8,7 @@ import android.window.OnBackInvokedDispatcher
 import com.copypaste.app.DeviceAuthenticator
 import com.copypaste.app.R
 import com.copypaste.app.ScreenshotProtection
+import com.copypaste.app.SecretAccess
 
 /**
  * Hosts a [TransformSheet] in a translucent activity: window dimming,
@@ -44,18 +45,30 @@ internal class TransformSheetWindow(private val activity: Activity, private val 
         if (sheet?.onBack() != true) host.dismiss()
     }
 
+    /** Asks the device owner only while the runtime keeps secrets locked, and records a success there. */
     fun authenticate(done: (Boolean) -> Unit) {
         // Without a secure lock screen there is nothing to verify; the tap is the consent.
         if (DeviceAuthenticator.availability(activity) != DeviceAuthenticator.Availability.Available) return done(true)
-        val authenticator = authenticator ?: DeviceAuthenticator(activity).also { authenticator = it }
-        val reason = activity.getString(R.string.device_auth_reason_unlock_secrets)
-        authenticator.authenticate(reason) { outcome ->
-            if (outcome == DeviceAuthenticator.Outcome.Success) {
-                secure = true
-                applySecure()
+        val worker = QuickAccessRuntime.worker(activity)
+        worker.perform({ SecretAccess.read(it) }) { access ->
+            if (activity.isFinishing || activity.isDestroyed) return@perform
+            if (access.open()) return@perform opened(done)
+            val authenticator = authenticator ?: DeviceAuthenticator(activity).also { authenticator = it }
+            authenticator.authenticate(activity.getString(R.string.device_auth_reason_unlock_secrets)) { outcome ->
+                if (outcome == DeviceAuthenticator.Outcome.Success) {
+                    SecretAccess.recordUnlock(worker)
+                    opened(done)
+                } else {
+                    done(false)
+                }
             }
-            done(outcome == DeviceAuthenticator.Outcome.Success)
         }
+    }
+
+    private fun opened(done: (Boolean) -> Unit) {
+        secure = true
+        applySecure()
+        done(true)
     }
 
     /** Call after `super.onResume()`: the shared screenshot policy may have cleared the flag. */

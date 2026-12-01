@@ -1373,6 +1373,9 @@ fn native_request(json: &str) -> copypaste_ipc::Response {
             )
         }
     };
+    // Work a request schedules, such as the end of a timed secret unlock,
+    // runs on the bridge's async runtime.
+    let _context = crate::api::handler::async_runtime().enter();
     let response = runtime.request_blocking(0, method);
     drop(admission);
     response

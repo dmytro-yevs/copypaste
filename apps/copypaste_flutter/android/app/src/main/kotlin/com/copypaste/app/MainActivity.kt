@@ -233,6 +233,7 @@ class MainActivity : FlutterActivity() {
             override fun onLowMemory() = trimRuntimeMemory()
         }
         private var runtimeMemoryTrimRegistered = false
+        private var secretScreenLockRegistered = false
 
         @Synchronized
         internal fun ensureRuntime(context: Context) {
@@ -251,6 +252,10 @@ class MainActivity : FlutterActivity() {
                     in 600..Int.MAX_VALUE -> "tablet"
                     else -> "unknown"
                 })
+            if (!secretScreenLockRegistered) {
+                SecretScreenLock(RuntimeAccessWorker.native(context)).register(context.applicationContext)
+                secretScreenLockRegistered = true
+            }
         }
     }
 

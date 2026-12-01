@@ -4,7 +4,6 @@ import android.app.KeyguardManager
 import android.content.ClipDescription
 import android.content.Context
 import android.os.Build
-import android.os.SystemClock
 import android.os.UserManager
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
@@ -65,40 +64,6 @@ internal data class FieldPolicy(
                 else -> false
             }
         }
-    }
-}
-
-/**
- * One device authentication reveals secrets until the panel hides or the
- * window elapses. The hide caused by the authentication screen itself does
- * not end it.
- */
-internal class SecretUnlock(
-    private val clock: () -> Long = SystemClock::elapsedRealtime,
-    private val windowMs: Long = WINDOW_MS,
-) {
-    private var until = 0L
-    var authenticating = false
-        private set
-
-    val unlocked: Boolean get() = clock() < until
-
-    fun beginAuthentication() { authenticating = true }
-
-    fun finishAuthentication(success: Boolean) {
-        authenticating = false
-        if (success) until = clock() + windowMs
-    }
-
-    fun onPanelHidden() { if (!authenticating) until = 0L }
-
-    fun lock() {
-        until = 0L
-        authenticating = false
-    }
-
-    companion object {
-        const val WINDOW_MS = 60_000L
     }
 }
 

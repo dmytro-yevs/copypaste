@@ -275,6 +275,9 @@ pub async fn history_ceiling() -> Result<u64, RuntimeError> {
 pub struct SpoilerState {
     pub revision: u64,
     pub revealed_ids: Vec<String>,
+    /// Revealing or using a secret clip that is not revealed asks the device
+    /// owner first.
+    pub locked: bool,
 }
 
 fn spoiler_state(response: copypaste_ipc::Response) -> Result<SpoilerState, RuntimeError> {
@@ -282,12 +285,24 @@ fn spoiler_state(response: copypaste_ipc::Response) -> Result<SpoilerState, Runt
         Some(ResponseData::SpoilerState {
             revision,
             revealed_ids,
+            locked,
         }) => Ok(SpoilerState {
             revision,
             revealed_ids,
+            locked,
         }),
         _ => Err(RuntimeError::internal()),
     }
+}
+
+/// Records that the device owner just verified.
+pub async fn unlock_secrets() -> Result<SpoilerState, RuntimeError> {
+    spoiler_state(crate::client::request(Method::UnlockSecrets).await?)
+}
+
+/// Ends the secret unlock and conceals every clip.
+pub async fn lock_secrets() -> Result<SpoilerState, RuntimeError> {
+    spoiler_state(crate::client::request(Method::LockSecrets).await?)
 }
 
 pub async fn get_spoiler_state() -> Result<SpoilerState, RuntimeError> {

@@ -1722,6 +1722,40 @@ class AppLocalizationsPt extends AppLocalizations {
       'segredo senha sensível oculto spoiler secret password sensitive concealed spoiler';
 
   @override
+  String get settingsSecretUnlockTitle => 'Verificar para ver segredos';
+
+  @override
+  String get settingsSecretUnlockDescription =>
+      'Quando itens secretos pedem sua digital ou senha.';
+
+  @override
+  String get settingsSecretUnlockKeywords =>
+      'secreto senha digital biometria desbloquear verificar bloquear secret password fingerprint touch id biometrics unlock verify lock';
+
+  @override
+  String get settingsSecretUnlockAlways => 'Sempre';
+
+  @override
+  String get settingsSecretUnlockSession => 'Uma vez por sessão';
+
+  @override
+  String settingsSecretUnlockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Por $count minutos',
+      one: 'Por 1 minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSecretUnlockOneHour => 'Por 1 hora';
+
+  @override
+  String get settingsSecretUnlockNever => 'Nunca';
+
+  @override
   String get settingsSkipTransientTitle => 'Ignorar conteúdo temporário';
 
   @override

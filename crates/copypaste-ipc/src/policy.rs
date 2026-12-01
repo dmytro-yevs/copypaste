@@ -172,6 +172,7 @@ impl Method {
             | Self::HistoryCeiling
             | Self::GetSpoilerState
             | Self::SetSpoilerRevealed { .. }
+            | Self::LockSecrets
             | Self::ReorderPinned { .. }
             // Intercepted by the daemon's listener before dispatch.
             | Self::Watch
@@ -227,6 +228,8 @@ impl Method {
             // These decide which backend and account receive this device's
             // history, so another local client must not choose them.
             Self::CloudSetEndpoint { .. } => P::REACTOR.app_only(),
+            // Only the app verifies the device owner, so only it may say so.
+            Self::UnlockSecrets => P::STORE.app_only(),
             Self::CloudSignIn { .. }
             | Self::CloudSignUp { .. }
             | Self::CloudChangePassphrase { .. } => P::REACTOR.app_only().long(),

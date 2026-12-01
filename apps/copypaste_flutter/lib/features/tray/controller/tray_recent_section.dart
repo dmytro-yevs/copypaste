@@ -1,4 +1,5 @@
 import '../../../platform/security/device_authenticator.dart';
+import '../../history/controller/history_spoiler_controller.dart';
 import '../models/tray_menu_model.dart';
 import '../repository/tray_clip_source.dart';
 
@@ -9,18 +10,21 @@ class TrayRecentSection {
   TrayRecentSection({
     required TrayClipSource source,
     required DeviceAuthenticator authenticator,
+    required SecretAccessRepository secrets,
   }) : _source = source,
-       _authenticator = authenticator;
+       _authenticator = authenticator,
+       _secrets = secrets;
 
   final TrayClipSource _source;
   final DeviceAuthenticator _authenticator;
+  final SecretAccessRepository _secrets;
   int _generation = 0;
 
   /// Whether each clip the menu last offered was masked. Only ids are kept,
   /// so a choice made after the menu closed is still checked correctly.
   final Map<String, bool> _offered = {};
 
-  /// Whether choosing [clipId] needs device authentication. A clip this
+  /// Whether choosing [clipId] goes through the secret unlock. A clip this
   /// section never offered is treated as masked.
   bool requiresUnlock(String clipId) => _offered[clipId] ?? true;
 
@@ -45,12 +49,16 @@ class TrayRecentSection {
         (availability) => availability,
         onError: _none,
       ),
+      _secrets.readSpoilers().then<Object?>((state) => state, onError: _none),
     ]);
     if (generation != _generation) return null;
     final recent = results[0] as List<TrayClip>?;
     final latest = results[1] as TrayClip?;
     final skipped = results[2] as List<TraySkipEntry>? ?? const [];
-    final copyable = results[3] == DeviceAuthAvailability.available;
+    final secrets = results[4] as HistorySpoilerState?;
+    final copyable =
+        secrets?.locked == false ||
+        results[3] == DeviceAuthAvailability.available;
     _offered
       ..clear()
       ..addEntries([

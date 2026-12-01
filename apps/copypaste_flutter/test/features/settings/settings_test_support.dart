@@ -120,6 +120,7 @@ class FakeSettingsRepository implements SettingsRepository {
       maxFileSizeBytes:
           change.maxFileSizeBytes ?? currentSettings.maxFileSizeBytes,
       skipSecret: change.skipSecret ?? currentSettings.skipSecret,
+      secretUnlock: change.secretUnlock ?? currentSettings.secretUnlock,
       skipTransient: change.skipTransient ?? currentSettings.skipTransient,
       retentionDays: change.retentionDays ?? currentSettings.retentionDays,
       storageQuotaBytes:

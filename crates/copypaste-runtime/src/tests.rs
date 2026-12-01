@@ -292,6 +292,36 @@ async fn spoiler_conceal_of_an_empty_session_does_not_reload_history() {
 }
 
 #[tokio::test]
+async fn one_unlock_holds_until_a_lock_or_a_new_unlock_choice() {
+    let (runtime, _dir) = fixture();
+    let locked = |response: Response| match response.data {
+        Some(ResponseData::SpoilerState { locked, .. }) => locked,
+        other => panic!("unexpected reply {other:?}"),
+    };
+    assert!(locked(runtime.request(1, Method::GetSpoilerState).await));
+    assert!(!locked(runtime.request(2, Method::UnlockSecrets).await));
+    assert!(!locked(runtime.request(3, Method::GetSpoilerState).await));
+    assert!(locked(runtime.request(4, Method::LockSecrets).await));
+
+    runtime.request(5, Method::UnlockSecrets).await;
+    let mut events = runtime.subscribe_events();
+    let changed = runtime
+        .request(
+            6,
+            Method::SetConfig {
+                patch: copypaste_ipc::ConfigPatch {
+                    secret_unlock: Some(copypaste_ipc::SecretUnlock::FiveMinutes),
+                    ..Default::default()
+                },
+            },
+        )
+        .await;
+    assert!(changed.ok);
+    assert_eq!(events.try_recv().unwrap().event, EventKind::Items);
+    assert!(locked(runtime.request(7, Method::GetSpoilerState).await));
+}
+
+#[tokio::test]
 async fn spoiler_visibility_is_shared_locally_and_reset_by_a_secret_choice() {
     let (runtime, _dir) = fixture();
     seed_text(&runtime, "private", "private body");

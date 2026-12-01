@@ -1,4 +1,5 @@
 import 'package:copypaste_flutter/features/devices/devices_gateway.dart';
+import 'package:copypaste_flutter/features/history/controller/history_spoiler_controller.dart';
 import 'package:copypaste_flutter/features/tray/controller/tray_menu_controller.dart';
 import 'package:copypaste_flutter/features/tray/models/tray_menu_model.dart';
 import 'package:copypaste_flutter/features/tray/repository/tray_clip_source.dart';
@@ -96,12 +97,18 @@ void main() {
     },
   );
 
-  test('copying a secret needs a successful device authentication', () async {
+  test('copying a secret asks the device owner only while locked', () async {
     final surface = _FakeSurface();
     final source = _FakeSource();
+    final secrets = _FakeSecrets();
     final authenticator = _FakeAuthenticator()
       ..results.addAll([DeviceAuthResult.cancelled, DeviceAuthResult.success]);
-    final controller = _controller(surface, source, authenticator);
+    final controller = _controller(
+      surface,
+      source,
+      authenticator,
+      secrets: secrets,
+    );
     await controller.start();
     controller.trayMenuOpened();
     await pumpEventQueue();
@@ -110,8 +117,11 @@ void main() {
     expect(source.copied, isEmpty);
     await controller.trayActionSelected(const TrayCopyClipAction('secret'));
     expect(source.copied, ['secret']);
+    expect(secrets.unlocks, 1);
+    // The recorded unlock is shared: the next copy does not ask again.
+    await controller.trayActionSelected(const TrayCopyClipAction('secret'));
     await controller.trayActionSelected(const TrayCopyClipAction('plain'));
-    expect(source.copied, ['secret', 'plain']);
+    expect(source.copied, ['secret', 'secret', 'plain']);
     expect(authenticator.prompts, 2);
     await controller.dispose();
   });
@@ -183,11 +193,13 @@ TrayMenuController _controller(
   _FakeSource source,
   _FakeAuthenticator authenticator, {
   _FakeSyncSource? sync,
+  _FakeSecrets? secrets,
 }) => TrayMenuController(
   surface: surface,
   source: source,
   syncSource: sync ?? _FakeSyncSource(),
   authenticator: authenticator,
+  secrets: secrets ?? _FakeSecrets(),
   preferencesStore: MemoryTrayPreferencesStore(),
   loadOnOpen: true,
 );
@@ -289,6 +301,25 @@ class _FakeSyncSource implements TraySyncSource {
     } else {
       _phone = policy;
     }
+  }
+}
+
+/// The runtime's secret state under the once-per-session policy.
+class _FakeSecrets implements SecretAccessRepository {
+  bool locked = true;
+  int unlocks = 0;
+
+  HistorySpoilerState get _state =>
+      HistorySpoilerState(unlocks, const {}, locked: locked);
+
+  @override
+  Future<HistorySpoilerState> readSpoilers() async => _state;
+
+  @override
+  Future<HistorySpoilerState> unlockSecrets() async {
+    unlocks += 1;
+    locked = false;
+    return _state;
   }
 }
 

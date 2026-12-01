@@ -1723,6 +1723,43 @@ class AppLocalizationsPl extends AppLocalizations {
       'poufne hasło wrażliwe ukryte spoiler secret password sensitive concealed spoiler';
 
   @override
+  String get settingsSecretUnlockTitle =>
+      'Weryfikacja przed pokazaniem tajnych';
+
+  @override
+  String get settingsSecretUnlockDescription =>
+      'Kiedy tajne elementy proszą o odcisk palca lub hasło.';
+
+  @override
+  String get settingsSecretUnlockKeywords =>
+      'tajne hasło odcisk palca biometria odblokuj weryfikuj blokada secret password fingerprint touch id biometrics unlock verify lock';
+
+  @override
+  String get settingsSecretUnlockAlways => 'Za każdym razem';
+
+  @override
+  String get settingsSecretUnlockSession => 'Raz na sesję';
+
+  @override
+  String settingsSecretUnlockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Przez $count minuty',
+      many: 'Przez $count minut',
+      few: 'Przez $count minuty',
+      one: 'Przez $count minutę',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSecretUnlockOneHour => 'Przez 1 godzinę';
+
+  @override
+  String get settingsSecretUnlockNever => 'Nigdy';
+
+  @override
   String get settingsSkipTransientTitle =>
       'Pomijaj tymczasową zawartość schowka';
 

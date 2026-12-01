@@ -184,6 +184,11 @@ DeviceAuthentication::~DeviceAuthentication() {
   if (sink_ != nullptr) ::DestroyWindow(sink_);
 }
 
+void DeviceAuthentication::SetVerifyingChanged(
+    std::function<void(bool)> changed) {
+  verifying_changed_ = std::move(changed);
+}
+
 bool DeviceAuthentication::EnsureSink() {
   if (sink_ != nullptr) return true;
   const HINSTANCE instance = ::GetModuleHandleW(nullptr);
@@ -212,6 +217,7 @@ void DeviceAuthentication::Start(bool verify, const std::wstring& message,
   pending->verify = verify;
   HRESULT hr;
   if (verify) {
+    if (verifying_changed_) verifying_changed_(true);
     ComPtr<IAsyncOperation<UserConsentVerificationResult>> operation;
     hr = RequestVerification(owner_, message, &operation);
     if (SUCCEEDED(hr)) hr = Observe(operation, sink_, id, &pending->operation);
@@ -222,6 +228,7 @@ void DeviceAuthentication::Start(bool verify, const std::wstring& message,
   }
   if (FAILED(hr)) {
     if (pending->operation) pending->operation->Cancel();
+    if (verify && verifying_changed_) verifying_changed_(false);
     result->Success(flutter::EncodableValue(std::string(failure)));
     return;
   }
@@ -234,6 +241,7 @@ void DeviceAuthentication::Complete(UINT_PTR id, LPARAM code) {
   if (found == pending_.end()) return;
   auto pending = std::move(found->second);
   pending_.erase(found);
+  if (pending->verify && verifying_changed_) verifying_changed_(false);
   const int value = static_cast<int>(code);
   pending->result->Success(flutter::EncodableValue(std::string(
       pending->verify ? DeviceAuthenticationResults::Verification(value)

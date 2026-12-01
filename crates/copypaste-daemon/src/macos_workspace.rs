@@ -30,12 +30,17 @@ use objc2_app_kit::{
     NSWorkspaceSessionDidBecomeActiveNotification, NSWorkspaceSessionDidResignActiveNotification,
     NSWorkspaceWillSleepNotification,
 };
-use objc2_foundation::{MainThreadMarker, NSNotification, NSNotificationCenter, NSObject};
+use objc2_foundation::{
+    MainThreadMarker, NSDistributedNotificationCenter, NSNotification, NSNotificationCenter,
+    NSNotificationName, NSObject, NSString,
+};
 use tokio::sync::watch;
 use tracing::warn;
 
 // Capture is serialized, but bound the service independently of its caller.
 const MAX_REQUESTS: usize = 16;
+// Posted to the distributed center when the screen locks.
+const SCREEN_LOCKED: &str = "com.apple.screenIsLocked";
 static SERVICE: Mutex<Option<Weak<Shared>>> = Mutex::new(None);
 static NEXT_SERVICE_ID: AtomicU64 = AtomicU64::new(1);
 
@@ -153,6 +158,8 @@ struct MainContext {
     result: RefCell<Option<anyhow::Result<()>>>,
     observers: Vec<Retained<NSObject>>,
     notification_center: Retained<NSNotificationCenter>,
+    lock_observer: Retained<NSObject>,
+    distributed_center: Retained<NSDistributedNotificationCenter>,
 }
 
 impl MainContext {
@@ -232,6 +239,7 @@ impl Drop for MainContext {
         for observer in &self.observers {
             unsafe { self.notification_center.removeObserver(observer) };
         }
+        unsafe { self.distributed_center.removeObserver(&self.lock_observer) };
     }
 }
 
@@ -264,6 +272,17 @@ enum NotificationKind {
     Gap,
     /// A coverage gap that also resumes the deadline task.
     Wake,
+    /// A coverage gap that also ends the secret unlock: sleep or a switch to
+    /// another user.
+    SessionEnd,
+    /// Ends the secret unlock; the foreground application stays as it was.
+    ScreenLock,
+}
+
+impl NotificationKind {
+    fn ends_session(self) -> bool {
+        matches!(self, Self::SessionEnd | Self::ScreenLock)
+    }
 }
 
 fn notification_bundle(notification: NonNull<NSNotification>) -> Option<String> {
@@ -285,11 +304,8 @@ fn notification_bundle(notification: NonNull<NSNotification>) -> Option<String> 
     }
 }
 
-fn install_observers(
-    center: &NSNotificationCenter,
-    shared: &Arc<Shared>,
-) -> Vec<Retained<NSObject>> {
-    let notifications = unsafe {
+fn workspace_notifications() -> [(&'static NSNotificationName, NotificationKind); 6] {
+    unsafe {
         [
             (
                 NSWorkspaceDidActivateApplicationNotification,
@@ -299,56 +315,74 @@ fn install_observers(
                 NSWorkspaceDidDeactivateApplicationNotification,
                 NotificationKind::Deactivated,
             ),
-            (NSWorkspaceWillSleepNotification, NotificationKind::Gap),
+            (
+                NSWorkspaceWillSleepNotification,
+                NotificationKind::SessionEnd,
+            ),
             (NSWorkspaceDidWakeNotification, NotificationKind::Wake),
             (
                 NSWorkspaceSessionDidResignActiveNotification,
-                NotificationKind::Gap,
+                NotificationKind::SessionEnd,
             ),
             (
                 NSWorkspaceSessionDidBecomeActiveNotification,
                 NotificationKind::Gap,
             ),
         ]
-    };
-    notifications
+    }
+}
+
+fn install_observers(
+    center: &NSNotificationCenter,
+    shared: &Arc<Shared>,
+) -> Vec<Retained<NSObject>> {
+    workspace_notifications()
         .into_iter()
-        .map(|(name, kind)| {
-            let shared = Arc::clone(shared);
-            let block = RcBlock::new(move |notification: NonNull<NSNotification>| {
-                let result = catch_unwind(AssertUnwindSafe(|| {
-                    if matches!(kind, NotificationKind::Wake) {
-                        crate::power::resumed();
-                    }
-                    // Delivery with no operation queue is synchronous on the posting
-                    // thread. Off-main delivery records unknown coverage directly
-                    // under the decision's history mutex without accessing Cocoa.
-                    if MainThreadMarker::new().is_none() {
-                        shared.record(None);
-                        return;
-                    }
-                    autoreleasepool(|_| match kind {
-                        NotificationKind::Activated => {
-                            shared.record(notification_bundle(notification))
-                        }
-                        NotificationKind::Deactivated => {
-                            shared.deactivate(notification_bundle(notification))
-                        }
-                        NotificationKind::Gap | NotificationKind::Wake => shared.record(None),
-                    });
-                }));
-                if let Err(payload) = result {
-                    std::mem::forget(payload);
-                    shared.fail();
-                }
-            });
-            // No raw MainContext pointer is captured: queued/in-progress observer
-            // blocks may safely retain primitive Shared state after service teardown.
-            unsafe {
-                center.addObserverForName_object_queue_usingBlock(Some(name), None, None, &block)
-            }
-        })
+        .map(|(name, kind)| observe(center, name, kind, shared))
         .collect()
+}
+
+fn observe(
+    center: &NSNotificationCenter,
+    name: &NSNotificationName,
+    kind: NotificationKind,
+    shared: &Arc<Shared>,
+) -> Retained<NSObject> {
+    let shared = Arc::clone(shared);
+    let block = RcBlock::new(move |notification: NonNull<NSNotification>| {
+        let result = catch_unwind(AssertUnwindSafe(|| {
+            if matches!(kind, NotificationKind::Wake) {
+                crate::power::resumed();
+            }
+            if kind.ends_session() {
+                crate::power::session_ended();
+            }
+            // Delivery with no operation queue is synchronous on the posting
+            // thread. Off-main delivery records unknown coverage directly
+            // under the decision's history mutex without accessing Cocoa.
+            if MainThreadMarker::new().is_none() {
+                shared.record(None);
+                return;
+            }
+            autoreleasepool(|_| match kind {
+                NotificationKind::Activated => shared.record(notification_bundle(notification)),
+                NotificationKind::Deactivated => {
+                    shared.deactivate(notification_bundle(notification))
+                }
+                NotificationKind::Gap | NotificationKind::Wake | NotificationKind::SessionEnd => {
+                    shared.record(None)
+                }
+                NotificationKind::ScreenLock => {}
+            });
+        }));
+        if let Err(payload) = result {
+            std::mem::forget(payload);
+            shared.fail();
+        }
+    });
+    // No raw MainContext pointer is captured: queued/in-progress observer
+    // blocks may safely retain primitive Shared state after service teardown.
+    unsafe { center.addObserverForName_object_queue_usingBlock(Some(name), None, None, &block) }
 }
 
 struct MainService {
@@ -385,6 +419,16 @@ impl MainService {
         let workspace = unsafe { NSWorkspace::sharedWorkspace() };
         let notification_center = unsafe { workspace.notificationCenter() };
         let observers = install_observers(&notification_center, &shared);
+        let distributed_center = unsafe { NSDistributedNotificationCenter::defaultCenter() };
+        let lock_observer = observe(
+            &distributed_center,
+            &NSString::from_str(SCREEN_LOCKED),
+            NotificationKind::ScreenLock,
+            &shared,
+        );
+        // AppKit holds distributed notifications while an app is inactive, and
+        // this background-only process never becomes active.
+        unsafe { distributed_center.setSuspended(false) };
         // Register first, then seed the current app. Keep any earlier notification
         // records; the initial pasteboard generation has no previous coverage.
         shared.record(unsafe {
@@ -399,6 +443,8 @@ impl MainService {
             result: RefCell::new(None),
             observers,
             notification_center,
+            lock_observer,
+            distributed_center,
         });
         let mut source_context = CFRunLoopSourceContext {
             version: 0,
@@ -580,6 +626,22 @@ mod tests {
             sample,
             reply,
         }
+    }
+    #[test]
+    fn sleep_session_switch_and_screen_lock_end_the_secret_unlock() {
+        let ending: Vec<String> = workspace_notifications()
+            .into_iter()
+            .filter(|(_, kind)| kind.ends_session())
+            .map(|(name, _)| name.to_string())
+            .collect();
+        assert_eq!(
+            ending,
+            [
+                "NSWorkspaceWillSleepNotification",
+                "NSWorkspaceSessionDidResignActiveNotification"
+            ]
+        );
+        assert!(NotificationKind::ScreenLock.ends_session());
     }
     #[test]
     fn unavailable_appkit_does_not_attempt_setup() {

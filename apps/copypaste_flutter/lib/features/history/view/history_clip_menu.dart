@@ -71,7 +71,7 @@ Future<void> shareHistoryClips(
   );
   if (!context.mounted) return;
   switch (result) {
-    case HistoryShareResult.shared:
+    case HistoryShareResult.shared || HistoryShareResult.cancelled:
       return;
     case HistoryShareResult.filesOnly:
       AppToast.show(
@@ -296,6 +296,12 @@ Future<void> runHistoryClipAction(
   required HistoryClipAction action,
 }) async {
   final capabilities = controller.capabilities;
+  // These hand the content out; queueing asks in addHistoryClipsToQueue.
+  if (action == HistoryClipAction.edit ||
+      action == HistoryClipAction.transform ||
+      action == HistoryClipAction.sendTo) {
+    if (!await controller.secrets.unlock([clip]) || !context.mounted) return;
+  }
   switch (action) {
     case HistoryClipAction.edit:
       await _editClip(context, controller, clip.id);
@@ -347,12 +353,13 @@ Future<void> showHistoryNewClipDrawer(
 }
 
 /// Appends [clipIds] to the paste queue in the given order, which is the
-/// order the user selected them in.
+/// order the user selected them in. Locked secrets ask first.
 Future<void> addHistoryClipsToQueue(
   BuildContext context, {
   required HistoryController controller,
   required List<String> clipIds,
 }) async {
+  if (!await controller.secrets.unlockIds(clipIds) || !context.mounted) return;
   final pending = await controller.capabilities.addToQueue(clipIds);
   if (!context.mounted) return;
   if (pending == null) {

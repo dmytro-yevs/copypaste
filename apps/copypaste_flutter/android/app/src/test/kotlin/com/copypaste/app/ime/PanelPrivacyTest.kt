@@ -80,7 +80,7 @@ class PanelPrivacyTest {
         assertTrue(renderedText(root).none { "note" in it })
     }
 
-    @Test fun secretsNeedDeviceAuthenticationAgainAfterThePanelHides() {
+    @Test fun oneVerificationHoldsAcrossHidesUntilTheRuntimeLocksSecrets() {
         val runtime = FakeRuntime(listOf(FakeRuntime.item("s", "s3cret", secret = true)))
         val editor = EditText(activity).apply { activity.setContentView(this) }
         val host = FakeHost(editor.onCreateInputConnection(EditorInfo()))
@@ -88,22 +88,29 @@ class PanelPrivacyTest {
         panel.createView()
         val text = field(InputType.TYPE_CLASS_TEXT)
         panel.onShow(text)
-        val secret = panel.history.loaded.single()
 
-        panel.onItemTapped(secret)
+        panel.onItemTapped(panel.history.loaded.single())
 
         val intent = host.launched.single()
         assertEquals(QuickAccessActivity.ACTION_AUTHENTICATE, intent.action)
         assertEquals(QuickAccessActivity::class.java.name, intent.component!!.className)
         assertFalse("get" in runtime.methods)
 
+        // The authentication screen hides the panel; the insert waits for it to return.
+        panel.onHide()
         panel.onAuthenticated(DeviceAuthenticator.Outcome.Success)
+        panel.onShow(text)
         assertEquals("s3cret", editor.text.toString())
+        assertTrue("unlock_secrets" in runtime.methods)
 
         panel.onHide()
         panel.onShow(text)
         panel.onItemTapped(panel.history.loaded.single())
+        assertEquals(1, host.launched.size)
+        assertEquals(2, runtime.methods.count { it == "get" })
 
+        runtime.secretsLocked = true
+        panel.onItemTapped(panel.history.loaded.single())
         assertEquals(2, host.launched.size)
     }
 

@@ -127,7 +127,8 @@ class _QuickPasteViewState extends State<QuickPasteView>
     try {
       // Masked rows never load content they would not show.
       final masked =
-          controller.maskedMode || (clip.secret && controller.secretsLocked);
+          controller.maskedMode ||
+          (clip.secret && !controller.secretAllowed(clip.id));
       if (clip.secret && !masked) {
         clip = await controller.history.media.spoilerContent(clip.id);
       }
@@ -183,6 +184,7 @@ class _QuickPasteViewState extends State<QuickPasteView>
     _query = controller.history.window.query;
     _noticeRevision = controller.noticeRevision;
     controller.confirmUnlock = _confirmUnlock;
+    controller.history.secrets.confirmUnlock = _confirmUnlock;
     controller.addListener(_presentationChanged);
     _scroll.addListener(_recentScrolled);
     _pinnedScroll.addListener(_pinnedScrolled);
@@ -394,6 +396,9 @@ class _QuickPasteViewState extends State<QuickPasteView>
     WidgetsBinding.instance.removeObserver(this);
     if (controller.confirmUnlock == _confirmUnlock) {
       controller.confirmUnlock = null;
+    }
+    if (controller.history.secrets.confirmUnlock == _confirmUnlock) {
+      controller.history.secrets.confirmUnlock = null;
     }
     controller.removeListener(_presentationChanged);
     controller.history.window.beforeWindowChange = null;
@@ -1367,8 +1372,11 @@ class _ClipContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (controller.maskedMode || (clip.secret && controller.secretsLocked)) {
+    if (controller.maskedMode) {
       return _MaskedClip(clip: clip, controller: controller);
+    }
+    if (clip.secret && !controller.secretAllowed(clip.id)) {
+      return _MaskedClip(clip: clip, controller: controller, unlockable: true);
     }
     if (clip.secret && !revealed) {
       return FutureBuilder<HistoryClip>(
@@ -1378,6 +1386,7 @@ class _ClipContent extends StatelessWidget {
           child: SecretSpoiler(
             clipId: clip.id,
             controller: controller.history.spoilers,
+            unlock: () => controller.requestSecret(clip.id),
             key: ValueKey(
               'quick-spoiler-${clip.id}-${controller.presentationGeneration}',
             ),
@@ -1449,12 +1458,17 @@ class _ClipContent extends StatelessWidget {
 const _maskDots = '••••••••';
 
 /// A row's content while it must stay hidden: its kind only, and for a
-/// locked secret the action that unlocks secrets.
+/// locked secret ([unlockable]) the action that reveals it.
 class _MaskedClip extends StatelessWidget {
-  const _MaskedClip({required this.clip, required this.controller});
+  const _MaskedClip({
+    required this.clip,
+    required this.controller,
+    this.unlockable = false,
+  });
 
   final HistoryClip clip;
   final QuickPasteController controller;
+  final bool unlockable;
 
   @override
   Widget build(BuildContext context) {
@@ -1477,17 +1491,20 @@ class _MaskedClip extends StatelessWidget {
             ),
           ),
         ),
-        if (clip.secret && controller.secretsLocked && !controller.maskedMode)
+        if (unlockable)
           AppTooltip(
             tooltip: (context) =>
                 TooltipContainer(child: Text(l10n.quickPasteUnlockSecrets)),
             child: Button.ghost(
               key: ValueKey('quick-paste-unlock-${clip.id}'),
-              style: AppTheme.controlButtonStyle(const ButtonStyle.ghostIcon()),
-              onPressed: () => unawaited(controller.unlockSecrets()),
+              style: AppTheme.inlineIconButtonStyle,
+              onPressed: () => unawaited(controller.revealSecret(clip.id)),
               child: Semantics(
                 label: l10n.quickPasteUnlockSecrets,
-                child: const AppIconFrame(child: Icon(LucideIcons.lock)),
+                child: const AppIconFrame(
+                  size: AppIconSize.sm,
+                  child: Icon(LucideIcons.lock, size: AppIconSize.sm),
+                ),
               ),
             ),
           ),

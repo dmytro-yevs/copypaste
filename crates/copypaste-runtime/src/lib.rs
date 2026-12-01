@@ -71,7 +71,7 @@ pub struct Runtime {
     p2p: P2p,
     settings: Arc<Settings>,
     modules: Arc<copypaste_modules::ModuleHost>,
-    spoilers: copypaste_core::spoiler::Spoilers,
+    spoilers: Arc<copypaste_core::spoiler::Spoilers>,
     instant_clipboard: Arc<copypaste_core::sync::InstantClipboard>,
     file_downloads: Arc<copypaste_core::file_download::FileDownloads>,
     file_jobs: Arc<features::FileJobs>,

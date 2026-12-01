@@ -17,10 +17,15 @@ class SecretSpoiler extends StatefulWidget {
     required this.clipId,
     required this.controller,
     required this.child,
+    this.unlock,
   });
   final String clipId;
   final HistorySpoilerController controller;
   final Widget child;
+
+  /// Asks the device owner before the clip is revealed; it stays concealed
+  /// unless this answers true.
+  final Future<bool> Function()? unlock;
 
   @override
   State<SecretSpoiler> createState() => _SecretSpoilerState();
@@ -33,6 +38,7 @@ class _SecretSpoilerState extends State<SecretSpoiler>
 
   late final _motion = AppSpoilerMotion(vsync: this);
   bool _revealed = false;
+  bool _unlocking = false;
   Offset? _origin;
 
   // Flutter paints the dust only while it is on screen, yet a running
@@ -110,6 +116,20 @@ class _SecretSpoilerState extends State<SecretSpoiler>
     });
   }
 
+  Future<void> _reveal() async {
+    final unlock = widget.unlock;
+    if (unlock != null) {
+      if (_unlocking) return;
+      _unlocking = true;
+      try {
+        if (!await unlock() || !mounted) return;
+      } finally {
+        _unlocking = false;
+      }
+    }
+    await widget.controller.setRevealed(widget.clipId, true);
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if ((state == AppLifecycleState.hidden ||
@@ -159,8 +179,7 @@ class _SecretSpoilerState extends State<SecretSpoiler>
                 onPointerDown: (event) => _origin = event.localPosition,
                 child: Button.ghost(
                   style: AppTheme.spoilerButtonStyle,
-                  onPressed: () =>
-                      widget.controller.setRevealed(widget.clipId, true),
+                  onPressed: () => unawaited(_reveal()),
                   child: ExcludeSemantics(
                     child: SizedBox.expand(
                       child: ClipRRect(

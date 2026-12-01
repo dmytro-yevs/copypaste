@@ -36,6 +36,8 @@ fn wire_name(method: &Method) -> &'static str {
         Method::SetSecret { .. } => "set_secret",
         Method::GetSpoilerState => "get_spoiler_state",
         Method::SetSpoilerRevealed { .. } => "set_spoiler_revealed",
+        Method::UnlockSecrets => "unlock_secrets",
+        Method::LockSecrets => "lock_secrets",
         Method::ReorderPinned { .. } => "reorder_pinned",
         Method::PairCreateInvite => "pair_create_invite",
         Method::PairJoin { .. } => "pair_join",
@@ -131,6 +133,8 @@ fn catalog() -> Vec<Value> {
         json!({"method":"set_secret","params":{"id":"item","secret":true}}),
         json!({"method":"get_spoiler_state"}),
         json!({"method":"set_spoiler_revealed","params":{"id":"item","revealed":true}}),
+        json!({"method":"unlock_secrets"}),
+        json!({"method":"lock_secrets"}),
         json!({"method":"reorder_pinned","params":{"ids":["item"]}}),
         json!({"method":"pair_create_invite"}),
         json!({"method":"pair_nearby","params":{"addr":"127.0.0.1:1"}}),
@@ -191,7 +195,7 @@ fn every_ipc_method_has_one_executable_wire_contract() {
     }
     assert_eq!(
         names.len(),
-        74,
+        76,
         "a Method has no wire fixture, or this count was not bumped with it"
     );
 }
@@ -244,6 +248,8 @@ fn caller(method: &Method) -> Caller {
         Method::SetSecret { .. } => Anyone,
         Method::GetSpoilerState => Anyone,
         Method::SetSpoilerRevealed { .. } => Anyone,
+        Method::UnlockSecrets => App,
+        Method::LockSecrets => Anyone,
         Method::ReorderPinned { .. } => Anyone,
         Method::PairCreateInvite => Anyone,
         Method::PairJoin { .. } => Anyone,
@@ -310,7 +316,7 @@ fn every_method_has_its_reviewed_privilege() {
             "{method:?}"
         );
     }
-    assert_eq!(names.len(), 74, "every Method has a sample above");
+    assert_eq!(names.len(), 76, "every Method has a sample above");
 }
 
 #[test]

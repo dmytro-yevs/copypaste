@@ -69,6 +69,14 @@ Future<BigInt> deleteClipsThrough({PlatformInt64? through}) =>
 Future<BigInt> historyCeiling() =>
     RustLib.instance.api.crateApiHistoryHistoryCeiling();
 
+/// Records that the device owner just verified.
+Future<SpoilerState> unlockSecrets() =>
+    RustLib.instance.api.crateApiHistoryUnlockSecrets();
+
+/// Ends the secret unlock and conceals every clip.
+Future<SpoilerState> lockSecrets() =>
+    RustLib.instance.api.crateApiHistoryLockSecrets();
+
 Future<SpoilerState> getSpoilerState() =>
     RustLib.instance.api.crateApiHistoryGetSpoilerState();
 
@@ -343,10 +351,19 @@ class SpoilerState {
   final BigInt revision;
   final List<String> revealedIds;
 
-  const SpoilerState({required this.revision, required this.revealedIds});
+  /// Revealing or using a secret clip that is not revealed asks the device
+  /// owner first.
+  final bool locked;
+
+  const SpoilerState({
+    required this.revision,
+    required this.revealedIds,
+    required this.locked,
+  });
 
   @override
-  int get hashCode => revision.hashCode ^ revealedIds.hashCode;
+  int get hashCode =>
+      revision.hashCode ^ revealedIds.hashCode ^ locked.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -354,5 +371,6 @@ class SpoilerState {
       other is SpoilerState &&
           runtimeType == other.runtimeType &&
           revision == other.revision &&
-          revealedIds == other.revealedIds;
+          revealedIds == other.revealedIds &&
+          locked == other.locked;
 }

@@ -18,14 +18,16 @@ import '../repository/history_repository.dart';
 import 'history_errors.dart';
 import 'history_refresh_coordinator.dart';
 import 'history_scope.dart';
+import 'history_secret_gate.dart';
 import 'history_selection_controller.dart';
 import '../../../shared/ignored_failure.dart';
 
 enum HistoryFileDownloadResult { saved, cancelled, failed }
 
 /// How a share of several clips ended. [filesOnly] left their text out
-/// because the share sheet does not take text together with files.
-enum HistoryShareResult { shared, filesOnly, failed }
+/// because the share sheet does not take text together with files;
+/// [cancelled] shared nothing because the device owner was not verified.
+enum HistoryShareResult { shared, filesOnly, cancelled, failed }
 
 /// Clipboard copies, shares, file downloads and file imports with their
 /// pending state.
@@ -41,7 +43,9 @@ class HistoryTransferController {
     this.fileOperations,
     PlatformShareGateway share = const PlatformShareGateway(),
     Future<Directory> Function()? temporaryDirectory,
+    required HistorySecretGate secrets,
   }) : _selection = selection,
+       _secrets = secrets,
        _fileTransfer = fileTransfer,
        _fileDownloader = fileDownloader,
        _filePicker = filePicker,
@@ -54,6 +58,7 @@ class HistoryTransferController {
   final HistoryErrors _errors;
   final HistoryRefreshCoordinator _refresh;
   final HistorySelectionController _selection;
+  final HistorySecretGate _secrets;
   final HistoryFileTransfer _fileTransfer;
   final HistoryFileDownloader? _fileDownloader;
   final HistoryFilePicker? _filePicker;
@@ -147,17 +152,30 @@ class HistoryTransferController {
     _scope.notify();
   }
 
+  /// Copies the selected clip without asking; a caller that copies a secret
+  /// this way verifies the device owner first, as Quick Paste does.
   Future<bool> copySelected({required bool plainText}) async {
     final clip = _selection.selectedClip;
     if (clip == null) {
       return false;
     }
-    return copyClip(clip.id, plainText: plainText);
+    return _copy(clip.id, plainText: plainText, verify: false);
   }
 
-  Future<bool> copyClip(String id, {bool plainText = false}) async {
+  /// Copies [id]. A locked secret asks the device owner first and stays
+  /// uncopied when they are not verified.
+  Future<bool> copyClip(String id, {bool plainText = false}) =>
+      _copy(id, plainText: plainText, verify: true);
+
+  Future<bool> _copy(
+    String id, {
+    required bool plainText,
+    required bool verify,
+  }) async {
     if (_scope.disposed) return false;
     try {
+      if (verify && !await _secrets.unlockIds([id])) return false;
+      if (_scope.disposed) return false;
       if (plainText) {
         await _scope.repository.copyPlainText(id);
       } else {
@@ -202,13 +220,16 @@ class HistoryTransferController {
   };
 
   /// Opens the native share sheet with [clip] as text, an image file or its
-  /// file, downloading a remote file first. Returns false on failure.
+  /// file, downloading a remote file first. Returns false on failure; a
+  /// locked secret whose owner is not verified is not shared and not one.
   Future<bool> shareClip(HistoryClip clip, {Rect? origin}) async {
     // A repeated press while the sheet is being prepared is not a failure.
     if (_isSharing) return true;
     if (_scope.disposed || !canShare(clip)) return false;
     _isSharing = true;
     try {
+      if (!await _secrets.unlock([clip])) return true;
+      if (_scope.disposed) return false;
       switch (clip.contentKind) {
         case HistoryClipKind.file:
           final path = await prepareFileForCopy(clip);
@@ -260,6 +281,8 @@ class HistoryTransferController {
           if (canShare(clip)) clip,
       ];
       if (clips.isEmpty) return HistoryShareResult.failed;
+      if (!await _secrets.unlock(clips)) return HistoryShareResult.cancelled;
+      if (_scope.disposed) return HistoryShareResult.failed;
       final texts = [
         for (final clip in clips)
           if (clip.contentKind.isTextual) clip.body ?? clip.preview,
@@ -407,6 +430,9 @@ class HistoryTransferController {
     _downloadErrors.remove(clip.id);
     _scope.notify();
     try {
+      if (!await _secrets.unlock([clip])) {
+        return HistoryFileDownloadResult.cancelled;
+      }
       final destination = await downloader.chooseDestination(file);
       if (destination == null) return HistoryFileDownloadResult.cancelled;
       if (_cancelledDownloads.contains(clip.id)) {

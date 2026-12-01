@@ -7,6 +7,9 @@ final class MacosDeviceAuthentication {
 
   private let channel: FlutterMethodChannel
   private var pending: LAContext?
+  /// Called on main when a verification prompt starts (true) and before its
+  /// result reaches Dart (false).
+  var onVerifyingChanged: ((Bool) -> Void)?
 
   init(binaryMessenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(name: Self.channelName, binaryMessenger: binaryMessenger)
@@ -17,7 +20,10 @@ final class MacosDeviceAuthentication {
   }
 
   deinit {
-    pending?.invalidate()
+    if let pending {
+      pending.invalidate()
+      onVerifyingChanged?(false)
+    }
     channel.setMethodCallHandler(nil)
   }
 
@@ -40,12 +46,14 @@ final class MacosDeviceAuthentication {
       }
       let context = LAContext()
       pending = context
+      onVerifyingChanged?(true)
       context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) {
         [weak self] success, error in
         DispatchQueue.main.async {
           // A released adapter belongs to a stopped engine that cannot take a reply.
           guard let self, self.pending === context else { return }
           self.pending = nil
+          self.onVerifyingChanged?(false)
           result(success ? "success" : Self.outcome(of: error))
         }
       }

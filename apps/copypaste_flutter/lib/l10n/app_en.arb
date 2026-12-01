@@ -2042,6 +2042,43 @@
   "@settingsSkipSecretKeywords": {
     "description": "Space-separated search keywords that find the confidential clipboard setting. Translate each word and keep the English words too."
   },
+  "settingsSecretUnlockTitle": "Verify to view secrets",
+  "@settingsSecretUnlockTitle": {
+    "description": "Settings row title for choosing when revealing or using a secret clip asks the device owner to verify with fingerprint, face or password."
+  },
+  "settingsSecretUnlockDescription": "When secret clips ask for your fingerprint or password.",
+  "@settingsSecretUnlockDescription": {
+    "description": "One-line description of the Verify to view secrets setting."
+  },
+  "settingsSecretUnlockKeywords": "secret password fingerprint touch id biometrics unlock verify lock",
+  "@settingsSecretUnlockKeywords": {
+    "description": "Space-separated search keywords that find the Verify to view secrets setting. Translate each word and keep the English words too."
+  },
+  "settingsSecretUnlockAlways": "Every time",
+  "@settingsSecretUnlockAlways": {
+    "description": "Verify to view secrets option: every reveal or use of a secret clip asks."
+  },
+  "settingsSecretUnlockSession": "Once per session",
+  "@settingsSecretUnlockSession": {
+    "description": "Verify to view secrets option: one verification holds until the device locks or sleeps."
+  },
+  "settingsSecretUnlockMinutes": "{count, plural, =1{For 1 minute} other{For {count} minutes}}",
+  "@settingsSecretUnlockMinutes": {
+    "description": "Verify to view secrets option: one verification holds for this many minutes.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsSecretUnlockOneHour": "For 1 hour",
+  "@settingsSecretUnlockOneHour": {
+    "description": "Verify to view secrets option: one verification holds for one hour."
+  },
+  "settingsSecretUnlockNever": "Never",
+  "@settingsSecretUnlockNever": {
+    "description": "Verify to view secrets option: secret clips never ask."
+  },
   "settingsSkipTransientTitle": "Skip temporary clipboard",
   "@settingsSkipTransientTitle": {
     "description": "Settings row title for not capturing clipboard content that the source app marked as temporary."

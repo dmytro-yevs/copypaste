@@ -56,6 +56,10 @@ fn fail_closed(field: &str) -> ConfigPatch {
             notification_preview: Some(false),
             ..Default::default()
         },
+        "secret_unlock" => ConfigPatch {
+            secret_unlock: Some(copypaste_ipc::SecretUnlock::Always),
+            ..Default::default()
+        },
         _ => ConfigPatch::default(),
     }
 }
@@ -70,6 +74,7 @@ pub fn all_closed() -> ConfigData {
         device_sync: copypaste_ipc::device_sync::DeviceSyncSettings::closed(),
         notification_preview: false,
         excluded_app_bundle_ids: Vec::new(),
+        secret_unlock: copypaste_ipc::SecretUnlock::Always,
         ..ConfigData::default()
     }
 }
@@ -377,5 +382,7 @@ mod tests {
             ConfigData::field_liveness().len()
         );
         assert_eq!(config, all_closed());
+        assert_eq!(config.secret_unlock, copypaste_ipc::SecretUnlock::Always);
+        assert_eq!(read("not json").0.secret_unlock, config.secret_unlock);
     }
 }

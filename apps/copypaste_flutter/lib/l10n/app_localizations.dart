@@ -2926,6 +2926,54 @@ abstract class AppLocalizations {
   /// **'secret password sensitive concealed spoiler'**
   String get settingsSkipSecretKeywords;
 
+  /// Settings row title for choosing when revealing or using a secret clip asks the device owner to verify with fingerprint, face or password.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify to view secrets'**
+  String get settingsSecretUnlockTitle;
+
+  /// One-line description of the Verify to view secrets setting.
+  ///
+  /// In en, this message translates to:
+  /// **'When secret clips ask for your fingerprint or password.'**
+  String get settingsSecretUnlockDescription;
+
+  /// Space-separated search keywords that find the Verify to view secrets setting. Translate each word and keep the English words too.
+  ///
+  /// In en, this message translates to:
+  /// **'secret password fingerprint touch id biometrics unlock verify lock'**
+  String get settingsSecretUnlockKeywords;
+
+  /// Verify to view secrets option: every reveal or use of a secret clip asks.
+  ///
+  /// In en, this message translates to:
+  /// **'Every time'**
+  String get settingsSecretUnlockAlways;
+
+  /// Verify to view secrets option: one verification holds until the device locks or sleeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Once per session'**
+  String get settingsSecretUnlockSession;
+
+  /// Verify to view secrets option: one verification holds for this many minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{For 1 minute} other{For {count} minutes}}'**
+  String settingsSecretUnlockMinutes(int count);
+
+  /// Verify to view secrets option: one verification holds for one hour.
+  ///
+  /// In en, this message translates to:
+  /// **'For 1 hour'**
+  String get settingsSecretUnlockOneHour;
+
+  /// Verify to view secrets option: secret clips never ask.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get settingsSecretUnlockNever;
+
   /// Settings row title for not capturing clipboard content that the source app marked as temporary.
   ///
   /// In en, this message translates to:

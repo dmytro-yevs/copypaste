@@ -175,6 +175,7 @@ class FlutterWindow : public Win32Window {
   bool quick_paste_inspector_pinned_ = false;
   bool quick_paste_ready_ = false;
   bool quick_paste_retiring_ = false;
+  bool quick_paste_verifying_owner_ = false;
   uint64_t quick_paste_generation_ = 0;
   int quick_paste_rounded_width_ = 0;
   int quick_paste_rounded_height_ = 0;

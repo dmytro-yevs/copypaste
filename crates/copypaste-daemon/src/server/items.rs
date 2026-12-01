@@ -587,11 +587,20 @@ mod tests {
         assert!(
             matches!(snapshot.data, Some(ResponseData::SpoilerState { revealed_ids, .. }) if revealed_ids == [item.id.clone()])
         );
+        let revealed = || {
+            state
+                .spoilers()
+                .snapshot(
+                    copypaste_ipc::SecretUnlock::Session,
+                    std::time::Instant::now(),
+                )
+                .revealed_ids
+        };
         assert!(set_secret(&state, 5, &item.id, true).ok);
-        assert!(state.spoilers().snapshot().1.is_empty());
+        assert!(revealed().is_empty());
         assert!(set_spoiler_revealed(&state, 6, Some(&item.id), true).ok);
         assert!(set_spoiler_revealed(&state, 7, None, false).ok);
-        assert!(state.spoilers().snapshot().1.is_empty());
+        assert!(revealed().is_empty());
         assert!(!set_spoiler_revealed(&state, 8, Some("missing"), true).ok);
         assert_eq!(writes.count(), 0);
     }

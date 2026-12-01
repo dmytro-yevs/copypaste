@@ -1599,6 +1599,38 @@ class AppLocalizationsJa extends AppLocalizations {
       'シークレット パスワード 機密 非表示 マスク secret password sensitive concealed spoiler';
 
   @override
+  String get settingsSecretUnlockTitle => 'シークレットの表示に認証';
+
+  @override
+  String get settingsSecretUnlockDescription => 'シークレット項目で指紋またはパスワードを求めるタイミング。';
+
+  @override
+  String get settingsSecretUnlockKeywords =>
+      'シークレット パスワード 指紋 生体認証 ロック解除 認証 ロック secret password fingerprint touch id biometrics unlock verify lock';
+
+  @override
+  String get settingsSecretUnlockAlways => '毎回';
+
+  @override
+  String get settingsSecretUnlockSession => 'セッションごとに1回';
+
+  @override
+  String settingsSecretUnlockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count分間',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSecretUnlockOneHour => '1時間';
+
+  @override
+  String get settingsSecretUnlockNever => 'しない';
+
+  @override
   String get settingsSkipTransientTitle => '一時的なクリップボードをスキップ';
 
   @override

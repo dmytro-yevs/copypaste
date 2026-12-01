@@ -323,6 +323,17 @@ bool FlutterWindow::OnCreate() {
   if (!is_protected_pairing_context_) {
     device_authentication_ = std::make_unique<DeviceAuthentication>(
         flutter_controller_->engine()->messenger(), GetHandle());
+    if (is_quick_paste_context_) {
+      // Windows Hello takes activation; stay up and take it back afterwards.
+      device_authentication_->SetVerifyingChanged([this](bool verifying) {
+        quick_paste_verifying_owner_ = verifying;
+        const HWND window = GetHandle();
+        if (!verifying && quick_paste_session_.id() != 0 &&
+            ::IsWindowVisible(window) && ::GetForegroundWindow() != window) {
+          ::SetForegroundWindow(window);
+        }
+      });
+    }
     window_material_ = std::make_unique<WindowMaterial>(
         flutter_controller_->engine()->messenger(), GetHandle(),
         is_quick_paste_context_ ? WindowMaterial::Role::kTransient
@@ -1315,7 +1326,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       return 0;
     }
     if (message == WM_ACTIVATE && LOWORD(wparam) == WA_INACTIVE) {
-      if (quick_paste_session_.internally_hiding()) return 0;
+      if (quick_paste_session_.internally_hiding() || quick_paste_verifying_owner_) return 0;
       // A save dialog owns focus until the inspector's download completes.
       const auto activated_window = reinterpret_cast<HWND>(lparam);
       if (activated_window && ::GetAncestor(activated_window, GA_ROOTOWNER) == hwnd) return 0;

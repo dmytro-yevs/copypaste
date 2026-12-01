@@ -93,6 +93,40 @@ pub enum FileStorageMode {
     Copy,
 }
 
+/// When revealing or using a secret clip asks the device owner to verify.
+/// One verification holds for every local surface of this device. **Live.**
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SecretUnlock {
+    /// Every reveal or use of a secret clip asks.
+    Always,
+    /// One verification holds until the device locks or sleeps.
+    #[default]
+    Session,
+    OneMinute,
+    FiveMinutes,
+    FifteenMinutes,
+    ThirtyMinutes,
+    OneHour,
+    /// Secret clips stay behind a spoiler and never ask.
+    Never,
+}
+
+impl SecretUnlock {
+    /// How long a timed verification holds; `None` for the other choices.
+    pub fn duration(self) -> Option<std::time::Duration> {
+        let minutes = match self {
+            Self::OneMinute => 1,
+            Self::FiveMinutes => 5,
+            Self::FifteenMinutes => 15,
+            Self::ThirtyMinutes => 30,
+            Self::OneHour => 60,
+            Self::Always | Self::Session | Self::Never => return None,
+        };
+        Some(std::time::Duration::from_secs(minutes * 60))
+    }
+}
+
 /// How much the runtime log records on this device. **Live.**
 ///
 /// Applies to this product's own events; dependencies stay at their usual
@@ -302,6 +336,9 @@ pub struct ConfigData {
 
     /// How much the runtime log records on this device. **Live.**
     pub log_level: LogVerbosity,
+
+    /// When secret clips ask the device owner to verify. **Live.**
+    pub secret_unlock: SecretUnlock,
 }
 
 impl Default for ConfigData {
@@ -335,6 +372,7 @@ impl Default for ConfigData {
             auto_download_files: false,
             restore_clipboard_on_start: false,
             log_level: LogVerbosity::Info,
+            secret_unlock: SecretUnlock::Session,
         }
     }
 }
@@ -456,6 +494,8 @@ pub struct ConfigPatch {
     pub restore_clipboard_on_start: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub log_level: Option<LogVerbosity>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secret_unlock: Option<SecretUnlock>,
 }
 
 impl ConfigPatch {
@@ -578,6 +618,9 @@ impl ConfigPatch {
         if let Some(level) = self.log_level {
             next.log_level = level;
         }
+        if let Some(unlock) = self.secret_unlock {
+            next.secret_unlock = unlock;
+        }
         Ok(next)
     }
 }
@@ -613,6 +656,7 @@ impl From<&ConfigData> for ConfigPatch {
             auto_download_files: Some(c.auto_download_files),
             restore_clipboard_on_start: Some(c.restore_clipboard_on_start),
             log_level: Some(c.log_level),
+            secret_unlock: Some(c.secret_unlock),
         }
     }
 }
@@ -667,6 +711,7 @@ impl ConfigData {
             ("restore_clipboard_on_start", Liveness::Live),
             // The runtime log filter is swapped in place.
             ("log_level", Liveness::Live),
+            ("secret_unlock", Liveness::Live),
         ]
     }
 

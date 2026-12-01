@@ -48,6 +48,7 @@ IconData historyModuleActionIcon(HistoryModuleClipAction action) =>
 
 /// Runs a module's item action with the clip's id and the text History
 /// shows for it. A view opens in a drawer; other results are presented.
+/// A locked secret asks first, because the module receives its text.
 Future<void> runHistoryModuleAction(
   BuildContext context, {
   required HistoryController controller,
@@ -56,6 +57,7 @@ Future<void> runHistoryModuleAction(
 }) async {
   final actions = controller.moduleActions;
   if (actions == null) return;
+  if (!await controller.secrets.unlock([clip]) || !context.mounted) return;
   final modules = actions.modules;
   final moduleId = action.module.id;
   final title = action.action.title;

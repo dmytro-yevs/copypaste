@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -7,6 +9,7 @@ import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../app/theme/app_tooltip.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../../shared/dialogs/question_dialog.dart';
 import '../../../applications/controller/application_directory.dart';
 import '../../../applications/repository/application_catalog.dart';
 import '../../../applications/view/application_picker.dart';
@@ -16,8 +19,10 @@ import '../../models/settings_models.dart';
 import '../settings_search_target.dart';
 import '../settings_section.dart';
 import 'built_in_settings_section.dart';
+import 'settings_section_parts.dart';
 
-/// Applications capture ignores, what it skips and screenshot protection.
+/// Applications capture ignores, what it skips, when secret clips ask for
+/// verification and screenshot protection.
 class PrivacySettingsSection extends BuiltInSettingsSection {
   const PrivacySettingsSection({
     required super.keys,
@@ -29,6 +34,7 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
 
   static const _excludedApplications = 'result-excluded-applications';
   static const _skipSecret = 'result-skip-secret';
+  static const _secretUnlock = 'result-secret-unlock';
   static const _skipTransient = 'result-skip-transient';
   static const _blockScreenshots = 'result-block-screenshots';
 
@@ -50,6 +56,18 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
       ? l10n.settingsBlockScreenshotsDescription
       : l10n.settingsBlockScreenshotsUnsupported;
 
+  static String _secretUnlockLabel(AppLocalizations l10n, SecretUnlock value) =>
+      switch (value) {
+        SecretUnlock.always => l10n.settingsSecretUnlockAlways,
+        SecretUnlock.session => l10n.settingsSecretUnlockSession,
+        SecretUnlock.oneMinute => l10n.settingsSecretUnlockMinutes(1),
+        SecretUnlock.fiveMinutes => l10n.settingsSecretUnlockMinutes(5),
+        SecretUnlock.fifteenMinutes => l10n.settingsSecretUnlockMinutes(15),
+        SecretUnlock.thirtyMinutes => l10n.settingsSecretUnlockMinutes(30),
+        SecretUnlock.oneHour => l10n.settingsSecretUnlockOneHour,
+        SecretUnlock.never => l10n.settingsSecretUnlockNever,
+      };
+
   @override
   List<SettingsSearchTarget> searchTargets(BuildContext context) {
     final l10n = context.l10n;
@@ -65,6 +83,12 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
         label: l10n.settingsSkipSecretTitle,
         description: l10n.settingsSkipSecretDescription,
         keywords: l10n.settingsSkipSecretKeywords,
+      ),
+      target(
+        _secretUnlock,
+        label: l10n.settingsSecretUnlockTitle,
+        description: l10n.settingsSecretUnlockDescription,
+        keywords: l10n.settingsSecretUnlockKeywords,
       ),
       target(
         _skipTransient,
@@ -201,6 +225,44 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
             onChanged: controller.canStart(SettingsOperation.skipSecret)
                 ? controller.setSkipSecret
                 : null,
+          ),
+        ),
+        SettingRow(
+          key: keys[_secretUnlock],
+          highlighted: scope.isHighlighted(_secretUnlock),
+          title: l10n.settingsSecretUnlockTitle,
+          description: l10n.settingsSecretUnlockDescription,
+          trailing: Select<SecretUnlock>(
+            key: const ValueKey('settings-secret-unlock'),
+            value: settings.secretUnlock,
+            onChanged:
+                canChangeSetting(controller, SettingsOperation.secretUnlock)
+                ? (next) {
+                    if (next != null) {
+                      unawaited(
+                        controller.setSecretUnlock(
+                          next,
+                          confirmInApp: () async =>
+                              context.mounted &&
+                              await confirmOwnerInApp(context),
+                        ),
+                      );
+                    }
+                  }
+                : null,
+            popup: SelectPopup<SecretUnlock>.noVirtualization(
+              items: SelectItemList(
+                children: [
+                  for (final value in SecretUnlock.values)
+                    SelectItemButton<SecretUnlock>(
+                      value: value,
+                      child: Text(_secretUnlockLabel(l10n, value)),
+                    ),
+                ],
+              ),
+            ).call,
+            itemBuilder: (context, value) =>
+                Text(_secretUnlockLabel(l10n, value)),
           ),
         ),
         SettingRow(

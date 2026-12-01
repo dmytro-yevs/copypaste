@@ -15,6 +15,8 @@ import org.json.JSONObject
 /** A synchronous runtime that records every method and answers from [items]. */
 internal class FakeRuntime(var items: List<JSONObject> = emptyList()) {
     val methods = mutableListOf<String>()
+    /** The runtime's secret lock; `unlock_secrets` opens it as a session unlock does. */
+    var secretsLocked = true
     val worker = RuntimeAccessWorker(
         JsonRuntimeAccess { raw -> answer(JSONObject(raw)) },
         Executor { it.run() },
@@ -30,6 +32,13 @@ internal class FakeRuntime(var items: List<JSONObject> = emptyList()) {
             "get" -> items.firstOrNull { it.getString("id") == params?.getString("id") }?.let { JSONObject().put("item", it) }
                 ?: return """{"id":0,"ok":false,"error":"Not found.","error_code":"not_found"}"""
             "paste_queue" -> JSONObject().put("paste_queue", JSONObject().put("entries", JSONArray()))
+            "get_spoiler_state", "unlock_secrets" -> {
+                if (method == "unlock_secrets") secretsLocked = false
+                JSONObject().put(
+                    "spoiler_state",
+                    JSONObject().put("revision", 0).put("revealed_ids", JSONArray()).put("locked", secretsLocked),
+                )
+            }
             else -> JSONObject().put("empty", JSONObject())
         }
         return JSONObject().put("id", 0).put("ok", true).put("data", data).toString()
@@ -78,14 +87,12 @@ internal fun controller(
     host: FakeHost = FakeHost(),
     clipboard: FakeClipboard = FakeClipboard(),
     locked: Boolean = false,
-    unlock: SecretUnlock = SecretUnlock(),
 ): PanelController = PanelController(
     context,
     host,
     runtime.worker,
     clipboard,
     PanelPreferences(context),
-    unlock = unlock,
     locked = { locked },
     authenticationAvailable = { true },
     screenshotsBlocked = { false },

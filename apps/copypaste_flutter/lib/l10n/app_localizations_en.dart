@@ -1685,6 +1685,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'secret password sensitive concealed spoiler';
 
   @override
+  String get settingsSecretUnlockTitle => 'Verify to view secrets';
+
+  @override
+  String get settingsSecretUnlockDescription =>
+      'When secret clips ask for your fingerprint or password.';
+
+  @override
+  String get settingsSecretUnlockKeywords =>
+      'secret password fingerprint touch id biometrics unlock verify lock';
+
+  @override
+  String get settingsSecretUnlockAlways => 'Every time';
+
+  @override
+  String get settingsSecretUnlockSession => 'Once per session';
+
+  @override
+  String settingsSecretUnlockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'For $count minutes',
+      one: 'For 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSecretUnlockOneHour => 'For 1 hour';
+
+  @override
+  String get settingsSecretUnlockNever => 'Never';
+
+  @override
   String get settingsSkipTransientTitle => 'Skip temporary clipboard';
 
   @override

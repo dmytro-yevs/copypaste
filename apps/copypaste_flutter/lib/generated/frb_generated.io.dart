@@ -185,6 +185,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RuntimeLogLevel dco_decode_box_autoadd_runtime_log_level(dynamic raw);
 
   @protected
+  RuntimeSecretUnlock dco_decode_box_autoadd_runtime_secret_unlock(dynamic raw);
+
+  @protected
   RuntimeSettingsHealth dco_decode_box_autoadd_runtime_settings_health(
     dynamic raw,
   );
@@ -653,6 +656,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RuntimeLogLevel? dco_decode_opt_box_autoadd_runtime_log_level(dynamic raw);
 
   @protected
+  RuntimeSecretUnlock? dco_decode_opt_box_autoadd_runtime_secret_unlock(
+    dynamic raw,
+  );
+
+  @protected
   RuntimeSettingsHealth? dco_decode_opt_box_autoadd_runtime_settings_health(
     dynamic raw,
   );
@@ -808,6 +816,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuntimePeerSyncStatus dco_decode_runtime_peer_sync_status(dynamic raw);
+
+  @protected
+  RuntimeSecretUnlock dco_decode_runtime_secret_unlock(dynamic raw);
 
   @protected
   RuntimeSettingsData dco_decode_runtime_settings_data(dynamic raw);
@@ -1140,6 +1151,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuntimeLogLevel sse_decode_box_autoadd_runtime_log_level(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RuntimeSecretUnlock sse_decode_box_autoadd_runtime_secret_unlock(
     SseDeserializer deserializer,
   );
 
@@ -1736,6 +1752,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RuntimeSecretUnlock? sse_decode_opt_box_autoadd_runtime_secret_unlock(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RuntimeSettingsHealth? sse_decode_opt_box_autoadd_runtime_settings_health(
     SseDeserializer deserializer,
   );
@@ -1933,6 +1954,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuntimePeerSyncStatus sse_decode_runtime_peer_sync_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RuntimeSecretUnlock sse_decode_runtime_secret_unlock(
     SseDeserializer deserializer,
   );
 
@@ -2364,6 +2390,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_runtime_log_level(
     RuntimeLogLevel self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_runtime_secret_unlock(
+    RuntimeSecretUnlock self,
     SseSerializer serializer,
   );
 
@@ -3121,6 +3153,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_runtime_secret_unlock(
+    RuntimeSecretUnlock? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_runtime_settings_health(
     RuntimeSettingsHealth? self,
     SseSerializer serializer,
@@ -3375,6 +3413,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_runtime_peer_sync_status(
     RuntimePeerSyncStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_runtime_secret_unlock(
+    RuntimeSecretUnlock self,
     SseSerializer serializer,
   );
 

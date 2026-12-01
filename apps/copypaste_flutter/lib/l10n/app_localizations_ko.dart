@@ -1594,6 +1594,38 @@ class AppLocalizationsKo extends AppLocalizations {
       '기밀 비밀번호 민감 숨김 스포일러 secret password sensitive concealed spoiler';
 
   @override
+  String get settingsSecretUnlockTitle => '비밀 항목 보기 전 확인';
+
+  @override
+  String get settingsSecretUnlockDescription => '비밀 항목에서 지문이나 암호를 요청하는 시점입니다.';
+
+  @override
+  String get settingsSecretUnlockKeywords =>
+      '비밀 암호 지문 생체 인식 잠금 해제 확인 잠금 secret password fingerprint touch id biometrics unlock verify lock';
+
+  @override
+  String get settingsSecretUnlockAlways => '매번';
+
+  @override
+  String get settingsSecretUnlockSession => '세션당 한 번';
+
+  @override
+  String settingsSecretUnlockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count분 동안',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSecretUnlockOneHour => '1시간 동안';
+
+  @override
+  String get settingsSecretUnlockNever => '안 함';
+
+  @override
   String get settingsSkipTransientTitle => '임시 클립보드 건너뛰기';
 
   @override
