@@ -59,6 +59,7 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    # At most two pull requests, and two full CI runs, for each weekly batch.
     groups:
       actions-major:
         patterns: ["*"]

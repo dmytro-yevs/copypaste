@@ -8,11 +8,20 @@ from pathlib import Path
 import subprocess
 
 
+# A release candidate differs from the debug builds every pull request runs in
+# its optimizer, packaging and runtime baseline. These inputs can break it.
+LINUX_RELEASE_PREFIXES = ("packaging/linux/", "scripts/release/", "apps/copypaste_flutter/linux/",
+                          ".github/actions/", ".cargo/")
+LINUX_RELEASE_FILES = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "config/release.json",
+                       "apps/copypaste_flutter/pubspec.yaml", "apps/copypaste_flutter/pubspec.lock"}
+EVERYTHING = {"native": True, "compositor": True, "signer": True, "linux_release": True}
+
+
 def select(paths):
-    selected = {"native": False, "compositor": False, "signer": False}
+    selected = {"native": False, "compositor": False, "signer": False, "linux_release": False}
     for path in paths:
         if not path or path.startswith("/") or ".." in Path(path).parts:
-            return {"native": True, "compositor": True, "signer": True}
+            return dict(EVERYTHING)
         if path in ("README.md", "LICENSE", "LICENSE-MIT", "LICENSE-APACHE"):
             continue
         selected["native"] = True
@@ -27,6 +36,11 @@ def select(paths):
                 or path in {".github/workflows/ci.yml", ".github/workflows/compositor-runtime.yml",
                             "scripts/ci/changes.py", "scripts/ci/requirements.txt", ".flutter-version"}):
             selected["compositor"] = True
+        if path.startswith(LINUX_RELEASE_PREFIXES) or path in LINUX_RELEASE_FILES:
+            selected["linux_release"] = True
+    # A pull request run that produces the compositor runtime is a release
+    # source, and the release verifier expects its candidate packages too.
+    selected["linux_release"] |= selected["compositor"]
     return selected
 
 
@@ -39,7 +53,7 @@ def changed_paths(base, head):
     return subprocess.check_output(["git", "diff", "--name-only", "-z", base_sha, head_sha]).decode("utf-8").split("\0")[:-1]
 
 
-def verify_results(needs, native, trusted_pr, is_pr=False, compositor=True, signer=True):
+def verify_results(needs, native, trusted_pr, is_pr=False, compositor=True, signer=True, linux_release=True):
     if needs.get("changes", {}).get("result") != "success":
         raise ValueError("change detection did not pass")
     for key, result in needs.items():
@@ -52,7 +66,7 @@ def verify_results(needs, native, trusted_pr, is_pr=False, compositor=True, sign
             expected = "skipped"
         if key == "linux-mutter-bridges" and not compositor:
             expected = "skipped"
-        if key == "linux-pr-release-candidate" and not is_pr:
+        if key == "linux-pr-release-candidate" and not (is_pr and linux_release):
             expected = "skipped"
         if result.get("result") != expected:
             raise ValueError(f"{key}: expected {expected}, got {result.get('result')}")
@@ -65,7 +79,8 @@ def main():
     if args.verify:
         verify_results(json.loads(os.environ["NEEDS"]), os.environ["NATIVE"] == "true",
                        os.environ["TRUSTED_PR"] == "true", os.environ["IS_PR"] == "true",
-                       os.environ["COMPOSITOR"] == "true", os.environ["SIGNER"] == "true")
+                       os.environ["COMPOSITOR"] == "true", os.environ["SIGNER"] == "true",
+                       os.environ["LINUX_RELEASE"] == "true")
         print("All selected CI jobs passed")
         return
     try:
@@ -73,7 +88,7 @@ def main():
         result = select(paths)
     except (ValueError, UnicodeError, subprocess.CalledProcessError) as error:
         print(f"Full validation required: {error}")
-        result = {"native": True, "compositor": True, "signer": True}
+        result = dict(EVERYTHING)
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         for name, enabled in result.items():
             output.write(f"{name}={str(enabled).lower()}\n")
