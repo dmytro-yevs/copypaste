@@ -14,7 +14,7 @@ CopyPaste ships on macOS, Windows and Android. Linux is built from the desktop c
 | Code | Meaning |
 |---|---|
 | U | Automated Rust or Dart test. Runs in CI (`rust-and-supabase`, `macos-core`, `windows-core`, `flutter-foundation`). |
-| UK | Kotlin Robolectric test (`apps/copypaste_flutter/android/app/src/test`). Every feature WP ran these locally. The `android-unit-tests` CI job added by this package runs them from now on (decision U8). Until that job has passed in CI, treat this evidence as local only. |
+| UK | Kotlin Robolectric test (`apps/copypaste_flutter/android/app/src/test`). Every feature WP ran these locally. The Android leg of the `flutter-foundation` CI job runs them from now on (decision U8; originally a separate `android-unit-tests` job). Until that job has passed in CI, treat this evidence as local only. |
 | N | Native verification in the test VM, an emulator or a physical device. **Pending for every row marked N.** None has been recorded yet. |
 | X | Deferred by a recorded decision. Not in v1. |
 | G | Gap: in scope, but not implemented in this package. Listed under follow-ups. |
@@ -210,7 +210,7 @@ The owning work package (WP) follows the plan's section 8.
 
 ## 3. Kotlin evidence
 
-Kotlin unit tests run under Robolectric with JDK 25 and the Gradle 9.8.0 wrapper that the Flutter tool generates (the wrapper scripts are not committed). Before this package no CI workflow ran them (plan fact V23). The `android-unit-tests` job in `.github/workflows/ci.yml` now runs `:app:testDebugUnitTest`. It is listed in `config/ci-policy.json`, so `CI required` depends on it.
+Kotlin unit tests run under Robolectric with JDK 25 and the Gradle 9.8.0 wrapper that the Flutter tool generates (the wrapper scripts are not committed). Before this package no CI workflow ran them (plan fact V23). The Android leg of the `flutter-foundation` job in `.github/workflows/ci.yml` now runs `:app:testDebugUnitTest` after its debug build, reusing that build's Gradle wrapper and Rust bridge. `flutter-foundation` is listed in `config/ci-policy.json`, so `CI required` depends on it.
 
 The package's Kotlin tests:
 

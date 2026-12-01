@@ -7,17 +7,14 @@
       "rust-and-supabase": "rust-and-supabase",
       "macos-core": "macOS Rust capabilities",
       "windows-core": "Windows Rust capabilities",
-      "optional-modules": "Optional modules (${{ matrix.name }})",
       "flutter-foundation": "Flutter foundation (${{ matrix.name }})",
-      "android-unit-tests": "Android Kotlin unit tests",
       "linux-native-fixtures": "Linux native fixtures (${{ matrix.architecture }})",
       "linux-mutter-bridges": "Mutter ${{ matrix.mutter }} bridge (${{ matrix.architecture }})",
       "linux-pr-release-candidate": "Linux release candidate (${{ matrix.architecture }})",
       "linux-package-fixtures": "Linux package fixtures (${{ matrix.architecture }})",
       "updater-signer": "Updater signer (${{ matrix.name }})",
       "changes": "Select required validation",
-      "required": "CI required",
-      "flutter-static": "Flutter static checks"
+      "required": "CI required"
     },
     "release.yml": {
       "preflight": "preflight",
@@ -67,15 +64,12 @@
     "ci.yml": {
       "required": [
         "changes",
-        "flutter-static",
         "compositor-runtime-metadata",
         "compositor-runtime-producer",
         "rust-and-supabase",
         "macos-core",
         "windows-core",
-        "optional-modules",
         "flutter-foundation",
-        "android-unit-tests",
         "linux-native-fixtures",
         "linux-mutter-bridges",
         "linux-pr-release-candidate",
