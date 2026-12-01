@@ -325,8 +325,8 @@ impl Runtime {
                 id: item_id,
                 revealed,
             } => self.set_spoiler_revealed(id, item_id.as_deref(), revealed),
-            Method::UnlockSecrets => self.unlock_secrets(id),
-            Method::LockSecrets => self.lock_secrets(id),
+            Method::UnlockSecrets => self.unlock_spoilers(id),
+            Method::LockSecrets => self.lock_spoilers(id),
             Method::Copy { id: item_id } => self.copy(id, &item_id, false),
             Method::CopyPlainText { id: item_id } => self.copy(id, &item_id, true),
             Method::CopyText { id: item_id, text } => self.copy_text(id, &item_id, &text),
@@ -1172,7 +1172,7 @@ impl Runtime {
 
     /// The app verified the device owner. A timed unlock locks itself again,
     /// and every client learns of both changes.
-    fn unlock_secrets(&self, id: u64) -> Response {
+    fn unlock_spoilers(&self, id: u64) -> Response {
         let unlock = self.settings.get().secret_unlock;
         let (snapshot, changed, expires) = self.spoilers.unlock(unlock, Instant::now());
         if changed {
@@ -1191,7 +1191,7 @@ impl Runtime {
         spoiler_reply(id, snapshot)
     }
 
-    fn lock_secrets(&self, id: u64) -> Response {
+    fn lock_spoilers(&self, id: u64) -> Response {
         let (snapshot, changed) = self
             .spoilers
             .lock(self.settings.get().secret_unlock, Instant::now());
