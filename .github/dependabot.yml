@@ -5,7 +5,10 @@
 # directory is a separate Cargo workspace with its own lockfile.
 #
 # GitHub Actions: weekly version updates keep the SHA pins in workflows and
-# composite actions current, skipping releases younger than a week.
+# composite actions current, skipping releases younger than a week. Each pull
+# request runs the full CI and CodeQL suites, so updates for both directories
+# arrive grouped: one pull request for major bumps, which need a review of
+# breaking changes, and one for minor and patch bumps.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -56,3 +59,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
+    groups:
+      actions-major:
+        patterns: ["*"]
+        update-types: ["major"]
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
