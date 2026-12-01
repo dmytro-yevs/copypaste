@@ -62,7 +62,7 @@ runs:
             environment.write('COPYPASTE_RUST_BRIDGE_PROFILE=ci\n')
         PY
     - name: Cache Cargo dependencies and desktop runtime helpers
-      uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+      uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
       with:
         shared-key: flutter-${{ inputs.platform }}-${{ inputs.platform == 'android' && 'native' || inputs.profile }}-${{ inputs.rust-profile }}
         cache-targets: ${{ inputs.platform != 'android' }}

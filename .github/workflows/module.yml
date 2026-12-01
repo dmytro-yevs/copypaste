@@ -68,7 +68,7 @@ jobs:
       release_title: ${{ steps.module.outputs.release_title }}
       release_notes: ${{ steps.module.outputs.release_notes }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - id: module
@@ -108,13 +108,13 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@7e38f4b43b4db5c8dd498af069a4f6196df1d067 # master
         with:
           toolchain: "1.96"
-      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -123,7 +123,7 @@ jobs:
       - name: Select OpenSSL 3 for authenticated module metadata
         if: matrix.platform == 'macos'
         run: bash scripts/ci/use-macos-openssl3.sh
-      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           workspaces: |
             .
@@ -186,7 +186,7 @@ jobs:
           fixtures="scripts/modules/fixtures"
           if [[ "$MODULE" == semantic-search ]]; then fixtures="$RUNNER_TEMP/module-fixtures"; fi
           python3 scripts/modules/qualify-desktop.py --platform "$PLATFORM" --fixtures "$fixtures" --package "$PACKAGE" --program "$PROGRAM" --app-version "$APP_VERSION" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --receipt "$PACKAGE.receipt.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           retention-days: 7
           name: ${{ needs.preflight.outputs.artifact }}-${{ matrix.platform }}-${{ matrix.architecture }}
@@ -212,14 +212,14 @@ jobs:
       LIBRARY: lib${{ needs.preflight.outputs.library }}.so
       PACKAGE: dist/CopyPasteModule-copypaste.${{ needs.preflight.outputs.module }}-v${{ needs.preflight.outputs.version }}-android-${{ matrix.architecture }}.cpmodule
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@7e38f4b43b4db5c8dd498af069a4f6196df1d067 # master
         with:
           toolchain: "1.96"
           targets: ${{ matrix.target }}
-      - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405 # v6.2.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -229,7 +229,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           workspaces: |
             .
@@ -274,7 +274,7 @@ jobs:
           fixtures="scripts/modules/fixtures"
           if [[ "$MODULE" == semantic-search ]]; then fixtures="$RUNNER_TEMP/module-fixtures"; fi
           python3 scripts/modules/build-android-qualification.py --fixtures "$fixtures" --sdk "$ANDROID_HOME" --library target/x86_64-linux-android/release/libcopypaste_module_qualification.so --package "$PACKAGE" --output "dist/$MODULE-qualification.apk"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           retention-days: 7
           name: ${{ needs.preflight.outputs.artifact }}-android-${{ matrix.architecture }}
@@ -290,7 +290,7 @@ jobs:
       APP_VERSION: ${{ needs.preflight.outputs.app_version }}
       RECEIPT: dist/CopyPasteModule-copypaste.${{ needs.preflight.outputs.module }}-v${{ needs.preflight.outputs.version }}-android-x86_64.cpmodule.receipt.json
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-java@d7793b545071e98d581d3bf084a51c3213318a07 # v4
@@ -310,7 +310,7 @@ jobs:
           target: default
           disable-animations: true
           script: python3 scripts/modules/qualify-android.py --apk "$APK" --app-version "$APP_VERSION" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --receipt "$RECEIPT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           retention-days: 90
           name: ${{ needs.preflight.outputs.artifact }}-android-native
@@ -330,7 +330,7 @@ jobs:
     env:
       RELEASE_TAG: ${{ needs.preflight.outputs.release_tag }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/download-verified-artifact
@@ -365,7 +365,7 @@ jobs:
       contents: write
       actions: read
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/download-verified-artifact
