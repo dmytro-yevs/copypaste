@@ -129,6 +129,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@7e38f4b43b4db5c8dd498af069a4f6196df1d067 # master
         with:
           toolchain: "1.96"
+          components: clippy
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -144,6 +145,7 @@ jobs:
           cargo +1.96 clippy --manifest-path modules/ocr/Cargo.toml --locked --all-targets -- -D warnings
           ./scripts/ci/test-ocr-dictionary.sh
       - name: Create isolated keychain
+        id: keychain
         run: |
           set -euo pipefail
           keychain="$RUNNER_TEMP/copypaste-ci.keychain-db"
@@ -177,8 +179,9 @@ jobs:
           grep -qE 'test result: ok\. [1-9][0-9]* passed' <<<"$out"
           if grep -q 'SKIPPED' <<<"$out"; then exit 1; fi
           cargo +1.96 test -p copypaste-core --locked --profile evidence --target aarch64-apple-darwin --lib macos_helper
+      # A keychain that was never created has no state to restore.
       - name: Restore keychain state
-        if: always()
+        if: always() && steps.keychain.outcome != 'skipped'
         run: |
           set -euo pipefail
           state="$RUNNER_TEMP/copypaste-ci-keychain-state"
@@ -222,6 +225,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@7e38f4b43b4db5c8dd498af069a4f6196df1d067 # master
         with:
           toolchain: "1.96"
+          components: clippy
       - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
