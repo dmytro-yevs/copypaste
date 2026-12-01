@@ -2,10 +2,17 @@
 """Stage checksum-pinned model fixtures for explicit native qualification."""
 import argparse
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import shutil
-from urllib.request import urlopen
+
+DOWNLOAD_SPEC = importlib.util.spec_from_file_location(
+    "copypaste_download", Path(__file__).resolve().with_name("download.py"),
+)
+download = importlib.util.module_from_spec(DOWNLOAD_SPEC)
+assert DOWNLOAD_SPEC.loader is not None
+DOWNLOAD_SPEC.loader.exec_module(download)
 
 
 def main():
@@ -19,8 +26,8 @@ def main():
             path = args.destination / model["id"] / item["path"]
             path.parent.mkdir(parents=True, exist_ok=True)
             if not path.exists():
-                with urlopen(item["url"], timeout=60) as source, path.open("wb") as output:
-                    shutil.copyfileobj(source, output, 1024 * 1024)
+                with path.open("wb") as output:
+                    download.copy_url(item["url"], output, timeout=60)
             digest = hashlib.sha256()
             with path.open("rb") as source:
                 for block in iter(lambda: source.read(1024 * 1024), b""):

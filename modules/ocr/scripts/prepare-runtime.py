@@ -2,15 +2,21 @@
 """Prepare the checksum-pinned CPU runtime and its target dependencies."""
 import argparse
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
-import urllib.request
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
+DOWNLOAD_SPEC = importlib.util.spec_from_file_location(
+    "copypaste_download", ROOT.parents[1] / "scripts/modules/download.py",
+)
+download = importlib.util.module_from_spec(DOWNLOAD_SPEC)
+assert DOWNLOAD_SPEC.loader is not None
+DOWNLOAD_SPEC.loader.exec_module(download)
 ANDROID_ABIS = {"arm": "armeabi-v7a", "aarch64": "arm64-v8a", "x86_64": "x86_64"}
 ANDROID_TRIPLES = {"arm": "arm-linux-androideabi", "aarch64": "aarch64-linux-android", "x86_64": "x86_64-linux-android"}
 
@@ -38,8 +44,7 @@ def prepare(platform, architecture, destination, cache, ndk=None):
         try:
             with tempfile.NamedTemporaryFile(dir=cache, delete=False) as output:
                 staged = Path(output.name)
-                with urllib.request.urlopen(source["url"], timeout=60) as response:
-                    shutil.copyfileobj(response, output, 1024 * 1024)
+                download.copy_url(source["url"], output, timeout=60)
                 output.flush()
             if digest(staged) != source["sha256"]:
                 raise ValueError("ONNX Runtime archive checksum mismatch")

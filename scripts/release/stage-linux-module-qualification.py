@@ -8,7 +8,6 @@ import json
 from pathlib import Path
 import shutil
 import tempfile
-from urllib.request import urlopen
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -18,6 +17,12 @@ CATALOG_SPEC = importlib.util.spec_from_file_location(
 catalog = importlib.util.module_from_spec(CATALOG_SPEC)
 assert CATALOG_SPEC.loader is not None
 CATALOG_SPEC.loader.exec_module(catalog)
+DOWNLOAD_SPEC = importlib.util.spec_from_file_location(
+    "copypaste_download", ROOT / "scripts/modules/download.py",
+)
+download = importlib.util.module_from_spec(DOWNLOAD_SPEC)
+assert DOWNLOAD_SPEC.loader is not None
+DOWNLOAD_SPEC.loader.exec_module(download)
 
 MODULES = {
     "supabase": "copypaste.supabase",
@@ -137,8 +142,7 @@ def fetch_semantic_fixture(source_root: Path, fixtures: Path) -> None:
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as temporary:
             temporary_path = Path(temporary.name)
             try:
-                with urlopen(item["url"], timeout=120) as response:
-                    shutil.copyfileobj(response, temporary, 1024 * 1024)
+                download.copy_url(item["url"], temporary, timeout=120)
                 temporary.flush()
                 if temporary_path.stat().st_size != item["size_bytes"] or sha256(temporary_path) != item["sha256"]:
                     raise ValueError(f"semantic fixture checksum differs: {english['id']}/{item['path']}")

@@ -3,10 +3,18 @@
 import argparse
 import ast
 import hashlib
+import importlib.util
+import io
 import json
 from pathlib import Path
 import tempfile
-import urllib.request
+
+DOWNLOAD_SPEC = importlib.util.spec_from_file_location(
+    "copypaste_download", Path(__file__).resolve().parents[3] / "scripts/modules/download.py",
+)
+download = importlib.util.module_from_spec(DOWNLOAD_SPEC)
+assert DOWNLOAD_SPEC.loader is not None
+DOWNLOAD_SPEC.loader.exec_module(download)
 
 
 def digest(path):
@@ -27,9 +35,7 @@ def fetch(entry, destination):
     try:
         with tempfile.NamedTemporaryFile(dir=target.parent, delete=False) as temporary:
             temporary_path = Path(temporary.name)
-            with urllib.request.urlopen(entry["url"], timeout=120) as response:
-                while block := response.read(1024 * 1024):
-                    temporary.write(block)
+            download.copy_url(entry["url"], temporary, timeout=120)
             temporary.flush()
         if digest(temporary_path) != entry["sha256"]:
             raise ValueError(f"checksum mismatch for {entry['path']}")
@@ -41,8 +47,9 @@ def fetch(entry, destination):
 
 
 def download_bytes(url):
-    with urllib.request.urlopen(url, timeout=120) as response:
-        return response.read()
+    document = io.BytesIO()
+    download.copy_url(url, document, timeout=120)
+    return document.getvalue()
 
 
 def parse_character_dict(model_name, document):
