@@ -123,7 +123,7 @@ jobs:
       - name: Select OpenSSL 3 for authenticated module metadata
         if: matrix.platform == 'macos'
         run: bash scripts/ci/use-macos-openssl3.sh
-      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           workspaces: |
             .
@@ -229,7 +229,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
         with:
           workspaces: |
             .
