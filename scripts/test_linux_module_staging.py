@@ -151,7 +151,7 @@ class LinuxModuleStagingTest(unittest.TestCase):
     def test_stages_exact_packages_and_minimal_offline_fixtures(self):
         args = self.arguments()
         with mock.patch.object(self.module.catalog, "read_package", side_effect=self.verified_package), \
-             mock.patch.object(self.module, "urlopen", side_effect=self.response):
+             mock.patch.object(self.module.download, "urlopen", side_effect=self.response):
             self.module.stage(args)
         self.assertEqual(sorted(path.name for path in args.module_artifacts.glob("*.cpmodule")), sorted(path.name for path in self.packages.values()))
         self.assertTrue((args.module_fixtures / "ocr/fixtures.json").is_file())
