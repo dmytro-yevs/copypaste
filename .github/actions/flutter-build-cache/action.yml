@@ -8,6 +8,14 @@ inputs:
   profile:
     description: debug or release for desktop runtime helpers
     required: true
+  rust-profile:
+    description: >-
+      release keeps the shipped Cargo release profile. ci trades the release
+      profile's link-time optimization and single codegen unit for parallel
+      compilation, for builds that only verify the application compiles and
+      never ship.
+    required: false
+    default: release
 
 runs:
   using: composite
@@ -25,7 +33,6 @@ runs:
         python3 - <<'PY'
         import os
         from pathlib import Path
-        import re
         import tempfile
         import runpy
 
@@ -36,22 +43,28 @@ runs:
                 # Dart uses the OS temporary directory, which can differ from RUNNER_TEMP.
                 directory = Path(tempfile.gettempdir()).as_posix()
                 print(f'windows_bridge={directory}/frb_native_assets_*/**/target', file=output)
-            if os.environ['BUILD_PLATFORM'] == 'android':
-                extension = Path(os.environ['FLUTTER_ROOT']) / 'packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt'
-                ndk = re.search(r'val ndkVersion: String = "([0-9.]+)"', extension.read_text()).group(1)
-                gradle = Path('apps/copypaste_flutter/android/app/build.gradle.kts').read_text()
-                cmake = re.search(r'cmake\s*\{\s*version\s*=\s*"([0-9.]+)"', gradle).group(1)
-                sdk = Path(os.environ['ANDROID_HOME'])
-                for name, version in (('ndk', ndk), ('cmake', cmake)):
-                    directory = sdk / name / version
-                    print(f'{name}_path={directory}', file=output)
-                    print(f'{name}_version={version}', file=output)
-                    print(f'{name}_missing={str(not directory.is_dir()).lower()}', file=output)
+        PY
+    # The Flutter build hook drops Cargo environment variables, so the override
+    # goes into the default Cargo home, which every cargo process reads.
+    - name: Use the parallel CI Rust profile
+      if: inputs.rust-profile == 'ci'
+      shell: bash
+      run: |
+        python3 - <<'PY'
+        import os
+        from pathlib import Path
+
+        home = Path(os.environ.get('CARGO_HOME') or Path.home() / '.cargo')
+        home.mkdir(parents=True, exist_ok=True)
+        with open(home / 'config.toml', 'a', encoding='utf-8') as config:
+            config.write('\n[profile.release]\nopt-level = 1\nlto = false\ncodegen-units = 16\n')
+        with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as environment:
+            environment.write('COPYPASTE_RUST_BRIDGE_PROFILE=ci\n')
         PY
     - name: Cache Cargo dependencies and desktop runtime helpers
       uses: Swatinem/rust-cache@e18b497796c12c097a38f9edb9d0641fb99eee32 # v2
       with:
-        shared-key: flutter-${{ inputs.platform }}-${{ inputs.platform == 'android' && 'native' || inputs.profile }}
+        shared-key: flutter-${{ inputs.platform }}-${{ inputs.platform == 'android' && 'native' || inputs.profile }}-${{ inputs.rust-profile }}
         cache-targets: ${{ inputs.platform != 'android' }}
         cache-bin: false
         env-vars: OPENSSL
@@ -60,6 +73,8 @@ runs:
     # cannot cover these directories. Keep hook metadata and snapshots out.
     # The bridge always uses Rust release, including Flutter debug builds.
     # Only daemon/CLI caches above vary with the Flutter application profile.
+    # Its outputs differ by target platform and Cargo profile, which the key
+    # names, so a Linux desktop build never restores Android ABI outputs.
     - name: Cache Rust bridge compiler outputs
       if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -68,9 +83,9 @@ runs:
           apps/copypaste_flutter/.dart_tool/hooks_runner/shared/copypaste_flutter/build/**/target
           ${{ steps.cache-paths.outputs.windows_bridge }}
           !**/target/**/incremental
-        key: flutter-bridge-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-${{ steps.cache-paths.outputs.bridge_fingerprint }}
+        key: flutter-bridge-v2-${{ inputs.platform }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-${{ steps.cache-paths.outputs.bridge_fingerprint }}
         restore-keys: |
-          flutter-bridge-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-
+          flutter-bridge-v2-${{ inputs.platform }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-
     - name: Restore shared Rust bridge compiler outputs
       if: github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
       uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -79,39 +94,15 @@ runs:
           apps/copypaste_flutter/.dart_tool/hooks_runner/shared/copypaste_flutter/build/**/target
           ${{ steps.cache-paths.outputs.windows_bridge }}
           !**/target/**/incremental
-        key: flutter-bridge-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-${{ steps.cache-paths.outputs.bridge_fingerprint }}
+        key: flutter-bridge-v2-${{ inputs.platform }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-${{ steps.cache-paths.outputs.bridge_fingerprint }}
         restore-keys: |
-          flutter-bridge-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-
+          flutter-bridge-v2-${{ inputs.platform }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-
     - name: Cache Android Gradle dependencies and build tasks
       if: inputs.platform == 'android'
       uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
       with:
         cache-read-only: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
         cache-cleanup: on-success
-    - name: Cache the required Android NDK
-      if: inputs.platform == 'android' && steps.cache-paths.outputs.ndk_missing == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-      with:
-        path: ${{ steps.cache-paths.outputs.ndk_path }}
-        key: android-ndk-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-paths.outputs.ndk_version }}
-    - name: Restore the shared Android NDK
-      if: inputs.platform == 'android' && steps.cache-paths.outputs.ndk_missing == 'true' && github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-      with:
-        path: ${{ steps.cache-paths.outputs.ndk_path }}
-        key: android-ndk-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-paths.outputs.ndk_version }}
-    - name: Cache the required Android CMake
-      if: inputs.platform == 'android' && steps.cache-paths.outputs.cmake_missing == 'true' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-      with:
-        path: ${{ steps.cache-paths.outputs.cmake_path }}
-        key: android-cmake-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-paths.outputs.cmake_version }}
-    - name: Restore the shared Android CMake
-      if: inputs.platform == 'android' && steps.cache-paths.outputs.cmake_missing == 'true' && github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-      with:
-        path: ${{ steps.cache-paths.outputs.cmake_path }}
-        key: android-cmake-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-paths.outputs.cmake_version }}
     - name: Record build toolchains and configuration
       shell: bash
       env:
