@@ -3,10 +3,11 @@ import '../../devices/devices_gateway.dart';
 import 'dart:async';
 import 'dart:io';
 
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
-import 'package:copypaste_flutter/generated/api/clips.dart'
-    as runtime
-    show clipPreview;
+import 'package:copypaste_flutter/generated/api/backup.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/clips.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/devices.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/runtime.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/settings.dart' as runtime;
 import 'package:copypaste_flutter/l10n/l10n.dart';
 
 import '../../../platform/notifications/capture_notification_preview.dart';
@@ -25,7 +26,7 @@ class RuntimeSettingsRepository
 
   @override
   Stream<void> historyChanges() => RuntimeEventService.instance.events
-      .where((event) => event.kind == 'items')
+      .where((event) => event.kind == RuntimeEventKind.items)
       .map((_) {});
 
   @override
@@ -48,7 +49,7 @@ class RuntimeSettingsRepository
     final pending = StreamController<CaptureSettingsState?>();
     var active = true;
     final subscription = service.events.listen((event) {
-      if (event.kind == 'ready') {
+      if (event.kind == RuntimeEventKind.ready) {
         pending.add(null);
       } else if (event.capture case final capture?) {
         pending.add(_captureState(capture));

@@ -223,9 +223,9 @@ pub fn add(state: &Arc<AppState>, content: &str) -> String {
 
 /// Every item's plaintext on one device, decrypted through the local key.
 pub fn contents(state: &Arc<AppState>) -> Vec<String> {
-    let key = state.keyring.item_key();
+    let key = state.keyring().item_key();
     state
-        .store
+        .store()
         .list(100, 0)
         .expect("list")
         .into_iter()
@@ -253,7 +253,7 @@ pub fn peer_at(state: &Arc<AppState>, name: &str, addr: &str) -> copypaste_p2p::
         profile_observed_at_ms: 0,
     };
     state
-        .p2p
+        .p2p()
         .peers()
         .upsert(peer.clone())
         .expect("store a peer");
@@ -319,7 +319,7 @@ pub(crate) mod calls {
     pub fn failed(id: u64, error: NodeError) -> Response {
         Response::err(
             id,
-            copypaste_core::p2p_contract::node_error_code(&error),
+            copypaste_runtime::p2p_contract::node_error_code(&error),
             error.to_string(),
         )
     }
@@ -548,7 +548,7 @@ pub(crate) mod calls {
     }
 
     pub fn store_source(state: &AppState) -> Arc<copypaste_core::StoreSource> {
-        Arc::clone(&state.source)
+        Arc::clone(state.source())
     }
 
     pub async fn listen(

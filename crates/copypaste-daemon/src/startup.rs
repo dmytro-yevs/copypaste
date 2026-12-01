@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::OnceLock;
 
 use crate::server;
 use anyhow::Context;
@@ -73,10 +74,12 @@ pub async fn wait_for_shutdown(mut requested: watch::Receiver<bool>) -> anyhow::
 
     let mut sigterm = signal(SignalKind::terminate()).context("install the SIGTERM handler")?;
     let mut sigint = signal(SignalKind::interrupt()).context("install the SIGINT handler")?;
+    let mut parent_gone = listen_for_lost_parent();
     tokio::select! {
         _ = sigterm.recv() => info!("received SIGTERM"),
         _ = sigint.recv() => info!("received SIGINT"),
         _ = requested.wait_for(|stopping| *stopping) => info!("shutdown was requested over ipc"),
+        _ = parent_gone.wait_for(|gone| *gone) => info!("the app parent is gone"),
     }
     Ok(())
 }
@@ -94,17 +97,46 @@ pub async fn wait_for_shutdown(mut requested: watch::Receiver<bool>) -> anyhow::
     let mut closing = ctrl_close().context("install the console-close handler")?;
     let mut stopping = ctrl_shutdown().context("install the system-shutdown handler")?;
     let mut interrupted = ctrl_break().context("install the Ctrl-Break handler")?;
+    let mut parent_gone = listen_for_lost_parent();
     tokio::select! {
         _ = tokio::signal::ctrl_c() => info!("received Ctrl-C"),
         _ = interrupted.recv() => info!("received Ctrl-Break"),
         _ = closing.recv() => info!("the console is closing"),
         _ = stopping.recv() => info!("the system is shutting down"),
         _ = requested.wait_for(|stopping| *stopping) => info!("shutdown was requested over ipc"),
+        _ = parent_gone.wait_for(|gone| *gone) => info!("the app parent is gone"),
     }
     Ok(())
 }
 
 static APP_PARENT: AtomicBool = AtomicBool::new(false);
+
+/// Set once [`wait_for_shutdown`] listens for a lost app parent.
+static SHUTDOWN_LISTENING: AtomicBool = AtomicBool::new(false);
+
+fn app_parent_gone() -> &'static watch::Sender<bool> {
+    static GONE: OnceLock<watch::Sender<bool>> = OnceLock::new();
+    GONE.get_or_init(|| watch::channel(false).0)
+}
+
+fn listen_for_lost_parent() -> watch::Receiver<bool> {
+    let gone = app_parent_gone().subscribe();
+    SHUTDOWN_LISTENING.store(true, Ordering::SeqCst);
+    gone
+}
+
+/// Stop because the app parent is gone. Once the orderly path listens, take
+/// it: `exit` runs the SQLCipher and OpenSSL exit handlers while blocking work
+/// on other threads may still hold the store. Before that, startup has not
+/// bound the socket or started capture, so exiting at once is still right.
+#[cfg(any(unix, windows))]
+fn stop_for_lost_parent() {
+    if SHUTDOWN_LISTENING.load(Ordering::SeqCst) {
+        app_parent_gone().send_replace(true);
+    } else {
+        std::process::exit(0);
+    }
+}
 
 /// Tells the bundled desktop app, over the stdout pipe it awaits, that the IPC
 /// endpoint is accepting connections. Nothing else writes to stdout.
@@ -136,11 +168,11 @@ pub fn watch_app_parent(enabled: bool) -> anyhow::Result<()> {
                 // The app owns the write end of the inherited stdin pipe on
                 // macOS and Windows. EOF means it died or released ownership
                 // before startup completed, so this daemon cannot stay alive.
-                std::process::exit(0);
+                stop_for_lost_parent();
             }
             Err(error) => {
                 warn!(%error, "could not read the app parent-liveness pipe; stopping the daemon");
-                std::process::exit(0);
+                stop_for_lost_parent();
             }
         })
         .context("start the app parent-liveness watcher")?;
@@ -191,5 +223,23 @@ mod tests {
         let pipe = std::io::Cursor::new(vec![b'x', copypaste_ipc::APP_PARENT_RELEASE_BYTE]);
         let signal = super::wait_for_app_parent(pipe).expect("a released pipe");
         assert_eq!(signal, super::AppParentSignal::Released);
+    }
+
+    #[cfg(any(unix, windows))]
+    #[tokio::test]
+    async fn a_lost_app_parent_unwinds_through_the_listening_shutdown() {
+        use std::sync::atomic::Ordering;
+        let (_requested, never) = tokio::sync::watch::channel(false);
+        let waiting = tokio::spawn(super::wait_for_shutdown(never));
+        while !super::SHUTDOWN_LISTENING.load(Ordering::SeqCst) {
+            tokio::task::yield_now().await;
+        }
+        super::stop_for_lost_parent();
+        let stopped = tokio::time::timeout(std::time::Duration::from_secs(5), waiting).await;
+        super::app_parent_gone().send_replace(false);
+        stopped
+            .expect("shutdown resolves")
+            .expect("join")
+            .expect("handlers install");
     }
 }

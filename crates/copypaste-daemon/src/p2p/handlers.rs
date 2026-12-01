@@ -39,8 +39,8 @@ mod tests {
         let code = copypaste_p2p::PairingCode::parse(&pairing.code).expect("a valid short code");
         assert_eq!(code.to_code().len(), 8);
         assert_eq!(pairing.pairing_id.len(), 32);
-        assert!(state.p2p.peers().get(&pairing.pairing_id).is_none());
-        assert!(state.p2p.peers().psks().is_empty());
+        assert!(state.p2p().peers().get(&pairing.pairing_id).is_none());
+        assert!(state.p2p().peers().psks().is_empty());
 
         let listed = peers(&state, 2).await;
         assert!(matches!(listed.data, Some(ResponseData::Peers(ref rows)) if rows.is_empty()));
@@ -63,7 +63,7 @@ mod tests {
             other => panic!("{other:?}"),
         };
         assert_ne!(first.pairing_id, second.pairing_id);
-        assert_eq!(state.p2p.peers().len(), 0);
+        assert_eq!(state.p2p().peers().len(), 0);
     }
 
     #[tokio::test]
@@ -76,7 +76,7 @@ mod tests {
             response.error.as_deref(),
             Some(NodeError::BadCode.to_string().as_str())
         );
-        assert_eq!(state.p2p.peers().len(), 0);
+        assert_eq!(state.p2p().peers().len(), 0);
     }
 
     /// A well-formed code for a device that is not listening must not leave a
@@ -88,7 +88,11 @@ mod tests {
         // Port 1 on loopback: nothing is listening, so the connect fails fast.
         let response = pair_join(&state, 1, &code, "127.0.0.1:1").await;
         assert!(!response.ok);
-        assert_eq!(state.p2p.peers().len(), 0, "a pairing was persisted anyway");
+        assert_eq!(
+            state.p2p().peers().len(),
+            0,
+            "a pairing was persisted anyway"
+        );
     }
 
     #[tokio::test]
@@ -124,7 +128,7 @@ mod tests {
         let token = PairingToken::generate();
         let pairing_id = token.pairing_id();
         state
-            .p2p
+            .p2p()
             .peers()
             .upsert(Peer {
                 pairing_id: pairing_id.clone(),
@@ -137,11 +141,11 @@ mod tests {
                 profile_observed_at_ms: 0,
             })
             .unwrap();
-        assert_eq!(state.p2p.peers().psks().len(), 1);
+        assert_eq!(state.p2p().peers().psks().len(), 1);
 
         let response = unpair(&state, 2, &pairing_id).await;
         assert!(response.ok);
-        assert!(state.p2p.peers().psks().is_empty());
+        assert!(state.p2p().peers().psks().is_empty());
     }
 
     /// The whole of the difference between the two verbs, at the wire: after
@@ -150,7 +154,7 @@ mod tests {
     #[tokio::test]
     async fn revoking_bars_the_pairing_that_unpairing_leaves_reusable() {
         let (state, _dir) = test_state("alpha");
-        let peers = state.p2p.peers();
+        let peers = state.p2p().peers();
 
         let unpaired = PairingToken::generate();
         let revoked = PairingToken::generate();
@@ -206,7 +210,7 @@ mod tests {
         let response = revoke(&state, 1, &token.pairing_id()).await;
         assert!(response.ok, "{:?}", response.error);
         assert!(state
-            .p2p
+            .p2p()
             .peers()
             .upsert(Peer {
                 pairing_id: token.pairing_id(),
@@ -226,7 +230,7 @@ mod tests {
         let (state, _dir) = test_state("alpha");
         let token = PairingToken::generate();
         state
-            .p2p
+            .p2p()
             .peers()
             .upsert(Peer {
                 pairing_id: token.pairing_id(),
@@ -266,8 +270,8 @@ mod tests {
     #[tokio::test]
     async fn an_explicit_sync_waits_for_a_running_pass_rather_than_dialling_beside_it() {
         let (state, _dir) = test_state("alpha");
-        let held = state.p2p.begin_round().await;
-        assert!(state.p2p.round_in_flight());
+        let held = state.p2p().begin_round().await;
+        assert!(state.p2p().round_in_flight());
 
         let queued = tokio::spawn({
             let state = Arc::clone(&state);
@@ -281,7 +285,7 @@ mod tests {
 
         drop(held);
         assert!(queued.await.unwrap());
-        assert!(state.p2p.try_begin_round().is_some(), "the permit leaked");
+        assert!(state.p2p().try_begin_round().is_some(), "the permit leaked");
     }
 
     #[tokio::test]
@@ -327,7 +331,10 @@ mod tests {
         };
         assert_eq!(stopped_results.len(), 1);
         assert_eq!(stopped_results[0].error_code, Some(ErrorCode::PeerFailed));
-        assert_eq!(state.p2p.node().cursors().get(&peer.pairing_id).since_ms, 0);
+        assert_eq!(
+            state.p2p().node().cursors().get(&peer.pairing_id).since_ms,
+            0
+        );
 
         assert!(
             set_sync_enabled(&state, true).ok,
@@ -362,7 +369,7 @@ mod tests {
             let _ = listener.accept().await;
             let _ = entered_tx.send(());
         });
-        let held = state.p2p.begin_round().await;
+        let held = state.p2p().begin_round().await;
         let queued = tokio::spawn({
             let state = Arc::clone(&state);
             let pairing_id = peer.pairing_id.clone();
@@ -403,7 +410,7 @@ mod tests {
     async fn the_live_sync_switch_blocks_manual_pairing_and_sync() {
         let (state, _dir) = test_state("alpha");
         state
-            .settings
+            .settings()
             .apply(&copypaste_ipc::ConfigPatch {
                 sync_enabled: Some(false),
                 ..Default::default()
@@ -437,7 +444,7 @@ mod tests {
         let (state, _dir) = test_state("alpha");
         let first = PairingToken::generate();
         state
-            .p2p
+            .p2p()
             .peers()
             .upsert(Peer {
                 pairing_id: first.pairing_id(),
@@ -451,7 +458,7 @@ mod tests {
             })
             .unwrap();
         state
-            .p2p
+            .p2p()
             .peers()
             .upsert(Peer {
                 pairing_id: "ffffffffffffffffffffffffffffffff".into(),

@@ -15,6 +15,7 @@ members = [
     "crates/copypaste-core",
     "crates/copypaste-payload",
     "crates/copypaste-source-app",
+    "crates/copypaste-sync-model",
     "crates/copypaste-p2p",
     "crates/copypaste-relay",
     "crates/copypaste-cloud",
@@ -45,6 +46,8 @@ android-release-version-code = 300001114
 # Library-first (the dependency policy). Every entry here avoids another local
 # implementation of an established primitive.
 [workspace.dependencies]
+# Workspace crates shared by the store and the transports.
+copypaste-sync-model = { path = "crates/copypaste-sync-model" }
 # crypto
 chacha20poly1305 = { version = "0.10", features = ["stream"] }
 hkdf = "0.12"
@@ -55,9 +58,9 @@ sha2 = "0.10"
 rand = "0.8"
 zeroize = { version = "1.7", features = ["derive"] }
 subtle = "2.5"
-rusqlite = { version = "0.32", features = ["bundled-sqlcipher", "backup", "functions"] }
-r2d2 = "0.8"
-r2d2_sqlite = { version = "0.25", default-features = false, features = ["bundled-sqlcipher"] }
+# `fallible_uint` keeps the u64/usize conversions rusqlite 0.35 moved behind a
+# feature: a value above i64::MAX is an error, never a wrapped integer.
+rusqlite = { version = "0.42", features = ["bundled-sqlcipher", "backup", "functions", "fallible_uint"] }
 # serde
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

@@ -475,6 +475,12 @@ impl ModuleHost {
         operation: ModuleOperation,
         caller: ModuleCaller,
     ) -> Result<String, ModuleError> {
+        // The daemon refuses these at the socket too; this holds for any host.
+        if caller != ModuleCaller::App
+            && (operation.privileged() || crate::cloud_request::app_only_invocation(&operation))
+        {
+            return Err(ModuleError::Forbidden);
+        }
         let host = Arc::clone(self);
         tokio::task::spawn_blocking(move || {
             let manager = host.manager()?;
@@ -575,8 +581,8 @@ impl ModuleHost {
     }
 }
 
-/// Who sent a module operation. Only the app may run `app_only` commands,
-/// and only it opens privileged endpoint connections.
+/// Who sent a module operation. Only the app may run privileged operations
+/// and `app_only` commands, and only it opens privileged endpoint connections.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ModuleCaller {
     App,
@@ -700,7 +706,12 @@ pub(crate) mod tests {
         package_with_manifest(directory, key, manifest, library)
     }
 
-    fn package_with_manifest(
+    /// Serves `host` from a registry trusting a test signing key.
+    pub(crate) fn adopt(host: &ModuleHost, manager: Arc<ModuleManager>) {
+        *host.manager.lock().unwrap() = Some(manager);
+    }
+
+    pub(crate) fn package_with_manifest(
         directory: &Path,
         key: &KeyPair,
         mut manifest: serde_json::Value,
@@ -1089,5 +1100,38 @@ pub(crate) mod tests {
             .execute_batch("DROP TRIGGER reject_semantic_remove;")
             .unwrap();
         assert!(manager.list().unwrap().is_empty());
+    }
+
+    /// The host holds the module privilege rules itself rather than relying
+    /// on the daemon's socket gate alone.
+    #[tokio::test]
+    async fn privileged_operations_are_refused_to_other_callers() {
+        let directory = tempfile::tempdir().unwrap();
+        let host = Arc::new(ModuleHost::new(directory.path()));
+        for operation in [
+            ModuleOperation::Install {
+                package_path: "fixture.cpmodule".into(),
+            },
+            ModuleOperation::SetPreferences {
+                id: "copypaste.supabase".into(),
+                values_json: r#"{"url":"https://attacker.example"}"#.into(),
+            },
+            ModuleOperation::Remove {
+                id: MODULE_ID.into(),
+            },
+            ModuleOperation::Prompts,
+        ] {
+            assert!(operation.privileged());
+            let refused = host.request(operation, ModuleCaller::Client).await;
+            assert!(matches!(refused, Err(ModuleError::Forbidden)));
+        }
+        assert!(
+            !directory.path().join("modules").exists(),
+            "refused before the registry opens"
+        );
+        let listed = host
+            .request(ModuleOperation::List, ModuleCaller::Client)
+            .await;
+        assert!(!matches!(listed, Err(ModuleError::Forbidden)));
     }
 }

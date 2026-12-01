@@ -12,31 +12,31 @@ mod tests {
         use copypaste_core::device_name::SystemDeviceName;
         let (state, _dir) = test_state("Before");
         let next = SystemDeviceName::from_sources(Some("After"), None);
-        assert!(state.meta.refresh_system_name(&next).unwrap());
+        assert!(state.meta().refresh_system_name(&next).unwrap());
         state
-            .meta
+            .meta()
             .publish_device_name(|name| assert_eq!(name, "After"));
-        assert!(!state.meta.refresh_system_name(&next).unwrap());
-        state.meta.set_device_name("Personal").unwrap();
-        assert!(!state.meta.refresh_system_name(&next).unwrap());
+        assert!(!state.meta().refresh_system_name(&next).unwrap());
+        state.meta().set_device_name("Personal").unwrap();
+        assert!(!state.meta().refresh_system_name(&next).unwrap());
         state
-            .meta
+            .meta()
             .publish_device_name(|name| assert_eq!(name, "Personal"));
-        assert_eq!(state.store.current_device_name().unwrap(), "Personal");
+        assert_eq!(state.store().current_device_name().unwrap(), "Personal");
     }
 
     #[test]
     fn an_item_captured_here_is_attributed_to_this_device_by_name() {
         let (state, _dir) = test_state("alpha");
         let id = add(&state, "mine");
-        let row = state.store.version(&id).unwrap().unwrap();
+        let row = state.store().version(&id).unwrap().unwrap();
 
-        let origin = state.meta.origin_of(&row);
-        assert_eq!(origin.device_id, state.meta.device_id());
-        assert_eq!(origin.device_class, state.meta.device_class());
+        let origin = state.meta().origin_of(&row);
+        assert_eq!(origin.device_id, state.meta().device_id());
+        assert_eq!(origin.device_class, state.meta().device_class());
         assert_eq!(
             origin.device_name.as_deref(),
-            Some(state.meta.device_name().as_str())
+            Some(state.meta().device_name().as_str())
         );
     }
 
@@ -66,28 +66,28 @@ mod tests {
             }
         )
         .unwrap());
-        let row = state.store.version("theirs").unwrap().unwrap();
+        let row = state.store().version("theirs").unwrap().unwrap();
 
-        let origin = state.meta.origin_of(&row);
+        let origin = state.meta().origin_of(&row);
         assert_eq!(origin.device_id, "device-b");
         assert_eq!(origin.device_name, None);
         assert_eq!(origin.device_class, copypaste_ipc::DeviceClass::Unknown);
-        assert_ne!(origin.device_id, state.meta.device_id());
+        assert_ne!(origin.device_id, state.meta().device_id());
 
         state
-            .meta
+            .meta()
             .record_device_name("device-b", "  Phone  ")
             .unwrap();
         state
-            .meta
+            .meta()
             .record_device_class("device-b", copypaste_ipc::DeviceClass::Phone)
             .unwrap();
         assert_eq!(
-            state.meta.origin_of(&row).device_name.as_deref(),
+            state.meta().origin_of(&row).device_name.as_deref(),
             Some("Phone")
         );
         assert_eq!(
-            state.meta.origin_of(&row).device_class,
+            state.meta().origin_of(&row).device_class,
             copypaste_ipc::DeviceClass::Phone
         );
     }
@@ -98,26 +98,26 @@ mod tests {
         let (state, _dir) = test_state("alpha");
         add(&state, "a");
         add(&state, "b");
-        let rows = state.store.list(10, 0).unwrap();
+        let rows = state.store().list(10, 0).unwrap();
 
-        let origins = state.meta.origins_for(&rows);
+        let origins = state.meta().origins_for(&rows);
         assert_eq!(origins.len(), rows.len());
         for row in &rows {
-            assert_eq!(origins[&row.id].device_id, state.meta.device_id());
+            assert_eq!(origins[&row.id].device_id, state.meta().device_id());
         }
-        assert!(state.meta.origins_for(&[]).is_empty());
+        assert!(state.meta().origins_for(&[]).is_empty());
     }
 
     #[test]
     fn a_device_identity_survives_a_restart_and_two_devices_differ() {
         let (a, dir) = test_state("alpha");
         let (b, _db) = test_state("beta");
-        assert_ne!(a.meta.device_id(), b.meta.device_id());
-        assert_eq!(a.meta.device_name(), "alpha");
+        assert_ne!(a.meta().device_id(), b.meta().device_id());
+        assert_eq!(a.meta().device_name(), "alpha");
 
-        let id = a.meta.device_id().to_string();
+        let id = a.meta().device_id().to_string();
         drop(a);
         let (restarted, _dir) = crate::testutil::reopen(dir, "alpha");
-        assert_eq!(restarted.meta.device_id(), id);
+        assert_eq!(restarted.meta().device_id(), id);
     }
 }

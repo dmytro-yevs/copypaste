@@ -135,7 +135,7 @@ class HistoryTagsFilter extends StatelessWidget {
                     builder: (popupContext) => Button.ghost(
                       alignment: AlignmentDirectional.centerStart,
                       onPressed: () async {
-                        await closeOverlay(popupContext);
+                        await closeOverlay<void>(popupContext);
                         if (context.mounted) {
                           await showHistoryTagsDialog(
                             context,

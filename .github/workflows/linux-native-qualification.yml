@@ -105,8 +105,8 @@ jobs:
             upgrade_mode=prior_release
           fi
           read -r version _ _ _ < <(python3 scripts/release/version.py values)
-          for module_source in "$SUPABASE_MODULE_RUN_ID:.github/workflows/provider-module.yml:supabase" "$SEMANTIC_SEARCH_MODULE_RUN_ID:.github/workflows/provider-module.yml:semantic-search" "$OCR_MODULE_RUN_ID:.github/workflows/ocr-module.yml:ocr"; do
-            IFS=: read -r module_run_id module_workflow module_name <<< "$module_source"
+          for module_source in "$SUPABASE_MODULE_RUN_ID:supabase" "$SEMANTIC_SEARCH_MODULE_RUN_ID:semantic-search" "$OCR_MODULE_RUN_ID:ocr"; do
+            IFS=: read -r module_run_id module_name <<< "$module_source"
             [[ "$module_run_id" =~ ^[1-9][0-9]*$ ]]
             prefix="$RUNNER_TEMP/module-$module_name"
             mkdir -p "$prefix"
@@ -115,7 +115,7 @@ jobs:
             python3 scripts/release/github_inventory.py --run-id "$module_run_id" --kind artifacts > "$prefix/artifacts.json"
             python3 scripts/release/verify-linux-module-source-run.py \
               --run "$prefix/run.json" --jobs "$prefix/jobs.json" --artifacts "$prefix/artifacts.json" \
-              --repository "$GITHUB_REPOSITORY" --commit "$commit" --workflow "$module_workflow" --module "$module_name"
+              --repository "$GITHUB_REPOSITORY" --commit "$commit" --module "$module_name"
           done
           [[ "$COMPOSITOR_RUNTIME_RUN_ID" =~ ^[1-9][0-9]*$ ]]
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$COMPOSITOR_RUNTIME_RUN_ID" > "$RUNNER_TEMP/compositor-runtime-run.json"

@@ -15,11 +15,11 @@ use crate::DeviceProfile;
 
 use super::items::{self, ItemsFrame};
 use super::{
-    SyncItem, SyncMessage, VersionRange, FILE_CHUNK_BYTES, MAX_CONTENT_BYTES,
-    MAX_CONTENT_TYPE_BYTES, MAX_DEVICE_NAME_BYTES, MAX_HASH_BYTES, MAX_ID_BYTES,
+    ProtocolError, SyncMessage, VersionRange, FILE_CHUNK_BYTES, MAX_DEVICE_NAME_BYTES,
     MAX_ITEMS_PER_MESSAGE, MAX_ITEM_BYTES_PER_MESSAGE, MAX_LISTEN_ADDR_BYTES, MAX_MESSAGE_BYTES,
     MAX_REQUEST_IDS_PER_MESSAGE, MAX_SUMMARIES_PER_MESSAGE,
 };
+use copypaste_sync_model::protocol::{check_count, check_id, check_len, check_summaries};
 
 /// Authenticated binary envelope for a file chunk.
 ///
@@ -28,59 +28,6 @@ use super::{
 /// with an ordinary sync message.
 const FILE_CHUNK_MAGIC: [u8; 4] = *b"CPF1";
 const FILE_CHUNK_HEADER_BYTES: usize = 16;
-
-/// Wire-level failures.
-///
-/// No variant carries a filesystem path or item content because these strings
-/// reach logs and user-facing errors (manifest 05 §4.7).
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum ProtocolError {
-    /// Fail closed: the two version ranges share no message set.
-    #[error("peer speaks sync protocol v{theirs}, this build speaks v{ours}")]
-    VersionMismatch { ours: u32, theirs: u32 },
-
-    #[error("message is {bytes} bytes, over the {max}-byte limit")]
-    MessageTooLarge { bytes: usize, max: usize },
-
-    #[error("{kind} message carries {count} entries, over the limit of {max}")]
-    TooManyEntries {
-        kind: &'static str,
-        count: usize,
-        max: usize,
-    },
-
-    #[error("item content is {bytes} bytes, over the {max}-byte limit")]
-    ContentTooLarge { bytes: usize, max: usize },
-
-    #[error("items message carries {bytes} content bytes, over the {max}-byte budget")]
-    BatchTooLarge { bytes: usize, max: usize },
-
-    #[error("{field} is {len} bytes, over the {max}-byte limit")]
-    FieldTooLong {
-        field: &'static str,
-        len: usize,
-        max: usize,
-    },
-
-    #[error("{field} is empty")]
-    FieldEmpty { field: &'static str },
-
-    #[error("hello message carries an invalid listen address")]
-    InvalidListenAddr,
-
-    /// Outbound only; inbound negative timestamps are clamped.
-    #[error("{field} is negative")]
-    NegativeTimestamp { field: &'static str },
-
-    #[error("pinned and pin_order are inconsistent")]
-    InvalidPinState,
-
-    #[error("message could not be encoded: {0}")]
-    Encode(String),
-
-    #[error("message could not be decoded: {0}")]
-    Decode(String),
-}
 
 impl SyncMessage {
     /// Serialises items and file chunks to their binary envelopes and other
@@ -449,56 +396,6 @@ fn parse_json(bytes: &[u8]) -> serde_json::Result<SyncMessage> {
     }
 }
 
-impl SyncItem {
-    /// Apply the wire contract before this version enters an outgoing batch.
-    pub fn validate(&self) -> Result<(), ProtocolError> {
-        let item = self;
-        check_id("item_id", &item.item_id)?;
-        check_id("origin_device_id", &item.origin_device_id)?;
-        check_len("content_type", &item.content_type, MAX_CONTENT_TYPE_BYTES)?;
-        if !item.deleted
-            && item.content_type == copypaste_ipc::content_type::FILE
-            && item.payload_metadata.is_none()
-        {
-            return Err(ProtocolError::Decode(
-                "file item has no payload metadata".into(),
-            ));
-        }
-        if let Some(metadata) = &item.payload_metadata {
-            check_len(
-                "payload_metadata",
-                metadata,
-                copypaste_ipc::MAX_SYNC_METADATA_BYTES,
-            )?;
-            if item.deleted
-                || copypaste_payload::PayloadMetadata::from_json(metadata, &item.content_type)
-                    .is_none()
-            {
-                return Err(ProtocolError::Decode(
-                    "item carries invalid payload metadata".into(),
-                ));
-            }
-        }
-        check_len("content_hash", &item.content_hash, MAX_HASH_BYTES)?;
-        check_timestamp(item.created_at)?;
-        check_timestamp(item.pin_updated_at)?;
-        check_pin_state(item.pinned, item.pin_order)?;
-        if !item.content.is_empty() && !item.binary_content.is_empty() {
-            return Err(ProtocolError::Decode(
-                "item has both text and binary content".into(),
-            ));
-        }
-        let content_len = item.content.len().saturating_add(item.binary_content.len());
-        if content_len > MAX_CONTENT_BYTES {
-            return Err(ProtocolError::ContentTooLarge {
-                bytes: content_len,
-                max: MAX_CONTENT_BYTES,
-            });
-        }
-        Ok(())
-    }
-}
-
 fn check_protocol_version(
     protocol_version: u32,
     max_protocol_version: Option<u32>,
@@ -521,60 +418,6 @@ pub(crate) fn validate_device_profile(profile: &DeviceProfile) -> Result<(), Pro
         if let Some(value) = value {
             check_len(field, value, max)?;
         }
-    }
-    Ok(())
-}
-
-fn check_summaries(items: &[super::ItemSummary]) -> Result<(), ProtocolError> {
-    for summary in items {
-        check_id("item_id", &summary.item_id)?;
-        check_id("origin_device_id", &summary.origin_device_id)?;
-        check_len("content_hash", &summary.content_hash, MAX_HASH_BYTES)?;
-        check_timestamp(summary.created_at)?;
-        check_timestamp(summary.pin_updated_at)?;
-        check_pin_state(summary.pinned, summary.pin_order)?;
-    }
-    Ok(())
-}
-
-fn check_count(kind: &'static str, count: usize, max: usize) -> Result<(), ProtocolError> {
-    if count > max {
-        return Err(ProtocolError::TooManyEntries { kind, count, max });
-    }
-    Ok(())
-}
-
-/// Empty identifiers could silently match nothing or everything downstream.
-fn check_id(field: &'static str, value: &str) -> Result<(), ProtocolError> {
-    if value.is_empty() {
-        return Err(ProtocolError::FieldEmpty { field });
-    }
-    check_len(field, value, MAX_ID_BYTES)
-}
-
-fn check_len(field: &'static str, value: &str, max: usize) -> Result<(), ProtocolError> {
-    if value.len() > max {
-        return Err(ProtocolError::FieldTooLong {
-            field,
-            len: value.len(),
-            max,
-        });
-    }
-    Ok(())
-}
-
-fn check_timestamp(created_at: i64) -> Result<(), ProtocolError> {
-    if created_at < 0 {
-        return Err(ProtocolError::NegativeTimestamp {
-            field: "created_at",
-        });
-    }
-    Ok(())
-}
-
-fn check_pin_state(pinned: bool, pin_order: Option<f64>) -> Result<(), ProtocolError> {
-    if pin_order.is_some_and(|order| !order.is_finite()) || (pinned != pin_order.is_some()) {
-        return Err(ProtocolError::InvalidPinState);
     }
     Ok(())
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -47,7 +49,7 @@ class _ShortcutRecorderState extends State<ShortcutRecorder> {
 
   @override
   void dispose() {
-    if (_recording) widget.onCancelRecording();
+    if (_recording) unawaited(widget.onCancelRecording());
     _focusNode.dispose();
     super.dispose();
   }
@@ -72,13 +74,13 @@ class _ShortcutRecorderState extends State<ShortcutRecorder> {
   // Without focus no key reaches the recorder, so the released registration
   // would stay released: leaving the control or the window ends the recording.
   void _handleFocusChange(bool focused) {
-    if (!focused) _cancelRecording();
+    if (!focused) unawaited(_cancelRecording());
   }
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
     if (!_recording || event is! KeyDownEvent) return KeyEventResult.ignored;
     if (event.logicalKey == LogicalKeyboardKey.escape) {
-      _cancelRecording();
+      unawaited(_cancelRecording());
       return KeyEventResult.handled;
     }
     final modifiers = <DesktopShortcutModifier>[

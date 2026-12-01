@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
 
-import '../../../generated/api.dart' as runtime;
+import '../../../generated/api/settings.dart' as runtime;
 import '../../../platform/files/platform_file_gateway.dart';
 import '../models/history_models.dart';
 import 'history_file_downloader.dart';

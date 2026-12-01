@@ -55,8 +55,10 @@ jobs:
           path: ~/.cargo/advisory-db
           key: advisory-db-${{ steps.stamp.outputs.week }}
           restore-keys: advisory-db-
-      - name: Audit Rust dependencies
-        run: python3 scripts/check_rustsec_policy.py
+      # Each modules/*/ directory is its own Cargo workspace with its own lockfile.
+      # One run audits every lockfile against the same reviewed exceptions.
+      - name: Audit root and module Rust dependencies
+        run: python3 scripts/check_rustsec_policy.py --modules
       - uses: taiki-e/install-action@6a1bd70eaac3c8bdf093356838d7ee09fda951cf # v2.85.5
         with:
           tool: cargo-deny@0.20.2
@@ -70,3 +72,17 @@ jobs:
           restore-keys: cargo-deny-advisory-db-
       - name: Check Rust dependency policy
         run: cargo deny --manifest-path Cargo.toml --config deny.toml --all-features --locked check advisories bans licenses sources --show-stats
+      # Module graphs use the root policy unchanged: the same targets, licenses,
+      # bans and sources. Every module is checked before the step fails.
+      - name: Check module Rust dependency policy
+        run: |
+          failed=()
+          for manifest in modules/*/Cargo.toml; do
+            echo "::group::${manifest%/Cargo.toml}"
+            cargo deny --manifest-path "$manifest" --config deny.toml --all-features --locked check advisories bans licenses sources --show-stats || failed+=("${manifest%/Cargo.toml}")
+            echo "::endgroup::"
+          done
+          if (( ${#failed[@]} )); then
+            echo "cargo deny rejected: ${failed[*]}" >&2
+            exit 1
+          fi

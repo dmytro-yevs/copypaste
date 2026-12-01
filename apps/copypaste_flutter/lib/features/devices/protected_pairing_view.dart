@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copypaste_flutter/app/theme/app_icon_frame.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter/services.dart';
@@ -66,7 +68,7 @@ class _ProtectedPairingViewState extends State<ProtectedPairingView> {
           return CallbackShortcuts(
             bindings: <ShortcutActivator, VoidCallback>{
               const SingleActivator(LogicalKeyboardKey.escape): () {
-                if (!controller.decisionInFlight) _close();
+                if (!controller.decisionInFlight) unawaited(_close());
               },
             },
             child: Center(

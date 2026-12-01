@@ -13,6 +13,9 @@ copypaste-payload = { path = "../copypaste-payload" }
 # Relay wire protocol, and the reconnect schedule shared with cloud realtime.
 copypaste-relay = { path = "../copypaste-relay" }
 copypaste-retry = { path = "../copypaste-retry" }
+# Items, summaries, the merge comparator and the store-facing `SyncSource`,
+# shared with `copypaste-core` and re-exported at their old paths here.
+copypaste-sync-model.workspace = true
 backon.workspace = true
 tokio-tungstenite.workspace = true
 quinn.workspace = true
@@ -23,7 +26,6 @@ chacha20poly1305.workspace = true
 snow.workspace = true
 spake2 = "0.4"
 mdns-sd.workspace = true
-os_info.workspace = true
 data-encoding.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
@@ -39,7 +41,7 @@ rand.workspace = true
 zeroize.workspace = true
 subtle.workspace = true
 hex.workspace = true
-# The wire definition of content identity (protocol::content_hash).
+# File checksums and record digests. Content identity is the sync model's.
 sha2.workspace = true
 hkdf.workspace = true
 # Device signatures authenticate group snapshots; expanded secrets wipe on drop.
@@ -54,19 +56,6 @@ tempfile.workspace = true
 # advertisements on the wire are this device's own. `getifaddrs(3)` behind a
 # maintained crate; covers every shipped platform (the dependency and platform contracts).
 if-addrs = "0.15"
-
-[target.'cfg(target_os = "macos")'.dependencies]
-# Fast native hardware identifier used directly on the runtime path.
-sysctl = "0.7"
-copypaste-process = { path = "../copypaste-process" }
-
-[target.'cfg(unix)'.dev-dependencies]
-copypaste-process = { path = "../copypaste-process" }
-
-[target.'cfg(target_os = "windows")'.dependencies]
-# The registry supplies the product model; firmware supplies the chassis class.
-winreg = "0.55"
-windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation"] }
 
 [dev-dependencies]
 image.workspace = true

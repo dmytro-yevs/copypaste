@@ -1,5 +1,59 @@
 {
   "schema": 1,
+  "modules": {
+    "supabase": {
+      "artifact": "provider-supabase",
+      "desktop": "provider",
+      "linux_qualification": true,
+      "lib_tests_only": true,
+      "publisher": "github-release",
+      "release_title": "supabase",
+      "release_notes": "Optional first-party supabase module. Production-signed packages and exact native qualification receipts for macOS, Windows, Linux x86_64 (GNOME X11 release scope), and Android."
+    },
+    "semantic-search": {
+      "artifact": "provider-semantic-search",
+      "desktop": "provider",
+      "linux_qualification": true,
+      "lib_tests_only": true,
+      "onnx_runtime": true,
+      "publisher": "github-release",
+      "release_title": "semantic-search",
+      "release_notes": "Optional first-party semantic-search module. Production-signed packages and exact native qualification receipts for macOS, Windows, Linux x86_64 (GNOME X11 release scope), and Android."
+    },
+    "ocr": {
+      "artifact": "ocr",
+      "desktop": "ocr",
+      "linux_qualification": true,
+      "onnx_runtime": true,
+      "macos_deployment_target": "13.0",
+      "publisher": "github-release",
+      "release_title": "OCR",
+      "release_notes": "Optional first-party OCR. Signed packages for macOS, Windows, Linux x86_64 (GNOME X11 release scope), and all shipped Android ABIs. Recognition works offline."
+    },
+    "snippets": {
+      "artifact": "snippets",
+      "desktop": "snippets",
+      "supported_platforms": ["android", "linux", "macos", "windows"],
+      "publisher": "github-release",
+      "release_title": "Snippets",
+      "release_notes": "Optional first-party Snippets. Signed packages for macOS, Windows, Linux x86_64 (GNOME X11 release scope), and all shipped Android ABIs."
+    },
+    "ai-tools": {
+      "artifact": "ai-tools",
+      "desktop": "ai-tools",
+      "endpoint_platforms": ["macos", "windows", "linux"],
+      "publisher": "github-release",
+      "release_title": "AI Tools",
+      "release_notes": "Optional first-party AI Tools. Signed packages for macOS, Windows, Linux x86_64 (GNOME X11 release scope), and all shipped Android ABIs. The MCP server runs on desktops; Android manages connections only."
+    },
+    "sms-codes": {
+      "artifact": "sms-codes",
+      "desktop": null,
+      "supported_platforms": ["android"],
+      "binds_application": true,
+      "publisher": "qualified-release"
+    }
+  },
   "desktop": {
     "provider": [
       {

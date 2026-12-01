@@ -59,6 +59,11 @@ impl CliError {
         CliError::Local(message.into())
     }
 
+    /// Refused without asking the daemon, which serves `what` to the app only.
+    pub fn app_only(what: &str, remedy: &str) -> Self {
+        CliError::Local(app_only(what, remedy))
+    }
+
     /// Map to a process exit status.
     ///
     /// Only `not_found` gets its own code; every other daemon-reported failure
@@ -111,6 +116,10 @@ impl CliError {
                 ..
             } => "the daemon is still starting up. Try again in a few seconds.".to_string(),
             CliError::Daemon {
+                code: Some(ErrorCode::Forbidden),
+                ..
+            } => app_only("do this", "Open CopyPaste and do it there."),
+            CliError::Daemon {
                 code: Some(ErrorCode::NotFound),
                 message,
                 ..
@@ -128,6 +137,11 @@ impl CliError {
             CliError::Local(message) => scrub_paths(message),
         }
     }
+}
+
+/// The privileged-operation refusal, with what the user can do instead.
+fn app_only(what: &str, remedy: &str) -> String {
+    format!("only the CopyPaste app can {what}, not the command line. {remedy}")
 }
 
 impl fmt::Display for CliError {
@@ -245,6 +259,27 @@ mod tests {
             };
             assert_eq!(err.exit_code(), EXIT_OTHER, "{code:?}");
         }
+    }
+
+    /// A privileged refusal says who can do it and where, not just "no".
+    #[test]
+    fn a_forbidden_request_names_the_app_and_exits_three() {
+        let err = CliError::Daemon {
+            code: Some(ErrorCode::Forbidden),
+            raw_code: None,
+            message: "only the CopyPaste app can perform this operation".into(),
+        };
+        assert_eq!(err.exit_code(), EXIT_OTHER);
+        assert_eq!(
+            err.user_message(),
+            "only the CopyPaste app can do this, not the command line. \
+             Open CopyPaste and do it there."
+        );
+        let local = CliError::app_only("sign in", "Use Settings.");
+        assert_eq!(
+            local.user_message(),
+            "only the CopyPaste app can sign in, not the command line. Use Settings."
+        );
     }
 
     #[test]

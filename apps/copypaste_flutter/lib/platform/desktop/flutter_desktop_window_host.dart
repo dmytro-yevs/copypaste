@@ -13,6 +13,7 @@ import 'desktop_window_controller.dart';
 import 'tray_menu_icons.dart';
 import 'quick_paste_host.dart';
 import '../macos/macos_tray_menu.dart';
+import '../../shared/ignored_failure.dart';
 
 const _trayIconAsset = 'assets/brand/copypaste.png';
 
@@ -230,7 +231,7 @@ class FlutterDesktopWindowHost
 
   @override
   Future<void> updateTrayMenu(List<TrayMenuEntry> menu) {
-    _trayRender = _trayRender.catchError((Object _) {}).then((_) async {
+    _trayRender = _trayRender.settled.then((_) async {
       final native = _trayMenu;
       final icon = _trayIcon;
       if (native == null || icon == null) return;

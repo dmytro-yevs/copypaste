@@ -1,0 +1,249 @@
+import 'package:flutter/foundation.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart';
+
+import '../../../../app/theme/app_icon_frame.dart';
+import '../../../../app/theme/app_motion.dart';
+import '../../../../app/theme/app_theme.dart';
+import '../../../../app/theme/app_tokens.dart';
+import '../../../../app/theme/app_tooltip.dart';
+import '../../../../l10n/l10n.dart';
+import '../../../applications/controller/application_directory.dart';
+import '../../../applications/repository/application_catalog.dart';
+import '../../../applications/view/application_picker.dart';
+import '../../controller/settings_controller.dart';
+import '../../controller/settings_navigation_state.dart';
+import '../../models/settings_models.dart';
+import '../settings_search_target.dart';
+import '../settings_section.dart';
+import 'built_in_settings_section.dart';
+
+/// Applications capture ignores, what it skips and screenshot protection.
+class PrivacySettingsSection extends BuiltInSettingsSection {
+  const PrivacySettingsSection({
+    required super.keys,
+    required this.screen,
+    required this.controller,
+    required this.applications,
+    required this.directory,
+  });
+
+  static const _excludedApplications = 'result-excluded-applications';
+  static const _skipSecret = 'result-skip-secret';
+  static const _skipTransient = 'result-skip-transient';
+  static const _blockScreenshots = 'result-block-screenshots';
+
+  /// The settings screen, which shows the application picker.
+  final BuildContext screen;
+  final SettingsController controller;
+
+  /// Applications the excluded applications list picks from.
+  final ApplicationCatalog applications;
+
+  /// Names and icons of the excluded applications, kept by the screen.
+  final ApplicationDirectory directory;
+
+  @override
+  SettingsSectionId get id => SettingsSectionId.privacy;
+
+  String _screenshotProtectionDescription(AppLocalizations l10n) =>
+      controller.blockScreenshotsSupported
+      ? l10n.settingsBlockScreenshotsDescription
+      : l10n.settingsBlockScreenshotsUnsupported;
+
+  @override
+  List<SettingsSearchTarget> searchTargets(BuildContext context) {
+    final l10n = context.l10n;
+    return [
+      target(
+        _excludedApplications,
+        label: l10n.settingsExcludedAppsTitle,
+        description: l10n.settingsExcludedAppsSearchDescription,
+        keywords: l10n.settingsExcludedAppsKeywords,
+      ),
+      target(
+        _skipSecret,
+        label: l10n.settingsSkipSecretTitle,
+        description: l10n.settingsSkipSecretDescription,
+        keywords: l10n.settingsSkipSecretKeywords,
+      ),
+      target(
+        _skipTransient,
+        label: l10n.settingsSkipTransientTitle,
+        description: l10n.settingsSkipTransientDescription,
+        keywords: l10n.settingsSkipTransientKeywords,
+      ),
+      target(
+        _blockScreenshots,
+        label: l10n.settingsBlockScreenshotsTitle,
+        description: _screenshotProtectionDescription(l10n),
+        keywords: l10n.settingsBlockScreenshotsKeywords,
+      ),
+    ];
+  }
+
+  @override
+  Widget build(
+    BuildContext context,
+    SettingsSectionScope scope, {
+    required bool showHeading,
+  }) {
+    final settings = controller.settings!;
+    final l10n = context.l10n;
+    return SettingsSection(
+      showHeading: showHeading,
+      icon: id.icon,
+      key: sectionKey,
+      title: l10n.settingsSectionPrivacy,
+      children: [
+        OutlinedContainer(
+          key: keys[_excludedApplications],
+          duration: AppMotion.resolve(context, AppMotion.quick),
+          theme: AppTheme.settingsRowTheme(
+            context,
+            highlighted: scope.isHighlighted(_excludedApplications),
+          ),
+          clipBehavior: Clip.none,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.settingsExcludedAppsTitle).medium(),
+                        const Gap(AppSpacing.xs),
+                        Text(switch (defaultTargetPlatform) {
+                          TargetPlatform.macOS ||
+                          TargetPlatform.windows ||
+                          TargetPlatform.linux =>
+                            l10n.settingsExcludedAppsDesktopDescription,
+                          TargetPlatform.android =>
+                            l10n.settingsExcludedAppsAndroidDescription,
+                          TargetPlatform.iOS || TargetPlatform.fuchsia =>
+                            l10n.settingsExcludedAppsUnsupportedDescription,
+                        }).muted().textSmall(),
+                      ],
+                    ),
+                  ),
+                  const Gap(AppSpacing.md),
+                  Button.secondary(
+                    onPressed:
+                        controller.canStart(SettingsOperation.excludedApps)
+                        ? _addExcludedApplication
+                        : null,
+                    leading: const AppIconFrame(child: Icon(LucideIcons.plus)),
+                    child: Text(l10n.settingsExcludedAppsAdd),
+                  ),
+                ],
+              ),
+              if (settings.excludedAppIds.isEmpty) ...[
+                const Gap(AppSpacing.lg),
+                Text(l10n.settingsExcludedAppsEmpty).muted().textSmall(),
+              ] else ...[
+                const Gap(AppSpacing.md),
+                for (final appId in settings.excludedAppIds)
+                  Padding(
+                    padding: const EdgeInsets.only(top: AppSpacing.xs),
+                    child: ApplicationIdentity(
+                      key: ValueKey('excluded-app-$appId'),
+                      id: appId,
+                      directory: directory,
+                      builder: (context, app, label) => Row(
+                        children: [
+                          Expanded(child: label.small()),
+                          AppTooltip(
+                            tooltip: (context) => TooltipContainer(
+                              child: Text(
+                                context.l10n.settingsExcludedAppsRemove(
+                                  app.name,
+                                ),
+                              ),
+                            ),
+                            child: Semantics(
+                              label: context.l10n.settingsExcludedAppsRemove(
+                                app.name,
+                              ),
+                              button: true,
+                              child: Button.ghost(
+                                style: AppTheme.controlButtonStyle(
+                                  const ButtonStyle.ghostIcon(),
+                                ),
+                                onPressed:
+                                    controller.canStart(
+                                      SettingsOperation.excludedApps,
+                                    )
+                                    ? () => controller.removeExcludedApp(appId)
+                                    : null,
+                                child: const AppIconFrame(
+                                  child: Icon(LucideIcons.x),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+        SettingRow(
+          key: keys[_skipSecret],
+          highlighted: scope.isHighlighted(_skipSecret),
+          title: l10n.settingsSkipSecretTitle,
+          description: l10n.settingsSkipSecretDescription,
+          trailing: Switch(
+            key: const ValueKey('skip-secret-switch'),
+            value: settings.skipSecret,
+            onChanged: controller.canStart(SettingsOperation.skipSecret)
+                ? controller.setSkipSecret
+                : null,
+          ),
+        ),
+        SettingRow(
+          key: keys[_skipTransient],
+          highlighted: scope.isHighlighted(_skipTransient),
+          title: l10n.settingsSkipTransientTitle,
+          description: l10n.settingsSkipTransientDescription,
+          trailing: Switch(
+            key: const ValueKey('skip-transient-switch'),
+            value: settings.skipTransient,
+            onChanged: controller.canStart(SettingsOperation.skipTransient)
+                ? controller.setSkipTransient
+                : null,
+          ),
+        ),
+        SettingRow(
+          key: keys[_blockScreenshots],
+          highlighted: scope.isHighlighted(_blockScreenshots),
+          title: l10n.settingsBlockScreenshotsTitle,
+          description: _screenshotProtectionDescription(l10n),
+          trailing: Switch(
+            key: const ValueKey('block-screenshots-switch'),
+            value: controller.blockScreenshots,
+            enabled: controller.blockScreenshotsSupported,
+            onChanged:
+                controller.blockScreenshotsSupported &&
+                    controller.canStart(SettingsOperation.blockScreenshots)
+                ? controller.setBlockScreenshots
+                : null,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _addExcludedApplication() async {
+    final app = await showApplicationPicker(
+      screen,
+      catalog: applications,
+      exclude: controller.settings?.excludedAppIds ?? const [],
+    );
+    if (app == null || !screen.mounted) return;
+    directory.remember(app);
+    await controller.addExcludedApp(app.id);
+  }
+}

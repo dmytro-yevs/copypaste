@@ -15,8 +15,6 @@ mod credentials;
 pub mod crypto;
 pub mod device_name;
 pub mod file_download;
-#[cfg(test)]
-mod file_download_tests;
 pub mod file_import;
 pub mod file_operation;
 pub mod file_partial;
@@ -28,8 +26,6 @@ pub mod history_error;
 pub mod history_item;
 pub mod image_preview;
 pub mod ingest;
-pub mod p2p_contract;
-pub mod peer_store;
 pub mod retention;
 mod rich_text;
 pub mod rules;
@@ -67,8 +63,8 @@ pub use storage::{
     compute_content_hash, origin_or, verify_integrity, verify_schema, DeviceIdentity, Footprint,
     HistoryCursor, HistoryDeviceFacet, HistoryFacets, HistoryPage, HistoryPreviewPage,
     HistoryPreviewRow, HistoryQuery, HistorySort, HistorySourceAppFacet, IncomingItem, Ingest,
-    IntegrationKinds, IntegrationView, ItemCursor, NewItem, Page, PreviewPage, RestoreError,
-    SemanticMatches, SemanticWork, Store, StoreError, StoredItem, Version,
+    IntegrationKinds, IntegrationView, ItemCursor, NewItem, Page, PoolError, PreviewPage,
+    RestoreError, SemanticMatches, SemanticWork, Store, StoreError, StoredItem, Version,
 };
 pub use sync::{local_winner_stamp, MergeError, OpenVersionError, RemoteVersion, StoreSource};
 pub use transfer::{export, import, ImportError, MAX_IMPORT_ITEMS};

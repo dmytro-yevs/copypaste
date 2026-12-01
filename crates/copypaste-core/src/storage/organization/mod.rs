@@ -42,7 +42,7 @@ const PREFIX: &str = "org:v1:";
 const LEGACY_KIND_CLASS: i64 = 1;
 const LIBRARY_KIND_CLASS: i64 = 2;
 const LARGE_MODULE_KIND_CLASS: i64 = 3;
-const _: () = assert!(LARGE_MODULE_KIND_CLASS == copypaste_p2p::ORGANIZATION_KINDS as i64);
+const _: () = assert!(LARGE_MODULE_KIND_CLASS == copypaste_sync_model::ORGANIZATION_KINDS as i64);
 const LEGACY_RECORD_BYTES: usize = 2048;
 /// The largest kind; each kind's own bound is checked once it is parsed.
 const MAX_RECORD_BYTES: usize = if module_records::MODULE_RECORD_BYTES > snippets::BODY_BYTES {
@@ -519,7 +519,7 @@ impl Store {
     /// copies leave the clipboard history first, then pins that predate
     /// organization records get one. The order matters, because a seeded pin
     /// record takes the id a legacy copy of a peer's pin record already holds.
-    pub fn seed_pin_organization(&self, key: &crate::ItemKey) -> Result<(), StoreError> {
+    pub(crate) fn seed_pin_organization(&self, key: &crate::ItemKey) -> Result<(), StoreError> {
         let mut adopt = true;
         loop {
             let mut conn = self.conn()?;

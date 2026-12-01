@@ -171,11 +171,12 @@ pub trait RestApi: Send + Sync {
 pub enum AuthFault {
     /// The stored password is wrong. A human has to fix this.
     InvalidCredentials,
-    /// The refresh token expired or was revoked. A full sign-in can recover.
+    /// GoTrue said the refresh token expired or was revoked. A full sign-in
+    /// can recover.
     SessionExpired,
     /// GoTrue is throttling.
     RateLimited { retry_after: Option<Duration> },
-    /// Network or 5xx.
+    /// Network, 5xx, or a refusal that does not prove the session dead.
     Unavailable(&'static str),
 }
 

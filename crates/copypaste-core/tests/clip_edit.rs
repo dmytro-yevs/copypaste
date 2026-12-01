@@ -71,7 +71,7 @@ impl Device {
 
 /// One P2P session in each direction.
 fn exchange(a: &Device, b: &Device) {
-    use copypaste_p2p::sync::SyncSource;
+    use copypaste_sync_model::SyncSource;
     for (from, to) in [(a, b), (b, a)] {
         let ids = from
             .source

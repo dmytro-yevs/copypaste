@@ -21,7 +21,9 @@ use base64::Engine;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use super::error::RestError;
-use crate::crypto::{sign_metadata, verify_metadata, CloudCryptoError, RowMetadata, SyncKey};
+use crate::crypto::{
+    sign_metadata, verify_metadata, CloudCryptoError, RowMetadata, SyncKey, SEALED_CONTENT_TYPE,
+};
 
 /// One row as it travels to and from the backend.
 ///
@@ -40,9 +42,12 @@ pub struct CloudItem {
     /// base64.
     #[serde(default, deserialize_with = "null_as_empty")]
     pub nonce: String,
+    /// [`SEALED_CONTENT_TYPE`] on a sealed row, whose real content type is
+    /// inside the ciphertext with the three metadata columns below.
     pub content_type: String,
-    /// File name and MIME metadata in JSON form. It is plaintext metadata, not
-    /// content, and is authenticated with the rest of this row.
+    /// Payload metadata in JSON form, in the clear. Only a format-1 row, as
+    /// clients before sealed rows write, carries it or the source app; this
+    /// client reads those and writes `None`.
     #[serde(default)]
     pub payload_metadata: Option<String>,
     #[serde(default)]
@@ -312,20 +317,19 @@ impl CloudItem {
                 reason: "a tombstone must not carry source app metadata",
             });
         }
-        if self.content_type == "file" && !self.deleted && self.payload_metadata.is_none() {
+        if self.content_type == SEALED_CONTENT_TYPE
+            && (self.deleted
+                || self.payload_metadata.is_some()
+                || self.source_app_bundle_id.is_some()
+                || self.source_app_name.is_some())
+        {
             return Err(RestError::InvalidItem {
-                reason: "a file item must carry payload metadata",
+                reason: "a sealed row carries its metadata only inside the ciphertext",
             });
         }
-        if let Some(metadata) = &self.payload_metadata {
-            if metadata.len() > copypaste_ipc::MAX_SYNC_METADATA_BYTES
-                || copypaste_payload::PayloadMetadata::from_json(metadata, &self.content_type)
-                    .is_none()
-            {
-                return Err(RestError::InvalidItem {
-                    reason: "payload metadata must be a bounded valid envelope",
-                });
-            }
+        if !self.deleted {
+            validate_payload_metadata(&self.content_type, self.payload_metadata.as_deref())
+                .map_err(|reason| RestError::InvalidItem { reason })?;
         }
         if !self.deleted && self.ciphertext.is_empty() {
             return Err(RestError::InvalidItem {
@@ -338,6 +342,31 @@ impl CloudItem {
             });
         }
         Ok(())
+    }
+}
+
+/// What a live item's payload metadata must be, in a plaintext column or
+/// sealed: present on a file, and a bounded envelope valid for the type.
+///
+/// # Errors
+///
+/// The reason the metadata cannot be sent.
+pub fn validate_payload_metadata(
+    content_type: &str,
+    payload_metadata: Option<&str>,
+) -> Result<(), &'static str> {
+    match payload_metadata {
+        None if content_type == copypaste_ipc::content_type::FILE => {
+            Err("a file item must carry payload metadata")
+        }
+        Some(metadata)
+            if metadata.len() > copypaste_ipc::MAX_SYNC_METADATA_BYTES
+                || copypaste_payload::PayloadMetadata::from_json(metadata, content_type)
+                    .is_none() =>
+        {
+            Err("payload metadata must be a bounded valid envelope")
+        }
+        _ => Ok(()),
     }
 }
 

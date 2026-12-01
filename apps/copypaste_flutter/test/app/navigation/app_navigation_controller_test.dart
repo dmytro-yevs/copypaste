@@ -106,9 +106,12 @@ void main() {
     await tester.pumpWidget(_NavigationHarness(controller: controller));
     await tester.pumpAndSettle();
 
-    controller.push<void>(
-      tester.element(find.text('Root')),
-      builder: (BuildContext context) => const Scaffold(child: Text('Detail')),
+    unawaited(
+      controller.push<void>(
+        tester.element(find.text('Root')),
+        builder: (BuildContext context) =>
+            const Scaffold(child: Text('Detail')),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -128,9 +131,12 @@ void main() {
     await tester.pumpWidget(_NavigationHarness(controller: controller));
     await tester.pumpAndSettle();
 
-    controller.push<void>(
-      tester.element(find.text('Root')),
-      builder: (BuildContext context) => const Scaffold(child: Text('Detail')),
+    unawaited(
+      controller.push<void>(
+        tester.element(find.text('Root')),
+        builder: (BuildContext context) =>
+            const Scaffold(child: Text('Detail')),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -152,9 +158,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    controller.push<void>(
-      tester.element(find.text('History')),
-      builder: (BuildContext context) => const Scaffold(child: Text('Detail')),
+    unawaited(
+      controller.push<void>(
+        tester.element(find.text('History')),
+        builder: (BuildContext context) =>
+            const Scaffold(child: Text('Detail')),
+      ),
     );
     await tester.pumpAndSettle();
 

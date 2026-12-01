@@ -29,7 +29,7 @@ class LinuxModuleSourceRunTest(unittest.TestCase):
         self.run = {
             "id": 123, "head_sha": "a" * 40,
             "head_repository": {"full_name": "owner/repo"},
-            "path": ".github/workflows/provider-module.yml", "event": "workflow_dispatch",
+            "path": ".github/workflows/module.yml", "event": "workflow_dispatch",
             "status": "completed", "conclusion": "success",
         }
         self.jobs = {"total_count": 2, "jobs": [
@@ -43,24 +43,28 @@ class LinuxModuleSourceRunTest(unittest.TestCase):
         ]}
 
     def test_requires_exact_successful_linux_module_source(self):
-        self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40,
-                    ".github/workflows/provider-module.yml", "supabase")
+        self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40, "supabase")
         self.jobs["jobs"][0]["conclusion"] = "failure"
         with self.assertRaisesRegex(ValueError, "Linux architecture job"):
-            self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40,
-                        ".github/workflows/provider-module.yml", "supabase")
+            self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40, "supabase")
+
+    def test_refuses_another_module_or_workflow(self):
+        # The shared module workflow builds every module; only its artifacts name the module.
+        with self.assertRaisesRegex(ValueError, "exactly one artifact"):
+            self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40, "semantic-search")
+        self.run["path"] = ".github/workflows/provider-module.yml"
+        with self.assertRaisesRegex(ValueError, "successful dispatch"):
+            self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40, "supabase")
 
     def test_refuses_expired_or_unbound_artifact(self):
         self.artifacts["artifacts"][0]["expired"] = True
         with self.assertRaisesRegex(ValueError, "provenance"):
-            self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40,
-                        ".github/workflows/provider-module.yml", "supabase")
+            self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40, "supabase")
 
     def test_refuses_truncated_artifact_inventory(self):
         self.artifacts["total_count"] = 3
         with self.assertRaisesRegex(ValueError, "inventory is incomplete"):
-            self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40,
-                        ".github/workflows/provider-module.yml", "supabase")
+            self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40, "supabase")
 
     def test_refuses_duplicate_expected_artifact_even_if_one_is_unexpired(self):
         duplicate = dict(self.artifacts["artifacts"][0])
@@ -68,8 +72,7 @@ class LinuxModuleSourceRunTest(unittest.TestCase):
         self.artifacts["artifacts"].append(duplicate)
         self.artifacts["total_count"] += 1
         with self.assertRaisesRegex(ValueError, "exactly one artifact"):
-            self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40,
-                        ".github/workflows/provider-module.yml", "supabase")
+            self.verify(self.run, self.jobs, self.artifacts, "owner/repo", "a" * 40, "supabase")
 
 
 class LinuxModuleStagingTest(unittest.TestCase):

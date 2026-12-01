@@ -1,6 +1,6 @@
 //! Storage — the single durable store of clipboard history on a device.
 //!
-//! One SQLCipher-encrypted SQLite file, one schema version, one r2d2 pool.
+//! One SQLCipher-encrypted SQLite file, one schema version, one connection pool.
 //!
 //! # Binding storage properties (port manifest 03)
 //!
@@ -61,6 +61,8 @@ mod model;
 mod order_key;
 pub mod organization;
 mod page;
+mod pool;
+pub use pool::PoolError;
 pub mod paste_queue;
 mod pinning;
 mod privacy;

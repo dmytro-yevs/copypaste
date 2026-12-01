@@ -183,7 +183,7 @@ class _FileOperationsDrawer extends StatelessWidget {
                   style: AppTheme.controlButtonStyle(
                     const ButtonStyle.ghostIcon(),
                   ),
-                  onPressed: () => closeDrawer(context),
+                  onPressed: () => closeDrawer<void>(context),
                   child: const AppIconFrame(child: Icon(LucideIcons.x)),
                 ),
               ),
@@ -243,7 +243,7 @@ class _FileOperationsDrawer extends StatelessWidget {
                   final speed = controller.speedFor(item.id);
                   final canRetry =
                       !item.active &&
-                      item.phase != 'completed' &&
+                      !item.completed &&
                       item.kind == FileOperationKind.receive &&
                       item.localPath != null;
                   return FileOperationTile(
@@ -264,8 +264,7 @@ class _FileOperationsDrawer extends StatelessWidget {
                         item.active && item.kind == FileOperationKind.receive
                         ? () => controller.cancel(item)
                         : null,
-                    onOpenFile:
-                        item.phase == 'completed' && item.localPath != null
+                    onOpenFile: item.completed && item.localPath != null
                         ? () => controller.openFile(item)
                         : null,
                     onRemove: !item.active

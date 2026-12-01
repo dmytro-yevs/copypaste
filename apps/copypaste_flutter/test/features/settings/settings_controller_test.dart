@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/error.dart' as runtime;
 import 'package:copypaste_flutter/app/navigation/navigation.dart';
 import 'package:copypaste_flutter/app/shell/app_shell.dart';
 import 'package:copypaste_flutter/app/theme/app_motion.dart';

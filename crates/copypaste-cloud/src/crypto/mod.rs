@@ -12,7 +12,8 @@
 //!   ▼
 //! Argon2id(m = 19456 KiB, t = 2, p = 1, v = 0x13, out = 32 B)
 //!   ▼
-//! SyncKey ─┬► XChaCha20-Poly1305, AAD = "copypaste/v2/cloud-row-aead|1|<len>:<item_id>"
+//! SyncKey ─┬► XChaCha20-Poly1305, AAD = "copypaste/v2/cloud-row-aead|2|<len>:<item_id>"
+//!          │    over the row's metadata and content (`sealed`)
 //!          │    ▼
 //!          │  (nonce_b64, ciphertext_b64)  ──►  Supabase
 //!          │
@@ -23,8 +24,10 @@
 //!             signature_b64  ──►  Supabase
 //! ```
 //!
-//! Supabase holds the two base64 strings, the `item_id`, and metadata. It holds
-//! nothing from which the key can be derived: the passphrase is never sent, and
+//! Supabase holds the two base64 strings, the `item_id`, and the metadata the
+//! merge orders on. File names, content types, privacy flags and the source
+//! application are inside the ciphertext. It holds nothing from which the key
+//! can be derived: the passphrase is never sent, and
 //! the per-account salt is derived from the account id, which the server already
 //! knows — a salt is not a secret, it exists so that two users who pick the same
 //! passphrase do not get the same key, and so that one Argon2id table cannot be
@@ -73,6 +76,7 @@ pub mod file;
 pub mod handle;
 pub mod key;
 pub mod row;
+pub mod sealed;
 pub mod sign;
 
 #[cfg(test)]
@@ -85,4 +89,5 @@ pub use key::{
     MIN_PASSPHRASE_CHARS,
 };
 pub use row::{decrypt_row, encrypt_row, NONCE_LEN, TAG_LEN};
+pub use sealed::{open_item, seal_item, SealedMetadata, SEALED_CONTENT_TYPE};
 pub use sign::{sign_metadata, verify_metadata, RowMetadata, SIGNATURE_LEN};

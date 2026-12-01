@@ -13,7 +13,7 @@ import 'package:copypaste_flutter/features/transfers/file_operations_view.dart';
 
 FileOperation operation(
   String id,
-  String phase, {
+  FileOperationPhase phase, {
   int written = 0,
   String? path,
   String? itemId,
@@ -29,9 +29,11 @@ FileOperation operation(
   written: written,
   total: 1024 * 1024,
   startedAt: startedAt ?? DateTime(2026, 10, 21, 10),
-  finishedAt: phase == 'running' ? null : DateTime(2026, 10, 21, 10, 1),
+  finishedAt: phase == FileOperationPhase.running
+      ? null
+      : DateTime(2026, 10, 21, 10, 1),
   localPath: path,
-  error: phase == 'failed'
+  error: phase == FileOperationPhase.failed
       ? 'The source device is unavailable. Bring it online and try again.'
       : null,
 );
@@ -41,7 +43,9 @@ void main() {
     'a delayed list cannot undo completion or a newer byte-progress event',
     () async {
       final repository = _Repository()
-        ..records = [operation('report', 'running', written: 10)];
+        ..records = [
+          operation('report', FileOperationPhase.running, written: 10),
+        ];
       final controller = FileOperationsController(repository);
       addTearDown(controller.dispose);
       await controller.initialize();
@@ -49,12 +53,14 @@ void main() {
       repository.pendingList = stale;
       final refreshing = controller.refresh();
       repository.records = [
-        operation('report', 'completed', written: 1024 * 1024),
+        operation('report', FileOperationPhase.completed, written: 1024 * 1024),
       ];
       repository.changes.add(const FileOperationsChange(id: 'report'));
       await Future<void>.delayed(Duration.zero);
-      expect(controller.items.single.phase, 'completed');
-      stale.complete([operation('report', 'running', written: 20)]);
+      expect(controller.items.single.phase, FileOperationPhase.completed);
+      stale.complete([
+        operation('report', FileOperationPhase.running, written: 20),
+      ]);
       await refreshing;
       repository.changes.add(
         const FileOperationsChange(
@@ -65,7 +71,7 @@ void main() {
         ),
       );
       await Future<void>.delayed(Duration.zero);
-      expect(controller.items.single.phase, 'completed');
+      expect(controller.items.single.phase, FileOperationPhase.completed);
       expect(controller.forClip('clip-report')!.written, 1024 * 1024);
       await repository.changes.close();
     },
@@ -73,7 +79,9 @@ void main() {
 
   test('a failed item update keeps the loaded list', () async {
     final repository = _Repository()
-      ..records = [operation('report', 'running', written: 10)];
+      ..records = [
+        operation('report', FileOperationPhase.running, written: 10),
+      ];
     final controller = FileOperationsController(repository);
     addTearDown(controller.dispose);
     await controller.initialize();
@@ -90,7 +98,9 @@ void main() {
     'running progress stays monotonic across an older list response',
     () async {
       final repository = _Repository()
-        ..records = [operation('report', 'running', written: 10)];
+        ..records = [
+          operation('report', FileOperationPhase.running, written: 10),
+        ];
       final controller = FileOperationsController(repository);
       addTearDown(controller.dispose);
       await controller.initialize();
@@ -106,7 +116,9 @@ void main() {
         ),
       );
       await Future<void>.delayed(Duration.zero);
-      stale.complete([operation('report', 'running', written: 20)]);
+      stale.complete([
+        operation('report', FileOperationPhase.running, written: 20),
+      ]);
       await refreshing;
       expect(controller.items.single.written, 90);
       await repository.changes.close();
@@ -117,7 +129,7 @@ void main() {
     'independent screens share progress and reconnect without cancelling the worker',
     () async {
       final repository = _Repository()
-        ..records = [operation('report', 'running')];
+        ..records = [operation('report', FileOperationPhase.running)];
       final first = FileOperationsController(repository);
       final second = FileOperationsController(repository);
       await first.initialize();
@@ -144,7 +156,7 @@ void main() {
       repository.records = [
         operation(
           'report',
-          'completed',
+          FileOperationPhase.completed,
           written: 1024 * 1024,
           path: '/saved/report.pdf',
         ),
@@ -154,12 +166,15 @@ void main() {
       expect(second.forClip('clip-report')!.localPath, '/saved/report.pdf');
       final reopened = FileOperationsController(repository);
       await reopened.initialize();
-      expect(reopened.forClip('clip-report')!.phase, 'completed');
+      expect(
+        reopened.forClip('clip-report')!.phase,
+        FileOperationPhase.completed,
+      );
       await reopened.openFile(reopened.items.single);
       expect(repository.opened, ['/saved/report.pdf']);
       repository.records = [
         ...repository.records,
-        operation('another', 'running'),
+        operation('another', FileOperationPhase.running),
       ];
       await reopened.clearHistory();
       expect(reopened.items.single.id, 'another');
@@ -175,14 +190,14 @@ void main() {
     () async {
       final older = operation(
         'older',
-        'completed',
+        FileOperationPhase.completed,
         itemId: 'same-file',
         path: '/saved/report.pdf',
         startedAt: DateTime(2026, 10, 20),
       );
       final failed = operation(
         'newer',
-        'failed',
+        FileOperationPhase.failed,
         itemId: 'same-file',
         path: '/saved/retry.pdf',
         startedAt: DateTime(2026, 10, 21),
@@ -190,19 +205,19 @@ void main() {
       final repository = _Repository()..records = [older];
       final first = FileOperationsController(repository);
       await first.initialize();
-      expect(first.forClip('same-file')!.phase, 'completed');
+      expect(first.forClip('same-file')!.phase, FileOperationPhase.completed);
       repository.records = [failed, older];
       await first.refresh();
-      expect(first.items.first.phase, 'failed');
+      expect(first.items.first.phase, FileOperationPhase.failed);
       expect(first.forClip('same-file')!.id, 'newer');
       expect(first.forClip('same-file')!.error, contains('unavailable'));
       final second = FileOperationsController(repository);
       await second.initialize();
-      expect(second.forClip('same-file')!.phase, 'failed');
+      expect(second.forClip('same-file')!.phase, FileOperationPhase.failed);
       repository.changes.add(const FileOperationsChange());
       await Future<void>.delayed(Duration.zero);
-      expect(first.forClip('same-file')!.phase, 'failed');
-      expect(second.forClip('same-file')!.phase, 'failed');
+      expect(first.forClip('same-file')!.phase, FileOperationPhase.failed);
+      expect(second.forClip('same-file')!.phase, FileOperationPhase.failed);
       first.dispose();
       second.dispose();
       await repository.changes.close();
@@ -214,15 +229,15 @@ void main() {
     () async {
       final removable = operation(
         'complete-one',
-        'completed',
+        FileOperationPhase.completed,
         path: '/saved/one.pdf',
       );
       final retained = operation(
         'complete-two',
-        'completed',
+        FileOperationPhase.completed,
         path: '/saved/two.pdf',
       );
-      final active = operation('active', 'running');
+      final active = operation('active', FileOperationPhase.running);
       final repository = _Repository()..records = [removable, retained, active];
       final controller = FileOperationsController(repository);
       await controller.initialize();
@@ -266,7 +281,7 @@ void main() {
     () async {
       var now = Duration.zero;
       final repository = _Repository()
-        ..records = [operation('report', 'running')];
+        ..records = [operation('report', FileOperationPhase.running)];
       final controller = FileOperationsController(repository, now: () => now);
       await controller.initialize();
 
@@ -296,7 +311,7 @@ void main() {
       now = const Duration(seconds: 7);
       expect(controller.speedFor('report'), isNull);
       repository.records = [
-        operation('report', 'completed', written: 1024 * 1024),
+        operation('report', FileOperationPhase.completed, written: 1024 * 1024),
       ];
       repository.changes.add(const FileOperationsChange(id: 'report'));
       await Future<void>.delayed(Duration.zero);
@@ -324,14 +339,18 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       final repository = _Repository()
         ..records = [
-          operation('video', 'running', written: 256 * 1024),
+          operation('video', FileOperationPhase.running, written: 256 * 1024),
           operation(
             'invoice',
-            'completed',
+            FileOperationPhase.completed,
             written: 1024 * 1024,
             path: '/saved/invoice.pdf',
           ),
-          operation('presentation', 'failed', path: '/saved/presentation.pdf'),
+          operation(
+            'presentation',
+            FileOperationPhase.failed,
+            path: '/saved/presentation.pdf',
+          ),
         ];
       final controller = FileOperationsController(repository);
       await controller.initialize();
@@ -418,7 +437,7 @@ void main() {
               itemId: 'clip-set',
               name: 'a.pdf',
               kind: FileOperationKind.receive,
-              phase: 'interrupted',
+              phase: FileOperationPhase.interrupted,
               sourceDevice: 'Android phone',
               destinationDevice: 'MacBook Air',
               written: 512,

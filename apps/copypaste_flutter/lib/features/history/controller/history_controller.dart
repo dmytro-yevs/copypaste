@@ -27,6 +27,7 @@ import 'history_spoiler_controller.dart';
 import 'history_tags_controller.dart';
 import 'history_transfer_controller.dart';
 import 'history_window_controller.dart';
+import '../../../shared/ignored_failure.dart';
 
 /// Composes the History owners, notifies their shared listeners, and owns the
 /// repository watch and the suspend/resume lifecycle.
@@ -174,6 +175,8 @@ class HistoryController extends ChangeNotifier {
         : null,
   );
 
+  // Cancelled through a local copy in _cancelWatch, which the lint misses.
+  // ignore: cancel_subscriptions
   StreamSubscription<HistoryRuntimeEvent>? _watchSubscription;
   Future<void>? _watchCancellation;
   int _watchGeneration = 0;
@@ -290,13 +293,14 @@ class HistoryController extends ChangeNotifier {
     _watchSubscription = null;
     if (subscription == null) return;
     late final Future<void> cancellation;
-    cancellation = subscription.cancel().catchError((Object _) {}).whenComplete(
-      () {
-        if (identical(_watchCancellation, cancellation)) {
-          _watchCancellation = null;
-        }
-      },
-    );
+    cancellation = subscription
+        .cancel()
+        .ignoreFailure('cancelling the history watch')
+        .whenComplete(() {
+          if (identical(_watchCancellation, cancellation)) {
+            _watchCancellation = null;
+          }
+        });
     _watchCancellation = cancellation;
     unawaited(cancellation);
   }

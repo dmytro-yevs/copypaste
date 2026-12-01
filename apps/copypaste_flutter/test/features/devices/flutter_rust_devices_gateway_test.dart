@@ -4,7 +4,9 @@ import 'dart:typed_data';
 import 'package:copypaste_flutter/features/devices/device_presentation.dart';
 import 'package:copypaste_flutter/features/devices/devices_gateway.dart';
 import 'package:copypaste_flutter/features/devices/flutter_rust_devices_gateway.dart';
-import 'package:copypaste_flutter/generated/api.dart' as frb;
+import 'package:copypaste_flutter/generated/api/devices.dart' as frb;
+import 'package:copypaste_flutter/generated/api/pairing.dart' as frb;
+import 'package:copypaste_flutter/generated/api/runtime.dart' as frb;
 import 'package:copypaste_flutter/generated/api/device_sync.dart' as frb;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -200,7 +202,7 @@ void main() {
 
     api.emitWatch(
       frb.RuntimeEvent(
-        kind: 'peers',
+        kind: frb.RuntimeEventKind.peers,
         itemCount: BigInt.zero,
         captured: false,
         runtimeWatch: false,

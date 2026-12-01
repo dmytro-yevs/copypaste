@@ -76,6 +76,7 @@ pub(crate) struct Decision {
 }
 
 impl Decision {
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) fn unavailable(generation: i64, sample: Option<Observation>) -> Self {
         let sample = sample.unwrap_or(Observation {
             service_id: 0,
@@ -156,6 +157,7 @@ impl ActivationHistory {
         }
     }
 
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) fn active_is_known(&self) -> bool {
         self.active.is_some()
     }

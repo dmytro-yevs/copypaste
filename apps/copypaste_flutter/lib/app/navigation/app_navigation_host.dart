@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'app_destination.dart';
@@ -60,7 +62,7 @@ class _AppNavigationHostState extends State<AppNavigationHost> {
       },
       child: NavigatorPopHandler<Object?>(
         onPopWithResult: (Object? result) {
-          widget.controller.maybePop<Object?>(result);
+          unawaited(widget.controller.maybePop<Object?>(result));
         },
         child: NotificationListener<NavigationNotification>(
           onNotification: (notification) {

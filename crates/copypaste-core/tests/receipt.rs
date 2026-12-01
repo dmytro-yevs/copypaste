@@ -5,7 +5,7 @@ use copypaste_core::storage::organization::{
 };
 use copypaste_core::{Keyring, Store, StoreSource};
 use copypaste_ipc::{ConfigData, HistoryQuery, HistoryTagMutation};
-use copypaste_p2p::sync::SyncSource;
+use copypaste_sync_model::SyncSource;
 
 const MIN: i64 = 60 * 1000;
 const DAY: i64 = 24 * 60 * MIN;

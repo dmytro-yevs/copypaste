@@ -1,14 +1,16 @@
 //! The upload path: what leaves the device, sealed, signed, and what never does.
 //!
-//! Two rules are enforced here and nowhere else in this module: a tombstone is
-//! sent as a tombstone rather than as a row that happens to have a flag set,
-//! and every row is signed before it is handed to the transport.
+//! Three rules are enforced here and nowhere else in this module: a tombstone
+//! is sent as a tombstone rather than as a row that happens to have a flag set,
+//! a live row is sealed with its metadata ([`crate::crypto::sealed`]), and every
+//! row is signed before it is handed to the transport.
 
 use super::driver::CloudSync;
 use super::outcome::{SyncError, SyncStats};
 use super::source::{CloudSource, LocalItem};
 use super::transport::{AuthApi, RestApi};
-use crate::crypto::encrypt_row;
+use crate::crypto::{seal_item, SealedMetadata, SEALED_CONTENT_TYPE};
+use crate::rest::item::validate_payload_metadata;
 use crate::rest::CloudItem;
 
 /// Rows per upsert request. Bounds request size without needing to measure it.
@@ -91,27 +93,34 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 continue;
             }
 
-            let (nonce, ciphertext) = encrypt_row(&item.content, &row_key.key, &item.item_id)
+            // The content type, payload metadata and source app travel inside
+            // the ciphertext, so the checks the backend made on them are made
+            // here; the backend sees only the sealed marker.
+            let metadata = SealedMetadata {
+                content_type: item.content_type,
+                payload_metadata: item.payload_metadata,
+                source_app_bundle_id: item.source_app_bundle_id,
+                source_app_name: item.source_app_name,
+            };
+            validate_payload_metadata(&metadata.content_type, metadata.payload_metadata.as_deref())
                 .map_err(|_| SyncError::Encrypt)?;
+            let (nonce, ciphertext) =
+                seal_item(&metadata, &item.content, &row_key.key, &item.item_id)
+                    .map_err(|_| SyncError::Encrypt)?;
 
             stats.uploaded += 1;
+            // `from_sealed_b64` sets `deleted: false` explicitly, never
+            // leaving it to the column default (T-5).
             rows.push(self.signed(
                 &row_key,
-                CloudItem {
-                    item_id: item.item_id,
+                CloudItem::from_sealed_b64(
+                    item.item_id,
                     ciphertext,
                     nonce,
-                    content_type: item.content_type,
-                    payload_metadata: item.payload_metadata,
-                    source_app_bundle_id: item.source_app_bundle_id,
-                    source_app_name: item.source_app_name,
-                    created_at: item.created_at,
-                    // Always explicit, never left to the column default (T-5).
-                    deleted: false,
-                    origin_device_id: origin,
-                    signature: String::new(),
-                    position: None,
-                },
+                    SEALED_CONTENT_TYPE,
+                    item.created_at,
+                    origin,
+                ),
             ));
         }
 
@@ -169,7 +178,15 @@ mod tests {
     use super::super::fakes::{driver, item, key, tombstone, FakeAuth, FakeRest, FakeSource};
     use super::super::source::CloudSource;
     use super::*;
-    use crate::crypto::decrypt_row;
+    use crate::crypto::{decrypt_row, open_item};
+
+    /// The payload of an uploaded row, opened as a receiving device does.
+    fn opened(row: &CloudItem) -> Vec<u8> {
+        open_item(&row.ciphertext, &row.nonce, &key(), &row.item_id)
+            .unwrap()
+            .1
+            .to_vec()
+    }
 
     #[tokio::test]
     async fn push_seals_every_row_so_the_backend_never_sees_plaintext() {
@@ -186,13 +203,96 @@ mod tests {
         assert!(!row.deleted, "`deleted` must always be explicit (T-5)");
 
         // And it is the *cloud* key that opens it, bound to this item id.
-        assert_eq!(
-            decrypt_row(&row.ciphertext, &row.nonce, &key(), "a")
-                .unwrap()
-                .as_slice(),
-            b"hunter2 in the clear"
+        assert_eq!(opened(row), b"hunter2 in the clear");
+        assert!(open_item(&row.ciphertext, &row.nonce, &key(), "b").is_err());
+    }
+
+    #[tokio::test]
+    async fn file_names_hashes_flags_and_the_source_app_travel_only_sealed() {
+        let sha256 = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+        let flags = r#"{"credentials":true,"privacy":{"secret":true,"transient":true}}"#;
+        let file = format!(
+            r#"{{"filename":"payroll-2026.pdf","mime_type":"application/pdf","transfer":{{"size_bytes":4,"sha256":"{sha256}"}}}}"#
         );
-        assert!(decrypt_row(&row.ciphertext, &row.nonce, &key(), "b").is_err());
+        let mut text = item("a1", 1_000, "AKIAIOSFODNN7EXAMPLE");
+        text.payload_metadata = Some(flags.into());
+        text.source_app_bundle_id = Some("com.example.passwords".into());
+        text.source_app_name = Some("Example Passwords".into());
+        let mut pdf = item("b2", 2_000, "%PDF");
+        pdf.content_type = "file".into();
+        pdf.payload_metadata = Some(file.clone());
+        let source = FakeSource::with_outgoing(vec![text, pdf]);
+        let sync = driver(FakeRest::default(), FakeAuth::default());
+
+        assert_eq!(sync.push(&source).await.unwrap().uploaded, 2);
+
+        let rows = sync.rest.sorted_rows();
+        let wire = serde_json::to_string(&rows).unwrap();
+        for needle in [
+            "payroll",
+            "application/pdf",
+            sha256,
+            "secret",
+            "credentials",
+            "example",
+            "Passwords",
+            "\"file\"",
+            "\"text\"",
+        ] {
+            assert!(!wire.contains(needle), "{needle} reached the backend");
+        }
+        for row in &rows {
+            assert_eq!(row.content_type, SEALED_CONTENT_TYPE);
+            assert_eq!(row.payload_metadata, None);
+            assert_eq!(row.source_app_bundle_id, None);
+            assert_eq!(row.source_app_name, None);
+            row.verify(&key()).unwrap();
+        }
+        let sealed = |id: &str| {
+            let row = rows.iter().find(|row| row.item_id == id).unwrap();
+            open_item(&row.ciphertext, &row.nonce, &key(), id)
+                .unwrap()
+                .0
+        };
+        let pdf = sealed("b2");
+        assert_eq!(pdf.content_type, "file");
+        assert_eq!(pdf.payload_metadata, Some(file));
+        let text = sealed("a1");
+        assert_eq!(text.content_type, "text");
+        assert_eq!(text.payload_metadata.as_deref(), Some(flags));
+        assert_eq!(text.source_app_name.as_deref(), Some("Example Passwords"));
+    }
+
+    #[tokio::test]
+    async fn a_client_before_sealed_rows_verifies_a_sealed_row_and_cannot_open_it() {
+        // 0.1.4 verifies the signature, then opens the payload under the
+        // format-1 AAD. That fails, so it skips the row as undecryptable and
+        // moves its cursor past it; nothing reaches its store.
+        let source = FakeSource::with_outgoing(vec![item("a", 1_000, "new client")]);
+        let sync = driver(FakeRest::default(), FakeAuth::default());
+        sync.push(&source).await.unwrap();
+
+        let row = &sync.rest.rows.lock().unwrap()["a"];
+        row.verify_epoch(&key())
+            .expect("the signature is unchanged");
+        assert_eq!(
+            decrypt_row(&row.ciphertext, &row.nonce, &key(), "a"),
+            Err(crate::crypto::CloudCryptoError::AuthFailed)
+        );
+    }
+
+    #[tokio::test]
+    async fn an_item_whose_metadata_the_backend_would_have_refused_is_not_sent() {
+        let mut file = item("file", 1_000, "%PDF");
+        file.content_type = "file".into();
+        let mut app = item("app", 1_000, "text");
+        app.source_app_name = Some("x".repeat(121));
+        for bad in [file, app] {
+            let source = FakeSource::with_outgoing(vec![bad]);
+            let sync = driver(FakeRest::default(), FakeAuth::default());
+            assert_eq!(sync.push(&source).await.unwrap_err(), SyncError::Encrypt);
+            assert!(sync.rest.rows.lock().unwrap().is_empty());
+        }
     }
 
     #[tokio::test]
@@ -210,21 +310,18 @@ mod tests {
         let row = &rows["a"];
 
         // The nonce column holds exactly 24 bytes; the ciphertext column holds
-        // the plaintext plus a 16-byte tag. Neither length is a coincidence, so
-        // a transposition fails here even for a 24-byte plaintext.
+        // the framed header and plaintext plus a 16-byte tag. Neither length is
+        // a coincidence, so a transposition fails here even for a 24-byte
+        // plaintext.
         use base64::engine::general_purpose::STANDARD as B64;
         use base64::Engine as _;
         assert_eq!(B64.decode(&row.nonce).unwrap().len(), 24);
+        let header = br#"{"content_type":"text"}"#.len();
         assert_eq!(
             B64.decode(&row.ciphertext).unwrap().len(),
-            "round trip".len() + 16
+            4 + header + "round trip".len() + 16
         );
-        assert_eq!(
-            decrypt_row(&row.ciphertext, &row.nonce, &key(), "a")
-                .unwrap()
-                .as_slice(),
-            b"round trip"
-        );
+        assert_eq!(opened(row), b"round trip");
     }
 
     #[tokio::test]
@@ -304,12 +401,7 @@ mod tests {
 
         assert_eq!(stats.uploaded, 1);
         let row = &sync.rest.rows.lock().unwrap()["credential-shaped"];
-        assert_eq!(
-            decrypt_row(&row.ciphertext, &row.nonce, &key(), "credential-shaped")
-                .unwrap()
-                .as_slice(),
-            b"AKIAIOSFODNN7EXAMPLE"
-        );
+        assert_eq!(opened(row), b"AKIAIOSFODNN7EXAMPLE");
     }
 
     #[tokio::test]

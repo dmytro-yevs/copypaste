@@ -1,4 +1,4 @@
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/devices.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/device_sync.dart' as runtime;
 
 import '../../devices/devices_gateway.dart' show DeviceSyncPolicy;

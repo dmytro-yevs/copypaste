@@ -38,7 +38,7 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     await controller.macos.setLaunchAtLogin(false);
     expect(setup.launchAtLoginValues, [false]);
@@ -157,7 +157,7 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     setup.accessibility = true;
     await controller.macos.requestAccessibility();
@@ -172,7 +172,7 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     expect(controller.macos.launchAtLogin, isFalse);
     expect(controller.macos.launchAtLoginAvailable, isFalse);
@@ -187,7 +187,7 @@ void main() {
       final controller = _controller(setup: setup);
       addTearDown(controller.dispose);
       await controller.initialize();
-      controller.showSetup();
+      unawaited(controller.showSetup());
 
       expect(controller.canContinue, isTrue);
       expect(await controller.continueFromSetup(), isTrue);
@@ -215,7 +215,7 @@ void main() {
     final controller = _controller(store: store, setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
     await controller.continueFromSetup();
 
     expect(await controller.finish(), isTrue);
@@ -231,7 +231,7 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     expect(await controller.continueFromSetup(), isTrue);
     expect(controller.step, OnboardingStep.ready);
@@ -247,7 +247,7 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
 
     expect(await controller.continueFromSetup(), isTrue);
     expect(controller.step, OnboardingStep.ready);

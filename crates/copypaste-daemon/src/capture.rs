@@ -134,7 +134,7 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
     state.set_capture_running(true);
     info!(
         backend = state.backend_name(),
-        interval_ms = state.settings.get().poll_interval_ms,
+        interval_ms = state.settings().get().poll_interval_ms,
         "clipboard capture started"
     );
 
@@ -147,7 +147,7 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
     let mut storage_retry = StorageRetryLog::default();
 
     let result = 'capture: loop {
-        let wait = Duration::from_millis(state.settings.get().poll_interval_ms);
+        let wait = Duration::from_millis(state.settings().get().poll_interval_ms);
         tokio::select! {
             _ = shutdown.changed() => {
                 while pending.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
@@ -182,7 +182,7 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
                         }
                     }
                     if pending.lock().unwrap_or_else(|e| e.into_inner()).is_some() {
-                        let interval_ms = state.settings.get().poll_interval_ms;
+                        let interval_ms = state.settings().get().poll_interval_ms;
                         tokio::time::sleep(Duration::from_millis(interval_ms)).await;
                     }
                 }
@@ -195,7 +195,7 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
                 // Bound to a local so the clipboard guard is released before
                 // the handoff below rather than held across it.
                 let source_attribution_required =
-                    !state.settings.get().excluded_app_bundle_ids.is_empty();
+                    !state.settings().get().excluded_app_bundle_ids.is_empty();
                 let (changed, available) = {
                     let pending = pending.lock().unwrap_or_else(|e| e.into_inner()).is_some();
                     let mut clipboard = state.clipboard();
@@ -311,7 +311,7 @@ fn drain_pending(state: &AppState, slot: &Mutex<Option<PendingCapture>>) -> Capt
 }
 fn tick(state: &AppState, slot: &mut Option<PendingCapture>) -> CaptureOutcome {
     state
-        .settings
+        .settings()
         .with_capture_authority(|settings, privacy_epoch| {
             if slot.is_none() {
                 // Drop the clipboard guard before storage and publication. The
@@ -408,8 +408,8 @@ fn persist_pending(
         let capture = &pending.capture;
         reference
             .publish_with_rules(
-                &state.store,
-                &state.keyring.item_key(),
+                state.store(),
+                &state.keyring().item_key(),
                 capture
                     .file_metadata
                     .clone()
@@ -601,8 +601,8 @@ fn ingest_planned(
             )
             .and_then(|reference| {
                 reference.publish_with_rules(
-                    &state.store,
-                    &state.keyring.item_key(),
+                    state.store(),
+                    &state.keyring().item_key(),
                     metadata.clone(),
                     created_at,
                     capture.app_bundle_id.as_deref(),
@@ -629,8 +629,8 @@ fn ingest_planned(
                 && copypaste_ipc::content_type::is_text(content_type) =>
         {
             copypaste_core::ingest::ingest_text_with_rules(
-                &state.store,
-                &state.keyring,
+                state.store(),
+                state.keyring(),
                 plan.text(&capture.content),
                 &capture.content_type,
                 created_at,
@@ -638,7 +638,7 @@ fn ingest_planned(
                 capture.app_name.as_deref(),
                 payload_metadata.as_ref(),
                 settings,
-                || state.settings.get().clone(),
+                || state.settings().get().clone(),
                 plan.effects(),
             )
         }
@@ -651,8 +651,8 @@ fn ingest_planned(
                 ) =>
         {
             copypaste_core::ingest::ingest_binary_with_rules(
-                &state.store,
-                &state.keyring,
+                state.store(),
+                state.keyring(),
                 bytes,
                 content_type,
                 created_at,
@@ -667,8 +667,8 @@ fn ingest_planned(
             if capture.content.is_empty() && !bytes.is_empty() && metadata.is_valid() =>
         {
             copypaste_core::ingest::ingest_binary_with_rules(
-                &state.store,
-                &state.keyring,
+                state.store(),
+                state.keyring(),
                 bytes,
                 copypaste_ipc::content_type::FILE,
                 created_at,
@@ -756,21 +756,21 @@ pub fn ingest_at(
     content_type: &str,
     created_at: i64,
 ) -> Result<Ingested, IngestError> {
-    let settings = state.settings.get().clone();
+    let settings = state.settings().get().clone();
     // A capture records no origin: `origin_device_id` is left empty and every
     // reader substitutes this device's id (`copypaste_core::origin_or`). The
     // alternative — stamping the id on every row — costs a column of repeated
     // UUIDs and an extra argument on a path that has no opinion about sync.
     copypaste_core::ingest::ingest_into_with_capture_source_with_current_retention(
-        &state.store,
-        &state.keyring,
+        state.store(),
+        state.keyring(),
         content,
         content_type,
         created_at,
         None,
         None,
         &settings,
-        || state.settings.get().clone(),
+        || state.settings().get().clone(),
     )
 }
 
@@ -949,13 +949,19 @@ mod tests {
         let busy_completed = guard.busy_completed();
         let task = tokio::spawn(run(Arc::clone(&state), state.shutdown_rx()));
         tokio::task::yield_now().await;
-        tokio::time::advance(Duration::from_millis(state.settings.get().poll_interval_ms)).await;
+        tokio::time::advance(Duration::from_millis(
+            state.settings().get().poll_interval_ms,
+        ))
+        .await;
         busy_completed
             .await
             .expect("accepted capture completed its Busy attempt");
-        state.settings.apply(&patch).expect("apply policy");
+        state.settings().apply(&patch).expect("apply policy");
         state.request_shutdown();
-        tokio::time::advance(Duration::from_millis(state.settings.get().poll_interval_ms)).await;
+        tokio::time::advance(Duration::from_millis(
+            state.settings().get().poll_interval_ms,
+        ))
+        .await;
 
         task.await
             .expect("capture task did not panic")
@@ -966,7 +972,7 @@ mod tests {
             "the newer capture was polled"
         );
         assert_eq!(
-            state.store.count().unwrap(),
+            state.store().count().unwrap(),
             0,
             "cancelled capture was stored"
         );
@@ -1097,14 +1103,17 @@ mod tests {
         let busy_completed = guard.busy_completed();
         let task = tokio::spawn(run(Arc::clone(&state), state.shutdown_rx()));
         tokio::task::yield_now().await;
-        tokio::time::advance(Duration::from_millis(state.settings.get().poll_interval_ms)).await;
+        tokio::time::advance(Duration::from_millis(
+            state.settings().get().poll_interval_ms,
+        ))
+        .await;
         busy_completed
             .await
             .expect("accepted capture completed its Busy attempt");
         state.request_shutdown();
         tokio::time::advance(crate::shutdown::TEARDOWN_BUDGET + Duration::from_secs(1)).await;
         assert_eq!(polls.load(Ordering::SeqCst), 1);
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
         assert!(!task.is_finished());
         assert!(
             crate::server::bind(&endpoint).is_err(),
@@ -1139,7 +1148,10 @@ mod tests {
         assert_eq!(response.id, 91);
         assert_eq!(response.error_code, Some(ErrorCode::NotReady));
         *TEST_PERSIST_MODE.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        tokio::time::advance(Duration::from_millis(state.settings.get().poll_interval_ms)).await;
+        tokio::time::advance(Duration::from_millis(
+            state.settings().get().poll_interval_ms,
+        ))
+        .await;
         task.await.unwrap().unwrap();
         state.wait_for_admitted_requests().await;
         state.release_drain_listener();
@@ -1163,7 +1175,10 @@ mod tests {
         let (drain_entered, release_drain) = guard.gate(TestWorkerPhase::Drain);
         let task = tokio::spawn(run(Arc::clone(&state), state.shutdown_rx()));
         tokio::task::yield_now().await;
-        tokio::time::advance(Duration::from_millis(state.settings.get().poll_interval_ms)).await;
+        tokio::time::advance(Duration::from_millis(
+            state.settings().get().poll_interval_ms,
+        ))
+        .await;
         busy_completed
             .await
             .expect("accepted capture completed its Busy attempt");
@@ -1183,7 +1198,7 @@ mod tests {
             .expect_err("shutdown must fail when its accepted capture cannot persist");
         assert!(error.to_string().contains("could not be persisted"));
         assert_eq!(polls.load(Ordering::SeqCst), 1);
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
         drop(guard);
     }
 
@@ -1201,7 +1216,10 @@ mod tests {
         let (drain_entered, release_drain) = guard.gate(TestWorkerPhase::Drain);
         let task = tokio::spawn(run(Arc::clone(&state), state.shutdown_rx()));
         tokio::task::yield_now().await;
-        tokio::time::advance(Duration::from_millis(state.settings.get().poll_interval_ms)).await;
+        tokio::time::advance(Duration::from_millis(
+            state.settings().get().poll_interval_ms,
+        ))
+        .await;
         busy_completed
             .await
             .expect("accepted capture completed its Busy attempt");
@@ -1237,7 +1255,10 @@ mod tests {
         let (persist_entered, release_tick) = guard.gate(TestWorkerPhase::Persist);
         let task = tokio::spawn(run(Arc::clone(&state), state.shutdown_rx()));
         tokio::task::yield_now().await;
-        tokio::time::advance(Duration::from_millis(state.settings.get().poll_interval_ms)).await;
+        tokio::time::advance(Duration::from_millis(
+            state.settings().get().poll_interval_ms,
+        ))
+        .await;
         persist_entered
             .await
             .expect("ordinary tick accepted Pending before shutdown");
@@ -1258,9 +1279,9 @@ mod tests {
             .is_panic());
         assert!(!state.capture_running());
         assert_eq!(polls.load(Ordering::SeqCst), 1);
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
         assert!(events.try_recv().is_err());
-        assert!(state.settings.with_capture_authority(|_, _| ()).is_none());
+        assert!(state.settings().with_capture_authority(|_, _| ()).is_none());
         drop(guard);
     }
 
@@ -1283,7 +1304,7 @@ mod tests {
         ));
         let worker = state.clone();
         assert!(std::thread::spawn(move || worker
-            .settings
+            .settings()
             .with_capture_authority(|_, _| panic!("test-only authority poison")))
         .join()
         .is_err());
@@ -1297,7 +1318,7 @@ mod tests {
             CaptureOutcome::NoCapture
         ));
         assert_eq!(polls.load(Ordering::SeqCst), 1);
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
         assert!(events.try_recv().is_err());
         drop(guard);
     }
@@ -1318,7 +1339,10 @@ mod tests {
         let (drain_entered, release_drain) = guard.gate(TestWorkerPhase::Drain);
         let task = tokio::spawn(run(Arc::clone(&state), state.shutdown_rx()));
         tokio::task::yield_now().await;
-        tokio::time::advance(Duration::from_millis(state.settings.get().poll_interval_ms)).await;
+        tokio::time::advance(Duration::from_millis(
+            state.settings().get().poll_interval_ms,
+        ))
+        .await;
         busy_completed
             .await
             .expect("accepted capture completed its Busy attempt");
@@ -1328,7 +1352,7 @@ mod tests {
             .expect("actual shutdown drain worker entered");
         let worker = state.clone();
         assert!(std::thread::spawn(move || worker
-            .settings
+            .settings()
             .with_capture_authority(|_, _| panic!("test-only authority poison")))
         .join()
         .is_err());
@@ -1344,7 +1368,7 @@ mod tests {
             .contains("lost its settings authority during shutdown"));
         assert!(!state.capture_running());
         assert_eq!(polls.load(Ordering::SeqCst), 1);
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
         assert!(events.try_recv().is_err());
         drop(guard);
     }
@@ -1402,8 +1426,10 @@ mod tests {
                 );
                 let task = tokio::spawn(run(Arc::clone(&state), state.shutdown_rx()));
                 tokio::task::yield_now().await;
-                tokio::time::advance(Duration::from_millis(state.settings.get().poll_interval_ms))
-                    .await;
+                tokio::time::advance(Duration::from_millis(
+                    state.settings().get().poll_interval_ms,
+                ))
+                .await;
                 observer
                     .await
                     .expect("ordinary tick entered source before acceptance");
@@ -1415,7 +1441,7 @@ mod tests {
                 assert!(!state.capture_running());
                 assert!(matches!(tick(&state, &mut None), CaptureOutcome::NoCapture));
                 assert_eq!(polls.load(Ordering::SeqCst), 1);
-                assert_eq!(state.store.count().unwrap(), 0);
+                assert_eq!(state.store().count().unwrap(), 0);
             });
     }
 
@@ -1425,7 +1451,7 @@ mod tests {
         let bytes = vec![0x89, b'P', b'N', b'G', 7];
         let stored = ingest_capture(
             &state,
-            &state.settings.get(),
+            &state.settings().get(),
             crate::clipboard::Capture {
                 privacy: Default::default(),
                 content: String::new(),
@@ -1443,10 +1469,10 @@ mod tests {
         .unwrap()
         .into_item();
         assert_eq!(stored.content_type, copypaste_ipc::content_type::IMAGE_PNG);
-        assert_eq!(state.store.search("PNG", 10).unwrap(), Vec::new());
+        assert_eq!(state.store().search("PNG", 10).unwrap(), Vec::new());
         let opened = copypaste_core::open_binary(
             &stored.content_ciphertext,
-            &state.keyring.item_key(),
+            &state.keyring().item_key(),
             &stored.id,
         )
         .unwrap();
@@ -1480,7 +1506,7 @@ mod tests {
         };
         let stored = ingest_capture(
             &state,
-            &state.settings.get(),
+            &state.settings().get(),
             &capture,
             copypaste_core::now_ms(),
         )
@@ -1500,14 +1526,14 @@ mod tests {
             Some({
                 let mut metadata = metadata;
                 metadata.transfer =
-                    copypaste_core::file_transfer::row_offer(&stored, &state.keyring.item_key())
+                    copypaste_core::file_transfer::row_offer(&stored, &state.keyring().item_key())
                         .unwrap();
                 metadata
             })
         );
-        assert!(state.store.search("fixture", 10).unwrap().is_empty());
-        assert!(!state.store.has_file_transfer(&stored.id).unwrap());
-        let reference = state.store.file_reference(&stored.id).unwrap().unwrap();
+        assert!(state.store().search("fixture", 10).unwrap().is_empty());
+        assert!(!state.store().has_file_transfer(&stored.id).unwrap());
+        let reference = state.store().file_reference(&stored.id).unwrap().unwrap();
         assert_eq!(reference.0, capture.file_path.unwrap().to_str().unwrap());
         assert_eq!(reference.1, bytes.len() as u64);
     }
@@ -1544,7 +1570,7 @@ mod tests {
             ingest_capture(&state, &settings, &capture, copypaste_core::now_ms()),
             Err(IngestError::TooLarge)
         ));
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
     }
 
     #[test]
@@ -1556,7 +1582,7 @@ mod tests {
         ] {
             let stored = ingest_capture(
                 &state,
-                &state.settings.get(),
+                &state.settings().get(),
                 crate::clipboard::Capture {
                     privacy: Default::default(),
                     content: content.to_string(),
@@ -1575,15 +1601,15 @@ mod tests {
             .into_item();
             assert_eq!(stored.content_type, content_type);
         }
-        assert_eq!(state.store.search("synthetic", 10).unwrap().len(), 2);
+        assert_eq!(state.store().search("synthetic", 10).unwrap().len(), 2);
     }
 
     #[test]
     fn capture_keeps_its_admission_snapshot_when_retention_reads_live_settings() {
         let (state, _dir) = test_state("capture-ingress-snapshot");
-        let snapshot = state.settings.get().clone();
+        let snapshot = state.settings().get().clone();
         state
-            .settings
+            .settings()
             .apply(&copypaste_ipc::ConfigPatch {
                 max_text_size_bytes: Some(copypaste_ipc::MIN_TEXT_SIZE_BYTES),
                 ..Default::default()
@@ -1654,7 +1680,7 @@ mod tests {
         )
         .unwrap()
         .into_item();
-        assert_eq!(state.store.count().unwrap(), 1);
+        assert_eq!(state.store().count().unwrap(), 1);
 
         let mut events = state.subscribe_events();
         let mut pending = None;
@@ -1665,12 +1691,12 @@ mod tests {
             1
         );
 
-        let after = state.store.get(&first.id).unwrap().unwrap();
+        let after = state.store().get(&first.id).unwrap().unwrap();
         assert!(
             after.created_at > first.created_at,
             "the recopy never reached ingest"
         );
-        assert_eq!(state.store.count().unwrap(), 1);
+        assert_eq!(state.store().count().unwrap(), 1);
 
         let event = events
             .try_recv()
@@ -1760,9 +1786,9 @@ mod tests {
         let mut events = state.subscribe_events();
         let mut slot = None;
         assert!(matches!(tick(&state, &mut slot), CaptureOutcome::Stored));
-        assert_eq!(state.store.count().unwrap(), 1);
+        assert_eq!(state.store().count().unwrap(), 1);
         let id = events.try_recv().unwrap().captured_item_id.unwrap();
-        let references = state.store.file_references(&id).unwrap();
+        let references = state.store().file_references(&id).unwrap();
         let stored: Vec<_> = references
             .iter()
             .map(|(reference, size, _)| (reference.as_str(), *size))
@@ -1802,7 +1828,7 @@ mod tests {
         );
         assert!(slot.as_ref().unwrap().file_reference.is_some());
         assert_eq!(
-            state.store.count().unwrap(),
+            state.store().count().unwrap(),
             0,
             "An unpublished reference must not appear in History"
         );
@@ -1820,18 +1846,18 @@ mod tests {
         let event = events.try_recv().unwrap();
         assert!(event.captured);
         let stored = state
-            .store
+            .store()
             .get(event.captured_item_id.as_deref().unwrap())
             .unwrap()
             .unwrap();
         assert_eq!(stored.created_at, time);
         assert_eq!(stored.app_bundle_id.as_deref(), Some("SyntheticOwner"));
-        assert!(!state.store.has_file_transfer(&stored.id).unwrap());
-        let reference = state.store.file_reference(&stored.id).unwrap().unwrap();
+        assert!(!state.store().has_file_transfer(&stored.id).unwrap());
+        let reference = state.store().file_reference(&stored.id).unwrap().unwrap();
         assert_eq!(reference.0, path.to_str().unwrap());
         assert_eq!(reference.1, original.len() as u64);
         assert!(matches!(
-            copypaste_core::file_reference::source(&state.store, &stored.id, 0),
+            copypaste_core::file_reference::source(state.store(), &stored.id, 0),
             Err(copypaste_core::file_transfer::FileTransferError::SourceMissing)
         ));
         assert_eq!(
@@ -1845,7 +1871,7 @@ mod tests {
                 .and_then(|m| m.file),
             frozen.file_metadata.map(|mut metadata| {
                 metadata.transfer =
-                    copypaste_core::file_transfer::row_offer(&stored, &state.keyring.item_key())
+                    copypaste_core::file_transfer::row_offer(&stored, &state.keyring().item_key())
                         .unwrap();
                 metadata
             })
@@ -2075,7 +2101,7 @@ mod tests {
             });
             started_rx.recv().unwrap();
             assert!(response_rx.try_recv().is_err());
-            assert!(state.settings.transition_is_in_progress());
+            assert!(state.settings().transition_is_in_progress());
             release_tx.send(()).unwrap();
             let (outcome, opens) = capture.join().unwrap();
             assert!(matches!(outcome, CaptureOutcome::Stored));
@@ -2083,7 +2109,7 @@ mod tests {
             assert!(events.try_recv().unwrap().captured);
             assert!(response_rx.recv().unwrap().ok);
             setter.join().unwrap();
-            assert_eq!(state.store.count().unwrap(), 1);
+            assert_eq!(state.store().count().unwrap(), 1);
         }
     }
 
@@ -2123,7 +2149,7 @@ mod tests {
                 CaptureOutcome::PolicyCancelled
             ));
             assert!(slot.is_none());
-            assert_eq!(state.store.count().unwrap(), 0);
+            assert_eq!(state.store().count().unwrap(), 0);
             while let Ok(event) = events.try_recv() {
                 assert!(!event.captured);
             }
@@ -2167,7 +2193,7 @@ mod tests {
                 usize::from(!deny)
             );
             assert!(slot.is_none());
-            assert_eq!(state.store.count().unwrap(), 0);
+            assert_eq!(state.store().count().unwrap(), 0);
             assert!(matches!(tick(&state, &mut slot), CaptureOutcome::NoCapture));
         }
     }
@@ -2207,7 +2233,7 @@ mod tests {
                 CaptureOutcome::PolicyCancelled
             ));
             assert!(slot.is_none());
-            assert_eq!(state.store.count().unwrap(), 0);
+            assert_eq!(state.store().count().unwrap(), 0);
             assert_eq!(polls.load(Ordering::SeqCst), polls_after_transition);
             drop(guard);
         }
@@ -2245,7 +2271,7 @@ mod tests {
             tick(&state, &mut slot),
             CaptureOutcome::PolicyCancelled
         ));
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
         drop(guard);
     }
 
@@ -2315,7 +2341,7 @@ mod tests {
             });
             started_rx.recv().unwrap();
             assert!(response_rx.try_recv().is_err());
-            assert!(state.settings.transition_is_in_progress());
+            assert!(state.settings().transition_is_in_progress());
             release_tx.send(()).unwrap();
             assert!(matches!(capture.join().unwrap(), CaptureOutcome::Stored));
             assert!(response_rx.recv().unwrap().ok);
@@ -2348,9 +2374,9 @@ mod tests {
             order_key: "m".into(),
         };
         state
-            .store
+            .store()
             .write_organization_records(
-                &state.keyring.item_key(),
+                &state.keyring().item_key(),
                 [
                     Record::ContentRule(rule),
                     Record::ContentRulePlacement(placement),
@@ -2388,8 +2414,8 @@ mod tests {
             CaptureOutcome::PolicyCancelled
         ));
         assert!(pending.is_none());
-        assert_eq!(state.store.count().unwrap(), 0);
-        assert!(state.store.search("vault", 10).unwrap().is_empty());
+        assert_eq!(state.store().count().unwrap(), 0);
+        assert!(state.store().search("vault", 10).unwrap().is_empty());
         let skipped = state.skipped_captures();
         assert_eq!(skipped.len(), 1);
         assert_eq!(skipped[0].rule_name, "Skip the vault");
@@ -2469,7 +2495,7 @@ mod tests {
             tick(&state, &mut pending),
             CaptureOutcome::PolicyCancelled
         ));
-        assert_eq!(state.store.count().unwrap(), 1);
+        assert_eq!(state.store().count().unwrap(), 1);
     }
 
     #[test]
@@ -2480,7 +2506,7 @@ mod tests {
             crate::testutil::test_state_watching_clipboard("rules-own-writes");
         add_rule(&state, "skip-all", "Skip everything", SKIP_EVERYTHING);
         assert!(crate::testutil::calls::add(&state, 1, "a history item").ok);
-        let id = state.store.list(1, 0).unwrap()[0].id.clone();
+        let id = state.store().list(1, 0).unwrap()[0].id.clone();
         assert!(crate::testutil::calls::copy(&state, 2, &id).ok);
 
         let delivered = state.request_blocking(
@@ -2519,14 +2545,14 @@ mod tests {
                 )),
             }),
         );
-        let key = state.keyring.item_key();
+        let key = state.keyring().item_key();
         for rule in builtin::builtins() {
             let placement = RulePlacementRecord {
                 enabled: true,
                 ..rule.placement()
             };
             state
-                .store
+                .store()
                 .write_organization_records(
                     &key,
                     [
@@ -2538,9 +2564,11 @@ mod tests {
         }
         let mut pending = None;
         assert!(matches!(tick(&state, &mut pending), CaptureOutcome::Stored));
-        let item = state.store.list(1, 0).unwrap().remove(0);
+        let item = state.store().list(1, 0).unwrap().remove(0);
         assert!(item.clipboard_privacy().secret);
-        let annotations = state.store.item_annotations(std::slice::from_ref(&item.id));
+        let annotations = state
+            .store()
+            .item_annotations(std::slice::from_ref(&item.id));
         let annotations = annotations.unwrap().remove(&item.id).unwrap();
         assert!(!annotations.hidden_from_integrations);
         assert_eq!(
@@ -2548,7 +2576,7 @@ mod tests {
             Some(item.created_at + 15 * 60 * 1000)
         );
         assert!(state
-            .store
+            .store()
             .cloud_withheld_among(std::slice::from_ref(&item.id))
             .unwrap()
             .contains(&item.id));

@@ -73,7 +73,7 @@ class _PipelineEditorDrawerState extends State<PipelineEditorDrawer> {
       _steps.isNotEmpty &&
       _steps.length <= TransformLimits.maxSteps;
 
-  void _close() => unawaited(closeDrawer(context));
+  void _close() => unawaited(closeDrawer<void>(context));
 
   Future<void> _save() async {
     if (_saving || !_valid(context.l10n)) return;

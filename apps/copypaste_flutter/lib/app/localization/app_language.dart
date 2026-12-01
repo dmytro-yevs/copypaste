@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -159,11 +161,13 @@ class AppLanguageController extends ChangeNotifier with WidgetsBindingObserver {
   @override
   void didChangeLocales(List<Locale>? locales) {
     if (!_followsPlatform) return;
-    _platform?.read().then((value) {
-      if (value == null || value.language == _language) return;
-      _language = value.language;
-      notifyListeners();
-    });
+    unawaited(
+      _platform?.read().then((value) {
+        if (value == null || value.language == _language) return;
+        _language = value.language;
+        notifyListeners();
+      }),
+    );
   }
 
   @override

@@ -48,7 +48,7 @@ pub(crate) fn sanitise_name(raw: &str) -> Option<String> {
         .trim()
         .chars()
         .filter(|c| !c.is_control())
-        .take(copypaste_p2p::protocol::MAX_DEVICE_NAME_BYTES / 4)
+        .take(copypaste_sync_model::protocol::MAX_DEVICE_NAME_BYTES / 4)
         .collect();
     let cleaned = cleaned.trim().to_string();
     (!cleaned.is_empty()).then_some(cleaned)

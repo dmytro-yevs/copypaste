@@ -93,7 +93,7 @@ import 'features/update/controller/app_update_runtime_log.dart';
 import 'app/window_material_controller.dart';
 import 'features/update/update.dart';
 import 'generated/frb_generated.dart';
-import 'generated/api.dart' as runtime;
+import 'generated/api/runtime.dart' as runtime;
 import 'generated/api/storage.dart' as runtime_storage;
 import 'platform/desktop/desktop_window_bootstrap.dart';
 import 'platform/desktop/desktop_window_controller.dart';
@@ -108,6 +108,8 @@ import 'platform/permissions/linux_integration.dart';
 import 'platform/update/app_update_platform.dart';
 import 'shared/runtime_event_service.dart';
 import 'shared/state_view.dart';
+import 'shared/uncaught_errors.dart';
+import 'shared/ignored_failure.dart';
 
 Future<void> main([List<String> arguments = const []]) async {
   if (Platform.isLinux && arguments.contains('--copypaste-quick-paste')) {
@@ -115,6 +117,7 @@ Future<void> main([List<String> arguments = const []]) async {
     return;
   }
   WidgetsFlutterBinding.ensureInitialized();
+  UncaughtErrorReporter().install();
   await AppResourcePolicy.configure();
   AppMotion.configureLibrary();
   await RustLib.init();
@@ -168,6 +171,8 @@ Future<void> main([List<String> arguments = const []]) async {
 @pragma('vm:entry-point')
 Future<void> quickPasteMain() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Each engine has its own handlers.
+  UncaughtErrorReporter().install();
   await AppResourcePolicy.configure();
   AppMotion.configureLibrary();
   await RustLib.init();
@@ -601,7 +606,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
       _syncCaptureControls();
       if (!mounted) return;
       // After Quick Paste, which registers its shortcut first.
-      unawaited(features.start().catchError((Object _) {}));
+      unawaited(features.start().ignoreFailure('starting app features'));
       _notifications = NotificationsController(
         devices: _devicesController!,
         platform: PlatformPairingNotificationPort(),
@@ -693,8 +698,12 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
   Future<void> _prepareForTermination() async {
     final connections = _releaseFeatureState();
     await _stopDesktopRuntime();
-    unawaited(connections.history?.dispose().catchError((Object _) {}));
-    unawaited(connections.devices?.dispose().catchError((Object _) {}));
+    unawaited(
+      connections.history?.dispose().ignoreFailure('disposing history'),
+    );
+    unawaited(
+      connections.devices?.dispose().ignoreFailure('disposing devices'),
+    );
   }
 
   Future<void> _stopRuntime() async {
@@ -727,7 +736,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
     _shortcutRegistrar = null;
     _features = null;
     _settingsController = null;
-    unawaited(features?.dispose().catchError((Object _) {}));
+    unawaited(features?.dispose().ignoreFailure('disposing app features'));
     historyController?.dispose();
     _modulePrompts?.dispose();
     _modulePrompts = null;
@@ -774,7 +783,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
 
   void _disposeDesktopWindow(DesktopWindowController? desktopWindow) {
     if (desktopWindow == null) return;
-    unawaited(desktopWindow.dispose().catchError((Object _) {}));
+    unawaited(desktopWindow.dispose().ignoreFailure('disposing the window'));
   }
 
   void _configureOnboarding() {

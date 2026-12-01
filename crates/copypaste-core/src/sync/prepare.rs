@@ -6,7 +6,7 @@
 //! writing what this returns. They move for different reasons: this changes
 //! when the row shape or the seal changes, `merge` when the write does.
 
-use copypaste_p2p::sync::{merge_decision, MergeDecision};
+use copypaste_sync_model::{merge_decision, MergeDecision};
 use tracing::{debug, warn};
 
 use super::merge::{remote_summary, stored_summary, MergeError, RemoteVersion};
@@ -282,7 +282,7 @@ mod limit_contract_tests {
     fn content_limits_match_across_rust_protocols() {
         assert_eq!(
             copypaste_ipc::MAX_CONTENT_BYTES,
-            copypaste_p2p::protocol::MAX_CONTENT_BYTES
+            copypaste_sync_model::protocol::MAX_CONTENT_BYTES
         );
     }
 }

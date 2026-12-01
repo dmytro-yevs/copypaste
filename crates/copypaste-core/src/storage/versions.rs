@@ -21,9 +21,9 @@ use super::store::Store;
 /// The version identity of one row — the four merge keys and the id.
 ///
 /// Lean on purpose: a session advertises up to
-/// `copypaste_p2p::protocol::MAX_SUMMARIES_PER_MESSAGE` of these, and reading
-/// every ciphertext to compare four scalars would hold the whole history in
-/// memory to answer "what has changed".
+/// `copypaste_sync_model::protocol::MAX_SUMMARIES_PER_MESSAGE` of these, and
+/// reading every ciphertext to compare four scalars would hold the whole
+/// history in memory to answer "what has changed".
 #[derive(Debug, Clone, PartialEq)]
 pub struct Version {
     pub id: String,
@@ -101,7 +101,7 @@ const LEGACY_CLASS_FILTER: &str = "kind_class = 1 AND ";
 /// Peers that accept library records but not large module records.
 const LIBRARY_CLASS_FILTER: &str = "kind_class IN (1, 2) AND ";
 
-const _: () = assert!(copypaste_p2p::ORGANIZATION_KINDS == 3);
+const _: () = assert!(copypaste_sync_model::ORGANIZATION_KINDS == 3);
 
 fn summary_query(predicate: &str) -> String {
     format!("SELECT {} FROM clipboard_items WHERE {predicate} UNION ALL SELECT {ORGANIZATION_VERSION_COLUMNS} FROM organization_records WHERE {predicate}", version_columns!())
@@ -167,7 +167,7 @@ impl Store {
     ///
     /// Cloud rows deliberately have no pin metadata. Keeping this write
     /// separate prevents a local pin from re-uploading older content.
-    pub fn apply_pin_state(
+    pub(crate) fn apply_pin_state(
         &self,
         id: &str,
         pinned: bool,
@@ -251,7 +251,7 @@ impl Store {
         limit: i64,
         organization_kinds: u32,
     ) -> Result<Vec<Version>, StoreError> {
-        if organization_kinds >= copypaste_p2p::ORGANIZATION_KINDS {
+        if organization_kinds >= copypaste_sync_model::ORGANIZATION_KINDS {
             return self.summaries_since(since_ms, after_id, limit);
         }
         let conn = self.conn()?;
@@ -278,7 +278,7 @@ impl Store {
     /// [`Store::version`] for a caller that only compares metadata: the merge
     /// reads eight scalars and the full projection makes it read and copy the
     /// ciphertext BLOB to do it.
-    pub fn version_summary(&self, id: &str) -> Result<Option<Version>, StoreError> {
+    pub(crate) fn version_summary(&self, id: &str) -> Result<Option<Version>, StoreError> {
         let conn = self.conn()?;
         let mut stmt = conn.prepare_cached(&summary_query("id = ?1"))?;
         Ok(stmt.query_row([id], row_to_version).optional()?)
@@ -290,7 +290,10 @@ impl Store {
     /// peer session up to `MAX_ITEMS_PER_MESSAGE`. Reading them one id at a
     /// time takes one pooled connection per row, and the pool is four deep, so
     /// a page-sized merge spends most of its time queueing behind itself.
-    pub fn version_summaries(&self, ids: &[&str]) -> Result<HashMap<String, Version>, StoreError> {
+    pub(crate) fn version_summaries(
+        &self,
+        ids: &[&str],
+    ) -> Result<HashMap<String, Version>, StoreError> {
         if ids.is_empty() {
             return Ok(HashMap::new());
         }
@@ -300,7 +303,10 @@ impl Store {
 
     /// The content type of each clip among `ids`, tombstones included.
     /// Organization records are not clips and are absent from the answer.
-    pub fn content_types(&self, ids: &[String]) -> Result<HashMap<String, String>, StoreError> {
+    pub(crate) fn content_types(
+        &self,
+        ids: &[String],
+    ) -> Result<HashMap<String, String>, StoreError> {
         let conn = self.conn()?;
         let mut found = HashMap::with_capacity(ids.len());
         for chunk in ids.chunks(SUMMARY_CHUNK) {
@@ -338,7 +344,7 @@ impl Store {
     }
 
     /// The rows behind a request, still encrypted. Unknown ids are omitted.
-    pub fn versions(&self, ids: &[String]) -> Result<Vec<StoredItem>, StoreError> {
+    pub(crate) fn versions(&self, ids: &[String]) -> Result<Vec<StoredItem>, StoreError> {
         self.versions_projected(item_columns!(), ids)
     }
 
@@ -363,7 +369,7 @@ impl Store {
         let conn = self.conn()?;
         // One statement per batch size. A peer's batch sizes are few and
         // repeat, so they stay cached; a larger one would only evict them.
-        let cached = unique.len() <= copypaste_p2p::protocol::MAX_ITEMS_PER_MESSAGE;
+        let cached = unique.len() <= copypaste_sync_model::protocol::MAX_ITEMS_PER_MESSAGE;
         let placeholders = std::iter::repeat_n("?", unique.len())
             .collect::<Vec<_>>()
             .join(",");
@@ -386,7 +392,7 @@ impl Store {
     /// The stored size (`content_bytes`) of each clip among `ids`. A size
     /// bounds the row's plaintext from above, so a reader can group rows
     /// into reads of a known size. Organization records are absent.
-    pub fn stored_sizes(&self, ids: &[String]) -> Result<HashMap<String, u64>, StoreError> {
+    pub(crate) fn stored_sizes(&self, ids: &[String]) -> Result<HashMap<String, u64>, StoreError> {
         let conn = self.conn()?;
         let mut found = HashMap::with_capacity(ids.len());
         for chunk in ids.chunks(SUMMARY_CHUNK) {
@@ -427,7 +433,7 @@ impl Store {
     /// The upload cursor needs the same tie-break as the download cursor. A
     /// millisecond-only floor cannot drain a full page of rows that share its
     /// boundary stamp: the next scan reads that first page again forever.
-    pub fn versions_after(
+    pub(crate) fn versions_after(
         &self,
         since_ms: i64,
         after_id: Option<&str>,
@@ -471,7 +477,7 @@ impl Store {
     /// Used to reset a sync cursor to "everything": a bulk delete has to
     /// re-offer versions the cursor has already passed, and this is the bound
     /// on how far back that goes.
-    pub fn oldest_version_ms(&self) -> Result<Option<i64>, StoreError> {
+    pub(crate) fn oldest_version_ms(&self) -> Result<Option<i64>, StoreError> {
         let conn = self.conn()?;
         let oldest: Option<i64> = conn.query_row(
             "SELECT MIN(stamp) FROM (SELECT MIN(created_at) AS stamp FROM clipboard_items UNION ALL SELECT MIN(created_at) FROM organization_records)",
@@ -507,42 +513,6 @@ impl Store {
             self.request_space_reclaim();
         }
         Ok(true)
-    }
-
-    /// [`Store::upsert`] for a whole page, under one write transaction.
-    ///
-    /// Answers positionally, one `bool` per input, so a caller can pair the
-    /// outcomes back onto the versions it offered.
-    ///
-    /// One IMMEDIATE transaction rather than one per row: a 500-row cloud page
-    /// otherwise takes 500 write locks and 500 commits, and each commit is an
-    /// fsync the next row immediately waits on. Each row still gets its own
-    /// SAVEPOINT, because a version that collides with the dedup index under
-    /// another id is refused *individually* — rolling the page back around it
-    /// would let one such row discard 499 good merges.
-    pub fn upsert_all(&self, incoming: &[IncomingItem<'_>]) -> Result<Vec<bool>, StoreError> {
-        if incoming.is_empty() {
-            return Ok(Vec::new());
-        }
-        let mut conn = self.conn()?;
-        let mut tx = write_tx(&mut conn)?;
-        let mut stored = Vec::with_capacity(incoming.len());
-        for item in incoming {
-            let mut savepoint = tx.savepoint()?;
-            let written = upsert_in_tx(&savepoint, item)?;
-            if written {
-                savepoint.commit()?;
-            } else {
-                savepoint.rollback()?;
-            }
-            stored.push(written);
-        }
-        tx.commit()?;
-        drop(conn);
-        if incoming.iter().any(|item| item.deleted) {
-            self.request_space_reclaim();
-        }
-        Ok(stored)
     }
 }
 
@@ -786,7 +756,7 @@ mod tests {
         let legacy = ids(1);
         assert_eq!(legacy.len(), 2, "the clip and its pin record");
         assert!(legacy.contains(&clip.id) && !legacy.contains(&library));
-        assert!(ids(copypaste_p2p::ORGANIZATION_KINDS).contains(&library));
+        assert!(ids(copypaste_sync_model::ORGANIZATION_KINDS).contains(&library));
 
         let sql = version_ctes_classes(true, false, LEGACY_CLASS_FILTER)
             + "SELECT id FROM bounded_versions";
@@ -1171,55 +1141,6 @@ mod tests {
         assert_eq!(tombstone.pin_updated_at, full.pin_updated_at);
 
         assert!(s.version_summary("never-existed").unwrap().is_none());
-    }
-
-    /// One write transaction for the page, and a per-row savepoint inside it.
-    ///
-    /// The savepoint is what makes the two properties hold together: a version
-    /// the dedup index refuses is reported `false` and leaves nothing behind,
-    /// and it does not take the rest of the page down with it. Rolling the
-    /// whole page back around one such row would let a single collision
-    /// discard every other merge in a 500-row cloud page.
-    #[test]
-    fn a_refused_row_in_a_page_leaves_the_rest_of_the_page_stored() {
-        let s = store();
-        // `idx_items_dedup` includes (content_hash, content_type, minute,
-        // origin): a second id carrying the same representation from the same
-        // origin in the same bucket is the refusal being exercised.
-        assert!(s.upsert(&incoming("original", "shared-hash", T0)).unwrap());
-
-        let written = s
-            .upsert_all(&[
-                incoming("first", "hash-a", T0),
-                incoming("collides", "shared-hash", T0),
-                incoming("last", "hash-b", T0),
-            ])
-            .expect("a refused row must not fail the page");
-
-        assert_eq!(written, vec![true, false, true]);
-        assert!(s.get("first").unwrap().is_some());
-        assert!(s.get("last").unwrap().is_some());
-        assert!(
-            s.get("collides").unwrap().is_none(),
-            "a refused row was stored anyway"
-        );
-        // The refused row's `fts` delete is rolled back with it, so the row it
-        // collided with keeps its index entry.
-        assert_eq!(fts_row_count(&s, "original"), 1);
-    }
-
-    #[test]
-    fn a_page_answers_positionally_and_an_empty_page_writes_nothing() {
-        let s = store();
-        assert_eq!(s.upsert_all(&[]).unwrap(), Vec::<bool>::new());
-
-        let written = s
-            .upsert_all(&[incoming("a", "hash-a", T0), incoming("b", "hash-b", T0 + 1)])
-            .unwrap();
-        assert_eq!(written, vec![true, true]);
-        assert_eq!(s.count().unwrap(), 2);
-        assert_eq!(fts_row_count(&s, "a"), 1);
-        assert_eq!(fts_row_count(&s, "b"), 1);
     }
 
     /// The read half. A page-sized merge used to ask for every local version

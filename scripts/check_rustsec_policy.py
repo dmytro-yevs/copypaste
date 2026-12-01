@@ -68,7 +68,8 @@ def evaluate(report, policy, today, root=ROOT):
         advisory_id = advisory["id"]
         entry = exceptions.get(advisory_id)
         if entry is None:
-            errors.append(f"{advisory_id}: {package['name']} {package['version']} is not accepted")
+            where = f" in {finding['lockfile']}" if "lockfile" in finding else ""
+            errors.append(f"{advisory_id}: {package['name']} {package['version']}{where} is not accepted")
             continue
         mismatches = []
         for field, actual in (
@@ -96,11 +97,30 @@ def load_json(path):
         return json.load(handle)
 
 
-def run_audit():
+def lockfile_workspaces(root=ROOT):
+    """The root workspace and every separately locked module workspace under modules/."""
+    return [root, *sorted(lock.parent for lock in (root / "modules").glob("*/Cargo.lock"))]
+
+
+def combine(audited, root=ROOT):
+    """One report for several lockfiles, so an exception is stale only when no lockfile needs it."""
+    report = {"vulnerabilities": {"list": []}, "warnings": {}}
+    for workspace, single in audited:
+        lockfile = (workspace / "Cargo.lock").relative_to(root).as_posix()
+        for kind, finding in audit_findings(single):
+            finding = {**finding, "lockfile": lockfile}
+            if kind == "vulnerability":
+                report["vulnerabilities"]["list"].append(finding)
+            else:
+                report["warnings"].setdefault(kind, []).append(finding)
+    return report
+
+
+def run_audit(workspace=ROOT):
     try:
         result = subprocess.run(
             ["cargo-audit", "audit", "--json"],
-            cwd=ROOT,
+            cwd=workspace,
             capture_output=True,
             text=True,
             check=False,
@@ -114,9 +134,10 @@ def run_audit():
         raise RuntimeError(detail) from error
 
 
-def target_errors(entries):
+def target_errors(entries, workspace=ROOT):
     errors = []
     cargo = os.environ.get("CARGO", "cargo")
+    where = "" if workspace == ROOT else f" in {workspace.relative_to(ROOT).as_posix()}"
     for entry in entries:
         package = f"{entry['package']}@{entry['version']}"
         expectations = [
@@ -127,18 +148,18 @@ def target_errors(entries):
         for target, expected in expectations:
             result = subprocess.run(
                 [cargo, "tree", "-i", package, "--target", target, "--locked"],
-                cwd=ROOT,
+                cwd=workspace,
                 capture_output=True,
                 text=True,
                 check=False,
             )
             if result.returncode:
-                errors.append(f"{entry['advisory']}: cargo tree failed for {target}")
+                errors.append(f"{entry['advisory']}: cargo tree failed for {target}{where}")
                 continue
             present = bool(result.stdout.strip())
             if present != expected:
                 state = "present" if present else "absent"
-                errors.append(f"{entry['advisory']}: {package} is unexpectedly {state} for {target}")
+                errors.append(f"{entry['advisory']}: {package} is unexpectedly {state} for {target}{where}")
     return errors
 
 
@@ -146,13 +167,22 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--policy", type=pathlib.Path, default=DEFAULT_POLICY)
     parser.add_argument("--report", type=pathlib.Path)
+    parser.add_argument("--modules", action="store_true",
+                        help="also audit every modules/*/Cargo.lock against the same reviewed exceptions")
     args = parser.parse_args()
     try:
         policy = load_json(args.policy)
-        report = load_json(args.report) if args.report else run_audit()
-        errors, accepted = evaluate(report, policy, datetime.datetime.now(datetime.UTC).date())
+        if args.report:
+            audited = [(ROOT, load_json(args.report))]
+        else:
+            workspaces = lockfile_workspaces() if args.modules else [ROOT]
+            audited = [(workspace, run_audit(workspace)) for workspace in workspaces]
+        errors, accepted = evaluate(combine(audited), policy, datetime.datetime.now(datetime.UTC).date())
+        accepted = list({entry["advisory"]: entry for entry in accepted}.values())
         if not errors:
-            errors.extend(target_errors(accepted))
+            for workspace, report in audited:
+                found = {finding["advisory"]["id"] for _, finding in audit_findings(report)}
+                errors.extend(target_errors([entry for entry in accepted if entry["advisory"] in found], workspace))
     except (OSError, ValueError, RuntimeError) as error:
         print(f"rustsec-policy: {error}", file=sys.stderr)
         return 1

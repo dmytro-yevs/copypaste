@@ -80,7 +80,10 @@ class AndroidInstalledApplications implements InstalledApplications {
   @override
   Future<List<InstalledApplication>> list() async {
     final apps = await _channel.invokeListMethod<Map<Object?, Object?>>('list');
-    return [for (final app in apps ?? const []) ?_application(app)];
+    return [
+      for (final app in apps ?? const <Map<Object?, Object?>>[])
+        ?_application(app),
+    ];
   }
 
   @override

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import '../ignored_failure.dart';
 
 const githubReleaseAssetPath = '/dmytro-yevs/copypaste/releases/download/';
 
@@ -147,7 +148,7 @@ class GitHubArtifactDownloader {
       }
       return true;
     } catch (_) {
-      await output.close().catchError((Object _) {});
+      await output.close().ignoreFailure('closing a failed download');
       if (await destination.exists()) await destination.delete();
       rethrow;
     } finally {

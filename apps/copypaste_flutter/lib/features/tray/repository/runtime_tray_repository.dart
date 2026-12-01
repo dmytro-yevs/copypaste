@@ -1,4 +1,4 @@
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/history.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/clips.dart' as clips;
 import 'package:copypaste_flutter/generated/api/rules.dart' as rules;
 import 'package:flutter/services.dart';
@@ -24,7 +24,7 @@ class RuntimeTrayClipSource implements TrayClipSource {
   }
 
   @override
-  Future<void> copy(String id) => runtime.copyClip(id: id);
+  Future<void> copy(String id) => clips.copyClip(id: id);
 
   @override
   Future<bool> captureClipboard() async {
@@ -49,7 +49,7 @@ class RuntimeTrayClipSource implements TrayClipSource {
 }
 
 /// The tray view of [clip], or null when it expired and awaits its purge.
-TrayClip? trayClipOf(runtime.Clip clip, DateTime now) {
+TrayClip? trayClipOf(clips.Clip clip, DateTime now) {
   final annotations = clip.annotations;
   final expiresAt = annotations?.expiresAtMs;
   final visibility = ClipVisibility(
@@ -63,10 +63,10 @@ TrayClip? trayClipOf(runtime.Clip clip, DateTime now) {
   if (presentation == ClipPresentation.hidden) return null;
   final masked = presentation == ClipPresentation.masked;
   final kind = switch (clip.contentClass) {
-    runtime.ClipContentClass.text => TrayClipKind.text,
-    runtime.ClipContentClass.image => TrayClipKind.image,
-    runtime.ClipContentClass.file => TrayClipKind.file,
-    runtime.ClipContentClass.other => TrayClipKind.other,
+    clips.ClipContentClass.text => TrayClipKind.text,
+    clips.ClipContentClass.image => TrayClipKind.image,
+    clips.ClipContentClass.file => TrayClipKind.file,
+    clips.ClipContentClass.other => TrayClipKind.other,
   };
   return TrayClip(
     id: clip.id,

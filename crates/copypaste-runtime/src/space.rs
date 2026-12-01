@@ -1,8 +1,11 @@
-//! The space key contract for sync providers, over the device group.
+//! The space key contract for sync providers, over the device group, and the
+//! space state the runtime reports to its clients.
 use std::sync::Arc;
 
 use copypaste_p2p::{group, Node};
 use copypaste_sync::space::{SpaceEnvelope, SpaceHost, SpaceKey, SpaceNotice, SpaceRecovery};
+
+use crate::Runtime;
 
 pub(crate) struct NodeSpace(pub(crate) Arc<Node>);
 
@@ -114,5 +117,37 @@ impl SpaceHost for NodeSpace {
             .forget_departed_space()
             .map(|_| ())
             .map_err(error)
+    }
+}
+
+impl Runtime {
+    /// Rotates the cloud key now, so a passphrase set right after a removal
+    /// protects the new epoch rather than the one the removed device holds.
+    pub(crate) fn rotate_space_key(&self) {
+        if let Err(error) = self.p2p.peers().rotate_space_if_needed() {
+            tracing::warn!(%error, "could not rotate the space key");
+        }
+    }
+
+    pub(crate) fn space_data(&self) -> copypaste_ipc::SpaceData {
+        let peers = self.p2p.peers();
+        let info = peers.space_info();
+        copypaste_ipc::SpaceData {
+            member: peers.group_active(),
+            key_epoch: info.as_ref().map(|info| info.epoch),
+            passphrase_recovery: info.as_ref().is_some_and(|info| info.recovery),
+            waiting_pairing_ids: info.map_or_else(Vec::new, |info| {
+                peers
+                    .list()
+                    .into_iter()
+                    .filter(|peer| {
+                        peer.device_id
+                            .as_ref()
+                            .is_some_and(|id| info.waiting.contains(id))
+                    })
+                    .map(|peer| peer.pairing_id.clone())
+                    .collect()
+            }),
+        }
     }
 }

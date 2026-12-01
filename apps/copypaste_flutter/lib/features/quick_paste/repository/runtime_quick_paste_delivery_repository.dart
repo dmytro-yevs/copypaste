@@ -1,4 +1,4 @@
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/error.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/clips.dart' as clips;
 
 import 'quick_paste_delivery_repository.dart';

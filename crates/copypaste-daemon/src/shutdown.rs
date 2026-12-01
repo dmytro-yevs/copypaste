@@ -88,7 +88,7 @@ pub async fn stop_loops(loops: Vec<(&'static str, JoinHandle<()>)>) {
 
 #[cfg(test)]
 pub async fn flush_peers(state: &AppState) -> anyhow::Result<()> {
-    let node = std::sync::Arc::clone(state.p2p.node());
+    let node = std::sync::Arc::clone(state.p2p().node());
     flush_before_release(move || node.peers().flush().map_err(anyhow::Error::from)).await
 }
 
@@ -96,7 +96,7 @@ pub async fn flush_peers_before_listener_release(
     state: &AppState,
     release_listener: impl FnOnce(),
 ) -> anyhow::Result<()> {
-    let node = std::sync::Arc::clone(state.p2p.node());
+    let node = std::sync::Arc::clone(state.p2p().node());
     flush_before_listener_release(
         move || node.peers().flush().map_err(anyhow::Error::from),
         release_listener,
@@ -184,7 +184,7 @@ mod tests {
 
         assert!(!socket.exists(), "the socket outlived the daemon");
         let persisted =
-            copypaste_p2p::peers::PeerStore::open(&peers_file, &state.keyring.peer_store_key())
+            copypaste_p2p::peers::PeerStore::open(&peers_file, &state.keyring().peer_store_key())
                 .expect("the encrypted paired-device list");
         let restored = persisted
             .get(&peer.pairing_id)

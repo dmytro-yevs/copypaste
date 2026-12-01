@@ -94,10 +94,7 @@ fn expected(method: &Method) -> Expected {
         Method::Backup { .. } | Method::BackupStream { .. } => {
             Expected::Data(|data| matches!(data, ResponseData::Backup(_)))
         }
-        Method::CloudSignOut
-        | Method::CloudChangePassphrase { .. }
-        | Method::CloudSignOutOthers
-        | Method::CloudStatus => {
+        Method::CloudSignOut | Method::CloudSignOutOthers | Method::CloudStatus => {
             Expected::Data(|data| matches!(data, ResponseData::CloudStatus(_)))
         }
         Method::GetConfig | Method::SetConfig { .. } => {
@@ -138,10 +135,12 @@ fn expected(method: &Method) -> Expected {
         Method::ImportFile { .. }
         | Method::Import { .. }
         | Method::Restore { .. }
-        | Method::CloudSetEndpoint { .. }
+        | Method::CloudSyncNow => Expected::Error(ErrorCode::InvalidRequest),
+        // Privileged, so refused above; listed so a new method is classified.
+        Method::CloudSetEndpoint { .. }
         | Method::CloudSignIn { .. }
         | Method::CloudSignUp { .. }
-        | Method::CloudSyncNow => Expected::Error(ErrorCode::InvalidRequest),
+        | Method::CloudChangePassphrase { .. } => Expected::Error(ErrorCode::Forbidden),
     }
 }
 
@@ -294,6 +293,9 @@ fn cases(root: &Path) -> Vec<Method> {
             passphrase: "correct horse battery staple".into(),
         },
         Method::CloudSignOut,
+        Method::CloudChangePassphrase {
+            passphrase: "correct horse battery staple".into(),
+        },
         Method::CloudStatus,
         Method::CloudSyncNow,
         Method::CloudSetEndpoint {
@@ -409,7 +411,7 @@ async fn every_method_crosses_the_platform_transport_with_a_typed_outcome() {
     let methods = cases(dir.path());
     assert_eq!(
         methods.len(),
-        67,
+        68,
         "a Method has no contract case, or this count was not bumped with it"
     );
 

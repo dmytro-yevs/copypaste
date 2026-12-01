@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/runtime.dart' as runtime;
 import 'package:copypaste_flutter/shared/runtime_event_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -25,7 +25,7 @@ void main() {
     expect(allocations, 1);
     source.add(
       runtime.RuntimeEvent(
-        kind: 'ready',
+        kind: runtime.RuntimeEventKind.ready,
         itemCount: BigInt.zero,
         captured: false,
         runtimeWatch: true,
@@ -77,7 +77,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     source.add(
       runtime.RuntimeEvent(
-        kind: 'ready',
+        kind: runtime.RuntimeEventKind.ready,
         itemCount: BigInt.zero,
         captured: false,
         runtimeWatch: true,

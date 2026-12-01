@@ -14,8 +14,7 @@ use base64::{engine::general_purpose::STANDARD, Engine as _};
 use copypaste_core::history_actions;
 use copypaste_core::image_preview::ImageThumbnail;
 use copypaste_core::{
-    now_ms, p2p_contract, ClipboardPayload, HistoryCursor, IngestError, ItemCursor, StoreError,
-    StoredItem,
+    now_ms, ClipboardPayload, HistoryCursor, IngestError, ItemCursor, StoreError, StoredItem,
 };
 use copypaste_ipc::{
     clamp_page, ConfigApplied, ConfigData, ConfigPatch, ErrorCode, ExportItem, HistoryQuery, Item,
@@ -26,9 +25,10 @@ use copypaste_p2p::peers::Peer;
 use copypaste_p2p::{NodeError, PairingPhase, PairingStatus};
 
 use crate::messages::*;
+use crate::p2p_contract;
 use crate::settings::{SettingsError, SettingsTransition};
 use crate::Runtime;
-use copypaste_modules::ModuleCaller;
+use copypaste_modules::{ModuleCaller, ModuleError};
 
 /// Ceiling on one `reorder_pinned` request. The frame cap bounds the bytes;
 /// this bounds the work one write transaction may hold. It is above any
@@ -54,7 +54,7 @@ impl Runtime {
     /// Decide where `method` runs and take its blocking admission.
     pub async fn route(&self, method: &Method) -> Route {
         let offer = matches!(method, Method::SaveFile { id, .. } if self.is_file_offer(id));
-        if offer || Self::runs_on_reactor(method) {
+        if offer || method.policy().runs_on_reactor {
             return Route::Reactor;
         }
         let preview = match method {
@@ -64,38 +64,6 @@ impl Runtime {
             _ => None,
         };
         Route::Blocking(BlockingAdmission { _preview: preview })
-    }
-
-    fn runs_on_reactor(method: &Method) -> bool {
-        matches!(
-            method,
-            Method::Modules { .. }
-                | Method::StartFileDownload { .. }
-                | Method::CancelFileDownload { .. }
-                | Method::PairCreateInvite
-                | Method::PairNearby { .. }
-                | Method::PairJoin { .. }
-                | Method::PairProgress
-                | Method::PairConfirm { .. }
-                | Method::PairCancel
-                | Method::Unpair { .. }
-                | Method::Revoke { .. }
-                | Method::Peers
-                | Method::SyncNow { .. }
-                | Method::SendClips { .. }
-                | Method::Discovered
-                | Method::Rescan
-                | Method::Space
-                | Method::SpaceLeave
-                | Method::CloudSignIn { .. }
-                | Method::CloudSignUp { .. }
-                | Method::CloudSetEndpoint { .. }
-                | Method::CloudSignOut
-                | Method::CloudChangePassphrase { .. }
-                | Method::CloudSignOutOthers
-                | Method::CloudStatus
-                | Method::CloudSyncNow
-        )
     }
 
     /// Dispatch one request in-process, on behalf of the app.
@@ -165,6 +133,9 @@ impl Runtime {
             }
             Method::Modules { operation } => match self.modules.request(operation, caller).await {
                 Ok(json) => Response::ok(id, ResponseData::Modules { json }),
+                Err(error @ ModuleError::Forbidden) => {
+                    Response::err(id, ErrorCode::Forbidden, error.to_string())
+                }
                 Err(error) => Response::err(id, ErrorCode::InvalidRequest, error.to_string()),
             },
             Method::StartFileDownload {
@@ -285,7 +256,7 @@ impl Runtime {
             | Method::CloudChangePassphrase { .. }
             | Method::CloudSignOutOthers
             | Method::CloudStatus
-            | Method::CloudSyncNow) => self.modules.cloud_request(id, method).await,
+            | Method::CloudSyncNow) => self.modules.cloud_request(id, method, caller).await,
             method => self.request_blocking(id, method),
         }
     }

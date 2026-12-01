@@ -2,7 +2,9 @@ import 'dart:convert';
 
 import 'package:pub_semver/pub_semver.dart';
 
-import '../../../generated/api.dart' as runtime;
+import '../../../generated/api/error.dart' as runtime;
+import '../../../generated/api/history.dart' as runtime;
+import '../../../generated/api/modules.dart' as runtime;
 import '../../../l10n/l10n.dart';
 import '../../../shared/error_text.dart';
 import '../models/module_models.dart';

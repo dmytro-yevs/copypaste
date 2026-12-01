@@ -1,11 +1,14 @@
 //! One explicit transfer per host; cancellation closes its authenticated session.
 //! A multi-file clip downloads into one folder with combined progress, and a
 //! remote member resumes from its last durable chunk after an interruption.
+//! The network half is [`PeerFiles`], which the P2P node implements.
 use crate::{
     file_partial::PartialFile,
     file_transfer::{self, Destination, FileTransfer, FileTransferError},
     Keyring, Store,
 };
+use copypaste_sync_model::files::{FileRange, PeerFiles};
+use copypaste_sync_model::{SyncError, FILE_RANGE_UNSUPPORTED};
 use sha2::{Digest, Sha256};
 use std::{
     collections::HashSet,
@@ -184,36 +187,11 @@ impl FileDownloads {
             token.cancel();
         }
     }
-    #[cfg(test)]
-    pub(crate) async fn save(
+    pub async fn save_with_token<N: PeerFiles>(
         &self,
         store: &Store,
         keyring: &Arc<Keyring>,
-        node: &copypaste_p2p::Node,
-        local_device: &str,
-        id: &str,
-        destination: &Path,
-        settings: &copypaste_ipc::ConfigData,
-    ) -> Result<(), FileTransferError> {
-        self.save_with_token(
-            store,
-            keyring,
-            node,
-            local_device,
-            settings,
-            FileDownloadRequest {
-                id,
-                destination,
-                token: None,
-            },
-        )
-        .await
-    }
-    pub async fn save_with_token(
-        &self,
-        store: &Store,
-        keyring: &Arc<Keyring>,
-        node: &copypaste_p2p::Node,
+        node: &N,
         local_device: &str,
         settings: &copypaste_ipc::ConfigData,
         request: FileDownloadRequest<'_>,
@@ -231,11 +209,11 @@ impl FileDownloads {
     }
 
     /// Progress is advisory: only a successful return confirms a committed file.
-    pub async fn save_with_progress(
+    pub async fn save_with_progress<N: PeerFiles>(
         &self,
         store: &Store,
         keyring: &Arc<Keyring>,
-        node: &copypaste_p2p::Node,
+        node: &N,
         local_device: &str,
         settings: &copypaste_ipc::ConfigData,
         request: FileDownloadRequest<'_>,
@@ -335,11 +313,11 @@ impl FileDownloads {
         result
     }
 
-    async fn save_inner(
+    async fn save_inner<N: PeerFiles>(
         &self,
         store: &Store,
         keyring: &Arc<Keyring>,
-        node: &copypaste_p2p::Node,
+        node: &N,
         local_device: &str,
         settings: &copypaste_ipc::ConfigData,
         request: FileDownloadRequest<'_>,
@@ -424,11 +402,11 @@ impl FileDownloads {
     }
 
     #[allow(clippy::too_many_arguments)]
-    async fn save_members(
+    async fn save_members<N: PeerFiles>(
         &self,
         store: &Store,
         keyring: &Arc<Keyring>,
-        node: &copypaste_p2p::Node,
+        node: &N,
         local_device: &str,
         settings: &copypaste_ipc::ConfigData,
         (id, row, offer, members): (&str, &crate::StoredItem, &FileTransfer, &[Member]),
@@ -504,11 +482,7 @@ impl FileDownloads {
                 "File sync with this device is turned off in Devices.".into(),
             ));
         }
-        let peer = node
-            .peers()
-            .list()
-            .into_iter()
-            .find(|p| p.device_id.as_deref() == Some(origin));
+        let peer = node.paired_device(origin);
         crate::sync::blocking(|| crate::file_partial::sweep(store, keyring));
         let mut taken = HashSet::new();
         let mut done = 0;
@@ -755,10 +729,10 @@ async fn copy_reference(
 }
 
 /// One remote member, written to a partial file that survives interruption.
-struct RemoteMember<'a> {
+struct RemoteMember<'a, N: PeerFiles> {
     store: &'a Store,
-    node: &'a copypaste_p2p::Node,
-    peer: &'a copypaste_p2p::Peer,
+    node: &'a N,
+    peer: &'a N::Peer,
     id: &'a str,
     member: &'a Member,
     token: &'a CancellationToken,
@@ -768,7 +742,7 @@ struct RemoteMember<'a> {
     progress: &'a Arc<dyn Fn(u64, u64) + Send + Sync>,
 }
 
-impl RemoteMember<'_> {
+impl<N: PeerFiles> RemoteMember<'_, N> {
     async fn run(&self, target: &Path) -> Result<String, FileTransferError> {
         let offer = &self.member.offer;
         let version = crate::file_partial::member_version(offer);
@@ -780,7 +754,7 @@ impl RemoteMember<'_> {
             let before = partial.written();
             let start_index = before / file_transfer::CHUNK_BYTES as u64;
             let mut write_error = None;
-            let range = copypaste_p2p::FileRange {
+            let range = FileRange {
                 id: self.id,
                 file: self.member.index as u32,
                 sha256: &offer.sha256,
@@ -791,7 +765,7 @@ impl RemoteMember<'_> {
                 // The bounded block is written off the reactor on all runtime hosts.
                 if let Err(error) = crate::sync::blocking(|| partial.write(bytes)) {
                     write_error = Some(error);
-                    return Err(copypaste_p2p::sync::SyncError::Source(
+                    return Err(SyncError::Source(
                         "The destination could not be written.".into(),
                     ));
                 }
@@ -809,15 +783,14 @@ impl RemoteMember<'_> {
             };
             match result {
                 Ok(checksum) => break checksum,
-                Err(copypaste_p2p::sync::SyncError::Source(reason))
-                    if reason == copypaste_p2p::FILE_RANGE_UNSUPPORTED && start_index > 0 =>
+                Err(SyncError::Source(reason))
+                    if reason == FILE_RANGE_UNSUPPORTED && start_index > 0 =>
                 {
                     crate::sync::blocking(|| partial.restart())?;
                 }
-                Err(
-                    copypaste_p2p::sync::SyncError::Channel(_)
-                    | copypaste_p2p::sync::SyncError::Protocol(_),
-                ) if write_error.is_none() && attempt < RECONNECT_DELAYS_MS.len() => {
+                Err(SyncError::Channel(_) | SyncError::Protocol(_))
+                    if write_error.is_none() && attempt < RECONNECT_DELAYS_MS.len() =>
+                {
                     crate::sync::blocking(|| partial.checkpoint())?;
                     let delay = std::time::Duration::from_millis(RECONNECT_DELAYS_MS[attempt]);
                     attempt += 1;
@@ -834,7 +807,7 @@ impl RemoteMember<'_> {
                     // Keep a verified prefix when the source was unreachable
                     // or the disk failed; a source that refused or broke the
                     // stream after sending bytes starts over next time.
-                    let refused = matches!(error, copypaste_p2p::sync::SyncError::Source(_))
+                    let refused = matches!(error, SyncError::Source(_))
                         && write_error.is_none()
                         && partial.written() > before;
                     if refused || partial.written() == 0 {
@@ -891,4 +864,27 @@ pub fn pending(
         pending.push((partial.item_id, destination));
     }
     Ok(pending)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn detached_admission_is_bounded_released_and_closed_on_shutdown() {
+        let downloads = FileDownloads::default();
+        let slot = downloads.reserve_background().unwrap();
+        assert!(matches!(
+            downloads.reserve_background(),
+            Err(file_transfer::FileTransferError::Busy)
+        ));
+        drop(slot);
+        let slot = downloads.reserve_background().unwrap();
+        downloads.cancel_all();
+        drop(slot);
+        assert!(matches!(
+            downloads.reserve_background(),
+            Err(file_transfer::FileTransferError::Cancelled)
+        ));
+    }
 }

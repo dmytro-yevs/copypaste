@@ -167,7 +167,7 @@ void main() {
                     builder: (context) => CallbackShortcuts(
                       bindings: {
                         const SingleActivator(LogicalKeyboardKey.escape): () =>
-                            closeDrawer(context),
+                            closeDrawer<void>(context),
                       },
                       child: Column(
                         key: const ValueKey('drawer'),
@@ -244,7 +244,7 @@ void main() {
                     context,
                     AppOverlays.drawerConfiguration(context),
                     builder: (context) => Button.primary(
-                      onPressed: () => closeDrawer(context),
+                      onPressed: () => closeDrawer<void>(context),
                       child: const Text('Close'),
                     ),
                   ),
@@ -293,7 +293,7 @@ void main() {
                     context,
                     AppOverlays.drawerConfiguration(context),
                     builder: (context) => Button.primary(
-                      onPressed: () => closeDrawer(context),
+                      onPressed: () => closeDrawer<void>(context),
                       child: const Text('Close second'),
                     ),
                   ),
@@ -342,7 +342,7 @@ void main() {
                       ),
                       child: Scaffold(
                         child: Button.ghost(
-                          onPressed: () => closeDrawer(context),
+                          onPressed: () => closeDrawer<void>(context),
                           child: const Text('Close'),
                         ),
                       ),
@@ -408,27 +408,29 @@ void main() {
         home: Builder(
           builder: (context) => Button.primary(
             onPressed: () {
-              AppOverlays.showDialog<void>(
-                context,
-                builder: (dialogContext) => AppOverlays.alertDialog(
-                  icon: LucideIcons.pencil,
-                  title: const Text('Rename this device'),
-                  content: TextField(
-                    placeholder: const Text('Device name'),
-                    decoration: AppOverlays.dialogFieldDecoration(
-                      dialogContext,
+              unawaited(
+                AppOverlays.showDialog<void>(
+                  context,
+                  builder: (dialogContext) => AppOverlays.alertDialog(
+                    icon: LucideIcons.pencil,
+                    title: const Text('Rename this device'),
+                    content: TextField(
+                      placeholder: const Text('Device name'),
+                      decoration: AppOverlays.dialogFieldDecoration(
+                        dialogContext,
+                      ),
                     ),
+                    actions: [
+                      Button.ghost(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('Cancel'),
+                      ),
+                      Button.primary(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('Save'),
+                      ),
+                    ],
                   ),
-                  actions: [
-                    Button.ghost(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: const Text('Cancel'),
-                    ),
-                    Button.primary(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: const Text('Save'),
-                    ),
-                  ],
                 ),
               );
             },
@@ -545,18 +547,20 @@ void main() {
         home: Builder(
           builder: (context) => Button.primary(
             onPressed: () {
-              AppOverlays.showDialog<void>(
-                context,
-                builder: (dialogContext) => AppOverlays.alertDialog(
-                  icon: LucideIcons.info,
-                  title: const Text('CopyPaste'),
-                  content: const Text('Dialog content'),
-                  actions: [
-                    Button.primary(
-                      onPressed: () => Navigator.pop(dialogContext),
-                      child: const Text('Done'),
-                    ),
-                  ],
+              unawaited(
+                AppOverlays.showDialog<void>(
+                  context,
+                  builder: (dialogContext) => AppOverlays.alertDialog(
+                    icon: LucideIcons.info,
+                    title: const Text('CopyPaste'),
+                    content: const Text('Dialog content'),
+                    actions: [
+                      Button.primary(
+                        onPressed: () => Navigator.pop(dialogContext),
+                        child: const Text('Done'),
+                      ),
+                    ],
+                  ),
                 ),
               );
             },

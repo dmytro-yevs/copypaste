@@ -242,6 +242,10 @@ Un-hiding a clip from integrations (`ClipOp::SetHiddenFromIntegrations { hidden:
 - Linux (weaker): the canonical `/proc/<pid>/exe` path must equal the installed app binary. It is path-based, has no signature, and pid reuse is possible between capture and check.
 - Unsigned development builds: only in debug builds with an unsigned daemon, a peer whose path is the development app path is accepted.
 
+Choosing where cloud sync sends history is also accepted only from the app: `CloudSetEndpoint`, `CloudSignIn`, `CloudSignUp`, `CloudChangePassphrase`, and a module `Invoke` of the Supabase provider's `sign-in`, `sign-up` and `change-passphrase` commands. Otherwise any local client could point sync at a Supabase project or account it controls. The CLI no longer signs in or sets a sync passphrase and directs the user to the app. `ModuleHost::request` and the runtime's cloud dispatch refuse privileged operations to other callers themselves, so the rule does not depend on the daemon's socket gate alone.
+
+`Method::policy()` in `copypaste-ipc` is the single classification of every method (privilege, caller identity, readiness, reactor or blocking, admission). Its `match` has no wildcard arm, and the `every_method_has_its_reviewed_privilege` contract test lists who may call each method.
+
 Known limit:
 
 - `SnippetOp::SetPreference` is not privileged, so any same-user IPC caller can turn off `snippets.require_auth`. That is consistent with this model but is open for review (follow-up).
@@ -277,9 +281,9 @@ The decision also asks for a one-line exception in AGENTS.md. AGENTS.md is no lo
 
 Every entry is `implemented_pending_native_evidence`, and native resource qualification is `not_established` on every listed platform. No native measurement was taken. All feature budgets in `config/runtime-resource-budgets.json` (`feature_budgets`) are null, which means unresolved and never passing.
 
-The plan numbered these entries RUN-104 to RUN-119. Those ids were taken on the branch by entries that landed after the plan's baseline, so the registry uses RUN-107 to RUN-122. RUN-115 now describes the AI Tools module's MCP endpoint:
+The plan numbered these entries RUN-104 to RUN-119. Those ids were taken on the branch by entries that landed after the plan's baseline, so these entries use RUN-107 to RUN-122. RUN-115 now describes the AI Tools module's MCP endpoint:
 
-| Plan id | Registry id | Behavior |
+| Plan id | Id | Behavior |
 |---|---|---|
 | RUN-104 | RUN-107 | One deadline task; timers only within 1 h; resume sweeps on every desktop OS |
 | RUN-105 | RUN-108 | Read-time expiry filtering; no Android alarm job |

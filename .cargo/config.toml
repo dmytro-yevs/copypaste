@@ -3,3 +3,10 @@
 # refuses to load. On Apple targets the system linker drops local symbols.
 [target.'cfg(target_vendor = "apple")']
 rustflags = ["-C", "strip=none", "-C", "link-arg=-Wl,-x"]
+
+# libsqlite3-sys 0.40 no longer compiles the bundled SQLCipher with memory
+# management. Without it every connection keeps a private page cache, so the
+# store's soft heap limit cannot recycle pages across the pool and one
+# `shrink_memory` does not release them all. A storage test pins the option.
+[env]
+LIBSQLITE3_FLAGS = "-DSQLITE_ENABLE_MEMORY_MANAGEMENT"

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copypaste_flutter/features/onboarding/controller/onboarding_controller.dart';
 import 'package:copypaste_flutter/app/theme/app_theme.dart';
 import 'package:copypaste_flutter/features/onboarding/controller/windows_onboarding_setup.dart';
@@ -17,7 +19,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
     await controller.continueFromSetup();
     expect(await controller.finish(), isFalse);
     expect(controller.complete, isFalse);
@@ -33,7 +35,7 @@ void main() {
     expect(await first.finish(), isFalse);
     expect(first.windows.launchAtLogin, isTrue);
     expect(startup.writes, isEmpty);
-    first.showSetup();
+    unawaited(first.showSetup());
     expect(await first.finish(), isFalse);
     await first.continueFromSetup();
     expect(startup.writes, [true]);
@@ -57,11 +59,11 @@ void main() {
       );
       addTearDown(controller.dispose);
       await controller.initialize();
-      controller.showSetup();
+      unawaited(controller.showSetup());
       await controller.windows.setLaunchAtLogin(false);
       controller.showPreviousStep();
       expect(controller.step, OnboardingStep.welcome);
-      controller.showSetup();
+      unawaited(controller.showSetup());
       expect(controller.windows.launchAtLogin, isFalse);
       await controller.continueFromSetup();
       controller.showPreviousStep();
@@ -81,7 +83,7 @@ void main() {
       );
       addTearDown(controller.dispose);
       await controller.initialize();
-      controller.showSetup();
+      unawaited(controller.showSetup());
       await controller.continueFromSetup();
       expect(controller.windows.launchAtLogin, isTrue);
       expect(startup.writes, isEmpty);
@@ -96,7 +98,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
     await controller.windows.setLaunchAtLogin(false);
     await controller.continueFromSetup();
     expect(controller.windows.launchAtLogin, isFalse);
@@ -111,7 +113,7 @@ void main() {
       final controller = windowsOnboarding(store: store, startup: startup);
       addTearDown(controller.dispose);
       await controller.initialize();
-      controller.showSetup();
+      unawaited(controller.showSetup());
       expect(await controller.continueFromSetup(), isTrue);
       expect(controller.windows.launchAtLogin, isFalse);
       expect(controller.noticeMessage, contains('continue without it'));
@@ -135,7 +137,7 @@ void main() {
         await controller.initialize();
         expect(controller.windows.launchAtLoginAvailable, isFalse);
         expect(controller.windows.launchAtLogin, isFalse);
-        controller.showSetup();
+        unawaited(controller.showSetup());
         expect(await controller.continueFromSetup(), isTrue);
         expect(await controller.finish(), isTrue);
         expect(startup.writes, isEmpty);
@@ -153,7 +155,7 @@ void main() {
       );
       addTearDown(controller.dispose);
       await controller.initialize();
-      controller.showSetup();
+      unawaited(controller.showSetup());
       await tester.pumpWidget(
         ShadcnApp(
           home: OnboardingScreen(
@@ -187,7 +189,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
     await tester.pumpWidget(
       ShadcnApp(
         home: OnboardingScreen(controller: controller, onFinished: () async {}),
@@ -219,7 +221,7 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    controller.showSetup();
+    unawaited(controller.showSetup());
     await tester.pumpWidget(
       ShadcnApp(
         theme: AppTheme.dark,

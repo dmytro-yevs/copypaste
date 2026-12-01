@@ -106,10 +106,13 @@ impl SupabaseAuth {
 
     /// Exchange a refresh token for a fresh session.
     ///
-    /// A `400`/`422` here is [`AuthError::SessionExpired`] — the identical body
-    /// that [`SupabaseAuth::sign_in`] reports as bad credentials. The caller
-    /// must persist the returned `refresh_token`: GoTrue rotates it, and the
-    /// one that was passed in is retired the moment this succeeds.
+    /// A `400`/`422`/`401` whose GoTrue code says the token is dead is
+    /// [`AuthError::SessionExpired`] — the identical body that
+    /// [`SupabaseAuth::sign_in`] reports as bad credentials. Any other refusal
+    /// is [`AuthError::RefreshRefused`]: it is retried, and it never ends the
+    /// session. The caller must persist the returned `refresh_token`: GoTrue
+    /// rotates it, and the one that was passed in is retired the moment this
+    /// succeeds.
     pub async fn refresh(&self, refresh_token: &str) -> Result<Session, AuthError> {
         tracing::debug!("refreshing session");
         let body = json!({ "refresh_token": refresh_token });
@@ -124,7 +127,12 @@ impl SupabaseAuth {
         self.session_from(&text)
     }
 
-    /// Revoke `access_token` server-side.
+    /// Revoke this device's session server-side, and only this one.
+    ///
+    /// `scope=local` is explicit because GoTrue's default is `global`, which
+    /// revokes every refresh token of the account: each other device would
+    /// then find its session dead and forget its credentials and sync key.
+    /// Ending the other sessions is [`SupabaseAuth::sign_out_others`].
     ///
     /// A `401` is reported as success: the goal of signing out is that the
     /// token stops working, and a token the server already refuses satisfies
@@ -134,7 +142,7 @@ impl SupabaseAuth {
         let body = json!({});
         match self
             .post(
-                &self.endpoint("/auth/v1/logout", &[]),
+                &self.endpoint("/auth/v1/logout", &[("scope", "local")]),
                 &body,
                 access_token,
                 GrantKind::Bearer,
@@ -320,10 +328,34 @@ mod tests {
 
         let request = stub.only_request().await;
         assert_eq!(request.url.path(), "/auth/v1/logout");
+        // GoTrue's default scope is `global`: without this, signing out one
+        // device would end every device's session.
+        assert_eq!(request.url.query(), Some("scope=local"));
         assert_eq!(request_header(&request, "apikey"), Some(ANON));
         assert_eq!(
             request_header(&request, "authorization"),
             Some("Bearer user-access-token")
+        );
+    }
+
+    #[tokio::test]
+    async fn only_signing_out_others_ends_other_sessions() {
+        let stub = Stub::start(vec![Reply::empty(204)], 2).await;
+        let auth = client(&stub);
+        auth.sign_out("token").await.expect("sign-out");
+        auth.sign_out_others("token")
+            .await
+            .expect("sign-out-others");
+
+        let scopes: Vec<_> = stub
+            .requests()
+            .await
+            .iter()
+            .map(|request| request.url.query().map(str::to_owned))
+            .collect();
+        assert_eq!(
+            scopes,
+            [Some("scope=local".into()), Some("scope=others".into())]
         );
     }
 

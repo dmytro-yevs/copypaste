@@ -1,10 +1,45 @@
-# Security updates only. Version updates are deliberate lockfile changes, and
-# supply-chain.yml already runs cargo audit and cargo deny on pushes and weekly.
-# Security update pull requests remain enabled despite the zero version-PR cap.
+# Rust and Dart: security updates only. Version updates are deliberate lockfile
+# changes, and supply-chain.yml already runs cargo audit and cargo deny on the
+# root and every module lockfile on pushes and weekly. Security update pull
+# requests remain enabled despite the zero version-PR cap. Each modules/*/
+# directory is a separate Cargo workspace with its own lockfile.
+#
+# GitHub Actions: weekly version updates keep the SHA pins in workflows and
+# composite actions current, skipping releases younger than a week.
 version: 2
 updates:
   - package-ecosystem: cargo
     directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: cargo
+    directory: "/modules/ai-tools"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: cargo
+    directory: "/modules/ocr"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: cargo
+    directory: "/modules/semantic-search"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: cargo
+    directory: "/modules/sms-codes"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: cargo
+    directory: "/modules/snippets"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+  - package-ecosystem: cargo
+    directory: "/modules/supabase"
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
@@ -13,3 +48,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 0
+  - package-ecosystem: github-actions
+    directories:
+      - "/"
+      - "/.github/actions/*"
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7

@@ -33,7 +33,7 @@ impl Store {
         Ok(())
     }
 
-    pub fn download_partial(
+    pub(crate) fn download_partial(
         &self,
         id: &str,
         index: usize,
@@ -58,7 +58,7 @@ impl Store {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    pub fn remove_download_partial(&self, id: &str, index: usize) -> Result<(), StoreError> {
+    pub(crate) fn remove_download_partial(&self, id: &str, index: usize) -> Result<(), StoreError> {
         self.conn()?.execute(
             "DELETE FROM file_download_partials WHERE item_id=?1 AND file_index=?2",
             params![id, index as i64],

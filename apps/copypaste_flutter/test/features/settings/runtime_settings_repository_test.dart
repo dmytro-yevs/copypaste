@@ -1,5 +1,6 @@
 import 'package:copypaste_flutter/features/settings/repository/runtime_settings_repository.dart';
-import 'package:copypaste_flutter/generated/api.dart';
+import 'package:copypaste_flutter/generated/api/clips.dart';
+import 'package:copypaste_flutter/generated/api/devices.dart';
 import 'package:copypaste_flutter/generated/frb_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
 

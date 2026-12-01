@@ -18,7 +18,6 @@
 #![cfg_attr(not(target_os = "windows"), forbid(unsafe_code))]
 #![cfg_attr(target_os = "windows", deny(unsafe_code))]
 
-pub mod device_profile;
 pub mod discovery;
 pub mod group;
 pub mod netif;
@@ -31,6 +30,8 @@ pub mod sync;
 pub mod transport;
 
 pub use copypaste_ipc::{DeviceClass, DevicePlatform};
+/// Re-exported from `copypaste-sync-model`, where the store reads it too.
+pub use copypaste_sync_model::device_profile;
 #[cfg(target_os = "android")]
 pub use device_profile::AndroidHardwareProfile;
 pub use device_profile::{AuthenticatedDeviceProfile, DeviceProfile, ORGANIZATION_KINDS};

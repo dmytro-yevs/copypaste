@@ -12,7 +12,7 @@ mod tests {
     /// The clips cloud push would offer from `since`, leaving out the
     /// built-in rule records the first request seeds.
     fn offered_clips(state: &AppState, since: i64) -> usize {
-        let offered = state.store.versions_since(since, 100).unwrap();
+        let offered = state.store().versions_since(since, 100).unwrap();
         offered
             .iter()
             .filter(|version| version.content_type == copypaste_ipc::content_type::TEXT)
@@ -20,11 +20,11 @@ mod tests {
     }
 
     fn seed_legacy_text(state: &AppState, id: &str, content: &str) {
-        let key = state.keyring.item_key();
+        let key = state.keyring().item_key();
         let (nonce, content_ciphertext) = copypaste_core::encrypt(content.as_bytes(), &key, id)
             .expect("the current item key seals the direct legacy row");
         state
-            .store
+            .store()
             .insert(copypaste_core::NewItem {
                 id: id.to_string(),
                 content_ciphertext,
@@ -82,7 +82,7 @@ mod tests {
         let (state, _dir) = test_state("alpha");
         let after_a_sync = copypaste_core::now_ms();
         state
-            .store
+            .store()
             .set_state_ms(
                 "module:copypaste.supabase:cloud_upload_floor_ms",
                 after_a_sync,
@@ -112,7 +112,7 @@ mod tests {
 
         assert_eq!(
             state
-                .store
+                .store()
                 .state_ms("module:copypaste.supabase:cloud_upload_floor_ms")
                 .unwrap(),
             old
@@ -129,10 +129,10 @@ mod tests {
         let (state, _dir) = test_state("partial-import");
         let floor = copypaste_core::now_ms().saturating_add(60_000);
         state
-            .store
+            .store()
             .set_state_ms("module:copypaste.supabase:cloud_upload_floor_ms", floor)
             .unwrap();
-        let conn = open_validated(state.db_path(), &state.keyring.db_key()).unwrap();
+        let conn = open_validated(state.db_path(), &state.keyring().db_key()).unwrap();
         conn.execute_batch(
             "CREATE TRIGGER reject_second_import BEFORE INSERT ON clipboard_items
              WHEN (SELECT COUNT(*) FROM clipboard_items) >= 1
@@ -164,10 +164,10 @@ mod tests {
 
         assert!(!response.ok, "the caller must still see the import failure");
         assert_eq!(response.error_code, Some(ErrorCode::Internal));
-        assert_eq!(state.store.count().unwrap(), 1);
+        assert_eq!(state.store().count().unwrap(), 1);
         assert_eq!(
             state
-                .store
+                .store()
                 .state_ms("module:copypaste.supabase:cloud_upload_floor_ms")
                 .unwrap(),
             oldest,
@@ -186,7 +186,7 @@ mod tests {
 
         let floor = copypaste_core::now_ms();
         state
-            .store
+            .store()
             .set_state_ms("module:copypaste.supabase:cloud_upload_floor_ms", floor)
             .unwrap();
         match import_of(&state, exported.items).data {
@@ -196,7 +196,7 @@ mod tests {
 
         assert_eq!(
             state
-                .store
+                .store()
                 .state_ms("module:copypaste.supabase:cloud_upload_floor_ms")
                 .unwrap(),
             floor
@@ -207,8 +207,8 @@ mod tests {
     fn duplicate_privacy_and_pin_changes_publish_while_replays_stay_quiet() {
         let (state, _dir) = test_state("duplicate-import");
         let row = copypaste_core::ingest_into(
-            &state.store,
-            &state.keyring,
+            state.store(),
+            state.keyring(),
             "synthetic secret",
             "text",
             1000,
@@ -220,42 +220,42 @@ mod tests {
         item.privacy.secret = true;
         let floor = copypaste_core::now_ms();
         let key = "module:copypaste.supabase:cloud_upload_floor_ms";
-        state.store.set_state_ms(key, floor).unwrap();
+        state.store().set_state_ms(key, floor).unwrap();
         let mut events = state.subscribe_events();
         let response = import_of(&state, vec![item.clone()]);
         let Some(ResponseData::Import(result)) = response.data else {
             panic!("import response expected")
         };
         assert_eq!((result.inserted, result.skipped_duplicate), (0, 1));
-        let secret = state.store.get(&row.id).unwrap().unwrap();
+        let secret = state.store().get(&row.id).unwrap().unwrap();
         assert!(secret.clipboard_privacy().secret);
-        assert_eq!(state.store.state_ms(key).unwrap(), secret.created_at);
+        assert_eq!(state.store().state_ms(key).unwrap(), secret.created_at);
         assert_eq!(
             events.try_recv().unwrap().event,
             copypaste_ipc::EventKind::Items
         );
 
-        state.store.set_state_ms(key, floor).unwrap();
+        state.store().set_state_ms(key, floor).unwrap();
         assert!(import_of(&state, vec![item.clone()]).ok);
         assert!(events.try_recv().is_err());
-        assert_eq!(state.store.state_ms(key).unwrap(), floor);
+        assert_eq!(state.store().state_ms(key).unwrap(), floor);
 
         item.pinned = true;
         assert!(import_of(&state, vec![item]).ok);
-        assert!(state.store.get(&row.id).unwrap().unwrap().pinned);
+        assert!(state.store().get(&row.id).unwrap().unwrap().pinned);
         assert_eq!(
             events.try_recv().unwrap().event,
             copypaste_ipc::EventKind::Items
         );
-        assert_eq!(state.store.state_ms(key).unwrap(), secret.created_at);
+        assert_eq!(state.store().state_ms(key).unwrap(), secret.created_at);
     }
 
     #[test]
     fn duplicate_privacy_change_is_announced_before_a_later_import_failure() {
         let (state, _dir) = test_state("partial-duplicate-import");
         let row = copypaste_core::ingest_into(
-            &state.store,
-            &state.keyring,
+            state.store(),
+            state.keyring(),
             "synthetic secret",
             "text",
             1000,
@@ -267,18 +267,18 @@ mod tests {
         duplicate.privacy.secret = true;
         let mut later = duplicate.clone();
         later.content = "rejected later item".into();
-        let conn = open_validated(state.db_path(), &state.keyring.db_key()).unwrap();
+        let conn = open_validated(state.db_path(), &state.keyring().db_key()).unwrap();
         conn.execute_batch("CREATE TRIGGER reject_later_import BEFORE INSERT ON clipboard_items BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END;").unwrap();
         let key = "module:copypaste.supabase:cloud_upload_floor_ms";
         state
-            .store
+            .store()
             .set_state_ms(key, copypaste_core::now_ms())
             .unwrap();
         let mut events = state.subscribe_events();
         assert!(!import_of(&state, vec![duplicate, later]).ok);
-        let changed = state.store.get(&row.id).unwrap().unwrap();
+        let changed = state.store().get(&row.id).unwrap().unwrap();
         assert!(changed.clipboard_privacy().secret);
-        assert_eq!(state.store.state_ms(key).unwrap(), changed.created_at);
+        assert_eq!(state.store().state_ms(key).unwrap(), changed.created_at);
         assert_eq!(
             events.try_recv().unwrap().event,
             copypaste_ipc::EventKind::Items
@@ -303,7 +303,7 @@ mod tests {
         };
         let response = import_of(&state, vec![item; MAX_IMPORT_ITEMS + 1]);
         assert_eq!(response.error_code, Some(ErrorCode::InvalidRequest));
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
     }
 
     #[test]
@@ -321,7 +321,7 @@ mod tests {
         );
         assert_eq!(response.error_code, Some(ErrorCode::InvalidRequest));
         assert_eq!(response.error.as_deref(), Some(MSG_IMPORT_NON_TEXT));
-        assert_eq!(state.store.count().unwrap(), 0);
+        assert_eq!(state.store().count().unwrap(), 0);
     }
 
     #[test]
@@ -350,7 +350,7 @@ mod tests {
         );
         seed_legacy_text(&state, "daemon-aggregate-first", &first);
         state
-            .store
+            .store()
             .set_pinned("daemon-aggregate-first", true)
             .unwrap();
         seed_legacy_text(&state, "daemon-aggregate-second", &second);

@@ -30,6 +30,7 @@ import '../transforms/models/transform_models.dart';
 import '../transforms/repository/transform_recents_store.dart';
 import '../transforms/repository/transform_repository.dart';
 import 'repository/quick_paste_delivery_repository.dart';
+import '../../shared/ignored_failure.dart';
 
 enum QuickPasteTabKind { history, module, queue }
 
@@ -443,7 +444,7 @@ class QuickPasteController extends ChangeNotifier {
     await Future.wait([
       history.initialize(),
       // Optional: the paste path reads the permission again.
-      _refreshAccessibility().catchError((Object _) {}),
+      _refreshAccessibility().ignoreFailure('reading accessibility access'),
       _loadModules(),
     ]);
     if (_disposed) return;
@@ -540,11 +541,13 @@ class QuickPasteController extends ChangeNotifier {
       return;
     }
     late final Future<void> pending;
-    pending = initialize().catchError((Object _) {}).whenComplete(() {
-      if (identical(_inspectorInitialization, pending)) {
-        _inspectorInitialization = null;
-      }
-    });
+    pending = initialize()
+        .ignoreFailure('initializing Quick Paste')
+        .whenComplete(() {
+          if (identical(_inspectorInitialization, pending)) {
+            _inspectorInitialization = null;
+          }
+        });
     _inspectorInitialization = pending;
   }
 
@@ -1328,7 +1331,9 @@ class QuickPasteController extends ChangeNotifier {
     }
     if (delivered.token case final token?) {
       unawaited(
-        text.restoreClipboard(token, restoreDelay).catchError((Object _) {}),
+        text
+            .restoreClipboard(token, restoreDelay)
+            .ignoreFailure('restoring the clipboard'),
       );
     }
     _endPresentationState();
@@ -1754,7 +1759,7 @@ class QuickPasteController extends ChangeNotifier {
     final disposeRepository = _disposeRepository;
     if (disposeRepository != null) {
       _repositoryDisposal = disposeRepository();
-      unawaited(_repositoryDisposal!.catchError((Object _) {}));
+      unawaited(_repositoryDisposal!.ignoreFailure('disposing the repository'));
     }
     unawaited(_host.dispose());
     super.dispose();

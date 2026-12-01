@@ -32,7 +32,7 @@ mod tests {
     }
 
     fn fts_rows(state: &AppState, id: &str) -> i64 {
-        let conn = open_validated(state.db_path(), &state.keyring.db_key()).unwrap();
+        let conn = open_validated(state.db_path(), &state.keyring().db_key()).unwrap();
         conn.query_row(
             "SELECT COUNT(*) FROM clipboard_fts WHERE id = ?1",
             [id],
@@ -42,7 +42,7 @@ mod tests {
     }
 
     fn dangling_fts_pointers(state: &AppState) -> i64 {
-        let conn = open_validated(state.db_path(), &state.keyring.db_key()).unwrap();
+        let conn = open_validated(state.db_path(), &state.keyring().db_key()).unwrap();
         conn.query_row(
             "SELECT COUNT(*) FROM clipboard_items ci \
               WHERE ci.fts_rowid IS NOT NULL \
@@ -54,7 +54,7 @@ mod tests {
     }
 
     fn deleted(state: &AppState, id: &str) -> bool {
-        let conn = open_validated(state.db_path(), &state.keyring.db_key()).unwrap();
+        let conn = open_validated(state.db_path(), &state.keyring().db_key()).unwrap();
         conn.query_row(
             "SELECT deleted FROM clipboard_items WHERE id = ?1",
             [id],
@@ -89,7 +89,7 @@ mod tests {
 
         assert!(restore_from(&state, &dest, true).ok);
         assert_eq!(contents(&state), ["before the backup"]);
-        assert_eq!(state.store.count().unwrap(), 1);
+        assert_eq!(state.store().count().unwrap(), 1);
     }
 
     #[test]
@@ -107,7 +107,7 @@ mod tests {
         // The live database's own path is the mistake that matters most.
         let onto_itself = backup_to(&state, state.db_path());
         assert_eq!(onto_itself.error_code, Some(ErrorCode::InvalidRequest));
-        assert!(state.store.count().is_ok(), "the database was damaged");
+        assert!(state.store().count().is_ok(), "the database was damaged");
     }
 
     /// The property this module exists for: a bad backup cannot replace a
@@ -133,7 +133,7 @@ mod tests {
         let backup = dir.path().join("wrong-schema.backup");
         assert!(backup_to(&state, &backup).ok);
 
-        let conn = open_validated(&backup, &state.keyring.db_key()).unwrap();
+        let conn = open_validated(&backup, &state.keyring().db_key()).unwrap();
         conn.execute_batch("DROP INDEX idx_items_sync_cursor")
             .unwrap();
         drop(conn);
@@ -150,7 +150,7 @@ mod tests {
         let backup = dir.path().join("wrong-column-type.backup");
         assert!(backup_to(&state, &backup).ok);
 
-        let conn = open_validated(&backup, &state.keyring.db_key()).unwrap();
+        let conn = open_validated(&backup, &state.keyring().db_key()).unwrap();
         conn.execute_batch(
             "DROP TABLE sync_device_name;
              CREATE TABLE sync_device_name (
@@ -173,7 +173,7 @@ mod tests {
         let backup = dir.path().join("unknown-table.backup");
         assert!(backup_to(&state, &backup).ok);
 
-        let conn = open_validated(&backup, &state.keyring.db_key()).unwrap();
+        let conn = open_validated(&backup, &state.keyring().db_key()).unwrap();
         conn.execute("CREATE TABLE clipboard_fts_unrecognised (value TEXT)", [])
             .unwrap();
         drop(conn);
@@ -224,32 +224,32 @@ mod tests {
     fn a_restore_keeps_this_devices_identity_and_settings() {
         let (state, dir) = test_state("alpha");
         state
-            .settings
+            .settings()
             .apply(&copypaste_ipc::ConfigPatch {
                 poll_interval_ms: Some(250),
                 ..Default::default()
             })
             .unwrap();
-        let device_id = state.meta.device_id().to_string();
+        let device_id = state.meta().device_id().to_string();
         let dest = dir.path().join("history.backup");
         assert!(backup_to(&state, &dest).ok);
 
-        state.meta.set_device_name("Current alpha").unwrap();
+        state.meta().set_device_name("Current alpha").unwrap();
         add(&state, "later");
         assert!(restore_from(&state, &dest, true).ok);
 
-        assert_eq!(state.meta.device_id(), device_id);
-        assert_eq!(state.meta.device_name(), "Current alpha");
+        assert_eq!(state.meta().device_id(), device_id);
+        assert_eq!(state.meta().device_name(), "Current alpha");
         assert_eq!(
             state
-                .store
+                .store()
                 .device_names(&[device_id])
                 .unwrap()
                 .values()
                 .next(),
             Some(&"Current alpha".to_string())
         );
-        assert_eq!(state.settings.get().poll_interval_ms, 250);
+        assert_eq!(state.settings().get().poll_interval_ms, 250);
     }
 
     /// The search index has to come back with the items, or a restored history
@@ -261,11 +261,11 @@ mod tests {
         let dest = dir.path().join("history.backup");
         assert!(backup_to(&state, &dest).ok);
 
-        state.store.delete_all().unwrap();
-        assert!(state.store.search("needle", 10).unwrap().is_empty());
+        state.store().delete_all().unwrap();
+        assert!(state.store().search("needle", 10).unwrap().is_empty());
 
         assert!(restore_from(&state, &dest, true).ok);
-        assert_eq!(state.store.search("needle", 10).unwrap().len(), 1);
+        assert_eq!(state.store().search("needle", 10).unwrap().len(), 1);
         assert_eq!(
             dangling_fts_pointers(&state),
             0,
@@ -281,11 +281,11 @@ mod tests {
         let c = add(&state, "charlie cheetah");
         let d = add(&state, "delta dingo");
 
-        assert!(state.store.delete(&b).unwrap());
+        assert!(state.store().delete(&b).unwrap());
         let dest = dir.path().join("history.backup");
         assert!(backup_to(&state, &dest).ok);
 
-        state.store.delete_all().unwrap();
+        state.store().delete_all().unwrap();
         assert!(restore_from(&state, &dest, true).ok);
         assert_eq!(
             dangling_fts_pointers(&state),
@@ -296,7 +296,7 @@ mod tests {
         assert_eq!(fts_rows(&state, &c), 1);
         assert_eq!(fts_rows(&state, &d), 1);
 
-        assert!(state.store.delete(&c).unwrap());
+        assert!(state.store().delete(&c).unwrap());
         assert_eq!(
             fts_rows(&state, &c),
             0,
@@ -307,8 +307,8 @@ mod tests {
             1,
             "deleting one item unindexed another"
         );
-        assert!(state.store.search("cheetah", 10).unwrap().is_empty());
-        assert_eq!(state.store.search("dingo", 10).unwrap().len(), 1);
+        assert!(state.store().search("cheetah", 10).unwrap().is_empty());
+        assert_eq!(state.store().search("dingo", 10).unwrap().len(), 1);
     }
 
     #[test]
@@ -319,16 +319,16 @@ mod tests {
         let backup = dir.path().join("history.backup");
         assert!(backup_to(&state, &backup).ok);
 
-        state.store.delete_all().unwrap();
+        state.store().delete_all().unwrap();
         let response = restore_from(&state, &backup, true);
 
         assert!(response.ok, "restore failed");
         assert!(!deleted(&state, &leaked), "the restored row was committed");
-        assert!(state.store.get(&leaked).unwrap().is_some());
+        assert!(state.store().get(&leaked).unwrap().is_some());
         assert_eq!(fts_rows(&state, &leaked), 1);
         assert_eq!(
             state
-                .store
+                .store()
                 .search("ordinary restored search marker", 10)
                 .unwrap()
                 .len(),
@@ -342,7 +342,7 @@ mod tests {
         let image = crate::capture::ingest(&state, "opaque image bytes", "image/png")
             .unwrap()
             .into_item();
-        let conn = open_validated(state.db_path(), &state.keyring.db_key()).unwrap();
+        let conn = open_validated(state.db_path(), &state.keyring().db_key()).unwrap();
         conn.execute(
             "INSERT INTO clipboard_fts (id, content_text) VALUES (?1, ?2)",
             rusqlite::params![&image.id, "private image caption"],
@@ -351,11 +351,11 @@ mod tests {
         let dest = dir.path().join("history.backup");
         assert!(backup_to(&state, &dest).ok);
 
-        state.store.delete_all().unwrap();
+        state.store().delete_all().unwrap();
         assert!(restore_from(&state, &dest, true).ok);
-        assert!(state.store.search("caption", 10).unwrap().is_empty());
+        assert!(state.store().search("caption", 10).unwrap().is_empty());
 
-        let conn = open_validated(state.db_path(), &state.keyring.db_key()).unwrap();
+        let conn = open_validated(state.db_path(), &state.keyring().db_key()).unwrap();
         let fts_rows: i64 = conn
             .query_row(
                 "SELECT COUNT(*) FROM clipboard_fts WHERE id = ?1",

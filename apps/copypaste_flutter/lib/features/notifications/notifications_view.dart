@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copypaste_flutter/app/theme/app_icon_frame.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -107,7 +109,7 @@ class _NotificationsDrawer extends StatelessWidget {
                 style: AppTheme.controlButtonStyle(
                   const ButtonStyle.ghostIcon(),
                 ),
-                onPressed: () => closeDrawer(context),
+                onPressed: () => closeDrawer<void>(context),
                 child: const AppIconFrame(child: Icon(LucideIcons.x)),
               ),
             ),
@@ -177,7 +179,7 @@ class _NotificationsDrawer extends StatelessWidget {
                     trailing: controller.canOpen(item)
                         ? Button.primary(
                             onPressed: () {
-                              closeDrawer(context);
+                              unawaited(closeDrawer<void>(context));
                               controller.open(item.id);
                             },
                             child: Text(context.l10n.notificationsReview),

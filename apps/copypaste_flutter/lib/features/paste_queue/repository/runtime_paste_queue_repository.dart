@@ -1,4 +1,5 @@
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/clips.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/error.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/paste_queue.dart' as api;
 
 import '../../../shared/runtime_event_service.dart';

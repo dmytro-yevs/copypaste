@@ -52,7 +52,7 @@ fn publish_copies(tx: &Connection, key: &ItemKey) -> Result<usize, StoreError> {
 impl Store {
     /// Writes the records of conflict copies an apply projected without a
     /// key. Cheap when there are none: one range seek.
-    pub fn publish_snippet_conflicts(&self, key: &ItemKey) -> Result<usize, StoreError> {
+    pub(crate) fn publish_snippet_conflicts(&self, key: &ItemKey) -> Result<usize, StoreError> {
         let pending: bool = self.conn()?.query_row(
             "SELECT EXISTS(SELECT 1 FROM snippets p WHERE p.id>=?1 AND p.id<?2 \
              AND NOT EXISTS(SELECT 1 FROM organization_records r WHERE r.id=p.record_id))",

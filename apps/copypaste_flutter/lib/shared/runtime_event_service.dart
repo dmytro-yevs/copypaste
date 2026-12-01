@@ -1,20 +1,12 @@
 import 'dart:async';
 
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/runtime.dart' as runtime;
 
-/// Wire names of [runtime.RuntimeEvent.kind].
-abstract final class RuntimeEventKind {
-  /// Sent once a watch is subscribed; readers re-read all state after it.
-  static const ready = 'ready';
-  static const items = 'items';
-  static const peers = 'peers';
-  static const pasteQueue = 'paste_queue';
-  static const library = 'library';
-  static const operationProgress = 'operation_progress';
-  static const modulePrompt = 'module_prompt';
-}
+export 'package:copypaste_flutter/generated/api/runtime.dart'
+    show RuntimeEventKind;
 
-/// Synced record kinds a [RuntimeEventKind.library] event can cover.
+/// Synced record kinds a [runtime.RuntimeEventKind.libraryRecords] event can
+/// cover.
 enum LibraryKind {
   rules(1 << 2),
   pipelines(1 << 3),
@@ -29,8 +21,8 @@ enum LibraryKind {
 extension RuntimeEventInvalidation on runtime.RuntimeEvent {
   /// Whether readers of [kinds] must re-read; a reconnect always requires it.
   bool invalidatesLibrary(Set<LibraryKind> kinds) {
-    if (kind == RuntimeEventKind.ready) return true;
-    if (kind != RuntimeEventKind.library) return false;
+    if (kind == runtime.RuntimeEventKind.ready) return true;
+    if (kind != runtime.RuntimeEventKind.libraryRecords) return false;
     final bits = libraryKinds;
     return bits == null || kinds.any((library) => bits & library.bit != 0);
   }
@@ -57,6 +49,8 @@ class RuntimeEventService {
   final Future<void> Function(BigInt) _cancel;
   final Stream<runtime.RuntimeEvent> Function(BigInt) _watch;
   late final StreamController<runtime.RuntimeEvent> _events;
+  // Cancelled through a local copy in _stop, which the lint misses.
+  // ignore: cancel_subscriptions
   StreamSubscription<runtime.RuntimeEvent>? _subscription;
   Completer<bool>? _ready;
   BigInt? _id;
@@ -65,11 +59,14 @@ class RuntimeEventService {
 
   Stream<runtime.RuntimeEvent> get events => _events.stream;
 
-  /// Events of [kinds], plus [RuntimeEventKind.ready] after (re)connecting.
-  Stream<runtime.RuntimeEvent> eventsOf(Set<String> kinds) => events.where(
-    (event) =>
-        event.kind == RuntimeEventKind.ready || kinds.contains(event.kind),
-  );
+  /// Events of [kinds], plus [runtime.RuntimeEventKind.ready] after
+  /// (re)connecting.
+  Stream<runtime.RuntimeEvent> eventsOf(Set<runtime.RuntimeEventKind> kinds) =>
+      events.where(
+        (event) =>
+            event.kind == runtime.RuntimeEventKind.ready ||
+            kinds.contains(event.kind),
+      );
 
   /// Re-read signals for library records of [kinds].
   Stream<runtime.RuntimeEvent> libraryChanges(Set<LibraryKind> kinds) =>
@@ -86,7 +83,7 @@ class RuntimeEventService {
         : (_ready = Completer<bool>());
     ready.future.ignore();
     var reportedError = false;
-    () async {
+    unawaited(() async {
       try {
         final id = await _allocate();
         if (generation != _generation) {
@@ -97,7 +94,8 @@ class RuntimeEventService {
         _subscription = _watch(id).listen(
           (event) {
             if (generation != _generation) return;
-            if (event.kind == 'ready' && !ready.isCompleted) {
+            if (event.kind == runtime.RuntimeEventKind.ready &&
+                !ready.isCompleted) {
               ready.complete(event.runtimeWatch);
             }
             _events.add(event);
@@ -120,7 +118,7 @@ class RuntimeEventService {
             _id = null;
             _subscription = null;
             if (!reportedError) _ready = Completer<bool>()..future.ignore();
-            _cancel(id);
+            unawaited(_cancel(id));
             _retry = Timer(const Duration(seconds: 1), () {
               if (generation == _generation && _events.hasListener) {
                 _start();
@@ -148,7 +146,7 @@ class RuntimeEventService {
           });
         }
       }
-    }();
+    }());
   }
 
   void _stop() {
@@ -160,7 +158,7 @@ class RuntimeEventService {
     _subscription = null;
     _id = null;
     _ready = null;
-    subscription?.cancel();
-    if (id != null) _cancel(id);
+    unawaited(subscription?.cancel());
+    if (id != null) unawaited(_cancel(id));
   }
 }

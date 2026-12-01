@@ -61,9 +61,9 @@ crates/copypaste-p2p/src/node/channel.rs
 crates/copypaste-p2p/src/node/mod.rs
 crates/copypaste-p2p/src/peers/mod.rs
 crates/copypaste-p2p/src/peers/store.rs
-crates/copypaste-p2p/src/sync/merge.rs
 crates/copypaste-p2p/src/sync/session.rs
 crates/copypaste-p2p/src/transport/handshake.rs
 crates/copypaste-p2p/src/transport/mod.rs
 crates/copypaste-p2p/src/transport/session.rs
 crates/copypaste-p2p/src/transport/token.rs
+crates/copypaste-sync-model/src/merge.rs

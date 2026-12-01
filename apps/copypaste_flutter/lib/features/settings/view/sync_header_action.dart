@@ -109,7 +109,7 @@ class _SyncHeaderActionState extends State<SyncHeaderAction> {
           child: CallbackShortcuts(
             bindings: <ShortcutActivator, VoidCallback>{
               const SingleActivator(LogicalKeyboardKey.escape): () =>
-                  unawaited(closeDrawer(context)),
+                  unawaited(closeDrawer<void>(context)),
             },
             child: Focus(
               focusNode: _drawerFocus,
@@ -123,7 +123,7 @@ class _SyncHeaderActionState extends State<SyncHeaderAction> {
                 builder: (context, _) => _SyncDetails(
                   status: _status,
                   devices: widget.devices,
-                  onClose: () => unawaited(closeDrawer(context)),
+                  onClose: () => unawaited(closeDrawer<void>(context)),
                 ),
               ),
             ),

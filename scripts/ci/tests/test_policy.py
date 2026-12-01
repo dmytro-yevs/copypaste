@@ -61,7 +61,7 @@ class PolicyTest(unittest.TestCase):
         import policy
         root = Path(__file__).resolve().parents[3]
         read = policy.read_workflow
-        for workflow, job, days in (("ci-metrics.yml", "report", 90), ("release.yml", "linux", 3)):
+        for workflow, job, days in (("ci.yml", "linux-pr-release-candidate", 90), ("release.yml", "linux", 3)):
             def modified(path):
                 document = read(path)
                 if path.name == workflow:
@@ -195,7 +195,7 @@ class ReleaseBoundaryTest(unittest.TestCase):
     def test_pull_request_reachable_calls_cannot_inherit_secrets(self):
         documents = deepcopy(self.documents)
         documents["compositor-runtime.yml"]["jobs"]["nested"] = {
-            "uses": "./.github/workflows/secret-scan.yml", "secrets": "inherit"}
+            "uses": "./.github/workflows/linux-native-qualification.yml", "secrets": "inherit"}
         self.assertIn("compositor-runtime.yml: nested would hand release secrets to pull-request code",
                       release_boundary_errors(documents))
 
@@ -207,7 +207,8 @@ class ReleaseBoundaryTest(unittest.TestCase):
 
     def test_signing_and_publishing_need_the_environment_and_a_trusted_dispatch_ref(self):
         for workflow, job in (("release.yml", "macos"), ("release.yml", "publish"),
-                              ("provider-module.yml", "desktop"), ("module-marketplace.yml", "publish")):
+                              ("module.yml", "desktop"), ("module.yml", "publish-qualified"),
+                              ("module-marketplace.yml", "publish")):
             with self.subTest(workflow=workflow, job=job):
                 self.assertTrue(self.rejected(workflow, job, lambda job: job.pop("environment")))
         documents = deepcopy(self.documents)

@@ -1,22 +1,33 @@
 //! Explicit file sessions reuse pairing authentication and revocation leases.
-use super::{channel::NoiseChannel, ActiveSyncSource, Node};
+use super::{channel::NoiseChannel, ActiveSyncSource, FileRange, Node};
 use crate::{
     peers::Peer,
     protocol::{SyncMessage, VersionRange, FILE_CHUNK_BYTES, FILE_RANGE_UNSUPPORTED},
     sync::{SyncChannel, SyncError, SyncSource},
 };
+use copypaste_sync_model::files::PeerFiles;
 use sha2::{Digest, Sha256};
+use std::future::Future;
 
-/// One member of a file offer, starting at a chunk boundary.
-#[derive(Debug, Clone, Copy)]
-pub struct FileRange<'a> {
-    pub id: &'a str,
-    /// The member of a multi-file clip; 0 for a single file.
-    pub file: u32,
-    pub sha256: &'a str,
-    pub size: u64,
-    /// The first chunk to receive; non-zero resumes an earlier transfer.
-    pub start_index: u64,
+/// What the store's download path asks of this node.
+impl PeerFiles for Node {
+    type Peer = Peer;
+
+    fn paired_device(&self, device_id: &str) -> Option<Peer> {
+        self.peers()
+            .list()
+            .into_iter()
+            .find(|p| p.device_id.as_deref() == Some(device_id))
+    }
+
+    fn download_file_range(
+        &self,
+        peer: &Peer,
+        range: FileRange<'_>,
+        receive: impl FnMut(&[u8]) -> Result<(), SyncError> + Send,
+    ) -> impl Future<Output = Result<String, SyncError>> + Send {
+        Node::download_file_range(self, peer, range, receive)
+    }
 }
 
 impl Node {

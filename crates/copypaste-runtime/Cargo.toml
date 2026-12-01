@@ -29,3 +29,7 @@ test-support = []
 [dev-dependencies]
 tempfile.workspace = true
 tracing-subscriber.workspace = true
+# The store-over-P2P suites moved here from copypaste-core with these needs.
+hex.workspace = true
+image.workspace = true
+sha2.workspace = true

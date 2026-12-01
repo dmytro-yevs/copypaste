@@ -3,13 +3,22 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
-import 'api.dart';
 import 'api/applications.dart';
+import 'api/backup.dart';
 import 'api/clips.dart';
+import 'api/cloud.dart';
 import 'api/device_sync.dart';
+import 'api/devices.dart';
 import 'api/diagnostics.dart';
+import 'api/error.dart';
+import 'api/files.dart';
+import 'api/history.dart';
+import 'api/modules.dart';
+import 'api/pairing.dart';
 import 'api/paste_queue.dart';
 import 'api/rules.dart';
+import 'api/runtime.dart';
+import 'api/settings.dart';
 import 'api/space.dart';
 import 'api/storage.dart';
 import 'api/transforms.dart';
@@ -127,6 +136,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DiagnosticProcess dco_decode_box_autoadd_diagnostic_process(dynamic raw);
+
+  @protected
+  FileOperationPhase dco_decode_box_autoadd_file_operation_phase(dynamic raw);
 
   @protected
   FileOperationUpdate dco_decode_box_autoadd_file_operation_update(dynamic raw);
@@ -279,6 +291,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CloudSyncSummary dco_decode_cloud_sync_summary(dynamic raw);
 
   @protected
+  DartErrorSite dco_decode_dart_error_site(dynamic raw);
+
+  @protected
+  DartErrorType dco_decode_dart_error_type(dynamic raw);
+
+  @protected
   DeliveredText dco_decode_delivered_text(dynamic raw);
 
   @protected
@@ -336,6 +354,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DiscoveredDevice dco_decode_discovered_device(dynamic raw);
+
+  @protected
+  FileOperationPhase dco_decode_file_operation_phase(dynamic raw);
 
   @protected
   FileOperationUpdate dco_decode_file_operation_update(dynamic raw);
@@ -588,6 +609,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DiagnosticProcess? dco_decode_opt_box_autoadd_diagnostic_process(dynamic raw);
 
   @protected
+  FileOperationPhase? dco_decode_opt_box_autoadd_file_operation_phase(
+    dynamic raw,
+  );
+
+  @protected
   FileOperationUpdate? dco_decode_opt_box_autoadd_file_operation_update(
     dynamic raw,
   );
@@ -770,6 +796,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuntimeEvent dco_decode_runtime_event(dynamic raw);
+
+  @protected
+  RuntimeEventKind dco_decode_runtime_event_kind(dynamic raw);
 
   @protected
   RuntimeFileStorage dco_decode_runtime_file_storage(dynamic raw);
@@ -1052,6 +1081,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FileOperationPhase sse_decode_box_autoadd_file_operation_phase(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FileOperationUpdate sse_decode_box_autoadd_file_operation_update(
     SseDeserializer deserializer,
   );
@@ -1234,6 +1268,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CloudSyncSummary sse_decode_cloud_sync_summary(SseDeserializer deserializer);
 
   @protected
+  DartErrorSite sse_decode_dart_error_site(SseDeserializer deserializer);
+
+  @protected
+  DartErrorType sse_decode_dart_error_type(SseDeserializer deserializer);
+
+  @protected
   DeliveredText sse_decode_delivered_text(SseDeserializer deserializer);
 
   @protected
@@ -1297,6 +1337,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   DiscoveredDevice sse_decode_discovered_device(SseDeserializer deserializer);
+
+  @protected
+  FileOperationPhase sse_decode_file_operation_phase(
+    SseDeserializer deserializer,
+  );
 
   @protected
   FileOperationUpdate sse_decode_file_operation_update(
@@ -1637,6 +1682,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  FileOperationPhase? sse_decode_opt_box_autoadd_file_operation_phase(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   FileOperationUpdate? sse_decode_opt_box_autoadd_file_operation_update(
     SseDeserializer deserializer,
   );
@@ -1869,6 +1919,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuntimeEvent sse_decode_runtime_event(SseDeserializer deserializer);
+
+  @protected
+  RuntimeEventKind sse_decode_runtime_event_kind(SseDeserializer deserializer);
 
   @protected
   RuntimeFileStorage sse_decode_runtime_file_storage(
@@ -2237,6 +2290,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_file_operation_phase(
+    FileOperationPhase self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_file_operation_update(
     FileOperationUpdate self,
     SseSerializer serializer,
@@ -2477,6 +2536,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_dart_error_site(DartErrorSite self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_dart_error_type(DartErrorType self, SseSerializer serializer);
+
+  @protected
   void sse_encode_delivered_text(DeliveredText self, SseSerializer serializer);
 
   @protected
@@ -2572,6 +2637,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_discovered_device(
     DiscoveredDevice self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_file_operation_phase(
+    FileOperationPhase self,
     SseSerializer serializer,
   );
 
@@ -2984,6 +3055,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_file_operation_phase(
+    FileOperationPhase? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_file_operation_update(
     FileOperationUpdate? self,
     SseSerializer serializer,
@@ -3276,6 +3353,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_runtime_event(RuntimeEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_runtime_event_kind(
+    RuntimeEventKind self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_runtime_file_storage(

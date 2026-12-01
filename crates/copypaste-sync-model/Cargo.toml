@@ -1,0 +1,36 @@
+[package]
+name = "copypaste-sync-model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+# What the store and the transports agree on. No network, async runtime or
+# database crate belongs here: `copypaste-core` depends on this crate so that it
+# does not depend on `copypaste-p2p`.
+[dependencies]
+copypaste-ipc = { path = "../copypaste-ipc" }
+# Item payload metadata is checked against the same rules the store applies.
+copypaste-payload = { path = "../copypaste-payload" }
+serde.workspace = true
+thiserror.workspace = true
+# The wire definition of content identity (protocol::content_hash).
+sha2.workspace = true
+hex.workspace = true
+os_info.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# Fast native hardware identifier used directly on the runtime path.
+sysctl = "0.7"
+copypaste-process = { path = "../copypaste-process" }
+
+[target.'cfg(unix)'.dev-dependencies]
+copypaste-process = { path = "../copypaste-process" }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+# The registry supplies the product model; firmware supplies the chassis class.
+winreg = "0.55"
+windows-sys = { version = "0.61", features = ["Win32_System_SystemInformation"] }
+
+[dev-dependencies]
+serde_json.workspace = true

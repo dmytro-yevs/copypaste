@@ -51,7 +51,7 @@
 //! The cost is that such a row sorts by recency here while `Store::list` sorts
 //! a non-NULL `pin_order` last. It is listed once either way.
 
-use rusqlite::{params, OptionalExtension};
+use rusqlite::params;
 
 use super::local_state::{self, unexpired};
 use super::model::{item_columns, row_to_item, ItemColumns, StoreError, StoredItem};
@@ -497,33 +497,6 @@ impl Store {
             (preview.items, preview.annotations),
         ))
     }
-
-    /// The sort key of one live row, for a client resuming from an item it
-    /// already holds.
-    ///
-    /// # Errors
-    ///
-    /// [`StoreError::NotFound`] if the row is gone or is a tombstone — a
-    /// tombstone has had its `pinned` and `pin_order` cleared, so its position
-    /// in the order no longer exists and seeking from it would skip rows.
-    pub fn cursor_for(&self, id: &str) -> Result<ItemCursor, StoreError> {
-        let conn = self.conn()?;
-        conn.query_row(
-            "SELECT pinned, pin_order, created_at, id FROM clipboard_items \
-              WHERE id = ?1 AND deleted = 0",
-            [id],
-            |row| {
-                Ok(ItemCursor {
-                    pinned: row.get("pinned")?,
-                    pin_order: row.get("pin_order")?,
-                    created_at: row.get("created_at")?,
-                    id: row.get("id")?,
-                })
-            },
-        )
-        .optional()?
-        .ok_or(StoreError::NotFound)
-    }
 }
 
 #[cfg(test)]
@@ -665,24 +638,6 @@ mod tests {
                 "must refuse: {bad}"
             );
         }
-    }
-
-    #[test]
-    fn cursor_for_names_a_live_row_and_refuses_a_tombstone() {
-        let s = store();
-        let a = s.insert(item("first", T0)).unwrap();
-        let b = s.insert(item("second", T0 + 60_000)).unwrap();
-
-        let from_b = s.cursor_for(&b.id).unwrap();
-        let page = s.list_from(Some(&from_b), 10).unwrap();
-        assert_eq!(
-            page.items.iter().map(|i| &i.id).collect::<Vec<_>>(),
-            vec![&a.id]
-        );
-
-        s.delete(&b.id).unwrap();
-        assert!(matches!(s.cursor_for(&b.id), Err(StoreError::NotFound)));
-        assert!(matches!(s.cursor_for("nope"), Err(StoreError::NotFound)));
     }
 
     /// The unpinned run is the deep one, and the seek into it has to start at

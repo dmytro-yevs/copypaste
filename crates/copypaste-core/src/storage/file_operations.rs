@@ -4,7 +4,7 @@ use copypaste_ipc::{FileOperation, FileOperationPhase};
 use rusqlite::{params, OptionalExtension};
 
 impl Store {
-    pub fn write_file_operation(&self, operation: &FileOperation) -> Result<(), StoreError> {
+    pub(crate) fn write_file_operation(&self, operation: &FileOperation) -> Result<(), StoreError> {
         let mut operation = operation.clone();
         let phase = if operation.phase == FileOperationPhase::Running {
             "running"
@@ -86,11 +86,7 @@ impl Store {
         }
         Ok(records)
     }
-
-    pub fn downloaded_file_checksum(&self, id: &str) -> Result<Option<String>, StoreError> {
-        self.downloaded_member_checksum(id, 0)
-    }
-    pub fn downloaded_member_checksum(
+    pub(crate) fn downloaded_member_checksum(
         &self,
         id: &str,
         index: usize,
@@ -104,7 +100,7 @@ impl Store {
             )
             .optional()?)
     }
-    pub fn set_downloaded_file_checksum(
+    pub(crate) fn set_downloaded_file_checksum(
         &self,
         id: &str,
         path: &str,
@@ -112,7 +108,7 @@ impl Store {
     ) -> Result<(), StoreError> {
         self.set_downloaded_member(id, 0, path, hash)
     }
-    pub fn set_downloaded_member(
+    pub(crate) fn set_downloaded_member(
         &self,
         id: &str,
         index: usize,
@@ -123,7 +119,7 @@ impl Store {
         Ok(())
     }
     /// Saved member copies in set order; a member may be missing.
-    pub fn downloaded_members(&self, id: &str) -> Result<Vec<(usize, String)>, StoreError> {
+    pub(crate) fn downloaded_members(&self, id: &str) -> Result<Vec<(usize, String)>, StoreError> {
         let conn = self.conn()?;
         let mut query = conn.prepare(
             "SELECT file_index,destination FROM downloaded_files WHERE item_id=?1 ORDER BY file_index",

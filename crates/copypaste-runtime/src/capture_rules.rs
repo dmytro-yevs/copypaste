@@ -8,8 +8,10 @@
 //! carry rule ids and error codes, never content.
 
 use std::collections::VecDeque;
+use std::sync::Arc;
 
 use copypaste_core::rules::apply::{CaptureEffects, Original};
+use copypaste_core::rules::compile::CompiledRuleSet;
 use copypaste_core::rules::evaluate::{
     ContentTypes, EvalFlags, EvaluationContext, EvaluationInput, PrivacyMarkers, TransformStep,
 };
@@ -70,6 +72,14 @@ impl CapturePlan {
         }
     }
 
+    /// A capture stored as a secret without running rules.
+    pub(crate) fn concealed() -> Self {
+        Self {
+            secret: true,
+            ..Self::default()
+        }
+    }
+
     /// The text to store: the transformed result, or what was captured.
     #[must_use]
     pub fn text<'a>(&'a self, captured: &'a str) -> &'a str {
@@ -100,6 +110,12 @@ impl CapturePlan {
 }
 
 impl Runtime {
+    /// The content rules this device runs, compiled once per rules revision
+    /// in the store and shared with capture and receipt.
+    pub fn compiled_rules(&self) -> Result<Arc<CompiledRuleSet>, copypaste_core::StoreError> {
+        Ok(self.store.content_rules()?.set)
+    }
+
     /// Evaluates this device's content rules on a capture before it is
     /// stored. A skip is logged here; the caller stores nothing.
     pub fn evaluate_capture(&self, subject: &CaptureSubject<'_>) -> CaptureDecision {

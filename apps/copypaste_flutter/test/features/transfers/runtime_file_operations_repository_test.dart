@@ -57,7 +57,7 @@ void main() {
           itemId: clip.id,
           name: 'report.pdf',
           kind: FileOperationKind.receive,
-          phase: 'failed',
+          phase: FileOperationPhase.failed,
           sourceDevice: 'Android',
           destinationDevice: 'Mac',
           written: 0,
@@ -122,7 +122,7 @@ class _FailedHistory
 class _DownloadApi implements RustLibApi {
   String? itemId;
   @override
-  Future<void> crateApiStartFileDownload({
+  Future<void> crateApiFilesStartFileDownload({
     required String id,
     required String destPath,
     required String token,
@@ -151,7 +151,7 @@ class _OperationsApi implements RustLibApi {
   };
 
   @override
-  Future<String> crateApiFileOperations({
+  Future<String> crateApiFilesFileOperations({
     required bool clear,
     String? before,
     String? id,

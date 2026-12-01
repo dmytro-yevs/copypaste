@@ -29,7 +29,7 @@ use super::outcome::{SyncError, SyncStats};
 use super::source::{Applied, CloudSource, LocalItem, PullCursor};
 use super::space::RowKey;
 use super::transport::{AuthApi, RestApi};
-use crate::crypto::decrypt_row;
+use crate::crypto::{decrypt_row, open_item, SEALED_CONTENT_TYPE};
 use crate::rest::body::MAX_PAYLOAD_B64_BYTES;
 use crate::rest::{CloudItem, RowListing, RowPage, MAX_PAGE_LIMIT, REST_TIMEOUT};
 use zeroize::Zeroizing;
@@ -544,6 +544,11 @@ fn open_row(
     if !row.deleted && row.ciphertext.len() > MAX_PAYLOAD_B64_BYTES {
         return Err(Refusal::TooLarge);
     }
+    if row.content_type == SEALED_CONTENT_TYPE {
+        return open_sealed_row(row, row_key);
+    }
+    // A format-1 row, as clients before sealed rows write: metadata in the
+    // clear beside a payload sealed alone.
     let content = if row.deleted {
         Zeroizing::new(Vec::new())
     } else {
@@ -562,6 +567,35 @@ fn open_row(
         source_app_name: row.source_app_name,
         created_at: row.created_at,
         deleted: row.deleted,
+        origin_device_id: row.origin_device_id,
+    })
+}
+
+/// A verified sealed row: everything but the columns the merge orders on comes
+/// out of the ciphertext. The writer never marks a tombstone sealed or puts
+/// plaintext metadata beside a sealed payload, so such a row is not opened.
+fn open_sealed_row(row: CloudItem, row_key: &RowKey) -> Result<LocalItem, Refusal> {
+    if row.deleted
+        || row.payload_metadata.is_some()
+        || row.source_app_bundle_id.is_some()
+        || row.source_app_name.is_some()
+    {
+        return Err(Refusal::Undecryptable);
+    }
+    let (metadata, content) = open_item(&row.ciphertext, &row.nonce, &row_key.key, &row.item_id)
+        .map_err(|_| Refusal::Undecryptable)?;
+    if super::too_large_to_sync(&metadata.content_type, content.len()) {
+        return Err(Refusal::TooLarge);
+    }
+    Ok(LocalItem {
+        item_id: row.item_id,
+        content,
+        content_type: metadata.content_type,
+        payload_metadata: metadata.payload_metadata,
+        source_app_bundle_id: metadata.source_app_bundle_id,
+        source_app_name: metadata.source_app_name,
+        created_at: row.created_at,
+        deleted: false,
         origin_device_id: row.origin_device_id,
     })
 }
@@ -853,6 +887,88 @@ mod tests {
         sync.pull(&source).await.unwrap();
 
         assert!(source.get("a").unwrap().deleted, "the item was resurrected");
+    }
+
+    /// A live row as a client before sealed rows writes it: content type,
+    /// payload metadata and source app in plaintext columns.
+    fn format_one_row(id: &str, created_at: i64, metadata: &str) -> CloudItem {
+        let mut row = cloud_row(id, created_at, "%PDF");
+        row.content_type = "file".into();
+        row.payload_metadata = Some(metadata.into());
+        row.source_app_bundle_id = Some("com.example.finder".into());
+        row.source_app_name = Some("Finder".into());
+        signed(row)
+    }
+
+    fn sealed_row(id: &str, created_at: i64) -> CloudItem {
+        let metadata = crate::crypto::SealedMetadata {
+            content_type: "text".into(),
+            payload_metadata: Some(r#"{"privacy":{"secret":true}}"#.into()),
+            source_app_bundle_id: None,
+            source_app_name: Some("Notes".into()),
+        };
+        let key = super::super::fakes::key();
+        let (nonce, ciphertext) =
+            crate::crypto::seal_item(&metadata, b"sealed text", &key, id).unwrap();
+        signed(CloudItem::from_sealed_b64(
+            id,
+            ciphertext,
+            nonce,
+            SEALED_CONTENT_TYPE,
+            created_at,
+            "device-b",
+        ))
+    }
+
+    #[tokio::test]
+    async fn rows_written_before_sealing_and_sealed_rows_both_arrive_whole() {
+        let metadata = r#"{"filename":"report.pdf","mime_type":"application/pdf"}"#;
+        let rest = FakeRest::seeded(vec![
+            format_one_row("old", 1_000, metadata),
+            sealed_row("new", 2_000),
+        ]);
+        let source = FakeSource::default();
+        let sync = driver(rest, FakeAuth::default());
+
+        assert_eq!(sync.pull(&source).await.unwrap().applied, 2);
+
+        let old = source.get("old").unwrap();
+        assert_eq!(old.content_type, "file");
+        assert_eq!(old.payload_metadata.as_deref(), Some(metadata));
+        assert_eq!(old.source_app_name.as_deref(), Some("Finder"));
+        assert_eq!(old.content.as_slice(), b"%PDF");
+        let new = source.get("new").unwrap();
+        assert_eq!(new.content_type, "text");
+        assert_eq!(
+            new.payload_metadata.as_deref(),
+            Some(r#"{"privacy":{"secret":true}}"#)
+        );
+        assert_eq!(new.source_app_name.as_deref(), Some("Notes"));
+        assert_eq!(new.content.as_slice(), b"sealed text");
+    }
+
+    #[tokio::test]
+    async fn a_sealed_row_with_plaintext_metadata_or_a_deletion_is_not_opened() {
+        // The writer never produces either. Signed, so the refusal is this
+        // rule rather than the signature check.
+        let mut beside = sealed_row("beside", 1_000);
+        beside.source_app_name = Some("Relabelled".into());
+        let deleted = CloudItem::tombstone("deleted", SEALED_CONTENT_TYPE, 2_000, "device-b");
+        let rest = FakeRest::seeded(vec![
+            signed(beside),
+            signed(deleted),
+            sealed_row("good", 3_000),
+        ]);
+        let source = FakeSource::default();
+        let sync = driver(rest, FakeAuth::default());
+
+        let stats = sync.pull(&source).await.unwrap();
+
+        assert_eq!((stats.applied, stats.skipped_undecryptable), (1, 2));
+        assert!(source.get("beside").is_none());
+        assert!(source.get("deleted").is_none());
+        assert!(source.get("good").is_some());
+        assert_eq!(sync.pull(&source).await.unwrap().downloaded, 0);
     }
 
     #[tokio::test]

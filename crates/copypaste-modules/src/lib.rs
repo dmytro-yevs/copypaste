@@ -57,6 +57,8 @@ pub enum ModuleError {
     State,
     #[error("The module could not be loaded.")]
     Load,
+    #[error("Only the CopyPaste app can perform this module operation.")]
+    Forbidden,
 }
 
 impl From<String> for ModuleError {

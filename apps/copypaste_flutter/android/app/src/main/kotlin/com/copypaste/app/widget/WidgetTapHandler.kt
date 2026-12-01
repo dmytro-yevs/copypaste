@@ -4,38 +4,48 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Build
 import android.widget.Toast
+import com.copypaste.app.ClipPresentation
+import com.copypaste.app.ClipVisibility
 import com.copypaste.app.DeviceAuthenticator
 import com.copypaste.app.ModuleDelivery
 import com.copypaste.app.ModuleOutput
 import com.copypaste.app.ModuleSurfaces
 import com.copypaste.app.R
+import com.copypaste.app.RuntimeAccess
 import com.copypaste.app.RuntimeAccessWorker
+import com.copypaste.app.RuntimeErrorCode
 import com.copypaste.app.RuntimeReply
 import com.copypaste.app.deliverTextOp
+import com.copypaste.app.quickaccess.op
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * Copies a tapped widget row (quick-access W2) from the quick-access activity.
- * Secret clips need the device owner first; the runtime writes them with the
- * sensitive flag. A module result runs the surface's activate command: its
+ * Secret and masked clips need the device owner first; the runtime writes them
+ * with the sensitive flag. Any widget host can fill in the row's extras, so
+ * they name the clip but [WidgetClipGate] decides from the runtime whether to
+ * authenticate. A module result runs the surface's activate command: its
  * delivery is copied (after authentication when it asks for it), and a form
  * opens the app. Finishes [activity] when done.
  */
 internal class WidgetTapHandler(
     private val activity: Activity,
     private val runtime: RuntimeAccessWorker = RuntimeAccessWorker.native(activity),
+    private val authenticator: DeviceAuthenticator = DeviceAuthenticator(activity),
+    private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
-    private val authenticator = DeviceAuthenticator(activity)
-
     fun start(intent: Intent) {
-        val id = intent.getStringExtra(WidgetIntents.EXTRA_ITEM_ID)
+        val id = intent.getStringExtra(WidgetIntents.EXTRA_ITEM_ID) ?: return activity.finish()
         val module = intent.getStringExtra(WidgetIntents.EXTRA_MODULE)
-        val tap = WidgetTap.entries.firstOrNull { it.name == intent.getStringExtra(WidgetIntents.EXTRA_TAP) }
-        if (id == null || tap == null) return activity.finish()
         if (module != null) return activate(module, id)
-        when (tap) {
-            WidgetTap.Copy -> copy(id)
-            WidgetTap.AuthenticateAndCopy -> authenticated { copy(id) }
+        val hint = WidgetTap.entries.firstOrNull { it.name == intent.getStringExtra(WidgetIntents.EXTRA_TAP) }
+        runtime.perform({ access -> WidgetClipGate.of(access, id, hint, nowMs()) }) { gate ->
+            when (gate) {
+                WidgetClipGate.Copy -> copy(id)
+                WidgetClipGate.Authenticate -> authenticated { copy(id) }
+                WidgetClipGate.Refuse -> done(false)
+            }
         }
     }
 
@@ -94,4 +104,38 @@ internal class WidgetTapHandler(
 
     private fun toast(message: Int) =
         Toast.makeText(activity.applicationContext, message, Toast.LENGTH_SHORT).show()
+}
+
+/** What a clip row tap needs before the copy, read from the runtime's own record of the clip. */
+internal enum class WidgetClipGate {
+    Copy,
+
+    /** Secret or masked, or its state could not be read: verify the owner first. */
+    Authenticate,
+
+    /** Gone or expired: nothing is copied. */
+    Refuse;
+
+    companion object {
+        /** [hint] is the row's tap as drawn; a host can rewrite it, so it only adds authentication. */
+        fun of(access: RuntimeAccess, id: String, hint: WidgetTap?, nowMs: Long): WidgetClipGate {
+            val preview = access.request("clips", op("preview") { put("id", id) })
+            if ((preview as? RuntimeReply.Failure)?.code == RuntimeErrorCode.NOT_FOUND) return Refuse
+            val item = (preview as? RuntimeReply.Ok)?.takeIf { it.kind == "item" }?.objectData()
+                ?.takeIf { it.optString("id") == id }
+                ?: return Authenticate
+            val read = access.request("clips", op("annotations") { put("ids", JSONArray().put(id)) })
+            val found = (read as? RuntimeReply.Ok)?.takeIf { it.kind == "clip_annotations" }?.arrayData()
+                ?: return Authenticate
+            (0 until found.length()).mapNotNull { found.optJSONObject(it) }
+                .firstOrNull { it.optString("id") == id }
+                ?.optJSONObject("annotations")
+                ?.let { item.put("annotations", it) }
+            return when (ClipVisibility.of(item).presentationAt(nowMs)) {
+                ClipPresentation.Hidden -> Refuse
+                ClipPresentation.Masked -> Authenticate
+                ClipPresentation.Full -> if (hint == WidgetTap.AuthenticateAndCopy) Authenticate else Copy
+            }
+        }
+    }
 }

@@ -74,5 +74,17 @@ class RustsecPolicyTest(unittest.TestCase):
         errors, _ = self.evaluate({"warnings": {}})
         self.assertTrue(any("stale" in error for error in errors))
 
+    def test_module_lockfiles_share_the_reviewed_exceptions(self):
+        root = policy_check.ROOT
+        self.assertIn(root / "modules/ocr", policy_check.lockfile_workspaces())
+        module = {
+            "vulnerabilities": {"list": [finding("RUSTSEC-2099-0001", "seeded-advisory", "1.0.0")]},
+            "warnings": {"unsound": [finding()]},
+        }
+        # An exception only a module lockfile needs is in use, not stale.
+        errors, accepted = self.evaluate(policy_check.combine([(root, {"warnings": {}}), (root / "modules/ocr", module)]))
+        self.assertEqual([item["advisory"] for item in accepted], ["RUSTSEC-2024-0429"])
+        self.assertEqual(errors, ["RUSTSEC-2099-0001: seeded-advisory 1.0.0 in modules/ocr/Cargo.lock is not accepted"])
+
 if __name__ == "__main__":
     unittest.main()

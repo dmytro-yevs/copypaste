@@ -7,7 +7,6 @@
 use std::collections::VecDeque;
 use std::os::unix::fs::MetadataExt;
 
-use x11rb::connection::Connection;
 use x11rb::protocol::res::{ClientIdMask, ClientIdSpec, ConnectionExt as _};
 use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _};
 
@@ -241,18 +240,6 @@ fn source_for_window(
     let class = wm_class(&class)?;
     let (id, name) = desktop_for_class(&class)?;
     Some(SourceApp { id, name })
-}
-
-/// Resolve a compositor-provided desktop application ID to its installed
-/// desktop entry. The ID is evidence from the compositor; this only supplies
-/// its display label and never derives an identity from desktop state.
-pub(crate) fn resolve_desktop_id(id: &str) -> Option<SourceApp> {
-    valid_desktop_id(id).then_some(())?;
-    let (_, name) = desktop_for_class(id)?;
-    Some(SourceApp {
-        id: id.to_owned(),
-        name,
-    })
 }
 
 /// ICCCM WM_CLASS is `instance NUL class NUL`. The class (not the instance)

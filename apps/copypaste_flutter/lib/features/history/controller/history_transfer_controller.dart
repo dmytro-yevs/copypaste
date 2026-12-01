@@ -19,6 +19,7 @@ import 'history_errors.dart';
 import 'history_refresh_coordinator.dart';
 import 'history_scope.dart';
 import 'history_selection_controller.dart';
+import '../../../shared/ignored_failure.dart';
 
 enum HistoryFileDownloadResult { saved, cancelled, failed }
 
@@ -140,7 +141,7 @@ class HistoryTransferController {
       unawaited(
         Future<void>.sync(
           () => cancellation.cancelFileDownload(id),
-        ).catchError((Object _) {}),
+        ).ignoreFailure('cancelling a file download'),
       );
     }
     _scope.notify();

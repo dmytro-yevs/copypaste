@@ -229,11 +229,11 @@ void main() {
       final controller = HistoryController(repo, includeFacets: false);
       addTearDown(controller.dispose);
       await controller.initialize();
-      controller.window.reportPageExtent(0, 100);
+      unawaited(controller.window.reportPageExtent(0, 100));
       await controller.selection.select('0');
       for (var page = 1; page < 200; page++) {
         await controller.window.loadMore();
-        controller.window.reportPageExtent(page, 100);
+        unawaited(controller.window.reportPageExtent(page, 100));
         expect(controller.window.items.length, lessThanOrEqualTo(150));
       }
       expect(controller.window.visitedIds, hasLength(10000));
@@ -252,11 +252,11 @@ void main() {
     addTearDown(controller.dispose);
     addTearDown(repo.events.close);
     await controller.initialize();
-    controller.window.reportPageExtent(0, 100);
+    unawaited(controller.window.reportPageExtent(0, 100));
     controller.bulk.beginBulkSelection('0');
     for (var page = 1; page < 5; page++) {
       await controller.window.loadMore();
-      controller.window.reportPageExtent(page, 100);
+      unawaited(controller.window.reportPageExtent(page, 100));
     }
     controller.bulk.toggleBulkSelection('200');
     expect(controller.window.items.any((item) => item.id == '0'), isFalse);
@@ -272,11 +272,11 @@ void main() {
       addTearDown(controller.dispose);
       addTearDown(repo.events.close);
       await controller.initialize();
-      controller.window.reportPageExtent(0, 100);
+      unawaited(controller.window.reportPageExtent(0, 100));
       await controller.selection.select('0');
       for (var i = 0; i < 4; i++) {
         await controller.window.loadMore();
-        controller.window.reportPageExtent(i + 1, 100);
+        unawaited(controller.window.reportPageExtent(i + 1, 100));
       }
       final anchor = controller.window.items.first.id;
       repo.clips.insert(0, _clip(10000));
@@ -319,12 +319,12 @@ void main() {
     addTearDown(controller.dispose);
     addTearDown(repo.events.close);
     await controller.initialize();
-    controller.window.reportPageExtent(0, 100);
+    unawaited(controller.window.reportPageExtent(0, 100));
     await controller.selection.select('0');
     controller.window.toggleSection('yesterday');
     for (var i = 0; i < 3; i++) {
       await controller.window.loadMore();
-      controller.window.reportPageExtent(i + 1, 100);
+      unawaited(controller.window.reportPageExtent(i + 1, 100));
     }
     controller.bulk.selectBulkClip('150', orderedIds: ['150'], range: true);
     expect(controller.bulk.bulkSelectedIds, contains('0'));

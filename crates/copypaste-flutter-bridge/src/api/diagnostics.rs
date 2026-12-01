@@ -63,6 +63,80 @@ pub fn record_app_event(event: AppLogEvent) {
     }
 }
 
+/// Where Dart caught an error that nothing else handled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DartErrorSite {
+    /// `FlutterError.onError`: build, layout, paint and gesture callbacks.
+    Framework,
+    /// `PlatformDispatcher.onError`: errors no zone or callback handled.
+    PlatformDispatcher,
+}
+
+/// The class of an uncaught Dart error. Its message, stack and any value it
+/// carries stay in Dart: logs are exported for support, and those can hold
+/// clip content or paths.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DartErrorType {
+    FlutterError,
+    AssertionError,
+    TypeError,
+    RangeError,
+    ArgumentError,
+    StateError,
+    UnsupportedError,
+    NoSuchMethodError,
+    ConcurrentModificationError,
+    /// A failure this bridge returned or a Rust panic.
+    BridgeError,
+    FormatException,
+    TimeoutException,
+    PlatformException,
+    IoException,
+    OtherError,
+    OtherException,
+    /// A thrown value that is neither an `Error` nor an `Exception`.
+    Other,
+}
+
+impl DartErrorType {
+    fn name(self) -> &'static str {
+        match self {
+            Self::FlutterError => "FlutterError",
+            Self::AssertionError => "AssertionError",
+            Self::TypeError => "TypeError",
+            Self::RangeError => "RangeError",
+            Self::ArgumentError => "ArgumentError",
+            Self::StateError => "StateError",
+            Self::UnsupportedError => "UnsupportedError",
+            Self::NoSuchMethodError => "NoSuchMethodError",
+            Self::ConcurrentModificationError => "ConcurrentModificationError",
+            Self::BridgeError => "bridge error",
+            Self::FormatException => "FormatException",
+            Self::TimeoutException => "TimeoutException",
+            Self::PlatformException => "PlatformException",
+            Self::IoException => "IOException",
+            Self::OtherError => "other Error",
+            Self::OtherException => "other Exception",
+            Self::Other => "non-error value",
+        }
+    }
+}
+
+impl DartErrorSite {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Framework => "a framework callback",
+            Self::PlatformDispatcher => "the platform dispatcher",
+        }
+    }
+}
+
+/// Records an uncaught Dart error by its class and handler only, so the line
+/// is one of a fixed set like the [`AppLogEvent`] messages.
+pub fn record_dart_error(error_type: DartErrorType, site: DartErrorSite) {
+    tracing::error!("uncaught Dart {} in {}", error_type.name(), site.name());
+}
+
 /// One page, newest first. `next_cursor` is opaque and `None` at the end.
 #[derive(Debug, Clone)]
 pub struct DiagnosticPage {
@@ -211,5 +285,67 @@ mod tests {
         assert!(!text.contains("alice"));
         assert!(!text.contains("raw stderr"));
         assert_eq!(text.contains("peer unreachable"), INCLUDES_DAEMON);
+    }
+
+    const DART_ERROR_TYPES: [DartErrorType; 17] = [
+        DartErrorType::FlutterError,
+        DartErrorType::AssertionError,
+        DartErrorType::TypeError,
+        DartErrorType::RangeError,
+        DartErrorType::ArgumentError,
+        DartErrorType::StateError,
+        DartErrorType::UnsupportedError,
+        DartErrorType::NoSuchMethodError,
+        DartErrorType::ConcurrentModificationError,
+        DartErrorType::BridgeError,
+        DartErrorType::FormatException,
+        DartErrorType::TimeoutException,
+        DartErrorType::PlatformException,
+        DartErrorType::IoException,
+        DartErrorType::OtherError,
+        DartErrorType::OtherException,
+        DartErrorType::Other,
+    ];
+
+    /// The message column of each line the production formatter wrote.
+    fn logged_messages(record: impl FnOnce()) -> Vec<String> {
+        let ((), log) = copypaste_runtime_log::test_support::capture(record);
+        log.lines()
+            .map(|line| {
+                let mut columns = line.splitn(4, ' ');
+                let (_, level, target) = (columns.next(), columns.next(), columns.next());
+                assert_eq!(level, Some("ERROR"), "{line}");
+                assert_eq!(target, Some("copypaste_flutter_bridge::api::diagnostics:"));
+                columns.next().unwrap_or_default().to_owned()
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_dart_error_line_names_only_its_class_and_handler() {
+        let messages = logged_messages(|| {
+            record_dart_error(DartErrorType::TypeError, DartErrorSite::Framework);
+            record_dart_error(DartErrorType::Other, DartErrorSite::PlatformDispatcher);
+        });
+
+        assert_eq!(
+            messages,
+            [
+                "uncaught Dart TypeError in a framework callback",
+                "uncaught Dart non-error value in the platform dispatcher",
+            ]
+        );
+    }
+
+    #[test]
+    fn every_dart_error_line_is_a_fixed_phrase_the_scrubber_keeps() {
+        for site in [DartErrorSite::Framework, DartErrorSite::PlatformDispatcher] {
+            for error_type in DART_ERROR_TYPES {
+                let messages = logged_messages(|| record_dart_error(error_type, site));
+                // The formatter scrubs paths, so an unchanged line passed it.
+                let expected = format!("uncaught Dart {} in {}", error_type.name(), site.name());
+                assert_eq!(messages, [expected.as_str()]);
+            }
+        }
     }
 }

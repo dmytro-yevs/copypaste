@@ -3,13 +3,14 @@
 
 // ignore_for_file: invalid_use_of_internal_member, unused_import, unnecessary_import
 
-import '../api.dart';
 import '../frb_generated.dart';
+import 'devices.dart';
+import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'rules.dart';
 
-// These functions are ignored because they are not marked as `pub`: `clip_op`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These functions are ignored because they are not marked as `pub`: `clip_op`, `clip`, `content_class`, `image_preview_response`, `image_preview`, `semantic_kind`, `source_app_icon_response`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// A new text clip attributed to CopyPaste with a manual marker.
 Future<Clip> createManualClip({required String text}) =>
@@ -69,6 +70,145 @@ Future<DeliveredText> deliverText({
   cursorGraphemesFromEnd: cursorGraphemesFromEnd,
 );
 
+Future<Clip> getClip({required String id}) =>
+    RustLib.instance.api.crateApiClipsGetClip(id: id);
+
+Future<Clip> copyClip({required String id}) =>
+    RustLib.instance.api.crateApiClipsCopyClip(id: id);
+
+Future<Clip> copyClipAsPlainText({required String id}) =>
+    RustLib.instance.api.crateApiClipsCopyClipAsPlainText(id: id);
+
+Future<void> copyClipText({required String id, required String text}) =>
+    RustLib.instance.api.crateApiClipsCopyClipText(id: id, text: text);
+
+Future<void> deleteClip({required String id}) =>
+    RustLib.instance.api.crateApiClipsDeleteClip(id: id);
+
+Future<Clip> setClipPinned({required String id, required bool pinned}) =>
+    RustLib.instance.api.crateApiClipsSetClipPinned(id: id, pinned: pinned);
+
+Future<Clip> setClipSecret({required String id, required bool secret}) =>
+    RustLib.instance.api.crateApiClipsSetClipSecret(id: id, secret: secret);
+
+Future<ClipImagePreview> clipImagePreview({
+  required String id,
+  int? maxEdge,
+  ClipImagePreviewBounds? bounds,
+}) => RustLib.instance.api.crateApiClipsClipImagePreview(
+  id: id,
+  maxEdge: maxEdge,
+  bounds: bounds,
+);
+
+/// Lazily returns the persisted source-application icon when the backend has
+/// authenticated icon metadata for this clip.
+Future<ClipImagePreview?> sourceAppIcon({required String id}) =>
+    RustLib.instance.api.crateApiClipsSourceAppIcon(id: id);
+
+class Clip {
+  final bool secret;
+  final bool transient;
+  final String id;
+  final String content;
+  final String contentType;
+  final ClipContentClass contentClass;
+  final ClipSemanticKind? semanticKind;
+
+  /// Packed as `0xRRGGBBAA` for color clips.
+  final int? colorRgba;
+  final PlatformInt64 createdAtMs;
+  final bool pinned;
+  final List<String> tagIds;
+  final String? originDeviceName;
+  final DeviceClass originDeviceClass;
+  final String? sourceAppName;
+  final String? sourceAppIconId;
+  final bool truncated;
+
+  /// Lines of the whole text when the runtime counted them.
+  final int? lineCount;
+  final bool tooLargeToSync;
+  final ClipFileDetails? fileDetails;
+  final ClipImageDetails? imageDetails;
+  final ClipAnnotationState? annotations;
+
+  const Clip({
+    required this.secret,
+    required this.transient,
+    required this.id,
+    required this.content,
+    required this.contentType,
+    required this.contentClass,
+    this.semanticKind,
+    this.colorRgba,
+    required this.createdAtMs,
+    required this.pinned,
+    required this.tagIds,
+    this.originDeviceName,
+    required this.originDeviceClass,
+    this.sourceAppName,
+    this.sourceAppIconId,
+    required this.truncated,
+    this.lineCount,
+    required this.tooLargeToSync,
+    this.fileDetails,
+    this.imageDetails,
+    this.annotations,
+  });
+
+  @override
+  int get hashCode =>
+      secret.hashCode ^
+      transient.hashCode ^
+      id.hashCode ^
+      content.hashCode ^
+      contentType.hashCode ^
+      contentClass.hashCode ^
+      semanticKind.hashCode ^
+      colorRgba.hashCode ^
+      createdAtMs.hashCode ^
+      pinned.hashCode ^
+      tagIds.hashCode ^
+      originDeviceName.hashCode ^
+      originDeviceClass.hashCode ^
+      sourceAppName.hashCode ^
+      sourceAppIconId.hashCode ^
+      truncated.hashCode ^
+      lineCount.hashCode ^
+      tooLargeToSync.hashCode ^
+      fileDetails.hashCode ^
+      imageDetails.hashCode ^
+      annotations.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Clip &&
+          runtimeType == other.runtimeType &&
+          secret == other.secret &&
+          transient == other.transient &&
+          id == other.id &&
+          content == other.content &&
+          contentType == other.contentType &&
+          contentClass == other.contentClass &&
+          semanticKind == other.semanticKind &&
+          colorRgba == other.colorRgba &&
+          createdAtMs == other.createdAtMs &&
+          pinned == other.pinned &&
+          tagIds == other.tagIds &&
+          originDeviceName == other.originDeviceName &&
+          originDeviceClass == other.originDeviceClass &&
+          sourceAppName == other.sourceAppName &&
+          sourceAppIconId == other.sourceAppIconId &&
+          truncated == other.truncated &&
+          lineCount == other.lineCount &&
+          tooLargeToSync == other.tooLargeToSync &&
+          fileDetails == other.fileDetails &&
+          imageDetails == other.imageDetails &&
+          annotations == other.annotations;
+}
+
 class ClipAnnotationEntry {
   final String id;
   final ClipAnnotationState annotations;
@@ -123,6 +263,144 @@ class ClipAnnotationState {
           keep == other.keep;
 }
 
+enum ClipContentClass { text, image, file, other }
+
+class ClipFileDetails {
+  final String? filename;
+  final String? mimeType;
+  final String? sourceReference;
+  final bool sourceAvailable;
+  final BigInt sizeBytes;
+  final int fileCount;
+
+  /// Members of a multi-file clip; empty for one file.
+  final List<ClipFileMember> files;
+
+  const ClipFileDetails({
+    this.filename,
+    this.mimeType,
+    this.sourceReference,
+    required this.sourceAvailable,
+    required this.sizeBytes,
+    required this.fileCount,
+    required this.files,
+  });
+
+  @override
+  int get hashCode =>
+      filename.hashCode ^
+      mimeType.hashCode ^
+      sourceReference.hashCode ^
+      sourceAvailable.hashCode ^
+      sizeBytes.hashCode ^
+      fileCount.hashCode ^
+      files.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClipFileDetails &&
+          runtimeType == other.runtimeType &&
+          filename == other.filename &&
+          mimeType == other.mimeType &&
+          sourceReference == other.sourceReference &&
+          sourceAvailable == other.sourceAvailable &&
+          sizeBytes == other.sizeBytes &&
+          fileCount == other.fileCount &&
+          files == other.files;
+}
+
+class ClipFileMember {
+  final String filename;
+  final BigInt sizeBytes;
+  final String? sourceReference;
+
+  const ClipFileMember({
+    required this.filename,
+    required this.sizeBytes,
+    this.sourceReference,
+  });
+
+  @override
+  int get hashCode =>
+      filename.hashCode ^ sizeBytes.hashCode ^ sourceReference.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClipFileMember &&
+          runtimeType == other.runtimeType &&
+          filename == other.filename &&
+          sizeBytes == other.sizeBytes &&
+          sourceReference == other.sourceReference;
+}
+
+class ClipImageDetails {
+  final int width;
+  final int height;
+  final BigInt sizeBytes;
+
+  const ClipImageDetails({
+    required this.width,
+    required this.height,
+    required this.sizeBytes,
+  });
+
+  @override
+  int get hashCode => width.hashCode ^ height.hashCode ^ sizeBytes.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClipImageDetails &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height &&
+          sizeBytes == other.sizeBytes;
+}
+
+class ClipImagePreview {
+  final Uint8List pngBytes;
+  final int width;
+  final int height;
+
+  const ClipImagePreview({
+    required this.pngBytes,
+    required this.width,
+    required this.height,
+  });
+
+  @override
+  int get hashCode => pngBytes.hashCode ^ width.hashCode ^ height.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClipImagePreview &&
+          runtimeType == other.runtimeType &&
+          pngBytes == other.pngBytes &&
+          width == other.width &&
+          height == other.height;
+}
+
+class ClipImagePreviewBounds {
+  final int width;
+  final int height;
+
+  const ClipImagePreviewBounds({required this.width, required this.height});
+
+  @override
+  int get hashCode => width.hashCode ^ height.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClipImagePreviewBounds &&
+          runtimeType == other.runtimeType &&
+          width == other.width &&
+          height == other.height;
+}
+
 class ClipProvenance {
   final ClipProvenanceKind kind;
   final String? fromClipId;
@@ -167,6 +445,18 @@ class ClipProvenance {
 }
 
 enum ClipProvenanceKind { manual, edited, transformed, module }
+
+enum ClipSemanticKind {
+  plainText,
+  link,
+  email,
+  color,
+  phone,
+  code,
+  json,
+  path,
+  credentials,
+}
 
 class ClipTransformStamp {
   final String transformId;

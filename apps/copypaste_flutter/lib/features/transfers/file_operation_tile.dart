@@ -56,7 +56,7 @@ class FileOperationTile extends StatelessWidget {
         destinationDeviceIcon: destinationDeviceIcon,
       );
     }
-    if (operation.phase == 'completed') {
+    if (operation.completed) {
       return _CompletedFileOperation(
         operation: operation,
         onOpenFile: onOpenFile,

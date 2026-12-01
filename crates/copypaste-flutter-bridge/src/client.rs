@@ -19,8 +19,9 @@ use tokio::time::timeout;
 #[cfg(not(target_os = "android"))]
 use tokio_util::codec::{AnyDelimiterCodec, Framed};
 
+use crate::api::runtime::{RuntimeEvent, RuntimeEventKind};
 use crate::api::RuntimeError;
-use crate::{api::RuntimeEvent, frb_generated::StreamSink};
+use crate::frb_generated::StreamSink;
 
 #[cfg(not(target_os = "android"))]
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
@@ -241,18 +242,10 @@ pub(crate) async fn watch(
 
 fn runtime_event(event: copypaste_ipc::EventData) -> RuntimeEvent {
     RuntimeEvent {
-        sync_status: event.sync_status.map(crate::api::runtime_sync_status),
-        kind: match event.event {
-            copypaste_ipc::EventKind::Items => "items",
-            copypaste_ipc::EventKind::Peers => "peers",
-            copypaste_ipc::EventKind::PasteQueue => "paste_queue",
-            copypaste_ipc::EventKind::Library => "library",
-            // `progress` already names file-transfer byte progress.
-            copypaste_ipc::EventKind::Progress => "operation_progress",
-            // The pending prompts are read with `module_prompts`.
-            copypaste_ipc::EventKind::ModulePrompt => "module_prompt",
-        }
-        .into(),
+        sync_status: event
+            .sync_status
+            .map(crate::api::devices::runtime_sync_status),
+        kind: event.event.into(),
         item_count: event.item_count,
         captured: event.captured,
         captured_item_id: event.captured_item_id,
@@ -269,7 +262,7 @@ fn runtime_event(event: copypaste_ipc::EventData) -> RuntimeEvent {
 pub(crate) fn runtime_ready() -> RuntimeEvent {
     RuntimeEvent {
         sync_status: None,
-        kind: "ready".into(),
+        kind: RuntimeEventKind::Ready,
         item_count: 0,
         captured: false,
         captured_item_id: None,
@@ -289,7 +282,7 @@ pub(crate) fn typed_runtime_event(event: copypaste_ipc::RuntimeEventData) -> Run
         .map(runtime_event)
         .unwrap_or_else(|| RuntimeEvent {
             sync_status: None,
-            kind: "progress".into(),
+            kind: RuntimeEventKind::Progress,
             item_count: 0,
             captured: false,
             captured_item_id: None,
@@ -301,34 +294,28 @@ pub(crate) fn typed_runtime_event(event: copypaste_ipc::RuntimeEventData) -> Run
             paste_queue_revision: None,
             operation: None,
         });
-    mapped.capture = event.capture.map(crate::api::runtime_capture_state);
-    if mapped.capture.is_some() && mapped.kind == "progress" {
-        mapped.kind = "capture".into();
+    mapped.capture = event
+        .capture
+        .map(crate::api::runtime::runtime_capture_state);
+    if mapped.capture.is_some() && mapped.kind == RuntimeEventKind::Progress {
+        mapped.kind = RuntimeEventKind::Capture;
     }
-    mapped.progress = event.progress.map(|p| crate::api::FileProgress {
+    mapped.progress = event.progress.map(|p| crate::api::files::FileProgress {
         token: p.token,
         written: p.written,
         total: p.total,
     });
-    mapped.file_operation = event
-        .file_operation
-        .map(|value| crate::api::FileOperationUpdate {
-            id: value.id,
-            written: value.written,
-            total: value.total,
-            phase: value.phase.map(|phase| {
-                match phase {
-                    copypaste_ipc::FileOperationPhase::Running => "running",
-                    copypaste_ipc::FileOperationPhase::Completed => "completed",
-                    copypaste_ipc::FileOperationPhase::Failed => "failed",
-                    copypaste_ipc::FileOperationPhase::Cancelled => "cancelled",
-                    copypaste_ipc::FileOperationPhase::Interrupted => "interrupted",
-                }
-                .into()
-            }),
-        });
+    mapped.file_operation =
+        event
+            .file_operation
+            .map(|value| crate::api::files::FileOperationUpdate {
+                id: value.id,
+                written: value.written,
+                total: value.total,
+                phase: value.phase.map(Into::into),
+            });
     if mapped.file_operation.is_some() {
-        mapped.kind = "file_operations".into();
+        mapped.kind = RuntimeEventKind::FileOperations;
     }
     mapped.runtime_watch = true;
     mapped
@@ -370,6 +357,7 @@ fn parse_reply(line: &[u8]) -> Result<Response, RuntimeError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::api::files::FileOperationPhase;
 
     #[test]
     fn progress_does_not_look_like_a_history_change() {
@@ -383,7 +371,7 @@ mod tests {
                 total: 4,
             }),
         });
-        assert_eq!(mapped.kind, "progress");
+        assert_eq!(mapped.kind, RuntimeEventKind::Progress);
         let progress = mapped.progress.unwrap();
         assert_eq!(
             (progress.token.as_str(), progress.written, progress.total),
@@ -393,14 +381,68 @@ mod tests {
     }
 
     #[test]
+    fn a_transfer_record_change_carries_its_typed_phase() {
+        for (phase, expected) in [
+            (
+                copypaste_ipc::FileOperationPhase::Running,
+                FileOperationPhase::Running,
+            ),
+            (
+                copypaste_ipc::FileOperationPhase::Completed,
+                FileOperationPhase::Completed,
+            ),
+            (
+                copypaste_ipc::FileOperationPhase::Failed,
+                FileOperationPhase::Failed,
+            ),
+            (
+                copypaste_ipc::FileOperationPhase::Cancelled,
+                FileOperationPhase::Cancelled,
+            ),
+            (
+                copypaste_ipc::FileOperationPhase::Interrupted,
+                FileOperationPhase::Interrupted,
+            ),
+        ] {
+            let mapped = typed_runtime_event(copypaste_ipc::RuntimeEventData {
+                file_operation: Some(copypaste_ipc::FileOperationUpdate {
+                    id: Some("transfer".into()),
+                    phase: Some(phase),
+                    written: 3,
+                    total: 9,
+                }),
+                change: None,
+                capture: None,
+                progress: None,
+            });
+            assert_eq!(mapped.kind, RuntimeEventKind::FileOperations);
+            let update = mapped.file_operation.unwrap();
+            assert_eq!(update.phase, Some(expected));
+            assert_eq!((update.written, update.total), (3, 9));
+        }
+    }
+
+    #[test]
     fn every_change_kind_keeps_a_distinct_runtime_event_kind() {
         for (event, kind) in [
-            (copypaste_ipc::EventKind::Items, "items"),
-            (copypaste_ipc::EventKind::Peers, "peers"),
-            (copypaste_ipc::EventKind::PasteQueue, "paste_queue"),
-            (copypaste_ipc::EventKind::Library, "library"),
-            (copypaste_ipc::EventKind::Progress, "operation_progress"),
-            (copypaste_ipc::EventKind::ModulePrompt, "module_prompt"),
+            (copypaste_ipc::EventKind::Items, RuntimeEventKind::Items),
+            (copypaste_ipc::EventKind::Peers, RuntimeEventKind::Peers),
+            (
+                copypaste_ipc::EventKind::PasteQueue,
+                RuntimeEventKind::PasteQueue,
+            ),
+            (
+                copypaste_ipc::EventKind::Library,
+                RuntimeEventKind::LibraryRecords,
+            ),
+            (
+                copypaste_ipc::EventKind::Progress,
+                RuntimeEventKind::OperationProgress,
+            ),
+            (
+                copypaste_ipc::EventKind::ModulePrompt,
+                RuntimeEventKind::ModulePrompt,
+            ),
         ] {
             let mapped = runtime_event(copypaste_ipc::EventData {
                 sync_status: Some(copypaste_ipc::SyncStatus {
@@ -423,7 +465,10 @@ mod tests {
             assert_eq!(mapped.captured_item_id.as_deref(), Some("captured-item"));
             let sync_status = mapped.sync_status.unwrap();
             assert_eq!(sync_status.revision, 7);
-            assert!(matches!(sync_status.phase, crate::api::SyncPhase::Syncing));
+            assert!(matches!(
+                sync_status.phase,
+                crate::api::devices::SyncPhase::Syncing
+            ));
         }
     }
 

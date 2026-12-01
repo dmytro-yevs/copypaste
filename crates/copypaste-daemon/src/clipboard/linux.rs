@@ -959,6 +959,7 @@ fn worker(
         }
     }
 }
+#[allow(clippy::too_many_arguments)]
 fn command(
     c: &RustConnection,
     window: u32,
@@ -1512,7 +1513,7 @@ impl Transfer<'_> {
     }
 }
 fn atoms(bytes: &[u8]) -> Option<Vec<Atom>> {
-    (bytes.len() % 4 == 0).then(|| {
+    bytes.len().is_multiple_of(4).then(|| {
         bytes
             .chunks_exact(4)
             .map(|value| u32::from_ne_bytes(value.try_into().expect("fixed atom chunk")))

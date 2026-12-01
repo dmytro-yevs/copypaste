@@ -1,16 +1,16 @@
 //! Keying a connection, the per-connection pragmas, and the pool that re-applies
 //! both to every connection it opens. None of these settings persist in the
-//! file, so the pool's `with_init` and the probe connection in [`super::store`]
+//! file, so the pool's opener and the probe connection in [`super::store`]
 //! must run the same sequence in the same order.
 
+use std::path::PathBuf;
 use std::time::Duration;
 
-use r2d2::Pool;
-use r2d2_sqlite::SqliteConnectionManager;
-use rusqlite::{functions::FunctionFlags, Connection, Transaction, TransactionBehavior};
+use rusqlite::{functions::FunctionFlags, Connection, OpenFlags, Transaction, TransactionBehavior};
 use zeroize::Zeroizing;
 
 use super::model::{is_not_a_database, StoreError};
+use super::pool::{Limits, Pool};
 
 /// Open a transaction that is going to write. **Every write path must use this**
 /// rather than `Connection::transaction`.
@@ -35,7 +35,22 @@ pub(super) fn write_tx(conn: &mut Connection) -> rusqlite::Result<Transaction<'_
 
 /// WAL gives many concurrent readers and one writer; four connections is what
 /// required by the daemon (`CopyPaste-j8p`).
-const POOL_SIZE: u32 = 4;
+const POOL_SIZE: usize = 4;
+
+/// File pools: how long a checkout waits, when a surplus idle connection
+/// closes, and when any connection is replaced. An in-memory pool never closes
+/// one: its database lives only while a connection to it is open.
+const FILE_POOL_LIMITS: Limits = Limits {
+    max_size: POOL_SIZE,
+    checkout_timeout: Duration::from_secs(10),
+    idle_timeout: Some(Duration::from_secs(10 * 60)),
+    max_lifetime: Some(Duration::from_secs(30 * 60)),
+};
+const MEMORY_POOL_LIMITS: Limits = Limits {
+    idle_timeout: None,
+    max_lifetime: None,
+    ..FILE_POOL_LIMITS
+};
 
 /// Per-connection pragmas, applied in order *after* `PRAGMA key`.
 const CONNECTION_PRAGMAS: &[&str] = &[
@@ -57,7 +72,7 @@ const CONNECTION_PRAGMAS: &[&str] = &[
 
 /// Process-wide soft cap on SQLite heap memory.
 ///
-/// The bundled build enables `SQLITE_ENABLE_MEMORY_MANAGEMENT`, so every
+/// `.cargo/config.toml` enables `SQLITE_ENABLE_MEMORY_MANAGEMENT`, so every
 /// connection shares one page-cache LRU and this limit recycles clean pages
 /// across the pool instead of letting each connection keep its own 8 MiB
 /// target warm. It is soft: no allocation fails because of it. 10 MiB is the
@@ -82,48 +97,36 @@ pub(super) fn release_cached_pages(conn: &Connection) -> rusqlite::Result<()> {
 /// Nothing else in the tree writes `sqlite_stat1`, so the planner works from
 /// default selectivity guesses and picks `idx_items_history` — seeking on
 /// `pinned`, a two-valued column — over the `created_at` range that
-/// `idx_items_evictable` was built for. `optimize` is the upstream idiom for
-/// this: it analyses only what has changed enough to be worth it, and is a
-/// no-op otherwise.
-///
-/// `on_release` rather than `on_acquire`: r2d2 calls it when a connection
-/// leaves the pool, so the write lock it takes is never taken on a checkout the
-/// caller is waiting for. Failures are dropped — the connection is being closed
-/// and stale statistics are not an error.
-#[derive(Debug)]
-struct OptimizeOnRelease;
-
-impl r2d2::CustomizeConnection<Connection, rusqlite::Error> for OptimizeOnRelease {
-    fn on_release(&self, conn: Connection) {
-        let _ = run_pragma(&conn, "PRAGMA optimize");
-    }
+/// `idx_items_evictable` was built for. `optimize` analyses only what changed
+/// enough to be worth it. It runs on the thread returning a connection, so it
+/// never waits for a writer: a busy file skips it until the next retirement.
+fn optimize_before_close(conn: &Connection) {
+    let _ = conn.busy_timeout(Duration::ZERO);
+    let _ = run_pragma(conn, "PRAGMA optimize");
 }
 
+/// `target` is a file path, or a shared-cache URI with `in_memory`.
 pub(super) fn build_pool(
-    manager: SqliteConnectionManager,
+    target: PathBuf,
+    flags: OpenFlags,
     db_key: Zeroizing<[u8; 32]>,
     in_memory: bool,
-) -> Result<Pool<SqliteConnectionManager>, StoreError> {
+) -> Result<Pool, StoreError> {
     // The key has to live as long as the pool: every connection the pool opens
     // later needs it. That is inherent to pooling an encrypted database.
-    let manager = manager.with_init(move |conn| {
-        apply_key(conn, &db_key)?;
-        apply_connection_pragmas(conn)?;
-        register_semantic_functions(conn)
-    });
-
-    let mut builder = Pool::builder()
-        .max_size(POOL_SIZE)
-        // Open remaining connections only as concurrent callers need them.
-        .min_idle(Some(1))
-        .connection_timeout(Duration::from_secs(10))
-        .connection_customizer(Box::new(OptimizeOnRelease));
-    if in_memory {
-        // A shared-cache in-memory database exists only while a connection to
-        // it is open, so keep one open for the life of the pool.
-        builder = builder.idle_timeout(None).max_lifetime(None);
-    }
-    Ok(builder.build(manager)?)
+    let open = move || {
+        let conn = Connection::open_with_flags(&target, flags)?;
+        apply_key(&conn, &db_key)?;
+        apply_connection_pragmas(&conn)?;
+        register_semantic_functions(&conn)?;
+        Ok(conn)
+    };
+    let limits = if in_memory {
+        MEMORY_POOL_LIMITS
+    } else {
+        FILE_POOL_LIMITS
+    };
+    Pool::new(Box::new(open), optimize_before_close, limits, in_memory)
 }
 
 fn register_semantic_functions(conn: &Connection) -> rusqlite::Result<()> {
@@ -193,16 +196,18 @@ mod tests {
     use super::*;
 
     #[test]
-    fn file_pool_starts_with_one_connection_and_grows_to_four() {
+    fn every_file_pool_connection_is_keyed_configured_and_sees_one_file() {
         let dir = TempDir::new().unwrap();
-        let manager = SqliteConnectionManager::file(dir.path().join("pool.db"));
-        let pool = build_pool(manager, Zeroizing::new(KEY), false).unwrap();
-
-        assert_eq!(pool.min_idle(), Some(1));
-        assert_eq!(pool.max_size(), 4);
-        assert_eq!(pool.connection_timeout(), Duration::from_secs(10));
-        assert_eq!(pool.state().connections, 1);
-        assert_eq!(pool.idle_timeout(), Some(Duration::from_secs(600)));
+        let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
+            | OpenFlags::SQLITE_OPEN_CREATE
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let pool = build_pool(
+            dir.path().join("pool.db"),
+            flags,
+            Zeroizing::new(KEY),
+            false,
+        )
+        .unwrap();
 
         let first = pool.get().unwrap();
         first
@@ -212,13 +217,31 @@ mod tests {
             .execute("INSERT INTO pool_test VALUES (42)", [])
             .unwrap();
         let connections: Vec<_> = (0..3).map(|_| pool.get().unwrap()).collect();
-        assert_eq!(pool.state().connections, 4);
-        for conn in &connections {
+        for conn in connections.iter().chain([&first]) {
             let value: i64 = conn
                 .query_row("SELECT value FROM pool_test", [], |row| row.get(0))
                 .unwrap();
             assert_eq!(value, 42);
+            let timeout: i64 = conn
+                .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
+                .unwrap();
+            assert_eq!(timeout, 5000);
+            conn.query_row(
+                "SELECT copypaste_semantic_kind('text/plain', 'x')",
+                [],
+                |_| Ok(()),
+            )
+            .unwrap();
         }
+        assert!(matches!(
+            build_pool(
+                dir.path().join("pool.db"),
+                flags,
+                Zeroizing::new(super::super::test_support::OTHER_KEY),
+                false
+            ),
+            Err(StoreError::Pool(_))
+        ));
     }
 
     #[test]
@@ -227,19 +250,11 @@ mod tests {
             "file:pool-{}?mode=memory&cache=shared",
             uuid::Uuid::new_v4()
         );
-        let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE
-            | rusqlite::OpenFlags::SQLITE_OPEN_CREATE
-            | rusqlite::OpenFlags::SQLITE_OPEN_URI
-            | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX;
-        let pool = build_pool(
-            SqliteConnectionManager::file(uri).with_flags(flags),
-            Zeroizing::new(KEY),
-            true,
-        )
-        .unwrap();
-        assert_eq!(pool.min_idle(), Some(1));
-        assert_eq!(pool.idle_timeout(), None);
-        assert_eq!(pool.max_lifetime(), None);
+        let flags = OpenFlags::SQLITE_OPEN_READ_WRITE
+            | OpenFlags::SQLITE_OPEN_CREATE
+            | OpenFlags::SQLITE_OPEN_URI
+            | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+        let pool = build_pool(PathBuf::from(uri), flags, Zeroizing::new(KEY), true).unwrap();
         {
             let conn = pool.get().unwrap();
             conn.execute("CREATE TABLE pool_test (value INTEGER)", [])
@@ -252,6 +267,22 @@ mod tests {
             .query_row("SELECT value FROM pool_test", [], |row| row.get(0))
             .unwrap();
         assert_eq!(value, 42);
+    }
+
+    #[test]
+    fn dropping_the_store_closes_every_connection_before_drop_returns() {
+        let dir = TempDir::new().unwrap();
+        let path = dir.path().join("copypaste-v2.db");
+        let s = Store::open(&path, &KEY).unwrap();
+        s.insert(item("written through the pool", T0)).unwrap();
+        let lent: Vec<_> = (0..4).map(|_| s.conn().unwrap()).collect();
+        drop(lent);
+        let wal = dir.path().join("copypaste-v2.db-wal");
+        assert!(wal.exists());
+
+        drop(s);
+        // SQLite deletes the WAL as the last connection to the file closes.
+        assert!(!wal.exists());
     }
 
     #[test]

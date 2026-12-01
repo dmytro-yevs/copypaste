@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copypaste_flutter/app/navigation/navigation.dart';
 import 'package:copypaste_flutter/app/shell/shell.dart';
 import 'package:copypaste_flutter/app/theme/app_motion.dart';
@@ -138,9 +140,11 @@ void main() {
     await tester.pump();
     expect(controller.selectedDestination, AppDestination.settings);
     expect(controller.visualPosition.value, 2);
-    controller.push<void>(
-      tester.element(find.byType(AppBar)),
-      builder: (_) => const Text('Detail route'),
+    unawaited(
+      controller.push<void>(
+        tester.element(find.byType(AppBar)),
+        builder: (_) => const Text('Detail route'),
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Detail route'), findsOneWidget);
@@ -159,9 +163,11 @@ void main() {
     await tester.pumpWidget(_shell(controller));
     await tester.tap(_tab(AppDestination.devices));
     await tester.pumpAndSettle();
-    controller.push<void>(
-      tester.element(find.byType(AppBar)),
-      builder: (_) => const Text('Device detail'),
+    unawaited(
+      controller.push<void>(
+        tester.element(find.byType(AppBar)),
+        builder: (_) => const Text('Device detail'),
+      ),
     );
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();

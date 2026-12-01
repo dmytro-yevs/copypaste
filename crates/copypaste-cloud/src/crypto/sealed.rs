@@ -1,0 +1,257 @@
+//! Sealed rows: a format-1 row's plaintext metadata, sealed with its payload.
+//!
+//! ```text
+//! content_type column = SEALED_CONTENT_TYPE; metadata and source-app columns = NULL
+//! plaintext = u32_be(header length) || header (JSON) || payload
+//! AAD       = "copypaste/v2/cloud-row-aead|2|<len>:<item_id>"
+//! ```
+//!
+//! The row signature covers the marker and the ciphertext, so a sealed row
+//! cannot be relabelled as format 1. Tombstones have no payload and stay
+//! format 1. Older clients verify a sealed row, fail to open it under the
+//! format-1 AAD, and skip it as undecryptable.
+
+use serde::{Deserialize, Serialize};
+use zeroize::Zeroizing;
+
+use super::error::CloudCryptoError;
+use super::key::SyncKey;
+use super::row::{open, seal, versioned_aad, SEALED_AAD_SCHEMA_VERSION};
+
+/// The `content_type` column of every sealed row.
+pub const SEALED_CONTENT_TYPE: &str = "application/vnd.copypaste.sealed";
+
+/// Longest framed header: payload metadata at its cap with every character
+/// escaped once more inside the JSON string, plus the short fields.
+pub const MAX_SEALED_HEADER_BYTES: usize = 2 * copypaste_ipc::MAX_SYNC_METADATA_BYTES + 4 * 1024;
+
+const LENGTH_BYTES: usize = 4;
+
+/// Most plaintext bytes a sealed row adds to its payload.
+pub const MAX_SEALED_OVERHEAD: usize = LENGTH_BYTES + MAX_SEALED_HEADER_BYTES;
+
+/// The columns a format-1 row carries in the clear, as the header holds them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SealedMetadata {
+    pub content_type: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub payload_metadata: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_app_bundle_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_app_name: Option<String>,
+}
+
+impl SealedMetadata {
+    /// The bounds the schema puts on the plaintext columns, which can no
+    /// longer see these values.
+    #[must_use]
+    pub fn is_bounded(&self) -> bool {
+        fn chars(value: &str, max: usize) -> bool {
+            (1..=max).contains(&value.chars().count())
+        }
+        chars(&self.content_type, 128)
+            && self.content_type != SEALED_CONTENT_TYPE
+            && self.payload_metadata.as_deref().is_none_or(|metadata| {
+                (1..=copypaste_ipc::MAX_SYNC_METADATA_BYTES).contains(&metadata.len())
+            })
+            && self
+                .source_app_bundle_id
+                .as_deref()
+                .is_none_or(|id| chars(id, 255))
+            && self
+                .source_app_name
+                .as_deref()
+                .is_none_or(|name| chars(name, 120))
+    }
+}
+
+/// Seal `payload` and its metadata for `item_id`. Returns
+/// `(nonce_b64, ciphertext_b64)`, as [`super::encrypt_row`] does.
+///
+/// # Errors
+///
+/// [`CloudCryptoError::Internal`] for metadata outside the column bounds, or
+/// a plaintext the AEAD refuses.
+pub fn seal_item(
+    metadata: &SealedMetadata,
+    payload: &[u8],
+    key: &SyncKey,
+    item_id: &str,
+) -> Result<(String, String), CloudCryptoError> {
+    const UNBOUNDED: CloudCryptoError =
+        CloudCryptoError::Internal("row metadata is outside its bounds");
+    if !metadata.is_bounded() {
+        return Err(UNBOUNDED);
+    }
+    let header = serde_json::to_vec(metadata).map_err(|_| UNBOUNDED)?;
+    let length = u32::try_from(header.len())
+        .ok()
+        .filter(|_| header.len() <= MAX_SEALED_HEADER_BYTES)
+        .ok_or(UNBOUNDED)?;
+    let mut framed = Zeroizing::new(Vec::with_capacity(
+        LENGTH_BYTES + header.len() + payload.len(),
+    ));
+    framed.extend_from_slice(&length.to_be_bytes());
+    framed.extend_from_slice(&header);
+    framed.extend_from_slice(payload);
+    seal(
+        &framed,
+        key,
+        &versioned_aad(item_id, SEALED_AAD_SCHEMA_VERSION),
+    )
+}
+
+/// Open a row sealed by [`seal_item`] under the same key and `item_id`.
+///
+/// # Errors
+///
+/// As [`super::decrypt_row`], and [`CloudCryptoError::Malformed`] for an
+/// authentic plaintext whose header does not parse or is out of bounds.
+pub fn open_item(
+    ciphertext_b64: &str,
+    nonce_b64: &str,
+    key: &SyncKey,
+    item_id: &str,
+) -> Result<(SealedMetadata, Zeroizing<Vec<u8>>), CloudCryptoError> {
+    let mut framed = open(
+        ciphertext_b64,
+        nonce_b64,
+        key,
+        &versioned_aad(item_id, SEALED_AAD_SCHEMA_VERSION),
+    )?;
+    let length = framed
+        .first_chunk::<LENGTH_BYTES>()
+        .map(|bytes| u32::from_be_bytes(*bytes) as usize)
+        .filter(|length| {
+            *length <= MAX_SEALED_HEADER_BYTES && LENGTH_BYTES + length <= framed.len()
+        })
+        .ok_or(CloudCryptoError::Malformed)?;
+    let metadata: SealedMetadata =
+        serde_json::from_slice(&framed[LENGTH_BYTES..LENGTH_BYTES + length])
+            .map_err(|_| CloudCryptoError::Malformed)?;
+    if !metadata.is_bounded() {
+        return Err(CloudCryptoError::Malformed);
+    }
+    framed.drain(..LENGTH_BYTES + length);
+    Ok((metadata, framed))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::row::{decrypt_row, encrypt_row};
+    use super::super::testkit::{key, ITEM};
+    use super::*;
+
+    const SHA256: &str = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08";
+
+    fn metadata() -> SealedMetadata {
+        SealedMetadata {
+            content_type: "file".into(),
+            payload_metadata: Some(format!(
+                r#"{{"privacy":{{"secret":true}},"file":{{"filename":"payroll.pdf","mime_type":"application/pdf","transfer":{{"size_bytes":4,"sha256":"{SHA256}"}}}}}}"#
+            )),
+            source_app_bundle_id: Some("com.example.mail".into()),
+            source_app_name: Some("Example Mail".into()),
+        }
+    }
+
+    #[test]
+    fn metadata_and_payload_round_trip_and_nothing_is_readable_on_the_wire() {
+        let (nonce, ciphertext) = seal_item(&metadata(), b"%PDF", &key(), ITEM).unwrap();
+        let (opened, payload) = open_item(&ciphertext, &nonce, &key(), ITEM).unwrap();
+        assert_eq!(opened, metadata());
+        assert_eq!(payload.as_slice(), b"%PDF");
+        let wire = format!("{nonce}{ciphertext}");
+        for needle in ["payroll", "application", "Example Mail", "secret", SHA256] {
+            assert!(!wire.contains(needle), "{needle} is on the wire");
+        }
+    }
+
+    #[test]
+    fn the_two_formats_never_open_as_each_other() {
+        // What a 0.1.4 client does with a sealed row: verify, then fail to
+        // open it under the format-1 AAD, and skip it.
+        let (nonce, ciphertext) = seal_item(&metadata(), b"x", &key(), ITEM).unwrap();
+        assert_eq!(
+            decrypt_row(&ciphertext, &nonce, &key(), ITEM),
+            Err(CloudCryptoError::AuthFailed)
+        );
+        let (nonce, ciphertext) = encrypt_row(b"x", &key(), ITEM).unwrap();
+        assert_eq!(
+            open_item(&ciphertext, &nonce, &key(), ITEM).unwrap_err(),
+            CloudCryptoError::AuthFailed
+        );
+    }
+
+    #[test]
+    fn sealed_metadata_cannot_be_moved_to_another_item() {
+        let (nonce, ciphertext) = seal_item(&metadata(), b"x", &key(), ITEM).unwrap();
+        assert_eq!(
+            open_item(&ciphertext, &nonce, &key(), "another-item").unwrap_err(),
+            CloudCryptoError::AuthFailed
+        );
+    }
+
+    #[test]
+    fn metadata_outside_the_column_bounds_is_never_sealed() {
+        let cases: [fn(&mut SealedMetadata); 7] = [
+            |m| m.content_type.clear(),
+            |m| m.content_type = "x".repeat(129),
+            |m| m.content_type = SEALED_CONTENT_TYPE.into(),
+            |m| m.payload_metadata = Some(String::new()),
+            |m| m.payload_metadata = Some("x".repeat(copypaste_ipc::MAX_SYNC_METADATA_BYTES + 1)),
+            |m| m.source_app_bundle_id = Some("x".repeat(256)),
+            |m| m.source_app_name = Some(String::new()),
+        ];
+        for break_it in cases {
+            let mut bad = metadata();
+            break_it(&mut bad);
+            assert!(seal_item(&bad, b"", &key(), ITEM).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn the_largest_header_fits_its_bound() {
+        let widest = SealedMetadata {
+            content_type: "\u{1}".repeat(128),
+            payload_metadata: Some("\"".repeat(copypaste_ipc::MAX_SYNC_METADATA_BYTES)),
+            source_app_bundle_id: Some("\u{1}".repeat(255)),
+            source_app_name: Some("\u{1}".repeat(120)),
+        };
+        let (nonce, ciphertext) = seal_item(&widest, b"", &key(), ITEM).unwrap();
+        assert_eq!(
+            open_item(&ciphertext, &nonce, &key(), ITEM).unwrap().0,
+            widest
+        );
+    }
+
+    #[test]
+    fn an_authentic_plaintext_with_a_bad_header_is_malformed() {
+        let header = |json: &str| {
+            let mut framed = (json.len() as u32).to_be_bytes().to_vec();
+            framed.extend_from_slice(json.as_bytes());
+            framed
+        };
+        let mut too_long = header(r#"{"content_type":"text"}"#);
+        too_long[3] += 1;
+        for framed in [
+            Vec::new(),
+            vec![0, 0, 0],
+            u32::MAX.to_be_bytes().to_vec(),
+            too_long,
+            header("not json"),
+            header(r#"{"content_type":"text","future":true}"#),
+            header(r#"{"content_type":""}"#),
+        ] {
+            let aad = versioned_aad(ITEM, SEALED_AAD_SCHEMA_VERSION);
+            let (nonce, ciphertext) = seal(&framed, &key(), &aad).unwrap();
+            assert_eq!(
+                open_item(&ciphertext, &nonce, &key(), ITEM).unwrap_err(),
+                CloudCryptoError::Malformed,
+                "{framed:?}"
+            );
+        }
+    }
+}

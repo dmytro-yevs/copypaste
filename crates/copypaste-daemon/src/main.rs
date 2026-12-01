@@ -69,14 +69,22 @@ fn main() -> anyhow::Result<()> {
         return erase::erase_device_secret(arguments.next());
     }
     #[cfg(target_os = "macos")]
-    {
-        macos_workspace::run(run())
-    }
+    let result = macos_workspace::run(run());
     #[cfg(not(target_os = "macos"))]
-    {
-        run_with_bounded_shutdown(run())
+    let result = run_with_bounded_shutdown(run());
+    // The runtime is gone, but a blocking closure it started may still hold the
+    // store. Returning runs the SQLCipher and OpenSSL exit handlers, which free
+    // memory such a closure would then read. The runtime log is closed by now;
+    // the app keeps the daemon's stderr in its startup log.
+    if !Store::wait_for_all_closed(STORE_CLOSE_BUDGET) {
+        eprintln!("the history database was still in use when the daemon exited");
     }
+    result
 }
+
+/// How long exit waits for blocking work to finish with the store. Admitted
+/// requests and loops were already drained, so this is normally immediate.
+const STORE_CLOSE_BUDGET: std::time::Duration = std::time::Duration::from_secs(2);
 
 async fn run() -> anyhow::Result<()> {
     let args = Args::parse();
@@ -149,7 +157,7 @@ async fn run() -> anyhow::Result<()> {
     let settings = Arc::new(Settings::load(&store));
     let source = clipboard::new_source_for_settings(&data_dir, &settings.get())
         .context("initialize the clipboard backend")?;
-    let peers = copypaste_core::peer_store::open(&store, &keyring, &peers_path)
+    let peers = copypaste_runtime::peer_store::open(&store, &keyring, &peers_path)
         .context("open the paired-device list")?;
     let device_name = meta.device_name();
     if !settings.get().lan_visibility {

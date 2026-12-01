@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:copypaste_flutter/features/modules/repository/runtime_module_prompts_repository.dart';
-import 'package:copypaste_flutter/generated/api.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/runtime.dart' as runtime;
 import 'package:copypaste_flutter/shared/runtime_event_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -34,7 +34,11 @@ void main() {
     var changes = 0;
     final subscription = prompts.changes().listen((_) => changes++);
     await Future<void>.delayed(Duration.zero);
-    for (final kind in ['ready', 'items', 'module_prompt']) {
+    for (final kind in [
+      runtime.RuntimeEventKind.ready,
+      runtime.RuntimeEventKind.items,
+      runtime.RuntimeEventKind.modulePrompt,
+    ]) {
       source.add(
         runtime.RuntimeEvent(
           kind: kind,

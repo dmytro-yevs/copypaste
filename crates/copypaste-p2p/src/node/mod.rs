@@ -25,7 +25,7 @@ mod channel;
 mod dial;
 mod error;
 mod files;
-pub use files::FileRange;
+pub use copypaste_sync_model::files::FileRange;
 mod group;
 mod journal;
 mod listen;

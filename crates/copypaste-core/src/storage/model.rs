@@ -168,7 +168,7 @@ impl StoredItem {
 /// Storage failures.
 ///
 /// No variant carries a filesystem path (the privacy contract). `rusqlite` and
-/// `r2d2` errors do not embed one either, so these are safe to show a user.
+/// pool errors do not embed one either, so these are safe to show a user.
 #[derive(Debug, thiserror::Error)]
 pub enum StoreError {
     #[error("database file operation failed")]
@@ -178,7 +178,7 @@ pub enum StoreError {
     Sqlite(#[from] rusqlite::Error),
 
     #[error("connection pool error: {0}")]
-    Pool(#[from] r2d2::Error),
+    Pool(#[from] super::pool::PoolError),
 
     /// The supplied key does not open this database, or the file is not a
     /// database at all. Fail closed: never fall back to an unkeyed read.

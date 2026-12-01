@@ -2,6 +2,7 @@ import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 
 import 'desktop_visibility_preferences.dart';
+import '../../shared/ignored_failure.dart';
 
 abstract interface class DesktopVisibilityHost {
   Future<void> setTaskbarVisible(bool visible);
@@ -86,7 +87,7 @@ class DesktopVisibilityController extends ChangeNotifier {
     }
   }
 
-  Future<void> settle() async => await _pending?.catchError((_) {});
+  Future<void> settle() async => await _pending?.settled;
 
   void _notify() {
     if (!_disposed) notifyListeners();

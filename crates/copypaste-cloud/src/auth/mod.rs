@@ -10,7 +10,7 @@
 //! POST /auth/v1/signup                        -> Session (or EmailConfirmationRequired)
 //! POST /auth/v1/token?grant_type=password     -> Session
 //! POST /auth/v1/token?grant_type=refresh_token-> Session (rotated refresh token)
-//! POST /auth/v1/logout                        -> ()
+//! POST /auth/v1/logout?scope=local            -> ()
 //! ```
 //!
 //! Every request carries `apikey: <anon key>`. The bearer differs by call: the
@@ -31,11 +31,16 @@
 //!
 //! The fix — carried from port manifest 05 §4.6.1, which is *binding* — is that
 //! **the grant kind we asked for is authoritative**. `GrantKind` is threaded
-//! into the request helper and decides the variant; nothing in this module
-//! inspects the error body to classify a failure. The body is only ever
-//! *logged*, truncated, so a 502 HTML gateway page stays diagnosable
-//! (manifest AT-38). That rule lives in [`error`], next to the enum it decides
-//! between.
+//! into the request helper and decides the variant; the human-readable text of
+//! an error body never classifies a failure. The body is *logged*, truncated,
+//! so a 502 HTML gateway page stays diagnosable (manifest AT-38). That rule
+//! lives in [`error`], next to the enum it decides between.
+//!
+//! A refused refresh has one more question to answer, because the caller
+//! forgets the stored session and sync key on [`AuthError::SessionExpired`]:
+//! is the token really dead? Only GoTrue's machine-readable code says so. A
+//! proxy page, a gateway's API-key check or an unknown code is
+//! [`AuthError::RefreshRefused`], which is retried like a 5xx.
 //!
 //! # Secret hygiene
 //!

@@ -8,7 +8,7 @@ import 'history_file_importer.dart';
 
 /// Consumer-facing port over generated Rust bindings.
 ///
-/// The production adapter is the only place that imports generated/api.dart.
+/// The production adapter is the only place that imports generated/api/.
 abstract interface class HistoryRepository {
   Stream<HistoryRuntimeEvent> watch();
 

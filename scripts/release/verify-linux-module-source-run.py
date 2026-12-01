@@ -11,20 +11,22 @@ from pathlib import Path
 RELEASE = runpy.run_path(str(Path(__file__).with_name("linux_release_contract.py")))
 ARCHITECTURES = RELEASE["ARCHITECTURES"]
 PIPELINE = runpy.run_path(str(Path(__file__).with_name("current_pipeline.py")))
+# Every module builds in one workflow; the module-named artifacts bind a run to its module.
+WORKFLOW = ".github/workflows/module.yml"
 
 
-def artifact_name(workflow: str, module: str, architecture: str) -> str:
-    prefix = "ocr" if workflow == ".github/workflows/ocr-module.yml" else f"provider-{module}"
+def artifact_name(module: str, architecture: str) -> str:
+    prefix = "ocr" if module == "ocr" else f"provider-{module}"
     return f"{prefix}-linux-{architecture}"
 
 
-def verify(run: dict, jobs: dict, artifacts: dict, repository: str, commit: str, workflow: str, module: str, *, current_run_id=None) -> None:
+def verify(run: dict, jobs: dict, artifacts: dict, repository: str, commit: str, module: str, *, current_run_id=None) -> None:
     current = PIPELINE["current_release"](run, current_run_id)
     if (
         type(run.get("id")) is not int
         or run.get("head_sha") != commit
         or run.get("head_repository", {}).get("full_name") != repository
-        or (not current and (run.get("path") != workflow
+        or (not current and (run.get("path") != WORKFLOW
             or run.get("event") != "workflow_dispatch"
             or run.get("status") != "completed"
             or run.get("conclusion") != "success"))
@@ -55,7 +57,7 @@ def verify(run: dict, jobs: dict, artifacts: dict, repository: str, commit: str,
     entries = artifacts.get("artifacts", [])
     if artifacts.get("total_count") != len(entries):
         raise ValueError("Module artifact source artifact inventory is incomplete")
-    expected = {artifact_name(workflow, module, architecture) for architecture in ARCHITECTURES}
+    expected = {artifact_name(module, architecture) for architecture in ARCHITECTURES}
     found = {
         name: [artifact for artifact in entries if artifact.get("name") == name]
         for name in expected
@@ -75,16 +77,11 @@ def main() -> None:
         parser.add_argument(f"--{name}", required=True, type=Path)
     parser.add_argument("--repository", required=True)
     parser.add_argument("--commit", required=True)
-    parser.add_argument("--workflow", required=True, choices=(
-        ".github/workflows/provider-module.yml", ".github/workflows/ocr-module.yml",
-    ))
     parser.add_argument("--module", required=True, choices=("supabase", "semantic-search", "ocr"))
     args = parser.parse_args()
-    if (args.workflow.endswith("ocr-module.yml")) != (args.module == "ocr"):
-        raise ValueError("Module does not match its source workflow")
     verify(
         *(json.loads(path.read_text()) for path in (args.run, args.jobs, args.artifacts)),
-        args.repository, args.commit, args.workflow, args.module,
+        args.repository, args.commit, args.module,
         current_run_id=os.environ.get("GITHUB_RUN_ID"),
     )
     print("verified exact Linux module artifact source run")

@@ -20,7 +20,8 @@ const CHECKPOINT_BYTES: u64 = 64 * CHUNK_BYTES as u64;
 const STALE_AFTER_MS: i64 = 14 * 24 * 60 * 60 * 1000;
 const PARTIAL_SUFFIX: &str = ".copypaste-partial";
 
-pub(crate) fn partial_path(destination: &Path) -> PathBuf {
+/// Where an unfinished download of `destination` is written.
+pub fn partial_path(destination: &Path) -> PathBuf {
     let mut path = destination.as_os_str().to_owned();
     path.push(PARTIAL_SUFFIX);
     PathBuf::from(path)
