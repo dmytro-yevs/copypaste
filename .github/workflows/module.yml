@@ -186,7 +186,7 @@ jobs:
           fixtures="scripts/modules/fixtures"
           if [[ "$MODULE" == semantic-search ]]; then fixtures="$RUNNER_TEMP/module-fixtures"; fi
           python3 scripts/modules/qualify-desktop.py --platform "$PLATFORM" --fixtures "$fixtures" --package "$PACKAGE" --program "$PROGRAM" --app-version "$APP_VERSION" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --receipt "$PACKAGE.receipt.json"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           retention-days: 7
           name: ${{ needs.preflight.outputs.artifact }}-${{ matrix.platform }}-${{ matrix.architecture }}
@@ -274,7 +274,7 @@ jobs:
           fixtures="scripts/modules/fixtures"
           if [[ "$MODULE" == semantic-search ]]; then fixtures="$RUNNER_TEMP/module-fixtures"; fi
           python3 scripts/modules/build-android-qualification.py --fixtures "$fixtures" --sdk "$ANDROID_HOME" --library target/x86_64-linux-android/release/libcopypaste_module_qualification.so --package "$PACKAGE" --output "dist/$MODULE-qualification.apk"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           retention-days: 7
           name: ${{ needs.preflight.outputs.artifact }}-android-${{ matrix.architecture }}
@@ -310,7 +310,7 @@ jobs:
           target: default
           disable-animations: true
           script: python3 scripts/modules/qualify-android.py --apk "$APK" --app-version "$APP_VERSION" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --receipt "$RECEIPT"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           retention-days: 90
           name: ${{ needs.preflight.outputs.artifact }}-android-native
