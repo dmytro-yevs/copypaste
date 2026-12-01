@@ -20,5 +20,26 @@ if [[ "${COPYPASTE_FLUTTER_STATIC_CHECKS:-1}" == 1 ]]; then
     dart format --output=none --set-exit-if-changed lib test
     flutter analyze --no-pub
 fi
-flutter test --no-pub
-flutter build "${COPYPASTE_FLUTTER_BUILD_TARGET:?missing Flutter build target}" --debug --no-pub
+# package:test runs half as many suites as there are processors unless told
+# otherwise; widget suites are single threaded, so use every processor.
+jobs="${COPYPASTE_FLUTTER_TEST_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || nproc 2>/dev/null || echo 2)}"
+[[ "$jobs" =~ ^[1-9][0-9]*$ ]] || { echo "invalid test concurrency: $jobs" >&2; exit 1; }
+# all: every suite. host-io: only suites that import dart:io, whose files,
+# processes and platform checks can behave differently on this host; the
+# remaining suites never reach the operating system and run on Linux.
+# none: the build alone, where another job runs the suites on the same host.
+case "${COPYPASTE_FLUTTER_TESTS:-all}" in
+    all)
+        flutter test --no-pub --concurrency="$jobs" ;;
+    host-io)
+        suites=()
+        while IFS= read -r suite; do suites+=("$suite"); done < <(grep -rlE "^import ['\"]dart:io['\"]" test --include='*_test.dart' | sort)
+        (( ${#suites[@]} )) || { echo "no host-dependent Flutter suites found" >&2; exit 1; }
+        echo "Running ${#suites[@]} host-dependent Flutter suites"
+        flutter test --no-pub --concurrency="$jobs" "${suites[@]}" ;;
+    none) ;;
+    *)
+        echo "COPYPASTE_FLUTTER_TESTS must be all, host-io or none" >&2; exit 1 ;;
+esac
+read -r -a build_arguments <<< "${COPYPASTE_FLUTTER_BUILD_ARGUMENTS:-}"
+flutter build "${COPYPASTE_FLUTTER_BUILD_TARGET:?missing Flutter build target}" --debug --no-pub ${build_arguments[@]+"${build_arguments[@]}"}
