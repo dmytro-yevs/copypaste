@@ -103,6 +103,7 @@ jobs:
       # The CI Policy Gate runs the release and qualification script suites.
       - run: python3 -m unittest discover -s scripts/modules/tests -p 'test_*.py'
       - run: cargo +1.96 test --workspace --locked
+      - run: python3 scripts/ci/run-gates.py --gate clippy-workspace
       - name: Module contracts
         run: |
           set -euo pipefail
