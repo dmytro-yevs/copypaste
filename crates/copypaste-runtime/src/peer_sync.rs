@@ -602,7 +602,11 @@ mod tests {
     /// until the wait has passed.
     #[tokio::test]
     async fn a_busy_peer_port_fails_no_request_and_is_retried_after_a_wait() {
-        let occupied = std::net::TcpListener::bind(("0.0.0.0", 0)).unwrap();
+        // Below the ephemeral range, so no bind to port 0 or outgoing
+        // connection elsewhere is handed the port once it is freed.
+        let occupied = (20_000..32_000)
+            .find_map(|port| std::net::TcpListener::bind(("0.0.0.0", port)).ok())
+            .expect("a free port below the ephemeral range");
         let dir = tempfile::tempdir().unwrap();
         let state = Arc::new(
             Runtime::open_with_keyring(
