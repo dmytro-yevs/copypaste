@@ -23,26 +23,26 @@ runs:
         dry-run: true
     - name: Cache the Flutter SDK on the default branch
       if: (runner.os != 'Windows') && !(runner.os == 'Linux' && runner.arch == 'ARM64') && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.paths.outputs.CACHE-PATH }}
         key: ${{ steps.paths.outputs.CACHE-KEY }}
     - name: Restore the shared Flutter SDK
       if: (runner.os != 'Windows') && !(runner.os == 'Linux' && runner.arch == 'ARM64') && github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.paths.outputs.CACHE-PATH }}
         key: ${{ steps.paths.outputs.CACHE-KEY }}
     - name: Cache pub dependencies on the default branch
       if: ${{ !(runner.os == 'Linux' && runner.arch == 'ARM64') && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.paths.outputs.PUB-CACHE-PATH }}
         key: ${{ steps.paths.outputs.PUB-CACHE-KEY }}-${{ hashFiles('**/pubspec.lock') }}
         restore-keys: ${{ steps.paths.outputs.PUB-CACHE-KEY }}-
     - name: Restore shared pub dependencies
       if: ${{ !(runner.os == 'Linux' && runner.arch == 'ARM64') && github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
-      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ steps.paths.outputs.PUB-CACHE-PATH }}
         key: ${{ steps.paths.outputs.PUB-CACHE-KEY }}-${{ hashFiles('**/pubspec.lock') }}
@@ -59,26 +59,26 @@ runs:
         pub-cache: false
     - name: Cache Linux ARM64 Flutter source on the default branch
       if: runner.os == 'Linux' && runner.arch == 'ARM64' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.tool_cache }}/copypaste-flutter-${{ inputs.version }}-linux-arm64
         key: flutter-source-linux-arm64-${{ inputs.version }}-${{ inputs.linux-arm64-source-commit }}
     - name: Restore Linux ARM64 Flutter source
       if: runner.os == 'Linux' && runner.arch == 'ARM64' && github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ${{ runner.tool_cache }}/copypaste-flutter-${{ inputs.version }}-linux-arm64
         key: flutter-source-linux-arm64-${{ inputs.version }}-${{ inputs.linux-arm64-source-commit }}
     - name: Cache Linux ARM64 pub dependencies on the default branch
       if: runner.os == 'Linux' && runner.arch == 'ARM64' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.pub-cache
         key: flutter-pub-linux-arm64-${{ inputs.version }}-${{ hashFiles('**/pubspec.lock') }}
         restore-keys: flutter-pub-linux-arm64-${{ inputs.version }}-
     - name: Restore Linux ARM64 pub dependencies
       if: runner.os == 'Linux' && runner.arch == 'ARM64' && github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
-      uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.pub-cache
         key: flutter-pub-linux-arm64-${{ inputs.version }}-${{ hashFiles('**/pubspec.lock') }}
