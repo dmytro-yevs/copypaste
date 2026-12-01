@@ -4,8 +4,8 @@
   "id": "copypaste.ocr",
   "title": "OCR",
   "description": "Recognize text from an image locally, with automatic script routing.",
-  "version": "0.1.30",
-  "app_versions": ">=0.1.4, <2.0.0",
+  "version": "0.1.31",
+  "app_versions": ">=0.1.5, <2.0.0",
   "supported_platforms": ["macos", "windows", "linux", "android"],
   "unload_policy": "process",
   "commands": [
