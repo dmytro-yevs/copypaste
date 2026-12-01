@@ -8,7 +8,9 @@
 # composite actions current, skipping releases younger than a week. Each pull
 # request runs the full CI and CodeQL suites, so updates for both directories
 # arrive grouped: one pull request for major bumps, which need a review of
-# breaking changes, and one for minor and patch bumps.
+# breaking changes, one for minor and patch bumps, and one for actions pinned
+# to a commit that carries no version, such as a branch head or a moving major
+# tag, which update-types cannot classify.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -59,7 +61,9 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-    # At most two pull requests, and two full CI runs, for each weekly batch.
+    # At most three pull requests, and three full CI runs, for each weekly
+    # batch. An update joins the first group it matches, so the last group,
+    # which has no update-types, takes only the unversioned updates.
     groups:
       actions-major:
         patterns: ["*"]
@@ -67,3 +71,5 @@ updates:
       actions-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
+      actions-unversioned:
+        patterns: ["*"]
