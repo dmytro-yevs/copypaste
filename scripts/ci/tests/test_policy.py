@@ -144,6 +144,28 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_results(needs, True, True, compositor=False)
 
+    def test_linux_release_candidate_follows_release_inputs_and_the_compositor(self):
+        for path in ("packaging/linux/release-contract.json", "scripts/release/build-linux-flutter.sh",
+                     "apps/copypaste_flutter/linux/runner/main.cc", "Cargo.lock", "rust-toolchain.toml",
+                     "apps/copypaste_flutter/pubspec.lock", ".github/actions/flutter-build-cache/action.yml",
+                     ".flutter-version", "scripts/ci/changes.py"):
+            self.assertTrue(select([path])["linux_release"], path)
+        for path in ("crates/copypaste-daemon/src/clipboard/linux.rs", "apps/copypaste_flutter/lib/main.dart",
+                     "modules/ocr/src/lib.rs", "README.md"):
+            self.assertFalse(select([path])["linux_release"], path)
+        # Every compositor run is a release source whose verifier expects candidate packages.
+        for path in ("packaging/linux/compositor-runtime/release-contract.json", ".github/workflows/ci.yml"):
+            selected = select([path])
+            self.assertTrue(selected["compositor"] and selected["linux_release"], path)
+        self.assertTrue(select(["../outside"])["linux_release"])
+        needs = {"changes": {"result": "success"}, "linux-pr-release-candidate": {"result": "skipped"}}
+        verify_results(needs, True, True, is_pr=True, linux_release=False)
+        with self.assertRaises(ValueError):
+            verify_results(needs, True, True, is_pr=True, linux_release=True)
+        needs["linux-pr-release-candidate"]["result"] = "success"
+        with self.assertRaises(ValueError):
+            verify_results(needs, True, True, is_pr=True, linux_release=False)
+
     def test_signer_exercise_is_required_exactly_when_the_signer_changes(self):
         for path in ("scripts/release/updater-signer/package-lock.json", "scripts/release/sign-update-artifact.sh"):
             self.assertTrue(select([path])["signer"], path)
