@@ -16,6 +16,31 @@ val releaseSigningConfigured = listOf(
     releaseKeyPassword,
 ).all { !it.isNullOrBlank() }
 
+// Robolectric needs one Android framework jar per @Config(sdk = ...) level and
+// otherwise downloads it from Maven Central while the tests run. Gradle resolves
+// and caches them instead, and the tests read them offline. A test on a new level
+// fails naming the missing jar: DefaultSdkProvider in the Robolectric release used
+// below lists each level's version and preinstrumentation (-i) suffix.
+val robolectricSdkVersions = mapOf(
+    24 to "7.0.0_r1-robolectric-r1-i7",
+    26 to "8.0.0_r4-robolectric-r1-i7",
+    32 to "12.1-robolectric-8229987-i7",
+    36 to "16-robolectric-13921718-i7",
+)
+// One configuration per level: within one, conflict resolution keeps only the newest.
+val robolectricSdks = robolectricSdkVersions.map { (level, version) ->
+    configurations.create("robolectricSdk$level") {
+        isCanBeConsumed = false
+        isTransitive = false
+        dependencies.add(project.dependencies.create("org.robolectric:android-all-instrumented:$version"))
+    }
+}
+val robolectricSdkDirectory = layout.buildDirectory.dir("robolectric-sdk")
+val prepareRobolectricSdks = tasks.register<Sync>("prepareRobolectricSdks") {
+    from(robolectricSdks)
+    into(robolectricSdkDirectory)
+}
+
 android {
     // AGP packages the universal APK and ABI APKs from one Flutter compilation.
     // The universal output retains x86_64 for existing updater compatibility.
@@ -81,6 +106,11 @@ android {
         unitTests.all {
             // Robolectric's Android 16 runtime accesses OpenJDK file descriptors.
             it.jvmArgs("--add-opens=java.base/jdk.internal.access=ALL-UNNAMED")
+            it.inputs.files(prepareRobolectricSdks)
+                .withPropertyName("robolectricSdks")
+                .withPathSensitivity(PathSensitivity.NAME_ONLY)
+            it.systemProperty("robolectric.offline", "true")
+            it.systemProperty("robolectric.dependency.dir", robolectricSdkDirectory.get().asFile.absolutePath)
         }
     }
 
