@@ -4,15 +4,16 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../../l10n/l10n.dart';
 import '../../platform/desktop/quick_paste_host.dart';
 import '../../platform/security/device_authenticator.dart';
 import '../history/controller/history_controller.dart';
+import '../history/controller/history_spoiler_controller.dart';
 import '../history/controller/history_window_controller.dart';
+import '../history/controller/secret_access.dart';
+import '../history/repository/runtime_secret_access_repository.dart';
 import '../paste_queue/controller/paste_queue_controller.dart';
 import '../paste_queue/models/paste_queue_models.dart';
 import '../../shared/error_text.dart';
-import '../../platform/security/owner_access.dart';
 import '../modules/models/module_models.dart';
 import '../modules/models/module_output.dart';
 import '../modules/models/module_surfaces.dart';
@@ -151,7 +152,6 @@ class QuickPasteController extends ChangeNotifier {
     QuickPasteDeliveryRepository? delivery,
     DeviceAuthenticator? authenticator,
     QuickPasteQueueFactory? createQueue,
-    DateTime Function()? clock,
   }) : _disposeRepository = disposeRepository,
        _initializeInspector = initializeInspector,
        _preferencesStore = preferencesStore,
@@ -163,7 +163,12 @@ class QuickPasteController extends ChangeNotifier {
        _createQueue = createQueue,
        _secretAccess = authenticator == null
            ? null
-           : OwnerAccess(authenticator: authenticator, clock: clock),
+           : SecretAccess(
+               authenticator: authenticator,
+               repository: repository is SecretAccessRepository
+                   ? repository as SecretAccessRepository
+                   : const RuntimeSecretAccessRepository(),
+             ),
        history = HistoryController(
          repository,
          pageSize: 50,
@@ -174,6 +179,7 @@ class QuickPasteController extends ChangeNotifier {
          fileTransfer: fileTransfer,
          fileOperations: fileOperations,
          ocr: ocr,
+         authenticator: authenticator,
        ),
        _preferences = QuickPastePreferences.defaults() {
     history.addListener(_historyChanged);
@@ -230,7 +236,7 @@ class QuickPasteController extends ChangeNotifier {
   final TransformRecentsStore? transformRecents;
   final QuickPasteDeliveryRepository? _delivery;
   final QuickPasteQueueFactory? _createQueue;
-  final OwnerAccess? _secretAccess;
+  final SecretAccess? _secretAccess;
   PasteQueueController? _queue;
   QuickPasteTab _tab = QuickPasteTab.history;
   String _query = '';
@@ -243,7 +249,6 @@ class QuickPasteController extends ChangeNotifier {
   QuickPasteModuleForm? _moduleForm;
   bool _maskedMode = false;
   TransformPipeline? _defaultPipeline;
-  Timer? _unlockTimer;
   QuickPasteNotice? _notice;
   int _noticeRevision = 0;
 
@@ -306,10 +311,10 @@ class QuickPasteController extends ChangeNotifier {
   /// are off and pastes update no usage or recency.
   bool get maskedMode => _maskedMode;
 
-  bool get secretsLocked {
-    final access = _secretAccess;
-    return access != null && !access.unlocked;
-  }
+  /// Whether secret clip [clipId] may be shown or used without asking the
+  /// device owner.
+  bool secretAllowed(String clipId) =>
+      _secretAccess == null || history.spoilers.allows(clipId);
 
   bool get canTransform => _transforms != null && !_maskedMode;
 
@@ -831,10 +836,7 @@ class QuickPasteController extends ChangeNotifier {
     _activeAction = actionDone.future;
     notifyListeners();
     try {
-      if (clip.secret &&
-          !await _ensureSecretAccess(DeviceAuthPurpose.unlockSecrets)) {
-        return;
-      }
+      if (clip.secret && !await _requestSecret(clip.id)) return;
       if (!current()) return;
       await history.selection.select(clip.id);
       if (!current()) return;
@@ -1240,7 +1242,7 @@ class QuickPasteController extends ChangeNotifier {
     final text = _moduleDelivery;
     if (text == null) return;
     if ((delivery.requireAuth || (form.secret && delivery.secret)) &&
-        !await _ensureSecretAccess(DeviceAuthPurpose.unlockSecrets)) {
+        !await _requestSecret(null)) {
       return;
     }
     if (!_isCurrent(presentationId)) return;
@@ -1358,10 +1360,7 @@ class QuickPasteController extends ChangeNotifier {
         : null;
     if (clip == null) return;
     // Secrets join the queue only after an unlock.
-    if (clip.secret &&
-        !await _ensureSecretAccess(DeviceAuthPurpose.unlockSecrets)) {
-      return;
-    }
+    if (clip.secret && !await _requestSecret(clip.id)) return;
     final queue = _ensureQueue();
     if (queue == null) return;
     final added = await queue.add([PasteQueueSource.clip(clip.id)]);
@@ -1393,35 +1392,26 @@ class QuickPasteController extends ChangeNotifier {
     return queue;
   }
 
-  /// Unlocks secret items for this presentation, at most for
-  /// [OwnerAccess.window].
-  Future<bool> unlockSecrets() =>
-      _ensureSecretAccess(DeviceAuthPurpose.unlockSecrets);
-
-  Future<bool> _ensureSecretAccess(DeviceAuthPurpose purpose) async {
-    final access = _secretAccess;
-    if (access == null || access.unlocked) return true;
-    final result = await access.request(
-      deviceAuthReason(AppStrings.current, purpose),
-    );
-    if (_disposed || result == OwnerAccessResult.denied) return false;
-    if (result == OwnerAccessResult.confirmInApp) {
-      final confirm = confirmUnlock;
-      if (confirm == null || !await confirm() || _disposed) return false;
-      access.grant();
-    }
-    _unlockTimer?.cancel();
-    _unlockTimer = Timer(OwnerAccess.window, _relock);
-    notifyListeners();
-    return true;
+  /// Asks the device owner when the secret unlock setting requires it, then
+  /// reveals secret clip [clipId].
+  Future<void> revealSecret(String clipId) async {
+    if (!await _requestSecret(clipId)) return;
+    await history.spoilers.setRevealed(clipId, true);
   }
 
-  void _relock() {
-    _unlockTimer = null;
-    _secretAccess?.lock();
-    if (_disposed) return;
-    unawaited(history.spoilers.setRevealed(null, false));
-    notifyListeners();
+  /// Whether secret clip [clipId] may be revealed, asking when it must.
+  Future<bool> requestSecret(String clipId) => _requestSecret(clipId);
+
+  /// Whether secret clip [clipId], or a secret module result without one,
+  /// may be used; asks the device owner when the shared state is locked.
+  Future<bool> _requestSecret(String? clipId) async {
+    final access = _secretAccess;
+    if (access == null) return true;
+    final allowed = await access.request(
+      clipId: clipId,
+      confirmInApp: confirmUnlock,
+    );
+    return allowed && !_disposed;
   }
 
   /// The source the transform palette opens on: the focused text clip. Null
@@ -1436,10 +1426,7 @@ class QuickPasteController extends ChangeNotifier {
     if (_tab != QuickPasteTab.history) return null;
     final clip = _focusedClip ?? items.firstOrNull;
     if (clip == null) return null;
-    if (clip.secret &&
-        !await _ensureSecretAccess(DeviceAuthPurpose.unlockSecrets)) {
-      return null;
-    }
+    if (clip.secret && !await _requestSecret(clip.id)) return null;
     return TransformSource.clip(clip.id, text: clip.contentKind.isTextual);
   }
 
@@ -1535,12 +1522,9 @@ class QuickPasteController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Ends what a presentation unlocked or loaded: the secret window, the
-  /// module form and the module results.
+  /// Ends what a presentation loaded: the module form and the module
+  /// results.
   void _endPresentationState() {
-    _unlockTimer?.cancel();
-    _unlockTimer = null;
-    _secretAccess?.lock();
     _moduleForm = null;
     _focusedResult = null;
     _query = '';

@@ -1723,6 +1723,43 @@ class AppLocalizationsUk extends AppLocalizations {
       'секрет пароль чутливі приховані спойлер secret password sensitive concealed spoiler';
 
   @override
+  String get settingsSecretUnlockTitle =>
+      'Підтвердження для перегляду секретів';
+
+  @override
+  String get settingsSecretUnlockDescription =>
+      'Коли секретні елементи просять відбиток пальця або пароль.';
+
+  @override
+  String get settingsSecretUnlockKeywords =>
+      'секрет пароль відбиток біометрія розблокувати підтвердити блокування secret password fingerprint touch id biometrics unlock verify lock';
+
+  @override
+  String get settingsSecretUnlockAlways => 'Щоразу';
+
+  @override
+  String get settingsSecretUnlockSession => 'Раз за сеанс';
+
+  @override
+  String settingsSecretUnlockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'На $count хвилини',
+      many: 'На $count хвилин',
+      few: 'На $count хвилини',
+      one: 'На $count хвилину',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSecretUnlockOneHour => 'На 1 годину';
+
+  @override
+  String get settingsSecretUnlockNever => 'Ніколи';
+
+  @override
   String get settingsSkipTransientTitle => 'Пропускати тимчасові дані';
 
   @override

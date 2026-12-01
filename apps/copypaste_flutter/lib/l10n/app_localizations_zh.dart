@@ -1546,6 +1546,38 @@ class AppLocalizationsZh extends AppLocalizations {
       '机密 密码 敏感 隐藏 遮盖 secret password sensitive concealed spoiler';
 
   @override
+  String get settingsSecretUnlockTitle => '查看机密内容需验证';
+
+  @override
+  String get settingsSecretUnlockDescription => '机密项目何时要求指纹或密码。';
+
+  @override
+  String get settingsSecretUnlockKeywords =>
+      '机密 密码 指纹 生物识别 解锁 验证 锁定 secret password fingerprint touch id biometrics unlock verify lock';
+
+  @override
+  String get settingsSecretUnlockAlways => '每次';
+
+  @override
+  String get settingsSecretUnlockSession => '每个会话一次';
+
+  @override
+  String settingsSecretUnlockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分钟内',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSecretUnlockOneHour => '1 小时内';
+
+  @override
+  String get settingsSecretUnlockNever => '从不';
+
+  @override
   String get settingsSkipTransientTitle => '跳过临时剪贴板内容';
 
   @override

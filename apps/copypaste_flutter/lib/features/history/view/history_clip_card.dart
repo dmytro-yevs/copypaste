@@ -526,6 +526,7 @@ class _ClipContentState extends State<_ClipContent> {
             key: ValueKey('history-spoiler-${clip.id}'),
             clipId: clip.id,
             controller: controller.spoilers,
+            unlock: () => controller.secrets.unlock([clip]),
             child: snapshot.hasError
                 ? StateView.error(title: context.l10n.historyClipUnavailable)
                 : _ClipContent(

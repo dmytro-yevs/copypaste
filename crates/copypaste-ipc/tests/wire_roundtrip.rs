@@ -284,6 +284,7 @@ fn every_response_data_variant_has_a_distinct_round_trip() {
         ResponseData::SpoilerState {
             revision: 7,
             revealed_ids: vec!["item-1".into()],
+            locked: false,
         },
         ResponseData::ImagePreview(ImagePreview {
             png_base64: "iVBORw0KGgo=".into(),
@@ -429,6 +430,7 @@ fn collection_variants_round_trip_when_empty() {
         ResponseData::SpoilerState {
             revision: 8,
             revealed_ids: Vec::new(),
+            locked: true,
         },
     ] {
         assert_tagged_round_trip(variant);

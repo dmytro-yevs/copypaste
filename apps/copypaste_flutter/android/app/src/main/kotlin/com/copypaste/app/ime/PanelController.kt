@@ -21,6 +21,7 @@ import com.copypaste.app.RuntimeAccessWorker
 import com.copypaste.app.RuntimeErrorCode
 import com.copypaste.app.RuntimeReply
 import com.copypaste.app.ScreenshotProtection
+import com.copypaste.app.SecretAccess
 import java.io.File
 import java.util.UUID
 import kotlin.math.min
@@ -86,7 +87,6 @@ internal class PanelController(
     private val worker: RuntimeAccessWorker,
     private val clipboard: PanelClipboard,
     private val preferences: PanelPreferences,
-    private val unlock: SecretUnlock = SecretUnlock(),
     private val locked: () -> Boolean = { deviceLocked(context) },
     private val authenticationAvailable: () -> Boolean = {
         DeviceAuthenticator.availability(context) == DeviceAuthenticator.Availability.Available
@@ -118,7 +118,12 @@ internal class PanelController(
     private var query = ""
     private var queueCount = 0
     private var autoReturnSuspended = false
-    private var pendingAuthentication: (() -> Unit)? = null
+    /** A secret action waiting for the runtime's answer or the device owner. */
+    private var pendingSecret: (() -> Unit)? = null
+    /** The authentication screen is up; the hide it causes does not count. */
+    private var authenticating = false
+    /** A secret was used while this panel is shown, so its window stays secure. */
+    private var secretsOpened = false
     private var authorized: (() -> Unit)? = null
     private val runSearch = Runnable { search() }
     private val authenticationReceiver = object : ResultReceiver(main) {
@@ -202,15 +207,17 @@ internal class PanelController(
         }
         authorized?.let {
             authorized = null
-            it()
+            runSecret(it)
         }
     }
 
     fun onHide() {
         shown = false
         main.removeCallbacks(runSearch)
-        unlock.onPanelHidden()
-        if (!unlock.authenticating) history.secretsRevealed = false
+        if (!authenticating) {
+            secretsOpened = false
+            history.secretsRevealed = false
+        }
         history.release()
         allTabContents().forEach(PanelTabContent::release)
         pendingTab = null
@@ -238,11 +245,12 @@ internal class PanelController(
         view?.setUndoEnabled(insert.canUndo)
     }
 
-    /** Screen off or keyguard: no content stays on screen. */
+    /** Screen off or keyguard: no content stays on screen. The process locks the runtime's secrets. */
     fun onScreenLocked() {
-        unlock.lock()
-        pendingAuthentication = null
+        pendingSecret = null
+        authenticating = false
         authorized = null
+        secretsOpened = false
         history.secretsRevealed = false
         if (shown) showLocked()
         applySecureWindow()
@@ -263,17 +271,18 @@ internal class PanelController(
     }
 
     internal fun onAuthenticated(outcome: DeviceAuthenticator.Outcome) {
-        val success = outcome == DeviceAuthenticator.Outcome.Success
-        unlock.finishAuthentication(success)
-        val action = pendingAuthentication
-        pendingAuthentication = null
-        applySecureWindow()
-        if (!success) {
+        val action = pendingSecret
+        pendingSecret = null
+        authenticating = false
+        if (outcome != DeviceAuthenticator.Outcome.Success) {
+            applySecureWindow()
             if (shown) showNotice(R.string.ime_unlock_failed)
             return
         }
-        if (action == null) return
-        if (shown && host.inputConnection() != null) action() else authorized = action
+        // Null after a screen lock: a verification from before it unlocks nothing.
+        if (action == null) return applySecureWindow()
+        SecretAccess.recordUnlock(worker)
+        if (shown && host.inputConnection() != null) runSecret(action) else authorized = action
     }
 
     override fun onSearchTapped() {
@@ -304,7 +313,7 @@ internal class PanelController(
         view?.announce(text)
     }
 
-    override fun unlockSecrets(action: () -> Unit) = authenticate(action)
+    override fun unlockSecrets(action: () -> Unit) = openSecret(null, action)
 
     override fun openKeypad(target: KeypadTarget) = showKeypad(target)
 
@@ -625,7 +634,7 @@ internal class PanelController(
         )
     }
 
-    private fun reveal() = authenticate {
+    private fun reveal() = openSecret(null) {
         history.secretsRevealed = true
         history.adapter.notifyDataSetChanged()
         applySecureWindow()
@@ -645,22 +654,35 @@ internal class PanelController(
     }
 
     private fun withSecret(item: PanelItem, action: () -> Unit) {
-        if (item.visibility.masked) authenticate(action) else action()
+        if (item.visibility.masked) openSecret(item.id, action) else action()
     }
 
-    private fun authenticate(action: () -> Unit) {
-        if (unlock.unlocked) return action()
-        if (!authenticationAvailable()) {
-            // Without a secure lock screen there is nothing to verify; the tap is the consent.
-            unlock.finishAuthentication(true)
-            applySecureWindow()
-            return action()
+    /**
+     * Runs [action] on the secret clip [id] (any secret when null). The runtime
+     * says whether the device owner verifies first; a success is recorded there.
+     */
+    private fun openSecret(id: String?, action: () -> Unit) {
+        if (pendingSecret != null) return
+        // Without a secure lock screen there is nothing to verify; the tap is the consent.
+        if (!authenticationAvailable()) return runSecret(action)
+        pendingSecret = action
+        worker.perform({ SecretAccess.read(it) }) { access ->
+            if (pendingSecret !== action) return@perform
+            if (!shown || access.open(id)) {
+                pendingSecret = null
+                if (shown) runSecret(action)
+                return@perform
+            }
+            authenticating = true
+            val reason = context.getString(R.string.device_auth_reason_unlock_secrets)
+            host.startActivity(QuickAccessActivity.authenticationIntent(context, reason, authenticationReceiver))
         }
-        if (unlock.authenticating) return
-        pendingAuthentication = action
-        unlock.beginAuthentication()
-        val reason = context.getString(R.string.device_auth_reason_unlock_secrets)
-        host.startActivity(QuickAccessActivity.authenticationIntent(context, reason, authenticationReceiver))
+    }
+
+    private fun runSecret(action: () -> Unit) {
+        secretsOpened = true
+        applySecureWindow()
+        action()
     }
 
     private fun whenRuntimeReady(run: () -> Unit) {
@@ -697,7 +719,7 @@ internal class PanelController(
         showNotice(context.getString(text), action?.let(context::getString), run)
 
     private fun applySecureWindow() {
-        host.setSecureWindow(screenshotsBlocked() || field.maskedMode || unlock.unlocked || history.secretsRevealed)
+        host.setSecureWindow(screenshotsBlocked() || field.maskedMode || secretsOpened || history.secretsRevealed)
     }
 
     private fun applyHeight(panel: PanelView) {

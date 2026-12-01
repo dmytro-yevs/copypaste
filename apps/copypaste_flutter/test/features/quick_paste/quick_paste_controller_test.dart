@@ -24,6 +24,7 @@ import 'package:image/image.dart' as image;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'package:copypaste_flutter/features/history/controller/history_ocr_controller.dart';
+import 'package:copypaste_flutter/features/history/controller/history_spoiler_controller.dart';
 import 'package:copypaste_flutter/features/history/repository/history_image_input.dart';
 import 'package:copypaste_flutter/features/modules/controller/modules_controller.dart';
 import 'package:copypaste_flutter/features/modules/models/module_models.dart';
@@ -3552,20 +3553,9 @@ void main() {
     });
 
     test(
-      'a secret paste asks for the owner and restores the clipboard',
+      'a locked secret paste asks once, then the shared unlock holds',
       () async {
-        final repository = _Repository();
-        repository.clips.insert(
-          0,
-          HistoryClip(
-            id: 'secret',
-            secret: true,
-            contentType: 'text/plain',
-            preview: '',
-            createdAt: DateTime.utc(2026),
-            pinned: false,
-          ),
-        );
+        final repository = _SecretRepository(unlockOpens: true);
         final host = _ContextHost()..permissionGranted = true;
         final transforms = FakeTransformRepository();
         final delivery = _Delivery();
@@ -3581,20 +3571,54 @@ void main() {
         addTearDown(controller.dispose);
         await controller.initialize();
         await controller.opened(1);
-        expect(controller.secretsLocked, isTrue);
+        expect(controller.secretAllowed('secret'), isFalse);
         await controller.activate(
           controller.items.firstWhere((clip) => clip.id == 'secret'),
         );
         expect(authenticator.requests, 1);
+        expect(repository.unlocks, 1);
         expect(transforms.runs.single.$1, TransformRunAction.paste);
         expect(repository.copied, isEmpty);
         expect(host.pasteIds, [1]);
         expect(delivery.restored, [
           ('restore-1', QuickPasteController.restoreDelay),
         ]);
-        expect(controller.secretsLocked, isTrue);
+
+        await controller.opened(2);
+        await controller.activate(
+          controller.items.firstWhere((clip) => clip.id == 'secret'),
+        );
+        expect(authenticator.requests, 1);
+        expect(host.pasteIds, [1, 2]);
       },
     );
+
+    test('a revealed secret is used without a second prompt', () async {
+      final repository = _SecretRepository(unlockOpens: false);
+      final host = _ContextHost()..permissionGranted = true;
+      final authenticator = _Authenticator();
+      final controller = QuickPasteController(
+        repository: repository,
+        preferencesStore: MemoryQuickPastePreferencesStore(),
+        host: host,
+        transforms: FakeTransformRepository(),
+        delivery: _Delivery(),
+        authenticator: authenticator,
+      );
+      addTearDown(controller.dispose);
+      await controller.initialize();
+      await controller.opened(1);
+
+      await controller.revealSecret('secret');
+      expect(authenticator.requests, 1);
+      expect(controller.history.spoilers.locked, isTrue);
+      expect(controller.secretAllowed('secret'), isTrue);
+      await controller.activate(
+        controller.items.firstWhere((clip) => clip.id == 'secret'),
+      );
+      expect(authenticator.requests, 1);
+      expect(host.pasteIds, [1]);
+    });
 
     test('the target application picks the default paste transform', () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.windows;
@@ -3959,6 +3983,61 @@ void _populateHistory(
           pinned: index < pinnedCount,
         ),
     ]);
+}
+
+/// A secret clip and the runtime's secret state: [unlockOpens] is the
+/// once-per-session policy, otherwise every use asks.
+class _SecretRepository extends _Repository
+    implements HistorySpoilerRepository {
+  _SecretRepository({required this.unlockOpens}) {
+    clips.insert(
+      0,
+      HistoryClip(
+        id: 'secret',
+        secret: true,
+        contentType: 'text/plain',
+        preview: '',
+        createdAt: DateTime.utc(2026),
+        pinned: false,
+      ),
+    );
+  }
+
+  final bool unlockOpens;
+  bool locked = true;
+  int unlocks = 0;
+  int revision = 0;
+  final revealed = <String>{};
+
+  HistorySpoilerState get _state =>
+      HistorySpoilerState(revision, {...revealed}, locked: locked);
+
+  @override
+  Future<HistorySpoilerState> readSpoilers() async => _state;
+
+  @override
+  Future<HistorySpoilerState> unlockSecrets() async {
+    unlocks += 1;
+    revision += 1;
+    if (unlockOpens) locked = false;
+    return _state;
+  }
+
+  @override
+  Future<HistorySpoilerState> setSpoilerRevealed(
+    String? id,
+    bool revealed,
+  ) async {
+    revision += 1;
+    if (id == null) {
+      if (!revealed) this.revealed.clear();
+    } else if (revealed) {
+      this.revealed.add(id);
+    } else {
+      this.revealed.remove(id);
+    }
+    return _state;
+  }
 }
 
 class _PagedRepository extends _Repository {

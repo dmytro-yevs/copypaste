@@ -470,6 +470,10 @@ pub enum ResponseData {
     SpoilerState {
         revision: u64,
         revealed_ids: Vec<String>,
+        /// Revealing or using a secret clip that is not revealed asks the
+        /// device owner first.
+        #[serde(default)]
+        locked: bool,
     },
     Item(Item),
     ImagePreview(ImagePreview),

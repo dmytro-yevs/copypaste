@@ -11,12 +11,12 @@ import '../../../app/theme/app_toast.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../app/theme/app_tooltip.dart';
 import '../../../l10n/l10n.dart';
-import '../../../platform/security/owner_access.dart';
+import '../../../shared/dialogs/question_dialog.dart';
 import '../../../shared/error_text.dart';
 import '../../../shared/failure_toasts.dart';
-import '../../../shared/security/owner_verification.dart';
 import '../../../shared/forms/dynamic_form_draft.dart';
 import '../../../shared/forms/dynamic_form_fields.dart';
+import '../../history/controller/secret_access.dart';
 import '../../settings/view/settings_section.dart';
 import '../controller/module_view_controller.dart';
 import '../controller/module_view_services.dart';
@@ -59,7 +59,6 @@ class _ModuleViewHostState extends State<ModuleViewHost> {
     controller: widget.controller.modules,
     applications: widget.services.applications,
   );
-  OwnerAccess? _access;
 
   /// Views a drawer target opened while this host is itself in a drawer.
   final _layers = <ModuleViewController>[];
@@ -69,26 +68,17 @@ class _ModuleViewHostState extends State<ModuleViewHost> {
 
   @override
   void dispose() {
-    _access?.lock();
     for (final layer in _layers) {
       layer.dispose();
     }
     super.dispose();
   }
 
-  Future<bool> _ensureOwner() {
-    final authenticator = widget.services.authenticator;
-    return verifyDeviceOwner(
-      context,
-      access: _access ??= authenticator == null
-          ? null
-          : OwnerAccess(authenticator: authenticator),
-    );
-  }
-
   Future<void> _act(ModuleViewAction action) async {
     final views = _top;
-    if (action.requireAuth && !await _ensureOwner()) return;
+    if (action.requireAuth && !await _verifyOwner(context, widget.services)) {
+      return;
+    }
     if (!mounted) return;
     final drawer = action.target == ModuleViewTarget.drawer;
     ModuleResult? result;
@@ -265,11 +255,7 @@ Future<void> presentModuleResult(
     if (result.delivery case final delivery?) {
       final copier = services.delivery;
       if (copier == null) return;
-      if (delivery.requireAuth &&
-          !await verifyDeviceOwner(
-            context,
-            authenticator: services.authenticator,
-          )) {
+      if (delivery.requireAuth && !await _verifyOwner(context, services)) {
         return;
       }
       await copier.deliver(moduleId, delivery, paste: false);
@@ -304,6 +290,20 @@ Future<void> presentModuleResult(
       tone: AppToastTone.error,
     );
   }
+}
+
+/// Verifies the device owner through the shared secret unlock, so one
+/// verification also covers secret clips. Where the device cannot verify its
+/// owner, the user confirms in the app.
+Future<bool> _verifyOwner(BuildContext context, ModuleViewServices services) {
+  Future<bool> confirm() async =>
+      context.mounted && await confirmOwnerInApp(context);
+  final authenticator = services.authenticator;
+  if (authenticator == null) return confirm();
+  return SecretAccess(
+    authenticator: authenticator,
+    repository: services.secrets,
+  ).request(confirmInApp: confirm);
 }
 
 /// A drawer showing one module view; a result that is not a view closes it.

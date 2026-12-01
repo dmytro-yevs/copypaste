@@ -34,6 +34,7 @@ void main() {
         runtime.RuntimeSettingsData(
           maxFileSizeBytes: BigInt.from(64 * 1024 * 1024),
           skipSecret: true,
+          secretUnlock: runtime.RuntimeSecretUnlock.session,
           skipTransient: true,
           retentionDays: 0,
           storageQuotaBytes: BigInt.from(5 * _gib),

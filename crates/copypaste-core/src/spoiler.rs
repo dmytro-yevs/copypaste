@@ -1,70 +1,212 @@
-//! Temporary local presentation state shared by all clients of one runtime.
+//! Temporary local presentation state shared by all clients of one runtime:
+//! which secret clips are revealed and whether secret clips are unlocked.
 
 use std::collections::BTreeSet;
 use std::sync::Mutex;
+use std::time::Instant;
+
+use copypaste_ipc::SecretUnlock;
 
 #[derive(Default)]
-pub struct Spoilers(Mutex<(u64, BTreeSet<String>)>);
+pub struct Spoilers(Mutex<State>);
+
+#[derive(Default)]
+struct State {
+    revision: u64,
+    revealed: BTreeSet<String>,
+    access: Access,
+}
+
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
+enum Access {
+    #[default]
+    Locked,
+    Session,
+    Until(Instant),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpoilerSnapshot {
+    pub revision: u64,
+    pub revealed_ids: Vec<String>,
+    /// Revealing or using a secret clip that is not revealed asks first.
+    pub locked: bool,
+}
+
+impl State {
+    fn locked(&self, unlock: SecretUnlock, now: Instant) -> bool {
+        match unlock {
+            SecretUnlock::Never => false,
+            SecretUnlock::Always => true,
+            SecretUnlock::Session => self.access != Access::Session,
+            _ => !matches!(self.access, Access::Until(until) if now < until),
+        }
+    }
+
+    fn snapshot(&self, unlock: SecretUnlock, now: Instant) -> SpoilerSnapshot {
+        SpoilerSnapshot {
+            revision: self.revision,
+            revealed_ids: self.revealed.iter().cloned().collect(),
+            locked: self.locked(unlock, now),
+        }
+    }
+
+    fn close(&mut self) -> bool {
+        let changed = self.access != Access::Locked || !self.revealed.is_empty();
+        self.access = Access::Locked;
+        self.revealed.clear();
+        if changed {
+            self.revision += 1;
+        }
+        changed
+    }
+}
 
 impl Spoilers {
-    pub fn snapshot(&self) -> (u64, Vec<String>) {
-        let state = self.0.lock().unwrap_or_else(|error| error.into_inner());
-        (state.0, state.1.iter().cloned().collect())
+    fn state(&self) -> std::sync::MutexGuard<'_, State> {
+        self.0.lock().unwrap_or_else(|error| error.into_inner())
+    }
+
+    pub fn snapshot(&self, unlock: SecretUnlock, now: Instant) -> SpoilerSnapshot {
+        self.state().snapshot(unlock, now)
     }
 
     /// `None` conceals every clip. No content or state is persisted or synced.
-    pub fn set(&self, id: Option<&str>, revealed: bool) -> (u64, Vec<String>) {
-        let (revision, ids, _) = self.set_with_change(id, revealed);
-        (revision, ids)
-    }
-
     /// Returns whether a presentation change needs to wake other clients.
-    pub fn set_with_change(&self, id: Option<&str>, revealed: bool) -> (u64, Vec<String>, bool) {
-        let mut state = self.0.lock().unwrap_or_else(|error| error.into_inner());
+    pub fn set(
+        &self,
+        id: Option<&str>,
+        revealed: bool,
+        unlock: SecretUnlock,
+        now: Instant,
+    ) -> (SpoilerSnapshot, bool) {
+        let mut state = self.state();
         let changed = match id {
-            Some(id) if revealed => state.1.insert(id.to_owned()),
-            Some(id) => state.1.remove(id),
+            Some(id) if revealed => state.revealed.insert(id.to_owned()),
+            Some(id) => state.revealed.remove(id),
             None => {
-                let changed = !state.1.is_empty();
-                state.1.clear();
+                let changed = !state.revealed.is_empty();
+                state.revealed.clear();
                 changed
             }
         };
         if changed {
-            state.0 += 1;
+            state.revision += 1;
         }
-        (state.0, state.1.iter().cloned().collect(), changed)
+        (state.snapshot(unlock, now), changed)
+    }
+
+    /// The device owner verified. Returns when a timed unlock runs out.
+    pub fn unlock(
+        &self,
+        unlock: SecretUnlock,
+        now: Instant,
+    ) -> (SpoilerSnapshot, bool, Option<Instant>) {
+        let mut state = self.state();
+        let (access, expires) = match (unlock, unlock.duration()) {
+            (SecretUnlock::Session, _) => (Access::Session, None),
+            (_, Some(window)) => {
+                let until = now + window;
+                (Access::Until(until), Some(until))
+            }
+            // Nothing to hold: every use asks, or none does.
+            _ => return (state.snapshot(unlock, now), false, None),
+        };
+        let changed = state.access != access;
+        state.access = access;
+        if changed {
+            state.revision += 1;
+        }
+        (state.snapshot(unlock, now), changed, expires)
+    }
+
+    /// Ends the unlock and conceals every clip.
+    pub fn lock(&self, unlock: SecretUnlock, now: Instant) -> (SpoilerSnapshot, bool) {
+        let mut state = self.state();
+        let changed = state.close();
+        (state.snapshot(unlock, now), changed)
+    }
+
+    /// Locks after the unlock choice changed. Always advances, because the
+    /// same state now reads differently.
+    pub fn reset(&self) {
+        let mut state = self.state();
+        if !state.close() {
+            state.revision += 1;
+        }
+    }
+
+    /// Locks a timed unlock that ran out by `now`.
+    pub fn expire(&self, now: Instant) -> bool {
+        let mut state = self.state();
+        match state.access {
+            Access::Until(until) if until <= now => state.close(),
+            _ => false,
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::time::{Duration, Instant};
+
+    use copypaste_ipc::SecretUnlock;
+
     use super::Spoilers;
+
+    const SESSION: SecretUnlock = SecretUnlock::Session;
 
     #[test]
     fn snapshots_order_reveal_and_conceal_without_persisting() {
+        let now = Instant::now();
         let state = Spoilers::default();
-        assert_eq!(state.snapshot(), (0, vec![]));
-        assert_eq!(state.set(Some("clip"), true), (1, vec!["clip".into()]));
-        assert_eq!(state.set(Some("other"), true).0, 2);
-        assert_eq!(state.set(Some("clip"), false), (3, vec!["other".into()]));
-        assert_eq!(state.set(None, false), (4, vec![]));
-        assert_eq!(Spoilers::default().snapshot(), (0, vec![]));
+        assert_eq!(state.snapshot(SESSION, now).revision, 0);
+        let (revealed, changed) = state.set(Some("clip"), true, SESSION, now);
+        assert!(changed);
+        assert_eq!(
+            (revealed.revision, revealed.revealed_ids),
+            (1, vec!["clip".into()])
+        );
+        assert!(!state.set(Some("clip"), true, SESSION, now).1);
+        let (concealed, _) = state.set(None, false, SESSION, now);
+        assert_eq!((concealed.revision, concealed.revealed_ids), (2, vec![]));
+        assert!(!state.set(None, false, SESSION, now).1);
     }
 
     #[test]
-    fn identical_presentation_state_does_not_advance_or_wake_clients() {
+    fn each_choice_decides_what_an_unlock_holds() {
+        let now = Instant::now();
         let state = Spoilers::default();
-        assert_eq!(state.set_with_change(None, false), (0, vec![], false));
-        assert_eq!(
-            state.set_with_change(Some("clip"), true),
-            (1, vec!["clip".into()], true)
+        assert!(!state.snapshot(SecretUnlock::Never, now).locked);
+        assert!(state.unlock(SecretUnlock::Always, now).0.locked);
+        assert!(state.snapshot(SESSION, now).locked);
+        assert!(!state.unlock(SESSION, now).0.locked);
+        assert!(
+            !state
+                .snapshot(SESSION, now + Duration::from_secs(86_400))
+                .locked
         );
-        assert_eq!(
-            state.set_with_change(Some("clip"), true),
-            (1, vec!["clip".into()], false)
-        );
-        assert_eq!(state.set_with_change(None, false), (2, vec![], true));
-        assert_eq!(state.set_with_change(None, false), (2, vec![], false));
+
+        let (timed, _, expires) = state.unlock(SecretUnlock::FiveMinutes, now);
+        assert!(!timed.locked);
+        assert_eq!(expires, Some(now + Duration::from_secs(300)));
+        let later = now + Duration::from_secs(300);
+        assert!(state.snapshot(SecretUnlock::FiveMinutes, later).locked);
+        assert!(state.expire(later));
+        assert!(!state.expire(later));
+    }
+
+    #[test]
+    fn locking_conceals_and_wakes_clients_only_on_change() {
+        let now = Instant::now();
+        let state = Spoilers::default();
+        state.unlock(SESSION, now);
+        state.set(Some("clip"), true, SESSION, now);
+        let (locked, changed) = state.lock(SESSION, now);
+        assert!(changed && locked.locked && locked.revealed_ids.is_empty());
+        assert!(!state.lock(SESSION, now).1);
+        let before = state.snapshot(SESSION, now).revision;
+        state.reset();
+        assert_eq!(state.snapshot(SESSION, now).revision, before + 1);
     }
 }

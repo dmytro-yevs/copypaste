@@ -316,20 +316,17 @@ impl Runtime {
                     ),
                 }
             }
-            Method::GetSpoilerState => {
-                let (revision, revealed_ids) = self.spoilers.snapshot();
-                Response::ok(
-                    id,
-                    ResponseData::SpoilerState {
-                        revision,
-                        revealed_ids,
-                    },
-                )
-            }
+            Method::GetSpoilerState => spoiler_reply(
+                id,
+                self.spoilers
+                    .snapshot(self.settings.get().secret_unlock, Instant::now()),
+            ),
             Method::SetSpoilerRevealed {
                 id: item_id,
                 revealed,
             } => self.set_spoiler_revealed(id, item_id.as_deref(), revealed),
+            Method::UnlockSecrets => self.unlock_spoilers(id),
+            Method::LockSecrets => self.lock_spoilers(id),
             Method::Copy { id: item_id } => self.copy(id, &item_id, false),
             Method::CopyPlainText { id: item_id } => self.copy(id, &item_id, true),
             Method::CopyText { id: item_id, text } => self.copy_text(id, &item_id, &text),
@@ -443,7 +440,12 @@ impl Runtime {
                 let started = now_ms();
                 match self.store.set_secret(&self.keyring, &item_id, secret) {
                     Ok(true) => {
-                        self.spoilers.set(Some(&item_id), false);
+                        self.spoilers.set(
+                            Some(&item_id),
+                            false,
+                            self.settings.get().secret_unlock,
+                            Instant::now(),
+                        );
                         self.note_local_change_since(started);
                         self.mutated_item(id, &item_id)
                     }
@@ -1156,17 +1158,47 @@ impl Runtime {
                 Err(error) => return storage_error(id, "reveal", &error),
             }
         }
-        let (revision, revealed_ids, changed) = self.spoilers.set_with_change(item_id, revealed);
+        let (snapshot, changed) = self.spoilers.set(
+            item_id,
+            revealed,
+            self.settings.get().secret_unlock,
+            Instant::now(),
+        );
         if changed {
             self.note_remote_change();
         }
-        Response::ok(
-            id,
-            ResponseData::SpoilerState {
-                revision,
-                revealed_ids,
-            },
-        )
+        spoiler_reply(id, snapshot)
+    }
+
+    /// The app verified the device owner. A timed unlock locks itself again,
+    /// and every client learns of both changes.
+    fn unlock_spoilers(&self, id: u64) -> Response {
+        let unlock = self.settings.get().secret_unlock;
+        let (snapshot, changed, expires) = self.spoilers.unlock(unlock, Instant::now());
+        if changed {
+            self.note_remote_change();
+        }
+        if let (Some(expires), Ok(handle)) = (expires, tokio::runtime::Handle::try_current()) {
+            let spoilers = Arc::clone(&self.spoilers);
+            let changes = Arc::clone(&self.changes);
+            handle.spawn(async move {
+                tokio::time::sleep_until(tokio::time::Instant::from_std(expires)).await;
+                if spoilers.expire(Instant::now()) {
+                    changes.publish(copypaste_ipc::EventKind::Items, None);
+                }
+            });
+        }
+        spoiler_reply(id, snapshot)
+    }
+
+    fn lock_spoilers(&self, id: u64) -> Response {
+        let (snapshot, changed) = self
+            .spoilers
+            .lock(self.settings.get().secret_unlock, Instant::now());
+        if changed {
+            self.note_remote_change();
+        }
+        spoiler_reply(id, snapshot)
     }
 
     /// An own write of a stored item: written, then promoted (K33).
@@ -1324,6 +1356,11 @@ impl Runtime {
         }
         self.p2p.apply_network_settings(transition.config());
         copypaste_runtime_log::set_level(transition.config().log_level);
+        if transition.config().secret_unlock != transition.before.secret_unlock {
+            // A new choice starts locked instead of inheriting an unlock.
+            self.spoilers.reset();
+            self.note_remote_change();
+        }
         if let Some(enabled) = transition.sync_enabled_changed() {
             self.p2p.sync_enabled_changed(enabled);
             self.modules.sync_enabled_changed(enabled);
@@ -1662,6 +1699,17 @@ fn changed_settings(before: &ConfigData, after: &ConfigData) -> Vec<&'static str
         .map(|(field, _)| *field)
         .filter(|field| before.get(*field) != after.get(*field))
         .collect()
+}
+
+fn spoiler_reply(id: u64, snapshot: copypaste_core::spoiler::SpoilerSnapshot) -> Response {
+    Response::ok(
+        id,
+        ResponseData::SpoilerState {
+            revision: snapshot.revision,
+            revealed_ids: snapshot.revealed_ids,
+            locked: snapshot.locked,
+        },
+    )
 }
 
 fn settings_error(id: u64, error: &SettingsError) -> Response {

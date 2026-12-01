@@ -44,12 +44,17 @@ class HistoryMutationController {
   bool get _locked =>
       _history.bulk.isBulkMutating || _history.pinnedOrder.isInteracting;
 
+  /// Returns false when the change failed. Removing the mark exposes the
+  /// clip, so a locked secret asks first; unverified, nothing changes.
   Future<bool> toggleSecret(HistoryClip clip) async {
     if (_scope.disposed || !_secretMutations.add(clip.id)) return false;
     final selection = _history.selection;
-    selection.invalidateDetail(clip.id);
     _scope.notify();
     try {
+      if (clip.secret && !await _history.secrets.unlock([clip])) return true;
+      if (_scope.disposed) return true;
+      selection.invalidateDetail(clip.id);
+      _scope.notify();
       final updated = await _scope.repository.setSecret(clip.id, !clip.secret);
       if (_scope.disposed) return true;
       final concealed = _spoilers.setRevealed(clip.id, false);

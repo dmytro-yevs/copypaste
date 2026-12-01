@@ -50,6 +50,8 @@ import 'platform/notifications/pairing_notification_port.dart';
 import 'features/devices/flutter_rust_devices_gateway.dart';
 import 'features/history/controller/history_controller.dart';
 import 'features/history/controller/history_module_actions.dart';
+import 'features/history/controller/secret_access.dart';
+import 'features/history/repository/runtime_secret_access_repository.dart';
 import 'features/history/controller/history_ocr_controller.dart';
 import 'features/history/repository/file_selector_history_file_downloader.dart';
 import 'platform/files/history_file_picker.dart';
@@ -582,6 +584,10 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
         _settingsController = SettingsController(
           repository: RuntimeSettingsRepository(),
           filePicker: const FileSelectorSettingsFilePicker(),
+          secretAccess: SecretAccess(
+            authenticator: MethodChannelDeviceAuthenticator(),
+            repository: const RuntimeSecretAccessRepository(),
+          ),
           backgroundCaptureStatusRequired: _desktopWindow != null,
         );
         _storage = StorageMaintenanceController(

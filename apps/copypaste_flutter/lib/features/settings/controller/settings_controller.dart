@@ -11,6 +11,7 @@ import '../../../platform/notifications/capture_notification_port.dart';
 import '../../../platform/notifications/capture_notification_preview.dart';
 import '../../../platform/security/screenshot_protection.dart';
 import '../../../shared/error_text.dart';
+import '../../history/controller/secret_access.dart';
 import '../models/settings_models.dart';
 import 'settings_navigation_state.dart';
 import '../models/sync_status.dart';
@@ -28,6 +29,7 @@ class SettingsController extends ChangeNotifier {
     ScreenshotCapture screenshotCapture =
         const MethodChannelScreenshotCapture(),
     BackgroundSync backgroundSync = const MethodChannelBackgroundSync(),
+    SecretAccess? secretAccess,
     this.captureRefreshInterval = const Duration(seconds: 3),
     this.backgroundCaptureStatusRequired = false,
   }) : _repository = repository,
@@ -36,7 +38,8 @@ class SettingsController extends ChangeNotifier {
        _notifications = notifications ?? PlatformCaptureNotificationPort(),
        _screenshotProtection = screenshotProtection,
        _screenshotCapture = screenshotCapture,
-       _backgroundSync = backgroundSync;
+       _backgroundSync = backgroundSync,
+       _secretAccess = secretAccess;
 
   final navigation = SettingsNavigationState();
 
@@ -58,6 +61,7 @@ class SettingsController extends ChangeNotifier {
 
   final SettingsRepository _repository;
   final SettingsFilePicker _filePicker;
+  final SecretAccess? _secretAccess;
   final CaptureServiceControl _captureControl;
   final CaptureNotificationPort _notifications;
   final ScreenshotProtection _screenshotProtection;
@@ -486,6 +490,23 @@ class SettingsController extends ChangeNotifier {
     SettingsOperation.restoreClipboardOnStart,
     () => RuntimeSettingsChange(restoreClipboardOnStart: value),
   );
+
+  /// Locks secrets again, whatever the previous choice unlocked. While
+  /// secrets are locked, changing it asks the device owner first, so it cannot
+  /// open them without the verification it would skip.
+  Future<bool> setSecretUnlock(
+    SecretUnlock value, {
+    Future<bool> Function()? confirmInApp,
+  }) async {
+    final access = _secretAccess;
+    if (access != null && !await access.request(confirmInApp: confirmInApp)) {
+      return false;
+    }
+    return _update(
+      SettingsOperation.secretUnlock,
+      () => RuntimeSettingsChange(secretUnlock: value),
+    );
+  }
 
   Future<bool> setLogLevel(RuntimeLogLevel value) => _update(
     SettingsOperation.logLevel,

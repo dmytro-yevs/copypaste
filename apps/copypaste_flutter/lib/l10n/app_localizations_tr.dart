@@ -1698,6 +1698,40 @@ class AppLocalizationsTr extends AppLocalizations {
       'gizli parola hassas saklı sürpriz secret password sensitive concealed spoiler';
 
   @override
+  String get settingsSecretUnlockTitle => 'Gizlileri görmek için doğrula';
+
+  @override
+  String get settingsSecretUnlockDescription =>
+      'Gizli öğelerin parmak izi veya parola istediği zaman.';
+
+  @override
+  String get settingsSecretUnlockKeywords =>
+      'gizli parola parmak izi biyometrik kilit açma doğrulama kilit secret password fingerprint touch id biometrics unlock verify lock';
+
+  @override
+  String get settingsSecretUnlockAlways => 'Her seferinde';
+
+  @override
+  String get settingsSecretUnlockSession => 'Oturum başına bir kez';
+
+  @override
+  String settingsSecretUnlockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dakika boyunca',
+      one: '1 dakika boyunca',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSecretUnlockOneHour => '1 saat boyunca';
+
+  @override
+  String get settingsSecretUnlockNever => 'Asla';
+
+  @override
   String get settingsSkipTransientTitle => 'Geçici pano içeriğini atla';
 
   @override

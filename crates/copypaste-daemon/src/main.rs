@@ -219,7 +219,8 @@ async fn run() -> anyhow::Result<()> {
         .context("start the deadline task once")?;
     let downloads = state.runtime.start_download_resume();
     let waker = state.runtime.resume_waker();
-    let resume = tokio::task::spawn_blocking(move || power::install(waker))
+    let runtime = Arc::clone(&state.runtime);
+    let resume = tokio::task::spawn_blocking(move || power::install(waker, &runtime))
         .await
         .unwrap_or(false);
     if !resume {

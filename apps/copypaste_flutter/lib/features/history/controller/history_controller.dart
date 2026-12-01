@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../platform/security/device_authenticator.dart';
 import '../../../platform/share/platform_share_gateway.dart';
 import '../../transfers/file_operations_controller.dart';
 import '../models/history_models.dart';
@@ -22,11 +23,13 @@ import 'history_pinned_order_controller.dart';
 import 'history_refresh_coordinator.dart';
 import 'history_scope.dart';
 import 'history_search_suggestions.dart';
+import 'history_secret_gate.dart';
 import 'history_selection_controller.dart';
 import 'history_spoiler_controller.dart';
 import 'history_tags_controller.dart';
 import 'history_transfer_controller.dart';
 import 'history_window_controller.dart';
+import 'secret_access.dart';
 import '../../../shared/ignored_failure.dart';
 
 /// Composes the History owners, notifies their shared listeners, and owns the
@@ -48,7 +51,9 @@ class HistoryController extends ChangeNotifier {
     PlatformShareGateway share = const PlatformShareGateway(),
     RecentSearchesStore? recentSearches,
     ValueListenable<bool>? confirmSingleDelete,
+    DeviceAuthenticator? authenticator,
   }) : _confirmSingleDelete = confirmSingleDelete,
+       _authenticator = authenticator,
        searchSuggestions = HistorySearchSuggestionsController(
          recentSearches ?? MemoryRecentSearchesStore(),
        ) {
@@ -80,6 +85,7 @@ class HistoryController extends ChangeNotifier {
       filePicker: filePicker,
       fileOperations: fileOperations,
       share: share,
+      secrets: secrets,
     );
     tags.addListener(notifyListeners);
     spoilers.addListener(notifyListeners);
@@ -173,6 +179,25 @@ class HistoryController extends ChangeNotifier {
     _repository is HistorySpoilerRepository
         ? _repository as HistorySpoilerRepository
         : null,
+  );
+
+  final DeviceAuthenticator? _authenticator;
+
+  /// Asks the device owner before a masked clip is revealed or handed out.
+  late final secrets = HistorySecretGate(
+    switch (_repository) {
+      final SecretAccessRepository repository => SecretAccess(
+        authenticator: _authenticator ?? MethodChannelDeviceAuthenticator(),
+        repository: repository,
+      ),
+      _ => null,
+    },
+    spoilers,
+    clip: (id) async {
+      final selected = selection.selectedClip;
+      return window.clipById(id) ??
+          (selected?.id == id ? selected! : await _repository.get(id));
+    },
   );
 
   // Cancelled through a local copy in _cancelWatch, which the lint misses.

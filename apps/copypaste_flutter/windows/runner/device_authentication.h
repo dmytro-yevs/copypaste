@@ -7,6 +7,7 @@
 #include <flutter/encodable_value.h>
 #include <flutter/method_channel.h>
 
+#include <functional>
 #include <map>
 #include <memory>
 #include <string>
@@ -27,6 +28,10 @@ class DeviceAuthentication {
   DeviceAuthentication(const DeviceAuthentication&) = delete;
   DeviceAuthentication& operator=(const DeviceAuthentication&) = delete;
 
+  // Called when a verification prompt opens (true) and before its result
+  // reaches Dart (false).
+  void SetVerifyingChanged(std::function<void(bool)> changed);
+
  private:
   struct Pending;
   using Result = std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>>;
@@ -41,6 +46,7 @@ class DeviceAuthentication {
   HWND sink_ = nullptr;
   UINT_PTR next_id_ = 0;
   std::map<UINT_PTR, std::unique_ptr<Pending>> pending_;
+  std::function<void(bool)> verifying_changed_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
 };
 

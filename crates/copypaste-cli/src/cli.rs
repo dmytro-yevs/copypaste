@@ -500,6 +500,7 @@ pub(crate) fn config_patch(action: &ConfigAction) -> ConfigPatch {
         relay_url: None,
         port_mapping: None,
         log_level: None,
+        secret_unlock: None,
     }
 }
 
@@ -685,6 +686,7 @@ mod tests {
                 relay_url: None,
                 port_mapping: None,
                 log_level: None,
+                secret_unlock: None,
             }
         );
     }

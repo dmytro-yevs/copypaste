@@ -12,6 +12,7 @@ enum SettingsOperation {
   screenshotCapture,
   backgroundSync,
   skipSecret,
+  secretUnlock,
   skipTransient,
   retention,
   storageQuota,
@@ -138,10 +139,25 @@ enum FileStorageMode {
 /// How much the runtime log records on this device.
 enum RuntimeLogLevel { error, warning, info, debug }
 
+/// When revealing or using a secret clip asks the device owner: every time,
+/// once until the device locks or sleeps, for a while after a verification,
+/// or never.
+enum SecretUnlock {
+  always,
+  session,
+  oneMinute,
+  fiveMinutes,
+  fifteenMinutes,
+  thirtyMinutes,
+  oneHour,
+  never,
+}
+
 class RuntimeSettings {
   const RuntimeSettings({
     this.maxFileSizeBytes = 64 * 1024 * 1024,
     this.skipSecret = true,
+    this.secretUnlock = SecretUnlock.session,
     this.skipTransient = true,
     required this.retentionDays,
     required this.storageQuotaBytes,
@@ -165,6 +181,7 @@ class RuntimeSettings {
   /// Read with these settings; null when the runtime did not report it.
   final StorageUsage? storageUsage;
   final bool skipSecret;
+  final SecretUnlock secretUnlock;
   final bool skipTransient;
   final int retentionDays;
   final int storageQuotaBytes;
@@ -193,6 +210,7 @@ class RuntimeSettingsChange {
   const RuntimeSettingsChange({
     this.maxFileSizeBytes,
     this.skipSecret,
+    this.secretUnlock,
     this.skipTransient,
     this.retentionDays,
     this.storageQuotaBytes,
@@ -213,6 +231,7 @@ class RuntimeSettingsChange {
   });
 
   final bool? skipSecret;
+  final SecretUnlock? secretUnlock;
   final bool? skipTransient;
   final int? retentionDays;
   final int? storageQuotaBytes;

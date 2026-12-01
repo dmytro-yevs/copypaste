@@ -105,6 +105,9 @@ class _Repository implements HistorySpoilerRepository {
   }
 
   @override
+  Future<HistorySpoilerState> unlockSecrets() async => state;
+
+  @override
   Future<HistorySpoilerState> setSpoilerRevealed(
     String? id,
     bool revealed,

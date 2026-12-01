@@ -1723,6 +1723,40 @@ class AppLocalizationsFr extends AppLocalizations {
       'secret mot de passe sensible masqué spoiler secret password sensitive concealed spoiler';
 
   @override
+  String get settingsSecretUnlockTitle => 'Vérifier pour voir les secrets';
+
+  @override
+  String get settingsSecretUnlockDescription =>
+      'Quand les éléments secrets demandent votre empreinte ou mot de passe.';
+
+  @override
+  String get settingsSecretUnlockKeywords =>
+      'secret mot de passe empreinte biométrie déverrouiller vérifier verrouiller secret password fingerprint touch id biometrics unlock verify lock';
+
+  @override
+  String get settingsSecretUnlockAlways => 'À chaque fois';
+
+  @override
+  String get settingsSecretUnlockSession => 'Une fois par session';
+
+  @override
+  String settingsSecretUnlockMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Pendant $count minutes',
+      one: 'Pendant 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsSecretUnlockOneHour => 'Pendant 1 heure';
+
+  @override
+  String get settingsSecretUnlockNever => 'Jamais';
+
+  @override
   String get settingsSkipTransientTitle =>
       'Ignorer le presse-papiers temporaire';
 

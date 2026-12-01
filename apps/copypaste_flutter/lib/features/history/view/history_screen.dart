@@ -17,6 +17,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../../platform/desktop/desktop_shortcuts.dart';
 import '../../../platform/files/history_file_drop_target.dart';
+import '../../../shared/dialogs/question_dialog.dart';
 import '../controller/history_selection_gesture.dart';
 import 'history_clip_menu.dart';
 import 'history_delete_dialog.dart';
@@ -72,7 +73,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     widget.controller.addListener(_selectionChanged);
     widget.controller.window.beforeWindowChange = _captureMutationAnchor;
     widget.controller.window.afterWindowChange = _restoreMutationAnchor;
+    widget.controller.secrets.confirmUnlock = _confirmUnlock;
     unawaited(widget.controller.initialize());
+  }
+
+  Future<bool> _confirmUnlock() async {
+    if (!mounted) return false;
+    return confirmOwnerInApp(context);
   }
 
   @override
@@ -92,6 +99,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     widget.controller.removeListener(_selectionChanged);
     widget.controller.window.beforeWindowChange = null;
     widget.controller.window.afterWindowChange = null;
+    if (widget.controller.secrets.confirmUnlock == _confirmUnlock) {
+      widget.controller.secrets.confirmUnlock = null;
+    }
     _selectionGesture.dispose();
     _selectionFocus.dispose();
     _searchController.dispose();

@@ -28,6 +28,7 @@ import '../models/history_models.dart';
 import 'history_repository.dart';
 import '../controller/history_spoiler_controller.dart';
 import 'history_file_importer.dart';
+import 'runtime_secret_access_repository.dart';
 
 /// Production History port backed only by generated Flutter/Rust bindings.
 ///
@@ -515,13 +516,15 @@ class RuntimeHistoryRepository
   }
 
   @override
-  Future<HistorySpoilerState> readSpoilers() async {
+  Future<HistorySpoilerState> readSpoilers() {
     _ensureActive();
-    final state = await runtime.getSpoilerState();
-    return HistorySpoilerState(
-      state.revision.toInt(),
-      state.revealedIds.toSet(),
-    );
+    return const RuntimeSecretAccessRepository().readSpoilers();
+  }
+
+  @override
+  Future<HistorySpoilerState> unlockSecrets() {
+    _ensureActive();
+    return const RuntimeSecretAccessRepository().unlockSecrets();
   }
 
   @override
@@ -530,10 +533,8 @@ class RuntimeHistoryRepository
     bool revealed,
   ) async {
     _ensureActive();
-    final state = await runtime.setSpoilerRevealed(id: id, revealed: revealed);
-    return HistorySpoilerState(
-      state.revision.toInt(),
-      state.revealedIds.toSet(),
+    return historySpoilerState(
+      await runtime.setSpoilerRevealed(id: id, revealed: revealed),
     );
   }
 

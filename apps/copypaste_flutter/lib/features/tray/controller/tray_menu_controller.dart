@@ -3,9 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../l10n/l10n.dart';
 import '../../../platform/security/device_authenticator.dart';
 import '../../../shared/runtime_event_service.dart';
+import '../../history/controller/history_spoiler_controller.dart';
+import '../../history/controller/secret_access.dart';
+import '../../history/repository/runtime_secret_access_repository.dart';
 import '../models/tray_menu_model.dart';
 import '../repository/runtime_tray_repository.dart';
 import '../repository/tray_clip_source.dart';
@@ -14,8 +16,8 @@ import '../repository/tray_sync_source.dart';
 import 'tray_recent_section.dart';
 
 /// Feeds the tray and menu-bar menu with its feature rows and carries out
-/// what they ask: copying Recent clips (secrets only after device
-/// authentication), copying the latest clip from another device, capturing
+/// what they ask: copying Recent clips (secrets as the shared secret unlock
+/// allows), copying the latest clip from another device, capturing
 /// the clipboard now, and handing module actions, the paste queue and
 /// content rules to the screens that own them.
 class TrayMenuController implements TrayMenuDelegate {
@@ -24,24 +26,25 @@ class TrayMenuController implements TrayMenuDelegate {
     TrayClipSource source = const RuntimeTrayClipSource(),
     TraySyncSource syncSource = const RuntimeTraySyncSource(),
     DeviceAuthenticator? authenticator,
+    SecretAccessRepository secrets = const RuntimeSecretAccessRepository(),
     TrayPreferencesStore? preferencesStore,
     bool? loadOnOpen,
     Stream<Object?>? historyChanges,
-    DateTime Function()? clock,
   }) : _surface = surface,
        _source = source,
        _syncSource = syncSource,
-       _authenticator = authenticator ?? MethodChannelDeviceAuthenticator(),
        _store = preferencesStore ?? SharedPreferencesTrayPreferencesStore(),
        // A Linux D-Bus menu reports no opening, so it follows history instead.
        _loadOnOpen = loadOnOpen ?? !Platform.isLinux,
-       _historyChanges = historyChanges,
-       _clock = clock ?? DateTime.now {
-    _recent = TrayRecentSection(source: source, authenticator: _authenticator);
+       _historyChanges = historyChanges {
+    final deviceAuth = authenticator ?? MethodChannelDeviceAuthenticator();
+    _secrets = SecretAccess(authenticator: deviceAuth, repository: secrets);
+    _recent = TrayRecentSection(
+      source: source,
+      authenticator: deviceAuth,
+      secrets: secrets,
+    );
   }
-
-  /// How long one successful authentication unlocks secret copies.
-  static const unlockWindow = Duration(seconds: 60);
 
   /// Coalesces a burst of history changes into one Recent reload.
   static const historyDebounce = Duration(seconds: 1);
@@ -53,11 +56,10 @@ class TrayMenuController implements TrayMenuDelegate {
   final TrayMenuSurface _surface;
   final TrayClipSource _source;
   final TraySyncSource _syncSource;
-  final DeviceAuthenticator _authenticator;
   final TrayPreferencesStore _store;
   final bool _loadOnOpen;
   final Stream<Object?>? _historyChanges;
-  final DateTime Function() _clock;
+  late final SecretAccess _secrets;
   late final TrayRecentSection _recent;
   final ValueNotifier<TrayPreferences> _preferences = ValueNotifier(
     const TrayPreferences(),
@@ -68,7 +70,6 @@ class TrayMenuController implements TrayMenuDelegate {
   void Function(String moduleId, String actionId)? _moduleAction;
   VoidCallback? _openPasteQueue;
   VoidCallback? _openContentRules;
-  DateTime? _unlockedUntil;
   bool _open = false;
   bool _started = false;
   bool _disposed = false;
@@ -217,26 +218,18 @@ class TrayMenuController implements TrayMenuDelegate {
     _preferences.dispose();
   }
 
+  /// While secrets are locked, a masked clip is copied only after the device
+  /// owner authenticated; the menu cannot confirm in the app, so without
+  /// device authentication it is not copied.
   Future<void> _copy(String clipId, {required bool masked}) async {
-    if (masked && !await _unlock()) return;
+    if (masked &&
+        !await _secrets.request(
+          clipId: clipId,
+          purpose: DeviceAuthPurpose.copySecret,
+        )) {
+      return;
+    }
     await _source.copy(clipId);
-  }
-
-  /// A secret is copied only after the device owner authenticated, which
-  /// then holds for [unlockWindow]. Without device authentication (Linux, or
-  /// no screen lock set up) secrets cannot be copied from the menu.
-  Future<bool> _unlock() async {
-    final until = _unlockedUntil;
-    if (until != null && _clock().isBefore(until)) return true;
-    final result = await _authenticator.authenticate(
-      reason: deviceAuthReason(
-        AppStrings.current,
-        DeviceAuthPurpose.copySecret,
-      ),
-    );
-    if (result != DeviceAuthResult.success) return false;
-    _unlockedUntil = _clock().add(unlockWindow);
-    return true;
   }
 
   Future<void> _reveal(VoidCallback? handler) async {

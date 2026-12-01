@@ -125,6 +125,19 @@ class RuntimeSettingsRepository
             ? null
             : BigInt.from(change.maxFileSizeBytes!),
         skipSecret: change.skipSecret,
+        secretUnlock: switch (change.secretUnlock) {
+          SecretUnlock.always => runtime.RuntimeSecretUnlock.always,
+          SecretUnlock.session => runtime.RuntimeSecretUnlock.session,
+          SecretUnlock.oneMinute => runtime.RuntimeSecretUnlock.oneMinute,
+          SecretUnlock.fiveMinutes => runtime.RuntimeSecretUnlock.fiveMinutes,
+          SecretUnlock.fifteenMinutes =>
+            runtime.RuntimeSecretUnlock.fifteenMinutes,
+          SecretUnlock.thirtyMinutes =>
+            runtime.RuntimeSecretUnlock.thirtyMinutes,
+          SecretUnlock.oneHour => runtime.RuntimeSecretUnlock.oneHour,
+          SecretUnlock.never => runtime.RuntimeSecretUnlock.never,
+          null => null,
+        },
         skipTransient: change.skipTransient,
         retentionDays: change.retentionDays,
         storageQuotaBytes: change.storageQuotaBytes == null
@@ -307,45 +320,56 @@ class RuntimeSettingsRepository
   };
 
   /// Maps one settings reply, pairing reported usage with its own quota.
-  static RuntimeSettings mapSettings(runtime.RuntimeSettingsData settings) =>
-      RuntimeSettings(
-        storageUsage: switch (settings.storageUsage) {
-          final usage? => StorageUsage(
-            usedBytes: usage.usedBytes.toInt(),
-            quotaBytes: usage.quotaBytes.toInt(),
-            oldestUnpinnedAt: switch (usage.oldestUnpinnedAtMs) {
-              final at? => DateTime.fromMillisecondsSinceEpoch(at.toInt()),
-              null => null,
-            },
-          ),
+  static RuntimeSettings mapSettings(
+    runtime.RuntimeSettingsData settings,
+  ) => RuntimeSettings(
+    storageUsage: switch (settings.storageUsage) {
+      final usage? => StorageUsage(
+        usedBytes: usage.usedBytes.toInt(),
+        quotaBytes: usage.quotaBytes.toInt(),
+        oldestUnpinnedAt: switch (usage.oldestUnpinnedAtMs) {
+          final at? => DateTime.fromMillisecondsSinceEpoch(at.toInt()),
           null => null,
         },
-        maxFileSizeBytes: settings.maxFileSizeBytes.toInt(),
-        retentionDays: settings.retentionDays,
-        storageQuotaBytes: settings.storageQuotaBytes.toInt(),
-        skipSecret: settings.skipSecret,
-        skipTransient: settings.skipTransient,
-        excludedAppIds: List.unmodifiable(settings.excludedAppIds),
-        lanVisibility: settings.lanVisibility,
-        syncEnabled: settings.syncEnabled,
-        relayUrl: settings.relayUrl,
-        portMapping: settings.portMapping,
-        instantClipboard: settings.instantClipboard,
-        notifyOnCopy: settings.notifyOnCopy,
-        notificationPreview: settings.notificationPreview,
-        soundOnCopy: settings.soundOnCopy,
-        fileStorage: switch (settings.fileStorage) {
-          runtime.RuntimeFileStorage.link => FileStorageMode.link,
-          runtime.RuntimeFileStorage.copy => FileStorageMode.copy,
-        },
-        fileSaveFolder: settings.fileSaveFolder,
-        autoDownloadFiles: settings.autoDownloadFiles,
-        restoreClipboardOnStart: settings.restoreClipboardOnStart,
-        logLevel: switch (settings.logLevel) {
-          runtime.RuntimeLogLevel.error => RuntimeLogLevel.error,
-          runtime.RuntimeLogLevel.warning => RuntimeLogLevel.warning,
-          runtime.RuntimeLogLevel.info => RuntimeLogLevel.info,
-          runtime.RuntimeLogLevel.debug => RuntimeLogLevel.debug,
-        },
-      );
+      ),
+      null => null,
+    },
+    maxFileSizeBytes: settings.maxFileSizeBytes.toInt(),
+    retentionDays: settings.retentionDays,
+    storageQuotaBytes: settings.storageQuotaBytes.toInt(),
+    skipSecret: settings.skipSecret,
+    secretUnlock: switch (settings.secretUnlock) {
+      runtime.RuntimeSecretUnlock.always => SecretUnlock.always,
+      runtime.RuntimeSecretUnlock.session => SecretUnlock.session,
+      runtime.RuntimeSecretUnlock.oneMinute => SecretUnlock.oneMinute,
+      runtime.RuntimeSecretUnlock.fiveMinutes => SecretUnlock.fiveMinutes,
+      runtime.RuntimeSecretUnlock.fifteenMinutes => SecretUnlock.fifteenMinutes,
+      runtime.RuntimeSecretUnlock.thirtyMinutes => SecretUnlock.thirtyMinutes,
+      runtime.RuntimeSecretUnlock.oneHour => SecretUnlock.oneHour,
+      runtime.RuntimeSecretUnlock.never => SecretUnlock.never,
+    },
+    skipTransient: settings.skipTransient,
+    excludedAppIds: List.unmodifiable(settings.excludedAppIds),
+    lanVisibility: settings.lanVisibility,
+    syncEnabled: settings.syncEnabled,
+    relayUrl: settings.relayUrl,
+    portMapping: settings.portMapping,
+    instantClipboard: settings.instantClipboard,
+    notifyOnCopy: settings.notifyOnCopy,
+    notificationPreview: settings.notificationPreview,
+    soundOnCopy: settings.soundOnCopy,
+    fileStorage: switch (settings.fileStorage) {
+      runtime.RuntimeFileStorage.link => FileStorageMode.link,
+      runtime.RuntimeFileStorage.copy => FileStorageMode.copy,
+    },
+    fileSaveFolder: settings.fileSaveFolder,
+    autoDownloadFiles: settings.autoDownloadFiles,
+    restoreClipboardOnStart: settings.restoreClipboardOnStart,
+    logLevel: switch (settings.logLevel) {
+      runtime.RuntimeLogLevel.error => RuntimeLogLevel.error,
+      runtime.RuntimeLogLevel.warning => RuntimeLogLevel.warning,
+      runtime.RuntimeLogLevel.info => RuntimeLogLevel.info,
+      runtime.RuntimeLogLevel.debug => RuntimeLogLevel.debug,
+    },
+  );
 }

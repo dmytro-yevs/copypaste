@@ -52,6 +52,9 @@ class WidgetTapTest {
     /** Answers a preview for this id instead of the requested one. */
     private var previewId: String? = null
 
+    /** The runtime's secret lock; `unlock_secrets` opens it as a session unlock does. */
+    private var secretsLocked = true
+
     private val access = JsonRuntimeAccess { raw -> answer(JSONObject(raw)) }
     private val direct = Executor { it.run() }
     private val worker = RuntimeAccessWorker(access, direct, direct)
@@ -83,6 +86,13 @@ class WidgetTapTest {
                     annotations[id]?.let { found.put(JSONObject().put("id", id).put("annotations", it)) }
                 }
                 JSONObject().put("clip_annotations", found)
+            }
+            "get_spoiler_state", "unlock_secrets" -> {
+                if (name == "unlock_secrets") secretsLocked = false
+                JSONObject().put(
+                    "spoiler_state",
+                    JSONObject().put("revision", 0).put("revealed_ids", JSONArray()).put("locked", secretsLocked),
+                )
             }
             else -> JSONObject().put("empty", JSONObject())
         }
@@ -157,6 +167,11 @@ class WidgetTapTest {
         assertNull(shadowOf(plain).nextStartedActivityForResult)
         assertEquals(listOf("secret", "plain"), copied())
         assertTrue(plain.isFinishing)
+
+        // The verification was recorded in the runtime, which now keeps secrets unlocked.
+        val (masked, _) = tap("masked")
+        assertNull(shadowOf(masked).nextStartedActivityForResult)
+        assertEquals(listOf("secret", "plain", "masked"), copied())
     }
 
     @Test fun aGoneOrExpiredClipIsRefusedWithoutAPrompt() {

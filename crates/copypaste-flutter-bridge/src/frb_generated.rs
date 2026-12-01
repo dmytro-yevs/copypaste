@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0-beta.5";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 235852237;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1035256714;
 
 // Section: executor
 
@@ -2897,6 +2897,41 @@ fn wire__crate__api__devices__list_peers_impl(
         },
     )
 }
+fn wire__crate__api__history__lock_secrets_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "lock_secrets",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::api::error::RuntimeError>(
+                    (move || async move {
+                        let output_ok = crate::api::history::lock_secrets().await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__modules__module_answer_prompt_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -5742,6 +5777,41 @@ fn wire__crate__api__paste_queue__undo_clear_paste_queue_impl(
         },
     )
 }
+fn wire__crate__api__history__unlock_secrets_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "unlock_secrets",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::api::error::RuntimeError>(
+                    (move || async move {
+                        let output_ok = crate::api::history::unlock_secrets().await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__devices__unpair_device_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -7921,6 +7991,19 @@ impl SseDecode for Option<crate::api::settings::RuntimeLogLevel> {
     }
 }
 
+impl SseDecode for Option<crate::api::settings::RuntimeSecretUnlock> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::settings::RuntimeSecretUnlock>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::settings::RuntimeSettingsHealth> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8765,6 +8848,24 @@ impl SseDecode for crate::api::devices::RuntimePeerSyncStatus {
     }
 }
 
+impl SseDecode for crate::api::settings::RuntimeSecretUnlock {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::settings::RuntimeSecretUnlock::Always,
+            1 => crate::api::settings::RuntimeSecretUnlock::Session,
+            2 => crate::api::settings::RuntimeSecretUnlock::OneMinute,
+            3 => crate::api::settings::RuntimeSecretUnlock::FiveMinutes,
+            4 => crate::api::settings::RuntimeSecretUnlock::FifteenMinutes,
+            5 => crate::api::settings::RuntimeSecretUnlock::ThirtyMinutes,
+            6 => crate::api::settings::RuntimeSecretUnlock::OneHour,
+            7 => crate::api::settings::RuntimeSecretUnlock::Never,
+            _ => unreachable!("Invalid variant for RuntimeSecretUnlock: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::settings::RuntimeSettingsData {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -8788,6 +8889,8 @@ impl SseDecode for crate::api::settings::RuntimeSettingsData {
         let mut var_autoDownloadFiles = <bool>::sse_decode(deserializer);
         let mut var_restoreClipboardOnStart = <bool>::sse_decode(deserializer);
         let mut var_logLevel = <crate::api::settings::RuntimeLogLevel>::sse_decode(deserializer);
+        let mut var_secretUnlock =
+            <crate::api::settings::RuntimeSecretUnlock>::sse_decode(deserializer);
         let mut var_storageUsage =
             <Option<crate::api::settings::RuntimeStorageUsage>>::sse_decode(deserializer);
         return crate::api::settings::RuntimeSettingsData {
@@ -8810,6 +8913,7 @@ impl SseDecode for crate::api::settings::RuntimeSettingsData {
             auto_download_files: var_autoDownloadFiles,
             restore_clipboard_on_start: var_restoreClipboardOnStart,
             log_level: var_logLevel,
+            secret_unlock: var_secretUnlock,
             storage_usage: var_storageUsage,
         };
     }
@@ -8851,6 +8955,8 @@ impl SseDecode for crate::api::settings::RuntimeSettingsPatch {
         let mut var_restoreClipboardOnStart = <Option<bool>>::sse_decode(deserializer);
         let mut var_logLevel =
             <Option<crate::api::settings::RuntimeLogLevel>>::sse_decode(deserializer);
+        let mut var_secretUnlock =
+            <Option<crate::api::settings::RuntimeSecretUnlock>>::sse_decode(deserializer);
         return crate::api::settings::RuntimeSettingsPatch {
             max_file_size_bytes: var_maxFileSizeBytes,
             skip_secret: var_skipSecret,
@@ -8871,6 +8977,7 @@ impl SseDecode for crate::api::settings::RuntimeSettingsPatch {
             auto_download_files: var_autoDownloadFiles,
             restore_clipboard_on_start: var_restoreClipboardOnStart,
             log_level: var_logLevel,
+            secret_unlock: var_secretUnlock,
         };
     }
 }
@@ -8983,9 +9090,11 @@ impl SseDecode for crate::api::history::SpoilerState {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_revision = <u64>::sse_decode(deserializer);
         let mut var_revealedIds = <Vec<String>>::sse_decode(deserializer);
+        let mut var_locked = <bool>::sse_decode(deserializer);
         return crate::api::history::SpoilerState {
             revision: var_revision,
             revealed_ids: var_revealedIds,
+            locked: var_locked,
         };
     }
 }
@@ -9778,272 +9887,274 @@ fn pde_ffi_dispatcher_primary_impl(
             data_len,
         ),
         76 => wire__crate__api__devices__list_peers_impl(port, ptr, rust_vec_len, data_len),
-        77 => {
+        77 => wire__crate__api__history__lock_secrets_impl(port, ptr, rust_vec_len, data_len),
+        78 => {
             wire__crate__api__modules__module_answer_prompt_impl(port, ptr, rust_vec_len, data_len)
         }
-        78 => wire__crate__api__modules__module_install_impl(port, ptr, rust_vec_len, data_len),
-        79 => wire__crate__api__modules__module_invoke_impl(port, ptr, rust_vec_len, data_len),
-        80 => wire__crate__api__modules__module_prompts_impl(port, ptr, rust_vec_len, data_len),
-        81 => wire__crate__api__modules__module_remove_impl(port, ptr, rust_vec_len, data_len),
-        82 => wire__crate__api__modules__module_set_enabled_impl(port, ptr, rust_vec_len, data_len),
-        83 => wire__crate__api__modules__module_set_locale_impl(port, ptr, rust_vec_len, data_len),
-        84 => wire__crate__api__modules__module_set_preferences_impl(
+        79 => wire__crate__api__modules__module_install_impl(port, ptr, rust_vec_len, data_len),
+        80 => wire__crate__api__modules__module_invoke_impl(port, ptr, rust_vec_len, data_len),
+        81 => wire__crate__api__modules__module_prompts_impl(port, ptr, rust_vec_len, data_len),
+        82 => wire__crate__api__modules__module_remove_impl(port, ptr, rust_vec_len, data_len),
+        83 => wire__crate__api__modules__module_set_enabled_impl(port, ptr, rust_vec_len, data_len),
+        84 => wire__crate__api__modules__module_set_locale_impl(port, ptr, rust_vec_len, data_len),
+        85 => wire__crate__api__modules__module_set_preferences_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        85 => {
+        86 => {
             wire__crate__api__modules__module_stage_update_impl(port, ptr, rust_vec_len, data_len)
         }
-        86 => wire__crate__api__modules__modules_list_impl(port, ptr, rust_vec_len, data_len),
-        87 => wire__crate__api__paste_queue__move_paste_queue_entry_impl(
+        87 => wire__crate__api__modules__modules_list_impl(port, ptr, rust_vec_len, data_len),
+        88 => wire__crate__api__paste_queue__move_paste_queue_entry_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        88 => wire__crate__api__pairing__pairing_ceremony_status_impl(
+        89 => wire__crate__api__pairing__pairing_ceremony_status_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        89 => wire__crate__api__paste_queue__paste_queue_preferences_impl(
+        90 => wire__crate__api__paste_queue__paste_queue_preferences_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        90 => {
+        91 => {
             wire__crate__api__paste_queue__paste_queue_state_impl(port, ptr, rust_vec_len, data_len)
         }
-        91 => wire__crate__api__runtime__platform_capabilities_json_impl(
+        92 => wire__crate__api__runtime__platform_capabilities_json_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        92 => wire__crate__api__rules__preview_content_rule_impl(port, ptr, rust_vec_len, data_len),
-        93 => {
+        93 => wire__crate__api__rules__preview_content_rule_impl(port, ptr, rust_vec_len, data_len),
+        94 => {
             wire__crate__api__transforms__preview_transform_impl(port, ptr, rust_vec_len, data_len)
         }
-        94 => wire__crate__api__history__query_clips_impl(port, ptr, rust_vec_len, data_len),
-        95 => {
+        95 => wire__crate__api__history__query_clips_impl(port, ptr, rust_vec_len, data_len),
+        96 => {
             wire__crate__api__diagnostics__record_app_event_impl(port, ptr, rust_vec_len, data_len)
         }
-        96 => {
+        97 => {
             wire__crate__api__diagnostics__record_dart_error_impl(port, ptr, rust_vec_len, data_len)
         }
-        97 => wire__crate__api__runtime__release_desktop_runtime_impl(
+        98 => wire__crate__api__runtime__release_desktop_runtime_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        98 => wire__crate__api__paste_queue__remove_paste_queue_entries_impl(
+        99 => wire__crate__api__paste_queue__remove_paste_queue_entries_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        99 => wire__crate__api__paste_queue__remove_pasted_queue_entries_impl(
+        100 => wire__crate__api__paste_queue__remove_pasted_queue_entries_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        100 => {
+        101 => {
             wire__crate__api__rules__reorder_content_rule_impl(port, ptr, rust_vec_len, data_len)
         }
-        101 => {
+        102 => {
             wire__crate__api__history__reorder_pinned_clips_impl(port, ptr, rust_vec_len, data_len)
         }
-        102 => wire__crate__api__pairing__request_nearby_pairing_impl(
+        103 => wire__crate__api__pairing__request_nearby_pairing_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        103 => wire__crate__api__devices__rescan_devices_impl(port, ptr, rust_vec_len, data_len),
-        104 => wire__crate__api__rules__reset_builtin_content_rule_impl(
+        104 => wire__crate__api__devices__rescan_devices_impl(port, ptr, rust_vec_len, data_len),
+        105 => wire__crate__api__rules__reset_builtin_content_rule_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        105 => wire__crate__api__clips__restore_clipboard_impl(port, ptr, rust_vec_len, data_len),
-        106 => wire__crate__api__storage__restore_clipboard_on_start_impl(
+        106 => wire__crate__api__clips__restore_clipboard_impl(port, ptr, rust_vec_len, data_len),
+        107 => wire__crate__api__storage__restore_clipboard_on_start_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        107 => {
+        108 => {
             wire__crate__api__rules__restore_content_rule_impl(port, ptr, rust_vec_len, data_len)
         }
-        108 => wire__crate__api__rules__restore_content_rule_conflict_impl(
+        109 => wire__crate__api__rules__restore_content_rule_conflict_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        109 => wire__crate__api__backup__restore_history_impl(port, ptr, rust_vec_len, data_len),
-        110 => wire__crate__api__pairing__reveal_pairing_invitation_impl(
+        110 => wire__crate__api__backup__restore_history_impl(port, ptr, rust_vec_len, data_len),
+        111 => wire__crate__api__pairing__reveal_pairing_invitation_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        111 => {
+        112 => {
             wire__crate__api__pairing__reveal_pairing_sas_impl(port, ptr, rust_vec_len, data_len)
         }
-        112 => wire__crate__api__paste_queue__reverse_paste_queue_impl(
+        113 => wire__crate__api__paste_queue__reverse_paste_queue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        113 => wire__crate__api__devices__revoke_device_impl(port, ptr, rust_vec_len, data_len),
-        114 => wire__crate__api__transforms__run_transform_impl(port, ptr, rust_vec_len, data_len),
-        115 => wire__crate__api__settings__runtime_settings_patch_default_impl(
+        114 => wire__crate__api__devices__revoke_device_impl(port, ptr, rust_vec_len, data_len),
+        115 => wire__crate__api__transforms__run_transform_impl(port, ptr, rust_vec_len, data_len),
+        116 => wire__crate__api__settings__runtime_settings_patch_default_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        116 => wire__crate__api__runtime__runtime_status_impl(port, ptr, rust_vec_len, data_len),
-        117 => wire__crate__api__clips__save_clip_edit_impl(port, ptr, rust_vec_len, data_len),
-        118 => wire__crate__api__files__save_clip_file_impl(port, ptr, rust_vec_len, data_len),
-        119 => wire__crate__api__rules__save_content_rule_impl(port, ptr, rust_vec_len, data_len),
-        120 => wire__crate__api__history__save_history_tag_impl(port, ptr, rust_vec_len, data_len),
-        121 => wire__crate__api__transforms__save_transform_pipeline_impl(
+        117 => wire__crate__api__runtime__runtime_status_impl(port, ptr, rust_vec_len, data_len),
+        118 => wire__crate__api__clips__save_clip_edit_impl(port, ptr, rust_vec_len, data_len),
+        119 => wire__crate__api__files__save_clip_file_impl(port, ptr, rust_vec_len, data_len),
+        120 => wire__crate__api__rules__save_content_rule_impl(port, ptr, rust_vec_len, data_len),
+        121 => wire__crate__api__history__save_history_tag_impl(port, ptr, rust_vec_len, data_len),
+        122 => wire__crate__api__transforms__save_transform_pipeline_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        122 => wire__crate__api__history__search_clips_impl(port, ptr, rust_vec_len, data_len),
-        123 => {
+        123 => wire__crate__api__history__search_clips_impl(port, ptr, rust_vec_len, data_len),
+        124 => {
             wire__crate__api__devices__send_clips_to_devices_impl(port, ptr, rust_vec_len, data_len)
         }
-        124 => {
+        125 => {
             wire__crate__api__runtime__set_capture_paused_impl(port, ptr, rust_vec_len, data_len)
         }
-        125 => wire__crate__api__clips__set_clip_pinned_impl(port, ptr, rust_vec_len, data_len),
-        126 => wire__crate__api__clips__set_clip_secret_impl(port, ptr, rust_vec_len, data_len),
-        127 => wire__crate__api__rules__set_content_rule_enabled_impl(
+        126 => wire__crate__api__clips__set_clip_pinned_impl(port, ptr, rust_vec_len, data_len),
+        127 => wire__crate__api__clips__set_clip_secret_impl(port, ptr, rust_vec_len, data_len),
+        128 => wire__crate__api__rules__set_content_rule_enabled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        128 => wire__crate__api__device_sync__set_device_sync_policy_impl(
+        129 => wire__crate__api__device_sync__set_device_sync_policy_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        129 => wire__crate__api__paste_queue__set_paste_queue_collecting_impl(
+        130 => wire__crate__api__paste_queue__set_paste_queue_collecting_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        130 => wire__crate__api__paste_queue__set_paste_queue_preferences_impl(
+        131 => wire__crate__api__paste_queue__set_paste_queue_preferences_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        131 => {
+        132 => {
             wire__crate__api__history__set_spoiler_revealed_impl(port, ptr, rust_vec_len, data_len)
         }
-        132 => {
+        133 => {
             wire__crate__api__devices__set_this_device_name_impl(port, ptr, rust_vec_len, data_len)
         }
-        133 => wire__crate__api__device_sync__set_this_device_sync_impl(
+        134 => wire__crate__api__device_sync__set_this_device_sync_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        134 => wire__crate__api__transforms__set_transform_preference_impl(
+        135 => wire__crate__api__transforms__set_transform_preference_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        135 => wire__crate__api__transforms__set_transform_set_member_impl(
+        136 => wire__crate__api__transforms__set_transform_set_member_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__paste_queue__skip_paste_queue_entry_impl(
+        137 => wire__crate__api__paste_queue__skip_paste_queue_entry_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        137 => wire__crate__api__clips__source_app_icon_impl(port, ptr, rust_vec_len, data_len),
-        138 => wire__crate__api__space__space_status_impl(port, ptr, rust_vec_len, data_len),
-        139 => {
+        138 => wire__crate__api__clips__source_app_icon_impl(port, ptr, rust_vec_len, data_len),
+        139 => wire__crate__api__space__space_status_impl(port, ptr, rust_vec_len, data_len),
+        140 => {
             wire__crate__api__runtime__start_desktop_runtime_impl(port, ptr, rust_vec_len, data_len)
         }
-        140 => wire__crate__api__files__start_file_download_impl(port, ptr, rust_vec_len, data_len),
-        141 => wire__crate__api__paste_queue__step_back_paste_queue_impl(
+        141 => wire__crate__api__files__start_file_download_impl(port, ptr, rust_vec_len, data_len),
+        142 => wire__crate__api__paste_queue__step_back_paste_queue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        142 => {
+        143 => {
             wire__crate__api__runtime__stop_desktop_runtime_impl(port, ptr, rust_vec_len, data_len)
         }
-        143 => wire__crate__api__storage__storage_breakdown_impl(port, ptr, rust_vec_len, data_len),
-        144 => {
+        144 => wire__crate__api__storage__storage_breakdown_impl(port, ptr, rust_vec_len, data_len),
+        145 => {
             wire__crate__api__transforms__suggest_transforms_impl(port, ptr, rust_vec_len, data_len)
         }
-        145 => wire__crate__api__devices__sync_devices_impl(port, ptr, rust_vec_len, data_len),
-        146 => wire__crate__api__rules__test_content_rule_impl(port, ptr, rust_vec_len, data_len),
-        147 => wire__crate__api__devices__this_device_name_impl(port, ptr, rust_vec_len, data_len),
-        148 => wire__crate__api__transforms__transform_catalogue_impl(
+        146 => wire__crate__api__devices__sync_devices_impl(port, ptr, rust_vec_len, data_len),
+        147 => wire__crate__api__rules__test_content_rule_impl(port, ptr, rust_vec_len, data_len),
+        148 => wire__crate__api__devices__this_device_name_impl(port, ptr, rust_vec_len, data_len),
+        149 => wire__crate__api__transforms__transform_catalogue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        149 => wire__crate__api__transforms__transform_pipelines_impl(
+        150 => wire__crate__api__transforms__transform_pipelines_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        150 => wire__crate__api__transforms__transform_preferences_impl(
+        151 => wire__crate__api__transforms__transform_preferences_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        151 => wire__crate__api__paste_queue__undo_clear_paste_queue_impl(
+        152 => wire__crate__api__paste_queue__undo_clear_paste_queue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        152 => wire__crate__api__devices__unpair_device_impl(port, ptr, rust_vec_len, data_len),
-        153 => wire__crate__api__settings__update_runtime_settings_impl(
+        153 => wire__crate__api__history__unlock_secrets_impl(port, ptr, rust_vec_len, data_len),
+        154 => wire__crate__api__devices__unpair_device_impl(port, ptr, rust_vec_len, data_len),
+        155 => wire__crate__api__settings__update_runtime_settings_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        154 => wire__crate__api__storage__upgrade_backups_impl(port, ptr, rust_vec_len, data_len),
-        155 => {
+        156 => wire__crate__api__storage__upgrade_backups_impl(port, ptr, rust_vec_len, data_len),
+        157 => {
             wire__crate__api__rules__validate_content_rule_impl(port, ptr, rust_vec_len, data_len)
         }
-        156 => wire__crate__api__runtime__watch_runtime_impl(port, ptr, rust_vec_len, data_len),
+        158 => wire__crate__api__runtime__watch_runtime_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -12360,6 +12471,33 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::devices::RuntimePeerSyncStatu
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::settings::RuntimeSecretUnlock {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Always => 0.into_dart(),
+            Self::Session => 1.into_dart(),
+            Self::OneMinute => 2.into_dart(),
+            Self::FiveMinutes => 3.into_dart(),
+            Self::FifteenMinutes => 4.into_dart(),
+            Self::ThirtyMinutes => 5.into_dart(),
+            Self::OneHour => 6.into_dart(),
+            Self::Never => 7.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::settings::RuntimeSecretUnlock
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::settings::RuntimeSecretUnlock>
+    for crate::api::settings::RuntimeSecretUnlock
+{
+    fn into_into_dart(self) -> crate::api::settings::RuntimeSecretUnlock {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::settings::RuntimeSettingsData {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -12382,6 +12520,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::settings::RuntimeSettingsData
             self.auto_download_files.into_into_dart().into_dart(),
             self.restore_clipboard_on_start.into_into_dart().into_dart(),
             self.log_level.into_into_dart().into_dart(),
+            self.secret_unlock.into_into_dart().into_dart(),
             self.storage_usage.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -12442,6 +12581,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::settings::RuntimeSettingsPatc
             self.auto_download_files.into_into_dart().into_dart(),
             self.restore_clipboard_on_start.into_into_dart().into_dart(),
             self.log_level.into_into_dart().into_dart(),
+            self.secret_unlock.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -12589,6 +12729,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::history::SpoilerState {
         [
             self.revision.into_into_dart().into_dart(),
             self.revealed_ids.into_into_dart().into_dart(),
+            self.locked.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -14867,6 +15008,16 @@ impl SseEncode for Option<crate::api::settings::RuntimeLogLevel> {
     }
 }
 
+impl SseEncode for Option<crate::api::settings::RuntimeSecretUnlock> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::settings::RuntimeSecretUnlock>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::settings::RuntimeSettingsHealth> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15538,6 +15689,28 @@ impl SseEncode for crate::api::devices::RuntimePeerSyncStatus {
     }
 }
 
+impl SseEncode for crate::api::settings::RuntimeSecretUnlock {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::settings::RuntimeSecretUnlock::Always => 0,
+                crate::api::settings::RuntimeSecretUnlock::Session => 1,
+                crate::api::settings::RuntimeSecretUnlock::OneMinute => 2,
+                crate::api::settings::RuntimeSecretUnlock::FiveMinutes => 3,
+                crate::api::settings::RuntimeSecretUnlock::FifteenMinutes => 4,
+                crate::api::settings::RuntimeSecretUnlock::ThirtyMinutes => 5,
+                crate::api::settings::RuntimeSecretUnlock::OneHour => 6,
+                crate::api::settings::RuntimeSecretUnlock::Never => 7,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::settings::RuntimeSettingsData {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15560,6 +15733,7 @@ impl SseEncode for crate::api::settings::RuntimeSettingsData {
         <bool>::sse_encode(self.auto_download_files, serializer);
         <bool>::sse_encode(self.restore_clipboard_on_start, serializer);
         <crate::api::settings::RuntimeLogLevel>::sse_encode(self.log_level, serializer);
+        <crate::api::settings::RuntimeSecretUnlock>::sse_encode(self.secret_unlock, serializer);
         <Option<crate::api::settings::RuntimeStorageUsage>>::sse_encode(
             self.storage_usage,
             serializer,
@@ -15600,6 +15774,10 @@ impl SseEncode for crate::api::settings::RuntimeSettingsPatch {
         <Option<bool>>::sse_encode(self.auto_download_files, serializer);
         <Option<bool>>::sse_encode(self.restore_clipboard_on_start, serializer);
         <Option<crate::api::settings::RuntimeLogLevel>>::sse_encode(self.log_level, serializer);
+        <Option<crate::api::settings::RuntimeSecretUnlock>>::sse_encode(
+            self.secret_unlock,
+            serializer,
+        );
     }
 }
 
@@ -15669,6 +15847,7 @@ impl SseEncode for crate::api::history::SpoilerState {
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u64>::sse_encode(self.revision, serializer);
         <Vec<String>>::sse_encode(self.revealed_ids, serializer);
+        <bool>::sse_encode(self.locked, serializer);
     }
 }
 

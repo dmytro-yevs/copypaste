@@ -8,7 +8,7 @@ import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `runtime_settings_health`, `runtime_settings`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
 
 Future<RuntimeSettingsData> getRuntimeSettings() =>
     RustLib.instance.api.crateApiSettingsGetRuntimeSettings();
@@ -22,6 +22,18 @@ enum RuntimeFileStorage { link, copy }
 
 /// How much the runtime log records on this device.
 enum RuntimeLogLevel { error, warning, info, debug }
+
+/// When secret clips ask the device owner to verify.
+enum RuntimeSecretUnlock {
+  always,
+  session,
+  oneMinute,
+  fiveMinutes,
+  fifteenMinutes,
+  thirtyMinutes,
+  oneHour,
+  never,
+}
 
 class RuntimeSettingsData {
   final BigInt maxFileSizeBytes;
@@ -47,6 +59,7 @@ class RuntimeSettingsData {
   final bool autoDownloadFiles;
   final bool restoreClipboardOnStart;
   final RuntimeLogLevel logLevel;
+  final RuntimeSecretUnlock secretUnlock;
 
   /// Absent when the runtime did not report it; never an estimate.
   final RuntimeStorageUsage? storageUsage;
@@ -71,6 +84,7 @@ class RuntimeSettingsData {
     required this.autoDownloadFiles,
     required this.restoreClipboardOnStart,
     required this.logLevel,
+    required this.secretUnlock,
     this.storageUsage,
   });
 
@@ -95,6 +109,7 @@ class RuntimeSettingsData {
       autoDownloadFiles.hashCode ^
       restoreClipboardOnStart.hashCode ^
       logLevel.hashCode ^
+      secretUnlock.hashCode ^
       storageUsage.hashCode;
 
   @override
@@ -121,6 +136,7 @@ class RuntimeSettingsData {
           autoDownloadFiles == other.autoDownloadFiles &&
           restoreClipboardOnStart == other.restoreClipboardOnStart &&
           logLevel == other.logLevel &&
+          secretUnlock == other.secretUnlock &&
           storageUsage == other.storageUsage;
 }
 
@@ -169,6 +185,7 @@ class RuntimeSettingsPatch {
   final bool? autoDownloadFiles;
   final bool? restoreClipboardOnStart;
   final RuntimeLogLevel? logLevel;
+  final RuntimeSecretUnlock? secretUnlock;
 
   const RuntimeSettingsPatch({
     this.maxFileSizeBytes,
@@ -190,6 +207,7 @@ class RuntimeSettingsPatch {
     this.autoDownloadFiles,
     this.restoreClipboardOnStart,
     this.logLevel,
+    this.secretUnlock,
   });
 
   static Future<RuntimeSettingsPatch> default_() =>
@@ -215,7 +233,8 @@ class RuntimeSettingsPatch {
       fileSaveFolder.hashCode ^
       autoDownloadFiles.hashCode ^
       restoreClipboardOnStart.hashCode ^
-      logLevel.hashCode;
+      logLevel.hashCode ^
+      secretUnlock.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -240,7 +259,8 @@ class RuntimeSettingsPatch {
           fileSaveFolder == other.fileSaveFolder &&
           autoDownloadFiles == other.autoDownloadFiles &&
           restoreClipboardOnStart == other.restoreClipboardOnStart &&
-          logLevel == other.logLevel;
+          logLevel == other.logLevel &&
+          secretUnlock == other.secretUnlock;
 }
 
 /// History weighed against the storage quota, from one settings reply.

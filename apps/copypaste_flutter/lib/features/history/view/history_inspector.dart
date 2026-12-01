@@ -222,6 +222,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
                       ),
                       clipId: clip.id,
                       controller: controller.spoilers,
+                      unlock: () => controller.secrets.unlock([clip]),
                       child: _HistoryMetadataTable(
                         clip: clip,
                         controller: controller,
@@ -609,11 +610,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
                 const ButtonStyle.secondaryIcon(),
               ),
               onPressed: ocr.canRun
-                  ? () => showHistoryOcrDialog(
-                      context,
-                      controller: ocr,
-                      clip: clip,
-                    )
+                  ? () => unawaited(_recognize(context, clip))
                   : null,
               child: const AppIconFrame(child: Icon(LucideIcons.scanText)),
             ),
@@ -653,7 +650,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
                   ? const ButtonStyle.primaryIcon()
                   : const ButtonStyle.primary(),
             ),
-            onPressed: () => _copy(context, plainText: false),
+            onPressed: () => unawaited(_copy(context, clip, plainText: false)),
             leading: iconOnly
                 ? null
                 : const AppIconFrame(child: Icon(LucideIcons.copy)),
@@ -684,7 +681,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
               ),
               onChanged: (plainText) {
                 if (plainText == true) {
-                  unawaited(_copy(context, plainText: true));
+                  unawaited(_copy(context, clip, plainText: true));
                 }
               },
               popup: SelectPopup<bool>.noVirtualization(
@@ -744,7 +741,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
         return item(
           LucideIcons.copy,
           strings.commonCopy,
-          () => unawaited(_copy(context, plainText: false)),
+          () => unawaited(_copy(context, clip, plainText: false)),
         );
       case _FooterSlot.share:
         return item(
@@ -815,11 +812,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
         return item(
           LucideIcons.scanText,
           strings.historyRecognizeImageText,
-          ocr.canRun
-              ? () => unawaited(
-                  showHistoryOcrDialog(context, controller: ocr, clip: clip),
-                )
-              : null,
+          ocr.canRun ? () => unawaited(_recognize(context, clip)) : null,
         );
       case _FooterSlot.delete:
         return item(
@@ -931,16 +924,23 @@ class _HistoryInspectorState extends State<HistoryInspector> {
     ),
   );
 
-  Future<void> _copy(BuildContext context, {required bool plainText}) async {
-    final copied = await controller.transfers.copySelected(
-      plainText: plainText,
-    );
-    if (!copied || !context.mounted) return;
-    AppToast.show(
+  Future<void> _copy(
+    BuildContext context,
+    HistoryClip clip, {
+    required bool plainText,
+  }) => copyHistoryClip(
+    context,
+    controller: controller,
+    clipId: clip.id,
+    plainText: plainText,
+  );
+
+  Future<void> _recognize(BuildContext context, HistoryClip clip) async {
+    if (!await controller.secrets.unlock([clip]) || !context.mounted) return;
+    await showHistoryOcrDialog(
       context,
-      title: context.l10n.historyCopiedTitle,
-      message: plainText ? context.l10n.historyPlainTextCopied : null,
-      tone: AppToastTone.success,
+      controller: controller.ocr!,
+      clip: clip,
     );
   }
 
@@ -1140,6 +1140,7 @@ class _HistoryDetailContent extends StatelessWidget {
           key: ValueKey('$keyPrefix-${clip.id}-$presentationRevision'),
           clipId: clip.id,
           controller: controller.spoilers,
+          unlock: () => controller.secrets.unlock([clip]),
           child: child,
         )
       : child;

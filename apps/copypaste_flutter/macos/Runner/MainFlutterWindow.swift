@@ -707,6 +707,8 @@ private final class QuickPastePresentationWindow: NSObject, NSWindowDelegate {
   private var deviceAuthentication: MacosDeviceAuthentication?
   private let pasteSession = QuickPastePasteSession()
   private var performingAction = false
+  private var verifyingOwner = false
+  private var ownerVerification: UInt64 = 0
   private var closed = false
   private var inspectorVisible = false
   private var inspectorPinned = false
@@ -777,6 +779,9 @@ private final class QuickPastePresentationWindow: NSObject, NSWindowDelegate {
     SharedPreferencesPlugin.register(with: controller.registrar(forPlugin: "SharedPreferencesPlugin"))
     MacosMemoryPressure.shared.register(engine: engine)
     deviceAuthentication = MacosDeviceAuthentication(binaryMessenger: engine.binaryMessenger)
+    deviceAuthentication?.onVerifyingChanged = { [weak self] verifying in
+      self?.ownerVerificationChanged(verifying)
+    }
     configureContextChannel()
   }
 
@@ -887,7 +892,7 @@ private final class QuickPastePresentationWindow: NSObject, NSWindowDelegate {
   }
 
   func windowDidResignKey(_ notification: Notification) {
-    guard !performingAction else { return }
+    guard !performingAction, !verifyingOwner else { return }
     // The file selector transfers key status to an attached save sheet.
     guard window.attachedSheet == nil else { return }
     if pasteSession.hasPendingPaste && !window.isVisible { return }
@@ -897,6 +902,29 @@ private final class QuickPastePresentationWindow: NSObject, NSWindowDelegate {
 
   func windowWillClose(_ notification: Notification) {
     close()
+  }
+
+  // The owner prompt takes key status, and focus returns to the previous app
+  // shortly after it answers. Stay up until then, then take key back.
+  private func ownerVerificationChanged(_ verifying: Bool) {
+    ownerVerification &+= 1
+    guard !verifying else {
+      verifyingOwner = true
+      return
+    }
+    restoreKeyAfterVerification()
+    let verification = ownerVerification
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+      guard let self, self.ownerVerification == verification else { return }
+      self.verifyingOwner = false
+      self.restoreKeyAfterVerification()
+    }
+  }
+
+  private func restoreKeyAfterVerification() {
+    guard !closed, pasteSession.id != 0, window.isVisible, !window.isKeyWindow else { return }
+    window.orderFrontRegardless()
+    window.makeKey()
   }
 
   private func hide() {

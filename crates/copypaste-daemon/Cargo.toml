@@ -71,16 +71,20 @@ clipboard-win = { version = "5.4", features = ["std"] }
 # this (`active-win-pos-rs` and friends) also return the window title, which is
 # user content we deliberately never read. See ADR-0018. WinTrust and
 # Cryptography verify the IPC client's Authenticode signer (peer identity).
-# Power subscribes to system resume for the deadline scheduler.
+# Power subscribes to system resume for the deadline scheduler, and to
+# suspend and session lock (a window class and WTS registration) for secrets.
 windows-sys = { version = "0.61", features = [
     "Win32_Foundation",
+    "Win32_Graphics_Gdi",
     "Win32_Security",
     "Win32_Security_Cryptography",
     "Win32_Security_Cryptography_Catalog",
     "Win32_Security_Cryptography_Sip",
     "Win32_Security_WinTrust",
     "Win32_System_DataExchange",
+    "Win32_System_LibraryLoader",
     "Win32_System_Power",
+    "Win32_System_RemoteDesktop",
     "Win32_System_Threading",
     "Win32_UI_WindowsAndMessaging",
 ] }
@@ -96,7 +100,7 @@ png.workspace = true
 core-foundation = "0.10.1"
 block2 = "0.5.1"
 objc2.workspace = true
-objc2-foundation = { workspace = true, features = ["NSThread", "NSNotification", "NSOperation", "NSDictionary", "NSURL", "NSValue", "NSBundle", "block2"] }
+objc2-foundation = { workspace = true, features = ["NSThread", "NSNotification", "NSDistributedNotificationCenter", "NSOperation", "NSDictionary", "NSURL", "NSValue", "NSBundle", "block2"] }
 objc2-app-kit = { workspace = true, features = ["NSResponder"] }
 security-framework.workspace = true
 

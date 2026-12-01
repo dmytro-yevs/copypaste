@@ -41,7 +41,7 @@ pub mod transport;
 pub use paths::{data_dir, database_path, socket_path};
 
 pub use config::{
-    ConfigData, ConfigError, ConfigPatch, FileStorageMode, Liveness, LogVerbosity,
+    ConfigData, ConfigError, ConfigPatch, FileStorageMode, Liveness, LogVerbosity, SecretUnlock,
     DEFAULT_STORAGE_QUOTA_BYTES, MAX_DECODED_IMAGE_MB, MAX_FILE_SIZE_BYTES, MAX_IMAGE_SIZE_BYTES,
     MAX_TEXT_SIZE_BYTES, MIN_DECODED_IMAGE_MB, MIN_FILE_SIZE_BYTES, MIN_IMAGE_SIZE_BYTES,
     MIN_STORAGE_QUOTA_BYTES, MIN_TEXT_SIZE_BYTES, POLL_INTERVAL_MAX_MS, POLL_INTERVAL_MIN_MS,
@@ -288,6 +288,12 @@ pub enum Method {
         id: Option<String>,
         revealed: bool,
     },
+    /// The device owner just verified: open secret clips as the configured
+    /// [`SecretUnlock`] allows.
+    UnlockSecrets,
+    /// Close the secret unlock and conceal every clip, for example when the
+    /// device locks or sleeps.
+    LockSecrets,
     /// Persist an explicit, synchronized secrecy choice for a live clip.
     SetSecret {
         id: String,
