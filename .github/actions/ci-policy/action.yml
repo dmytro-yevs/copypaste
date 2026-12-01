@@ -3,7 +3,7 @@ description: Run pinned workflow/security tools and portable policy/release regr
 runs:
   using: composite
   steps:
-  - uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
+  - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
     with:
       python-version: '3.12'
   - uses: dtolnay/rust-toolchain@7e38f4b43b4db5c8dd498af069a4f6196df1d067
