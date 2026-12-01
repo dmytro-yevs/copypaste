@@ -98,6 +98,7 @@ jobs:
       - run: python3 -m unittest discover -s scripts/release/tests -p 'test_linux_native_fixture_driver.py'
       - run: python3 -m unittest discover -s scripts/modules/tests -p 'test_*.py'
       - run: cargo +1.96 test --workspace --locked
+      - run: python3 scripts/ci/run-gates.py --gate clippy-workspace
       - name: SMS module recognition contracts
         run: |
           cargo +1.96 test --manifest-path modules/sms-codes/Cargo.toml --locked
