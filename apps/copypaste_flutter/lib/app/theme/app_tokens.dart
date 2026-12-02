@@ -145,7 +145,10 @@ abstract final class AppOverlaySize {
   /// side from [editorSideBySideMinWidth].
   static const double editorPanelMaxWidth = 880;
   static const double editorSideBySideMinWidth = 640;
-  static const double toastMaxWidth = 360;
+
+  /// Every toast takes this width, clamped on narrower windows, so a short
+  /// toast keeps to the window edge instead of shrinking to its text.
+  static const double toastWidth = 360;
   static const double dragHandleWidth = 36;
   static const double dragHandleHeight = 4;
 }

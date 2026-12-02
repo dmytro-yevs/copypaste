@@ -1336,8 +1336,8 @@ abstract final class AppTheme {
       expandingCurve: AppMotion.enterCurve,
       expandingDuration: AppMotion.resolve(context, AppMotion.standard),
       spacing: AppSpacing.sm,
-      toastConstraints: const BoxConstraints(
-        maxWidth: AppOverlaySize.toastMaxWidth,
+      toastConstraints: const BoxConstraints.tightFor(
+        width: AppOverlaySize.toastWidth,
       ),
     );
     final buttonThemedChild = ComponentTheme<PrimaryButtonTheme>(

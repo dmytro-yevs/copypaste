@@ -343,7 +343,7 @@ void main() {
     expect(AppControlSize.touch, 48);
     expect(AppOverlaySize.dialogMaxWidth, 480);
     expect(AppOverlaySize.drawerHeightFactor, 0.86);
-    expect(AppOverlaySize.toastMaxWidth, 360);
+    expect(AppOverlaySize.toastWidth, 360);
     expect(AppOverlaySize.dragHandleWidth, 36);
     expect(AppOverlaySize.dragHandleHeight, 4);
     expect(AppTheme.light.radius, 8 / 9);
@@ -462,8 +462,8 @@ void main() {
     expect(toastTheme?.padding, const EdgeInsets.all(AppSpacing.lg));
     expect(toastTheme?.spacing, AppSpacing.sm);
     expect(
-      toastTheme?.toastConstraints?.maxWidth,
-      AppOverlaySize.toastMaxWidth,
+      toastTheme?.toastConstraints,
+      const BoxConstraints.tightFor(width: AppOverlaySize.toastWidth),
     );
     expect(tooltipTheme?.surfaceOpacity, 1);
     expect(tooltipTheme?.surfaceBlur, 0);
