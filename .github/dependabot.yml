@@ -6,11 +6,8 @@
 #
 # GitHub Actions: weekly version updates keep the SHA pins in workflows and
 # composite actions current, skipping releases younger than a week. Each pull
-# request runs the full CI and CodeQL suites, so updates for both directories
-# arrive grouped: one pull request for major bumps, which need a review of
-# breaking changes, one for minor and patch bumps, and one for actions pinned
-# to a commit that carries no version, such as a branch head or a moving major
-# tag, which update-types cannot classify.
+# request runs the full CI and CodeQL suites, so all updates for both
+# directories arrive in one pull request.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -61,15 +58,10 @@ updates:
       interval: weekly
     cooldown:
       default-days: 7
-    # At most three pull requests, and three full CI runs, for each weekly
-    # batch. An update joins the first group it matches, so the last group,
-    # which has no update-types, takes only the unversioned updates.
+    # One group without update-types: an update joins the first group whose
+    # patterns it matches, so a group split by update type drops actions
+    # pinned to a commit with no version (a branch head or a moving major
+    # tag) into single pull requests.
     groups:
-      actions-major:
-        patterns: ["*"]
-        update-types: ["major"]
-      actions-minor-patch:
-        patterns: ["*"]
-        update-types: ["minor", "patch"]
-      actions-unversioned:
+      github-actions:
         patterns: ["*"]
