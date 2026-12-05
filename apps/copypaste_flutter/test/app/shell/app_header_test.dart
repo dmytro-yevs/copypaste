@@ -1,3 +1,4 @@
+import 'package:copypaste_flutter/app/app.dart';
 import 'package:copypaste_flutter/app/navigation/navigation.dart';
 import 'package:copypaste_flutter/app/shell/shell.dart';
 import 'package:copypaste_flutter/app/theme/app_theme.dart';
@@ -5,10 +6,8 @@ import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/devices/devices_gateway.dart';
 import 'package:copypaste_flutter/features/settings/controller/settings_controller.dart';
 import 'package:copypaste_flutter/features/settings/models/settings_models.dart';
-import 'package:copypaste_flutter/features/settings/models/storage_usage_text.dart';
 import 'package:copypaste_flutter/features/settings/models/sync_status.dart';
 import 'package:copypaste_flutter/features/settings/view/capture_header_action.dart';
-import 'package:copypaste_flutter/features/settings/view/storage_header_action.dart';
 import 'package:copypaste_flutter/features/settings/view/sync_header_action.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
@@ -28,8 +27,6 @@ const _deviceCommands = [
 void main() {
   late SettingsController settings;
   late AppNavigationController navigation;
-  late ValueNotifier<StorageUsage?> storage;
-  var storageOpened = 0;
 
   // Stage boundaries are only meaningful with the application typeface.
   setUpAll(() async {
@@ -69,16 +66,11 @@ void main() {
     );
     await settings.initialize();
     navigation = AppNavigationController();
-    storage = ValueNotifier(
-      const StorageUsage(usedBytes: 2254857830, quotaBytes: 5 * _gib),
-    );
-    storageOpened = 0;
   });
 
   tearDown(() {
     navigation.dispose();
     settings.dispose();
-    storage.dispose();
     AppStrings.useLocale(AppLocalization.fallback);
   });
 
@@ -125,10 +117,6 @@ void main() {
                     controller: settings,
                     onDrawerVisibilityChanged:
                         navigation.handleDrawerVisibilityChanged,
-                  ),
-                  StorageHeaderAction(
-                    usage: storage,
-                    onPressed: () => storageOpened++,
                   ),
                 ],
                 headerEnd: [
@@ -185,8 +173,6 @@ void main() {
       for (final key in [
         ..._entryPoints,
         'capture-header-toggle',
-        // Storage gives the bottom-navigation header room to its title.
-        if (stage.showsHeaderNavigation) 'storage-header-open',
         if (navigation.selectedDestination == AppDestination.devices)
           for (final (key, _) in _deviceCommands) key,
         if (stage.showsHeaderNavigation)
@@ -225,11 +211,6 @@ void main() {
       inHeader(find.text(' · ${l10n.syncHeaderDeviceCount(3)}')),
       stage.index < HeaderStage.labeled.index,
       'secondary status text',
-    );
-    expectPart(
-      inHeader(find.text(StorageUsageText.short(l10n, storage.value!))),
-      stage.index < HeaderStage.labeled.index,
-      'storage figures',
     );
     expectPart(
       inHeader(find.text(l10n.syncStatusUpToDate)),
@@ -370,11 +351,7 @@ void main() {
       expect(stageOf(tester), HeaderStage.detailed);
       final group = find.byKey(const ValueKey<String>('header-status-group'));
       final cells = [
-        for (final key in [
-          'capture-header-toggle',
-          'sync-header-open',
-          'storage-header-open',
-        ])
+        for (final key in ['capture-header-toggle', 'sync-header-open'])
           find.byKey(ValueKey<String>(key)),
       ];
       final transfers = find.byKey(const ValueKey<String>('transfers'));
@@ -479,7 +456,11 @@ void main() {
       expect(find.byIcon(LucideIcons.play), findsOneWidget);
 
       // Icon-only cells stay one object.
-      await pump(tester, width: 820);
+      var width = 1400.0;
+      while (stageOf(tester) != HeaderStage.compact && width > 640) {
+        width -= 13;
+        await pump(tester, width: width);
+      }
       expect(stageOf(tester), HeaderStage.compact);
       expectOneGroup('compact');
       expect(find.text('Paused'), findsNothing);
@@ -511,89 +492,29 @@ void main() {
     variant: TargetPlatformVariant.only(TargetPlatform.windows),
   );
 
-  testWidgets(
-    'storage cell states its usage in words and is left out while unknown',
-    (tester) async {
-      final cell = find.byKey(const ValueKey<String>('storage-header-open'));
-      final capture = find.byKey(
-        const ValueKey<String>('capture-header-toggle'),
-      );
-      final sync = find.byKey(const ValueKey<String>('sync-header-open'));
-      storage.value = null;
-      await pump(tester, width: 700);
-      expect(stageOf(tester), HeaderStage.compact);
-      expect(cell, findsNothing);
-      final unknownEnd = tester.getRect(capture).right;
-
-      storage.value = const StorageUsage(
-        usedBytes: 2254857830,
-        quotaBytes: 5 * _gib,
-      );
-      await tester.pump();
-      expect(cell, findsOneWidget);
-      expect(tester.getRect(cell).left, tester.getRect(sync).right);
-      expect(tester.getRect(capture).right, lessThan(unknownEnd));
-      expect(
-        find.bySemanticsLabel('Storage: 2.1 GiB used of 5 GiB'),
-        findsOneWidget,
-      );
-      await tester.tap(cell);
-      expect(storageOpened, 1);
-
-      // Over the quota is said in words, and by the glyph without them.
-      storage.value = const StorageUsage(
-        usedBytes: 5 * _gib + 300 * 1024 * 1024,
-        quotaBytes: 5 * _gib,
-      );
-      await tester.pump();
-      expect(
-        find.descendant(
-          of: cell,
-          matching: find.byIcon(LucideIcons.circleAlert),
-        ),
-        findsOneWidget,
-      );
-      expect(
-        find.bySemanticsLabel('Storage: 5.3 GiB used of 5 GiB · Over quota'),
-        findsOneWidget,
-      );
-      await pump(tester, width: 1400);
-      expect(find.text('Over quota'), findsOneWidget);
-      expect(find.text(' · 5.3 of 5 GiB'), findsOneWidget);
-
-      // Without a quota only the amount used is shown.
-      storage.value = const StorageUsage(usedBytes: 2254857830, quotaBytes: 0);
-      await tester.pump();
-      expect(find.text('2.1 GiB'), findsOneWidget);
-      expect(
-        find.descendant(of: cell, matching: find.byIcon(LucideIcons.hardDrive)),
-        findsOneWidget,
-      );
-      expect(tester.takeException(), isNull);
-    },
-    variant: TargetPlatformVariant.only(TargetPlatform.windows),
-  );
-
-  testWidgets('header rebuilds keep the status cells subscribed', (
+  testWidgets('the application groups only capture and sync status', (
     tester,
   ) async {
-    final counted = _CountedUsage(storage.value);
-    storage.dispose();
-    storage = counted;
-    await pump(tester, width: 1400);
-    final added = counted.added;
-    final removed = counted.removed;
-    expect(added, greaterThan(removed));
+    await tester.binding.setSurfaceSize(const Size(1400, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      CopyPasteApp(navigation: navigation, settingsController: settings),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
 
-    for (final destination in [
-      AppDestination.devices,
-      AppDestination.history,
-    ]) {
-      navigation.selectDestination(destination);
-      await tester.pumpAndSettle();
-    }
-    expect(counted.added, added);
-    expect(counted.removed, removed);
+    final group = tester.getRect(
+      find.byKey(const ValueKey<String>('header-status-group')),
+    );
+    final capture = tester.getRect(
+      find.byKey(const ValueKey<String>('capture-header-toggle')),
+    );
+    final sync = tester.getRect(
+      find.byKey(const ValueKey<String>('sync-header-open')),
+    );
+    expect(capture.left, group.left);
+    expect(sync.left, capture.right);
+    expect(sync.right, group.right);
     expect(tester.takeException(), isNull);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
@@ -653,25 +574,6 @@ Widget _countedAction(String key, IconData icon, int count) => Button.secondary(
   ),
 );
 
-class _CountedUsage extends ValueNotifier<StorageUsage?> {
-  _CountedUsage(super.value);
-
-  int added = 0;
-  int removed = 0;
-
-  @override
-  void addListener(VoidCallback listener) {
-    added++;
-    super.addListener(listener);
-  }
-
-  @override
-  void removeListener(VoidCallback listener) {
-    removed++;
-    super.removeListener(listener);
-  }
-}
-
 class _MountProbe extends StatefulWidget {
   const _MountProbe({required this.onMount});
 
@@ -718,5 +620,3 @@ class _DeviceCommands extends StatelessWidget {
     ],
   );
 }
-
-const _gib = 1024 * 1024 * 1024;

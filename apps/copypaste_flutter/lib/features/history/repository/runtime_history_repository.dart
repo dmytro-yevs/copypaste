@@ -49,6 +49,7 @@ class RuntimeHistoryRepository
         HistoryTransformRepository,
         HistoryAnnotationsRepository {
   bool _disposed = false;
+  String? _localDeviceId;
   final _downloadTokens = <String, String>{};
 
   // Feature adapters are created on first use, so History pays nothing for
@@ -146,11 +147,26 @@ class RuntimeHistoryRepository
   @override
   Future<HistoryFacets> facets() async {
     _ensureActive();
-    return mapFacets(await runtime.historyFacets());
+    final facets = await runtime.historyFacets();
+    return mapFacets(facets, localDeviceId: await _resolveLocalDeviceId());
+  }
+
+  /// This device's stable identity, asked once. While it is unknown no facet
+  /// is marked local.
+  Future<String?> _resolveLocalDeviceId() async {
+    try {
+      return _localDeviceId ??= (await runtime.thisDeviceName()).deviceId;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Maps only Rust-provided labels and opaque IDs for server-side filters.
-  static HistoryFacets mapFacets(runtime.HistoryFacets facets) {
+  /// The origin with [localDeviceId] is this device.
+  static HistoryFacets mapFacets(
+    runtime.HistoryFacets facets, {
+    String? localDeviceId,
+  }) {
     return HistoryFacets(
       tags: facets.tags
           .map((tag) => HistoryTag(id: tag.id, name: tag.name))
@@ -161,6 +177,7 @@ class RuntimeHistoryRepository
               id: facet.id,
               label: facet.label,
               deviceClass: mapRuntimeDeviceClass(facet.deviceClass),
+              local: facet.id == localDeviceId,
             ),
           )
           .toList(growable: false),

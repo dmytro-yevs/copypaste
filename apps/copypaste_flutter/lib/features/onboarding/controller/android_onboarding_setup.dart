@@ -98,7 +98,7 @@ class AndroidOnboardingSetup extends OnboardingSetup {
     busy = true;
     notifyIfActive();
     // Saved progress decides the resume step; a later failure must not reset it.
-    var resume = OnboardingResume.welcome;
+    var resume = OnboardingResume.start;
     try {
       final progress = await _store.read();
       _method = progress.method;
@@ -107,7 +107,7 @@ class AndroidOnboardingSetup extends OnboardingSetup {
           ? OnboardingResume.complete
           : _current
           ? OnboardingResume.setup
-          : OnboardingResume.welcome;
+          : OnboardingResume.start;
       _verificationBaseline = progress.verificationBaseline;
       _verifying = _verificationBaseline != null;
       _acceptState(await _setup.state());
@@ -134,6 +134,7 @@ class AndroidOnboardingSetup extends OnboardingSetup {
     _current = true;
     unawaited(_saveCaptureProgress());
     _applyAuthorizedSetup();
+    await super.enter();
   }
 
   @override

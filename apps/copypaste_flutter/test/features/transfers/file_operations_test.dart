@@ -90,7 +90,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(controller.failed, isFalse);
     expect(controller.items.single.id, 'report');
-    expect(controller.actionError, 'Transfer updates could not be loaded.');
+    expect(controller.actionError, "Couldn't load transfer updates.");
     await repository.changes.close();
   });
 
@@ -454,7 +454,7 @@ void main() {
     );
 
     expect(find.text('3 files · a.pdf'), findsOneWidget);
-    expect(find.text('Retry'), findsNothing);
+    expect(find.text('Try again'), findsNothing);
     await tester.tap(find.text('Resume'));
     expect(resumed, 1);
   });

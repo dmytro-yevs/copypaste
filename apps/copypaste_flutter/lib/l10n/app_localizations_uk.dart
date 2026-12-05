@@ -18,7 +18,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get commonDone => 'Готово';
 
   @override
-  String get commonRetry => 'Повторити';
+  String get commonRetry => 'Спробувати ще раз';
 
   @override
   String get commonTryAgain => 'Спробувати ще раз';
@@ -421,6 +421,18 @@ class AppLocalizationsUk extends AppLocalizations {
       'Приватна історія буфера обміну для macOS, Android, Windows і Linux.';
 
   @override
+  String get quickPasteMoreActions => 'Інші дії';
+
+  @override
+  String get quickPasteHintPaste => 'Вставити';
+
+  @override
+  String get quickPasteHintPlainText => 'Звичайний текст';
+
+  @override
+  String get quickPasteHintTransform => 'Перетворити';
+
+  @override
   String get transfersTitle => 'Передавання';
 
   @override
@@ -582,7 +594,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get notificationsEmptyMessage =>
-      'Тут з’являтимуться запити на з’єднання пристроїв та їхні результати.';
+      'Тут з’являтимуться запити на сполучення та їхні результати.';
 
   @override
   String get notificationsSystemAlertTitle => 'Системні сповіщення';
@@ -591,26 +603,26 @@ class AppLocalizationsUk extends AppLocalizations {
   String get notificationsReview => 'Переглянути';
 
   @override
-  String get notificationsConnectionRequest => 'Запит на з’єднання';
+  String get notificationsConnectionRequest => 'Запит на сполучення';
 
   @override
-  String get notificationsConfirmConnection => 'Підтвердьте з’єднання';
+  String get notificationsConfirmConnection => 'Підтвердьте сполучення';
 
   @override
-  String get notificationsDeviceConnected => 'Пристрій під’єднано';
+  String get notificationsDeviceConnected => 'Пристрій сполучено';
 
   @override
-  String get notificationsConnectionRejected => 'З’єднання відхилено';
+  String get notificationsConnectionRejected => 'Сполучення відхилено';
 
   @override
-  String get notificationsConnectionCancelled => 'З’єднання скасовано';
+  String get notificationsConnectionCancelled => 'Сполучення скасовано';
 
   @override
   String get notificationsConnectionRequestExpired =>
-      'Термін дії запиту на з’єднання минув';
+      'Термін дії запиту на сполучення минув';
 
   @override
-  String get notificationsConnectionFailed => 'Не вдалося з’єднатися';
+  String get notificationsConnectionFailed => 'Не вдалося сполучити';
 
   @override
   String get notificationsNearbyDevice => 'Пристрій поблизу';
@@ -620,8 +632,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Дозвольте системні сповіщення в налаштуваннях ОС, щоб отримувати запити у фоновому режимі.';
 
   @override
+  String get notificationsAllow => 'Дозволити сповіщення';
+
+  @override
   String get notificationsSystemUnavailable =>
-      'Системні сповіщення недоступні. Запити на з’єднання залишаються тут.';
+      'Системні сповіщення недоступні. Запити на сполучення залишаються тут.';
 
   @override
   String get platformCaptureStateUnavailable => 'Недоступно';
@@ -660,7 +675,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get platformTrayUnavailable =>
-      'Системний трей недоступний. Не закривайте CopyPaste, а потім повторіть спробу або вийдіть.';
+      'Системний трей недоступний. Не закривайте CopyPaste, а потім спробуйте ще раз або вийдіть.';
 
   @override
   String get platformQuitFailed => 'Не вдалося вийти з CopyPaste.';
@@ -674,23 +689,23 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get platformCaptureNotificationBody =>
-      'До CopyPaste додано новий елемент.';
+      'До CopyPaste додано новий кліп.';
 
   @override
-  String get platformPairingNotificationTitle => 'Запит на з’єднання';
+  String get platformPairingNotificationTitle => 'Запит на сполучення';
 
   @override
   String platformPairingNotificationBody(String peerName) {
-    return '$peerName хоче з’єднатися. Відкрийте CopyPaste, щоб порівняти код і підтвердити.';
+    return '$peerName хоче сполучитися. Відкрийте CopyPaste, щоб порівняти код і підтвердити.';
   }
 
   @override
   String get platformPairingNotificationChannelName =>
-      'Запити на з’єднання пристроїв';
+      'Запити на сполучення пристроїв';
 
   @override
   String get platformPairingNotificationChannelDescription =>
-      'Запити на з’єднання з пристроями поблизу';
+      'Запити на сполучення з пристроями поблизу';
 
   @override
   String get platformNotificationDefaultAction => 'Відкрити';
@@ -847,7 +862,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get pasteQueueSettingsSummary =>
-      'Збирайте кілька копій і вставляйте їх по черзі.';
+      'Збирайте кілька кліпів і вставляйте їх по черзі.';
 
   @override
   String pasteQueuePasted(int position, int total) {
@@ -856,7 +871,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String pasteQueueCopied(int position, int total) {
-    return 'Елемент $position з $total у буфері обміну';
+    return 'Кліп $position з $total у буфері обміну';
   }
 
   @override
@@ -864,10 +879,10 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Вставлено $count елемента',
-      many: 'Вставлено $count елементів',
-      few: 'Вставлено $count елементи',
-      one: 'Вставлено $count елемент',
+      other: 'Вставлено $count кліпу',
+      many: 'Вставлено $count кліпів',
+      few: 'Вставлено $count кліпи',
+      one: 'Вставлено $count кліп',
     );
     return '$_temp0';
   }
@@ -877,10 +892,10 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count елемента в буфері обміну',
-      many: '$count елементів у буфері обміну',
-      few: '$count елементи в буфері обміну',
-      one: '$count елемент у буфері обміну',
+      other: '$count кліпу в буфері обміну',
+      many: '$count кліпів у буфері обміну',
+      few: '$count кліпи в буфері обміну',
+      one: '$count кліп у буфері обміну',
     );
     return '$_temp0';
   }
@@ -916,10 +931,10 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count елемента більше недоступні',
-      many: '$count елементів більше недоступні',
-      few: '$count елементи більше недоступні',
-      one: '$count елемент більше недоступний',
+      other: '$count кліпу більше недоступні',
+      many: '$count кліпів більше недоступні',
+      few: '$count кліпи більше недоступні',
+      one: '$count кліп більше недоступний',
     );
     return '$_temp0';
   }
@@ -929,22 +944,22 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get pasteQueueAccessibilityMessage =>
-      'Елемент скопійовано. Дозвольте «Універсальний доступ», щоб вставляти автоматично.';
+      'Кліп скопійовано. Дозвольте «Універсальний доступ», щоб вставляти автоматично.';
 
   @override
   String get pasteQueuePasteUnsupported =>
-      'Не вдалося вставити автоматично. Елемент скопійовано.';
+      'Не вдалося вставити автоматично. Кліп скопійовано.';
 
   @override
   String get pasteQueueTargetElevated =>
-      'Не можна вставити в програму адміністратора. Елемент скопійовано.';
+      'Не можна вставити в програму адміністратора. Кліп скопійовано.';
 
   @override
   String get pasteQueueNoTarget =>
-      'Немає програми для вставлення. Елемент скопійовано.';
+      'Немає програми для вставлення. Кліп скопійовано.';
 
   @override
-  String get pasteQueueCollectingStarted => 'Збирання копій';
+  String get pasteQueueCollectingStarted => 'Збирання кліпів';
 
   @override
   String get pasteQueueCollectingStopped => 'Збирання зупинено';
@@ -990,18 +1005,17 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get pasteQueueFullMessage => 'Нові копії більше не додаються.';
+  String get pasteQueueFullMessage => 'Нові кліпи більше не додаються.';
 
   @override
   String get pasteQueueEmptyTitle => 'Paste Queue порожня';
 
   @override
   String get pasteQueueEmptyMessage =>
-      'Збирайте копії або додавайте елементи з історії.';
+      'Збирайте кліпи або додавайте їх з історії.';
 
   @override
-  String get pasteQueueCollectingEmptyTitle =>
-      'Копіюйте елементи, щоб додати їх';
+  String get pasteQueueCollectingEmptyTitle => 'Скопіюйте щось, щоб додати';
 
   @override
   String get pasteQueueStartCollecting => 'Почати збирання';
@@ -1053,7 +1067,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get pasteQueueRestartMessage =>
-      '«Почати заново» прибирає вставлені елементи. «Додати в кінець» їх зберігає.';
+      '«Почати заново» прибирає вставлені кліпи. «Додати в кінець» їх зберігає.';
 
   @override
   String pasteQueueStale(String time) {
@@ -1088,7 +1102,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String pasteQueueRowLabel(String position, String content) {
-    return 'Елемент $position: $content';
+    return 'Кліп $position: $content';
   }
 
   @override
@@ -1192,7 +1206,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pasteQueueClipboardOnly => 'Лише в буфер обміну';
 
   @override
-  String get pasteQueueInsertTitle => 'Нові елементи додаються';
+  String get pasteQueueInsertTitle => 'Нові кліпи додаються';
 
   @override
   String get pasteQueueInsertEnd => 'У кінець (першим прийшов — першим вийшов)';
@@ -1202,7 +1216,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'На початок (останнім прийшов — першим вийшов)';
 
   @override
-  String get pasteQueueEndBehaviorTitle => 'Після останнього елемента';
+  String get pasteQueueEndBehaviorTitle => 'Після останнього кліпу';
 
   @override
   String get pasteQueueEndStop => 'Зупинити';
@@ -1218,7 +1232,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get pasteQueueSeparatorDescription =>
-      'Ставиться між елементами, коли вставляються всі разом.';
+      'Ставиться між кліпами, коли вставляються всі разом.';
 
   @override
   String get pasteQueueSeparatorNewLine => 'Новий рядок';
@@ -1255,7 +1269,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pasteQueueIdleStopTitle => 'Зупиняти збирання через';
 
   @override
-  String get pasteQueueIdleStopDescription => 'Час без нових копій.';
+  String get pasteQueueIdleStopDescription => 'Час без нових кліпів.';
 
   @override
   String pasteQueueIdleMinutes(int minutes) {
@@ -1270,7 +1284,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get pasteQueueMaxEntriesDescription =>
-      'Коли черга заповнена, нові копії не додаються.';
+      'Коли черга заповнена, нові кліпи не додаються.';
 
   @override
   String get pasteQueueRestoreTitle =>
@@ -1288,7 +1302,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsQuickPasteDescription =>
-      'Відкривайте історію буфера обміну звідусіль, не перемикаючи вікна.';
+      'Відкривайте історію буфера обміну з будь-якої програми.';
 
   @override
   String get settingsUnavailableTitle => 'Налаштування недоступні';
@@ -1371,7 +1385,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsLightweightModeDescription =>
-      'Закриття вікна завершує застосунок; запис і синхронізація тривають. Трей, Quick Paste і гарячі клавіші повернуться, коли ви його відкриєте.';
+      'Закриття вікна зупиняє все, крім запису й синхронізації.';
 
   @override
   String get settingsLightweightModeKeywords =>
@@ -1497,7 +1511,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsFileStorageDescription =>
-      'Посилання працює, лише поки існує оригінал; копія зберігає файл.';
+      'Посилання потребує оригінального файлу; копія зберігає власний.';
 
   @override
   String get settingsFileStorageKeywords =>
@@ -1534,7 +1548,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsAutoDownloadDescription =>
-      'Зберігає файли з інших пристроїв у теку, поки вони онлайн.';
+      'Зберігає файли з інших пристроїв, поки вони онлайн.';
 
   @override
   String get settingsAutoDownloadNeedsFolder =>
@@ -1637,7 +1651,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsRelayDescription =>
-      'Синхронізуйте спарені пристрої з різних мереж через власний ретранслятор. Залиште порожнім, щоб вимкнути.';
+      'Синхронізація між мережами через власний ретранслятор. Порожнє поле вимикає.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1665,7 +1679,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsPortMappingDescription =>
-      'Дозволити прямій синхронізації просити роутер (UPnP) відкрити порт на кілька хвилин. Допомагає, коли обидві мережі блокують прямі з\'єднання.';
+      'Просить роутер (UPnP) ненадовго відкрити порт для прямої синхронізації.';
 
   @override
   String get settingsPortMappingKeywords =>
@@ -1692,7 +1706,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
-      'Виключення програм підтримуються в macOS, Windows, Android і Linux.';
+      'Доступно в macOS, Windows, Android і Linux.';
 
   @override
   String get settingsExcludedAppsAdd => 'Додати';
@@ -1716,7 +1730,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsSkipSecretDescription =>
-      'Не зберігати копії, які програми позначають як секретні.';
+      'Не зберігати кліпи, які програми позначають як секретні.';
 
   @override
   String get settingsSkipSecretKeywords =>
@@ -1728,7 +1742,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockDescription =>
-      'Коли секретні елементи просять відбиток пальця або пароль.';
+      'Коли секретні кліпи просять відбиток пальця або пароль.';
 
   @override
   String get settingsSecretUnlockKeywords =>
@@ -1764,7 +1778,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsSkipTransientDescription =>
-      'Не зберігати копії, які програми позначають як тимчасові.';
+      'Не зберігати кліпи, які програми позначають як тимчасові.';
 
   @override
   String get settingsSkipTransientKeywords =>
@@ -2042,7 +2056,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get devicesTrusted => 'Довірений';
 
   @override
-  String get devicesConnect => 'Під’єднати';
+  String get devicesConnect => 'Сполучити';
 
   @override
   String devicesCardPing(String ping) {
@@ -2254,10 +2268,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pairingEnterPairingCode => 'Ввести код сполучення';
 
   @override
-  String get pairingConnectNearbyDevice => 'Під’єднати пристрій поблизу';
+  String get pairingConnectNearbyDevice => 'Сполучити пристрій поблизу';
 
   @override
-  String get pairingSendingRequest => 'Надсилання запиту на з’єднання…';
+  String get pairingSendingRequest => 'Надсилання запиту на сполучення…';
 
   @override
   String get pairingCreatingInvitation => 'Створення запрошення до сполучення.';
@@ -2282,7 +2296,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pairingActionFailed => 'Не вдалося виконати дію сполучення';
 
   @override
-  String get pairingConnectingDevice => 'Під’єднання пристрою…';
+  String get pairingConnectingDevice => 'Сполучення пристрою…';
 
   @override
   String get pairingCameraPreviewPlaceholder =>
@@ -2327,7 +2341,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pairingAccept => 'Прийняти';
 
   @override
-  String get pairingJoinDevice => 'Приєднатися';
+  String get pairingJoinDevice => 'Сполучити пристрій';
 
   @override
   String get pairingStartScanner => 'Запустити сканер';
@@ -2371,7 +2385,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get pairingIdleDescription =>
-      'Почніть спробу сполучення, щоб під’єднати пристрій.';
+      'Почніть сполучення, щоб додати пристрій.';
 
   @override
   String get pairingProtectedUnavailableTitle =>
@@ -2391,7 +2405,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pairingOrEnterCode => 'Або введіть код сполучення';
 
   @override
-  String get pairingJoinSecurely => 'Безпечно приєднатися';
+  String get pairingJoinSecurely => 'Безпечно сполучити';
 
   @override
   String get pairingProtectedWaitingDescription =>
@@ -2740,7 +2754,8 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get historyErrorSecrecyUpdate => 'Не вдалося змінити спойлер.';
+  String get historyErrorSecrecyUpdate =>
+      'Не вдалося змінити позначку секрету.';
 
   @override
   String get historyErrorPinUpdate => 'Не вдалося змінити закріплення.';
@@ -2866,8 +2881,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get historyFileErrorAccess => 'Немає доступу до вибраного файлу.';
 
   @override
-  String get historySpoilerRevealSemantics =>
-      'Конфіденційний вміст. Розкрити спойлер';
+  String get historySpoilerRevealSemantics => 'Секретний вміст. Показати';
 
   @override
   String get historyActionFailedTitle => 'Дію не виконано';
@@ -2881,6 +2895,17 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get historyEmptyMessage =>
       'Тут з’являтимуться записані кліпи й відповідні результати з історії.';
+
+  @override
+  String historySearchNoMatchesTitle(String query) {
+    return 'Немає кліпів за запитом «$query»';
+  }
+
+  @override
+  String get historyFiltersNoMatchesTitle => 'Немає кліпів за цими фільтрами';
+
+  @override
+  String get historyClearSearch => 'Очистити пошук';
 
   @override
   String get historyAttentionTitle => 'Історія потребує уваги';
@@ -3003,10 +3028,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get historyPinnedButton => 'Закріплено';
 
   @override
-  String get historyAddSpoiler => 'Додати спойлер';
+  String get historyAddSpoiler => 'Позначити як секрет';
 
   @override
-  String get historyRemoveSpoiler => 'Прибрати спойлер';
+  String get historyRemoveSpoiler => 'Зняти позначку секрету';
 
   @override
   String get historyUpdateFailedTitle => 'Не вдалося оновити';
@@ -3075,7 +3100,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get historyDownloadFailedRetryTooltip =>
-      'Не вдалося завантажити · Натисніть, щоб повторити';
+      'Не вдалося завантажити. Натисніть, щоб спробувати ще раз.';
 
   @override
   String historyCancelDownloadSemantics(int percent) {
@@ -3083,7 +3108,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get historyRetryDownload => 'Повторити завантаження';
+  String get historyRetryDownload => 'Спробувати завантажити ще раз';
 
   @override
   String get historyShowFile => 'Показати файл';
@@ -3303,18 +3328,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get onboardingTitle => 'Налаштування CopyPaste';
 
   @override
-  String get onboardingWelcomeTitle => 'Вітаємо в CopyPaste';
-
-  @override
-  String get onboardingWelcomeSubtitle => 'Ваш буфер обміну завжди напоготові.';
-
-  @override
-  String get onboardingReadyTitle => 'CopyPaste налаштовано';
-
-  @override
-  String get onboardingGetStarted => 'Почати';
-
-  @override
   String get onboardingOptionalSetupTitle =>
       'Додаткове налаштування потребує уваги';
 
@@ -3339,6 +3352,9 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get onboardingStartAtLoginSemantics =>
       'Запускати CopyPaste під час входу';
+
+  @override
+  String get onboardingQuickPasteShortcutDescription => 'З будь-якої програми';
 
   @override
   String get onboardingStartAtLoginEnableFailed =>
@@ -3604,7 +3620,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get onboardingAndroidCopyReached =>
-      'Нова копія з’явилася в локальній Історії.';
+      'Новий кліп з’явився в локальній Історії.';
 
   @override
   String get onboardingAndroidCopyInstruction =>
@@ -4006,8 +4022,8 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String deviceAuthReasonUnlockSecrets(String platform) {
     String _temp0 = intl.Intl.selectLogic(platform, {
-      'macos': 'розблокувати секретні елементи',
-      'other': 'Розблокувати секретні елементи',
+      'macos': 'розблокувати секретні кліпи',
+      'other': 'Розблокувати секретні кліпи',
     });
     return '$_temp0';
   }
@@ -4015,8 +4031,8 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String deviceAuthReasonCopySecret(String platform) {
     String _temp0 = intl.Intl.selectLogic(platform, {
-      'macos': 'скопіювати секретний елемент',
-      'other': 'Скопіювати секретний елемент',
+      'macos': 'скопіювати секретний кліп',
+      'other': 'Скопіювати секретний кліп',
     });
     return '$_temp0';
   }
@@ -4233,11 +4249,6 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String storageUsageShort(String used, String quota) {
-    return '$used з $quota';
-  }
-
-  @override
   String storageUsageOfQuota(String used, String quota) {
     return 'Використано $used з $quota';
   }
@@ -4258,11 +4269,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String storageUsageDetail(String usage, String detail) {
     return '$usage · $detail';
-  }
-
-  @override
-  String storageHeaderSemanticsLabel(String usage) {
-    return 'Сховище: $usage';
   }
 
   @override
@@ -4351,10 +4357,10 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Paste Queue: $count елемента',
-      many: 'Paste Queue: $count елементів',
-      few: 'Paste Queue: $count елементи',
-      one: 'Paste Queue: $count елемент',
+      other: 'Paste Queue: $count кліпу',
+      many: 'Paste Queue: $count кліпів',
+      few: 'Paste Queue: $count кліпи',
+      one: 'Paste Queue: $count кліп',
     );
     return '$_temp0';
   }
@@ -4364,10 +4370,10 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Збирання: $count елемента',
-      many: 'Збирання: $count елементів',
-      few: 'Збирання: $count елементи',
-      one: 'Збирання: $count елемент',
+      other: 'Збирання: $count кліпу',
+      many: 'Збирання: $count кліпів',
+      few: 'Збирання: $count кліпи',
+      one: 'Збирання: $count кліп',
     );
     return '$_temp0';
   }
@@ -4936,7 +4942,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get quickAccessCaptureTierSearchDescription =>
-      'Як зберігаються копії з інших застосунків.';
+      'Як зберігаються кліпи з інших застосунків.';
 
   @override
   String get quickAccessCaptureTierKeywords =>
@@ -4944,11 +4950,11 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get quickAccessTierFull =>
-      'Повний: кожна копія зберігається у фоновому режимі';
+      'Повний: кожен кліп зберігається у фоновому режимі';
 
   @override
   String get quickAccessTierPanelCollecting =>
-      'Клавіатура кліпів: зберігає кожну копію, поки вибрана';
+      'Клавіатура кліпів: зберігає кожен кліп, поки вибрана';
 
   @override
   String get quickAccessTierPanelCatchUp =>
@@ -5100,7 +5106,7 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
-  String get quickPasteUnlockSecrets => 'Розблокувати секретні елементи';
+  String get quickPasteUnlockSecrets => 'Розблокувати секретні кліпи';
 
   @override
   String quickPastePastingWith(String name) {
@@ -5161,7 +5167,8 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rulesMyRulesTitle => 'Мої правила';
 
   @override
-  String get rulesMyRulesDescription => 'Виконуються по черзі для нових копій.';
+  String get rulesMyRulesDescription =>
+      'Виконуються по черзі для нових кліпів.';
 
   @override
   String get rulesMyRulesKeywords =>
@@ -5210,7 +5217,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rulesSkipLogDescription =>
-      'Копії, які ваші правила не зберегли на цьому пристрої.';
+      'Кліпи, які ваші правила не зберегли на цьому пристрої.';
 
   @override
   String get rulesSkipLogKeywords =>
@@ -5220,13 +5227,13 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rulesSkipLogShow => 'Показати';
 
   @override
-  String get rulesSkipLogEmpty => 'Жодну копію не пропущено.';
+  String get rulesSkipLogEmpty => 'Жоден кліп не пропущено.';
 
   @override
   String get rulesUnknownApp => 'Невідома програма';
 
   @override
-  String get rulesMatchesEverything => 'Будь-яка копія';
+  String get rulesMatchesEverything => 'Будь-який кліп';
 
   @override
   String rulesSummary(String conditions, String actions) {
@@ -5332,7 +5339,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rulesNoConditions =>
-      'Без умов: це правило застосовується до кожної копії.';
+      'Без умов: це правило застосовується до кожного кліпу.';
 
   @override
   String get rulesAddCondition => 'Додати умову';
@@ -5503,7 +5510,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rulesSourceAppNotice =>
-      'В Android збігаються лише копії з клавіатури кліпів.';
+      'В Android збігаються лише кліпи, скопійовані з клавіатури кліпів.';
 
   @override
   String get rulesPrivacyMarkerNotice =>
@@ -5550,7 +5557,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rulesDontSaveWarning =>
-      'Відповідні копії ніколи не зберігаються, не індексуються й не синхронізуються.';
+      'Відповідні кліпи ніколи не зберігаються, не індексуються й не синхронізуються.';
 
   @override
   String rulesMinutes(int count) {
@@ -5593,7 +5600,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rulesClearClipboardAtExpiry =>
-      'Також очищати буфер обміну, якщо там ще ця копія.';
+      'Також очищати буфер обміну, якщо там ще цей кліп.';
 
   @override
   String get rulesNoTags =>
@@ -5713,7 +5720,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rulesTraceUnknownReason =>
-      'Невідомо для цієї копії, тож збігу немає.';
+      'Невідомо для цього кліпу, тож збігу немає.';
 
   @override
   String get rulesTraceRuleError =>
@@ -5723,7 +5730,7 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rulesTraceOutcomeTitle => 'Результат';
 
   @override
-  String get rulesTraceNoEffect => 'Жодне правило не змінює цю копію.';
+  String get rulesTraceNoEffect => 'Жодне правило не змінює цей кліп.';
 
   @override
   String get rulesTraceSkipped => 'Не зберігається';
@@ -5933,7 +5940,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get historySendNoDevices =>
-      'Жоден спарений пристрій ще не синхронізувався.';
+      'Жоден сполучений пристрій ще не синхронізувався.';
 
   @override
   String get historySendAction => 'Надіслати';
@@ -6126,7 +6133,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsSectionDiagnosticsSummary =>
-      'Журнали роботи для усунення проблем. Вміст буфера обміну ніколи не записується.';
+      'Журнали для усунення проблем. Вміст буфера обміну ніколи не записується.';
 
   @override
   String get diagnosticsSearchPlaceholder => 'Пошук у журналах';
@@ -6285,14 +6292,14 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsStartInBackgroundDescription =>
-      'Коли CopyPaste запускається під час входу, вікно не відкривається.';
+      'Під час входу вікно не відкривається.';
 
   @override
   String get settingsWindowGlassTitle => 'Ефект скла';
 
   @override
   String get settingsWindowGlassDescription =>
-      'Розмиває робочий стіл за вікном. Вимикається, коли система зменшує прозорість.';
+      'Розмиває робочий стіл за вікном, коли система це дозволяє.';
 
   @override
   String get settingsRestoreClipboardTitle =>
@@ -6300,7 +6307,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsRestoreClipboardDescription =>
-      'Під час запуску повертає останній кліп у порожній буфер обміну. Секретні кліпи пропускаються.';
+      'Повертає останній кліп у порожній буфер обміну, якщо він не секретний.';
 
   @override
   String get settingsStorageUsageTitle => 'Використання сховища';
@@ -6379,7 +6386,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsUpgradeBackupsDescription =>
-      'Зашифровані копії перед оновленням формату даних. Зберігаються 5 останніх.';
+      'Зашифровані резервні копії перед оновленням даних. Зберігаються 5 останніх.';
 
   @override
   String get settingsUpgradeBackupsEmpty =>
@@ -6407,7 +6414,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsDownloadUpdatesDescription =>
-      'Заздалегідь завантажує й перевіряє знайдене оновлення, щоб встановлення було миттєвим. Чекає в лімітованих мережах і в режимі економії енергії.';
+      'Заздалегідь завантажує й перевіряє оновлення, щоб встановлення було миттєвим.';
 
   @override
   String settingsUpdateDownloadedReady(String available) {
@@ -6495,54 +6502,26 @@ class AppLocalizationsUk extends AppLocalizations {
       'Синхронізуйте буфер обміну між своїми пристроями. Усе лишається зашифрованим.';
 
   @override
-  String get onboardingSpaceCreateTitle => 'Створити простір';
+  String get onboardingDevicesFirstTitle => 'Це мій перший пристрій';
 
   @override
-  String get onboardingSpaceCreateDescription =>
-      'Це мій перший пристрій із CopyPaste.';
+  String get onboardingDevicesFirstDescription =>
+      'Інші сполучите пізніше в розділі «Пристрої».';
 
   @override
-  String get onboardingSpaceJoinTitle => 'Приєднатися до простору';
+  String get onboardingDevicesPairTitle => 'Сполучити з іншим пристроєм';
 
   @override
-  String get onboardingSpaceJoinDescription =>
-      'Я вже користуюся CopyPaste на іншому пристрої.';
+  String get onboardingDevicesPairDescription => 'На ньому вже є CopyPaste.';
 
   @override
   String get onboardingSpaceLater => 'Пізніше';
-
-  @override
-  String get onboardingReadySpaceCreated =>
-      'Додайте інші пристрої зараз або пізніше в розділі «Пристрої».';
-
-  @override
-  String get onboardingReadyJoin =>
-      'Далі підтвердьте код, показаний на іншому пристрої.';
-
-  @override
-  String get onboardingAddDeviceNow => 'Додати пристрій';
-
-  @override
-  String get onboardingJoinNow => 'Приєднатися';
-
-  @override
-  String get onboardingBadgeWelcome => 'Вітаємо';
 
   @override
   String get onboardingBadgeSetup => 'Налаштування';
 
   @override
   String get onboardingBadgeDevices => 'Пристрої';
-
-  @override
-  String get onboardingBadgeReady => 'Готово';
-
-  @override
-  String get onboardingPairJoinTitle => 'Приєднатися до свого простору';
-
-  @override
-  String get onboardingPairAddDeviceSubtitle =>
-      'На іншому пристрої відкрийте CopyPaste і приєднайтеся за цим кодом або QR-кодом.';
 
   @override
   String get onboardingPairSkip => 'Пізніше';
@@ -6553,14 +6532,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get onboardingPairInterruptedMessage =>
       'Спробуйте ще раз або продовжте й сполучіть пізніше в розділі «Пристрої».';
-
-  @override
-  String get onboardingReadyPaired =>
-      'Буфер обміну тепер синхронізується між вашими пристроями.';
-
-  @override
-  String get onboardingReadyPairLater =>
-      'Сполучити пристрої можна будь-коли в розділі «Пристрої».';
 
   @override
   String get settingsSectionShortcuts => 'Шорткати';

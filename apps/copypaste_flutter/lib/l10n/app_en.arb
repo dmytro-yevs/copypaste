@@ -12,7 +12,7 @@
   "@commonDone": {
     "description": "Button that finishes a flow and closes it."
   },
-  "commonRetry": "Retry",
+  "commonRetry": "Try again",
   "@commonRetry": {
     "description": "Button that repeats a failed action."
   },
@@ -84,15 +84,15 @@
   "@settingsLanguageKeywords": {
     "description": "Space-separated search keywords that find the language setting. Translate each word and keep the English words too."
   },
-  "settingsRuntimeLaunchAtLoginUpdateFailed": "Start at login could not be updated. Try again.",
+  "settingsRuntimeLaunchAtLoginUpdateFailed": "Couldn't update Start at login. Try again.",
   "@settingsRuntimeLaunchAtLoginUpdateFailed": {
     "description": "Settings error message shown when turning automatic start at login on or off fails."
   },
-  "settingsRuntimeStartupSettingsOpenFailed": "System startup settings could not be opened.",
+  "settingsRuntimeStartupSettingsOpenFailed": "Couldn't open system startup settings.",
   "@settingsRuntimeStartupSettingsOpenFailed": {
     "description": "Settings error message shown when the operating system's startup (login items) settings page cannot be opened."
   },
-  "settingsRuntimeRefreshFailed": "Settings could not be refreshed. Try again.",
+  "settingsRuntimeRefreshFailed": "Couldn't refresh settings. Try again.",
   "@settingsRuntimeRefreshFailed": {
     "description": "Settings error message shown when re-reading the current settings from the background service fails."
   },
@@ -100,7 +100,7 @@
   "@settingsRuntimeAppAlreadyExcluded": {
     "description": "Settings error message shown when the user adds an application that is already in the list of applications excluded from clipboard capture."
   },
-  "settingsRuntimeChangeFailed": "The requested change could not be completed.",
+  "settingsRuntimeChangeFailed": "Couldn't complete the requested change.",
   "@settingsRuntimeChangeFailed": {
     "description": "Generic settings error message shown when saving a setting or running a settings action fails."
   },
@@ -116,7 +116,7 @@
   "@settingsRuntimeNotificationPermissionRequired": {
     "description": "Settings error message shown when the user enables notifications for copied items but denies the system notification permission."
   },
-  "settingsRuntimeSavedSettingsUnreadable": "CopyPaste could not read saved settings. Protective values are active; review and save your preferences to repair them.",
+  "settingsRuntimeSavedSettingsUnreadable": "Couldn't read saved settings. Protective values are active; review and save your preferences to repair them.",
   "@settingsRuntimeSavedSettingsUnreadable": {
     "description": "Settings warning shown when the saved settings file is unreadable and safe default values are used instead. CopyPaste is the product name."
   },
@@ -132,31 +132,31 @@
   "@settingsRuntimeExcludedAppsLimit": {
     "description": "Settings error message shown when the exclusion list already holds the maximum number of applications."
   },
-  "settingsRuntimeAutoPasteUpdateFailed": "Auto-paste could not be updated.",
+  "settingsRuntimeAutoPasteUpdateFailed": "Couldn't update auto-paste.",
   "@settingsRuntimeAutoPasteUpdateFailed": {
     "description": "Settings error message shown when turning automatic pasting after selection on or off fails."
   },
-  "settingsRuntimeShortcutRegisterFailed": "That shortcut could not be registered.",
+  "settingsRuntimeShortcutRegisterFailed": "Couldn't register that shortcut.",
   "@settingsRuntimeShortcutRegisterFailed": {
     "description": "Settings error message shown when the chosen global keyboard shortcut cannot be registered with the system."
   },
-  "settingsRuntimeShortcutPauseFailed": "The current shortcut could not be paused.",
+  "settingsRuntimeShortcutPauseFailed": "Couldn't pause the current shortcut.",
   "@settingsRuntimeShortcutPauseFailed": {
     "description": "Settings error message shown when the current global keyboard shortcut cannot be temporarily disabled before recording a new one."
   },
-  "settingsRuntimeShortcutRestoreFailed": "The shortcut could not be restored.",
+  "settingsRuntimeShortcutRestoreFailed": "Couldn't restore the shortcut.",
   "@settingsRuntimeShortcutRestoreFailed": {
     "description": "Settings error message shown when the previous global keyboard shortcut cannot be registered again after recording is cancelled."
   },
-  "settingsRuntimeQuickPasteOpenFailed": "Quick Paste could not be opened.",
+  "settingsRuntimeQuickPasteOpenFailed": "Couldn't open Quick Paste.",
   "@settingsRuntimeQuickPasteOpenFailed": {
     "description": "Error message shown when the Quick Paste window cannot be opened from its keyboard shortcut. Quick Paste is a feature name."
   },
-  "settingsRuntimeAccessibilityRequestFailed": "Accessibility permission could not be requested.",
+  "settingsRuntimeAccessibilityRequestFailed": "Couldn't request Accessibility permission.",
   "@settingsRuntimeAccessibilityRequestFailed": {
     "description": "Settings error message shown when the system Accessibility permission prompt (needed for automatic pasting) cannot be shown."
   },
-  "settingsRuntimeLinuxIntegrationRefreshFailed": "Linux integration status could not be refreshed.",
+  "settingsRuntimeLinuxIntegrationRefreshFailed": "Couldn't refresh Linux integration status.",
   "@settingsRuntimeLinuxIntegrationRefreshFailed": {
     "description": "Settings error message on Linux shown when the status of desktop integration (shortcuts, clipboard input) cannot be read."
   },
@@ -164,11 +164,11 @@
   "@settingsRuntimeClipboardInputNotGranted": {
     "description": "Settings error message on Linux shown when the user declines the system permission that lets CopyPaste paste into other apps."
   },
-  "settingsRuntimeClipboardInputRequestFailed": "Clipboard input permission could not be requested.",
+  "settingsRuntimeClipboardInputRequestFailed": "Couldn't request clipboard input permission.",
   "@settingsRuntimeClipboardInputRequestFailed": {
     "description": "Settings error message on Linux shown when the system permission prompt for pasting into other apps cannot be shown."
   },
-  "settingsRuntimeDesktopIntegrationSetupOpenFailed": "Desktop integration setup could not be opened.",
+  "settingsRuntimeDesktopIntegrationSetupOpenFailed": "Couldn't open desktop integration setup.",
   "@settingsRuntimeDesktopIntegrationSetupOpenFailed": {
     "description": "Settings error message on Linux shown when the setup of the desktop integration companion cannot be opened."
   },
@@ -202,11 +202,11 @@
   "@settingsRuntimeNotificationFile": {
     "description": "Noun. Text of the system notification shown after a file is copied, when its name is unknown."
   },
-  "updateRestoreInstallationFailed": "CopyPaste could not restore the update installation.",
+  "updateRestoreInstallationFailed": "Couldn't restore the update installation.",
   "@updateRestoreInstallationFailed": {
     "description": "Update error message shown when the state of an update installation started earlier cannot be restored after relaunch. CopyPaste is the product name."
   },
-  "updateLinuxAutomaticUnsupported": "This Linux installation cannot update automatically.",
+  "updateLinuxAutomaticUnsupported": "This Linux installation can't update automatically.",
   "@updateLinuxAutomaticUnsupported": {
     "description": "Update error message shown when the installed Linux package type does not support automatic updates."
   },
@@ -218,7 +218,7 @@
   "@updateInstalledVersionInvalid": {
     "description": "Update error message shown when the version number of the installed app cannot be read. CopyPaste is the product name."
   },
-  "updateCheckUnreachable": "CopyPaste could not reach GitHub to check for updates.",
+  "updateCheckUnreachable": "Couldn't reach GitHub to check for updates.",
   "@updateCheckUnreachable": {
     "description": "Update error message shown when there is no network connection to GitHub, where releases are published. CopyPaste and GitHub are product names."
   },
@@ -226,15 +226,15 @@
   "@updateCheckTimedOut": {
     "description": "Update error message shown when checking for a new version takes too long."
   },
-  "updateCheckDeviceFailed": "CopyPaste could not check for updates on this device.",
+  "updateCheckDeviceFailed": "Couldn't check for updates on this device.",
   "@updateCheckDeviceFailed": {
     "description": "Update error message shown when the device cannot run the update check. CopyPaste is the product name."
   },
-  "updateCheckFailed": "CopyPaste could not check for updates.",
+  "updateCheckFailed": "Couldn't check for updates.",
   "@updateCheckFailed": {
     "description": "Generic update error message shown when checking for a new version fails. CopyPaste is the product name."
   },
-  "updateDownloadFailed": "CopyPaste could not download the update.",
+  "updateDownloadFailed": "Couldn't download the update.",
   "@updateDownloadFailed": {
     "description": "Update error message shown when downloading the update package fails. CopyPaste is the product name."
   },
@@ -242,7 +242,7 @@
   "@updateDownloadTimedOut": {
     "description": "Update error message shown when downloading the update package takes too long."
   },
-  "updateInstallFailed": "CopyPaste could not install the update.",
+  "updateInstallFailed": "Couldn't install the update.",
   "@updateInstallFailed": {
     "description": "Generic update error message shown when installing the update fails. CopyPaste is the product name."
   },
@@ -278,11 +278,11 @@
   "@updateRestarting": {
     "description": "Update status message shown while the app restarts after an update. CopyPaste is the product name."
   },
-  "updateRestartFailed": "CopyPaste could not restart. Try again.",
+  "updateRestartFailed": "Couldn't restart CopyPaste. Try again.",
   "@updateRestartFailed": {
     "description": "Update error message shown when the app fails to restart after an update. CopyPaste is the product name."
   },
-  "updateReleasePageOpenFailed": "CopyPaste could not open the release page.",
+  "updateReleasePageOpenFailed": "Couldn't open the release page.",
   "@updateReleasePageOpenFailed": {
     "description": "Update error message shown when the release page on GitHub cannot be opened in the browser. CopyPaste is the product name."
   },
@@ -338,7 +338,7 @@
   "@updateIntegrityCheckFailed": {
     "description": "Update error message shown when the checksum of the downloaded package does not match the expected value."
   },
-  "updateInstallerLaunchFailed": "CopyPaste could not start the system installer.",
+  "updateInstallerLaunchFailed": "Couldn't start the system installer.",
   "@updateInstallerLaunchFailed": {
     "description": "Update error message shown when the operating system installer for the update cannot be launched. CopyPaste is the product name."
   },
@@ -346,7 +346,7 @@
   "@updateInstallLocationTranslocated": {
     "description": "Update error message on macOS shown when the app runs from a temporary location and cannot replace itself. CopyPaste is the product name; Applications is the macOS folder name."
   },
-  "updateInstallLocationUnwritable": "CopyPaste cannot replace itself in its current folder. Use the release page to update.",
+  "updateInstallLocationUnwritable": "CopyPaste can't replace itself in its current folder. Use the release page to update.",
   "@updateInstallLocationUnwritable": {
     "description": "Update error message on macOS shown when the app's folder is not writable, so the user must update manually from the release page. CopyPaste is the product name."
   },
@@ -440,19 +440,19 @@
   },
   "quickPasteSettings": "Settings…",
   "@quickPasteSettings": {
-    "description": "Menu item in the Quick Paste footer that opens the application settings."
+    "description": "Item in the Quick Paste menu that opens the application settings."
   },
   "quickPasteAbout": "About",
   "@quickPasteAbout": {
-    "description": "Menu item in the Quick Paste footer that shows information about the application."
+    "description": "Item in the Quick Paste menu that shows information about the application."
   },
   "quickPasteQuit": "Quit",
   "@quickPasteQuit": {
-    "description": "Menu item in the Quick Paste footer that quits the application. Verb."
+    "description": "Item in the Quick Paste menu that quits the application. Verb."
   },
   "quickPasteClearHistory": "Clear history…",
   "@quickPasteClearHistory": {
-    "description": "Menu item in the Quick Paste footer that asks to clear the clipboard history."
+    "description": "Item in the Quick Paste menu that asks to clear the clipboard history."
   },
   "quickPasteClearHistoryTitle": "Clear history?",
   "@quickPasteClearHistoryTitle": {
@@ -462,13 +462,29 @@
   "@quickPasteClearHistoryMessage": {
     "description": "Body of the Quick Paste dialog that confirms clearing the clipboard history."
   },
-  "quickPasteClearHistoryFailed": "History could not be deleted.",
+  "quickPasteClearHistoryFailed": "Couldn't delete history.",
   "@quickPasteClearHistoryFailed": {
     "description": "Error shown when clearing the clipboard history from Quick Paste fails."
   },
   "quickPasteAboutDescription": "Private clipboard history across macOS, Android, Windows, and Linux.",
   "@quickPasteAboutDescription": {
     "description": "Body of the About dialog opened from Quick Paste. Describes the product; operating system names stay unchanged."
+  },
+  "quickPasteMoreActions": "More actions",
+  "@quickPasteMoreActions": {
+    "description": "Tooltip and accessible name of the icon button in the Quick Paste header that opens the menu with Clear history, Settings, About and Quit."
+  },
+  "quickPasteHintPaste": "Paste",
+  "@quickPasteHintPaste": {
+    "description": "Key hint under the Quick Paste list, shown next to the Enter key: pastes the selected clip. Verb, keep it to one word."
+  },
+  "quickPasteHintPlainText": "Plain text",
+  "@quickPasteHintPlainText": {
+    "description": "Key hint under the Quick Paste list, shown next to Shift+Enter: pastes the selected clip without formatting. Keep it short."
+  },
+  "quickPasteHintTransform": "Transform",
+  "@quickPasteHintTransform": {
+    "description": "Key hint under the Quick Paste list, shown next to the shortcut that opens the text transform palette for the selected clip. Verb, keep it to one word."
   },
   "transfersTitle": "Transfers",
   "@transfersTitle": {
@@ -642,23 +658,23 @@
   "@transfersUpdatesUnavailable": {
     "description": "Error in the transfers drawer when live transfer progress stops arriving."
   },
-  "transfersUpdatesLoadFailed": "Transfer updates could not be loaded.",
+  "transfersUpdatesLoadFailed": "Couldn't load transfer updates.",
   "@transfersUpdatesLoadFailed": {
     "description": "Error in the transfers drawer when the latest state of a transfer cannot be loaded."
   },
-  "transfersRetryFailed": "This file could not be retried.",
+  "transfersRetryFailed": "Couldn't try this file again.",
   "@transfersRetryFailed": {
     "description": "Error when restarting a failed file download fails."
   },
-  "transfersClearHistoryFailed": "Transfer history could not be cleared.",
+  "transfersClearHistoryFailed": "Couldn't clear transfer history.",
   "@transfersClearHistoryFailed": {
     "description": "Error when removing finished transfer records fails."
   },
-  "transfersRemoveRecordFailed": "This history record could not be removed.",
+  "transfersRemoveRecordFailed": "Couldn't remove this history record.",
   "@transfersRemoveRecordFailed": {
     "description": "Error when removing one finished transfer record fails."
   },
-  "transfersCancelFailed": "The transfer could not be cancelled. It may still be running.",
+  "transfersCancelFailed": "Couldn't cancel the transfer. It may still be running.",
   "@transfersCancelFailed": {
     "description": "Error when stopping an active file transfer fails."
   },
@@ -687,7 +703,7 @@
   "@notificationsEmptyTitle": {
     "description": "Empty-state title of the notifications drawer."
   },
-  "notificationsEmptyMessage": "Device connection requests and their results appear here.",
+  "notificationsEmptyMessage": "Pairing requests and their results appear here.",
   "@notificationsEmptyMessage": {
     "description": "Empty-state message of the notifications drawer."
   },
@@ -699,31 +715,31 @@
   "@notificationsReview": {
     "description": "Button on a pending device connection request that opens it for confirmation. Verb."
   },
-  "notificationsConnectionRequest": "Connection request",
+  "notificationsConnectionRequest": "Pairing request",
   "@notificationsConnectionRequest": {
     "description": "Notification title: another device asks to connect to this one."
   },
-  "notificationsConfirmConnection": "Confirm connection",
+  "notificationsConfirmConnection": "Confirm pairing",
   "@notificationsConfirmConnection": {
     "description": "Notification title: this device started a connection that the user still has to confirm."
   },
-  "notificationsDeviceConnected": "Device connected",
+  "notificationsDeviceConnected": "Device paired",
   "@notificationsDeviceConnected": {
     "description": "Notification title: a device connection was confirmed."
   },
-  "notificationsConnectionRejected": "Connection rejected",
+  "notificationsConnectionRejected": "Pairing rejected",
   "@notificationsConnectionRejected": {
     "description": "Notification title: a device connection request was rejected."
   },
-  "notificationsConnectionCancelled": "Connection cancelled",
+  "notificationsConnectionCancelled": "Pairing cancelled",
   "@notificationsConnectionCancelled": {
     "description": "Notification title: a device connection request was cancelled."
   },
-  "notificationsConnectionRequestExpired": "Connection request expired",
+  "notificationsConnectionRequestExpired": "Pairing request expired",
   "@notificationsConnectionRequestExpired": {
     "description": "Notification title: a device connection request timed out."
   },
-  "notificationsConnectionFailed": "Connection failed",
+  "notificationsConnectionFailed": "Pairing failed",
   "@notificationsConnectionFailed": {
     "description": "Notification title: a device connection attempt failed."
   },
@@ -735,7 +751,11 @@
   "@notificationsPermissionDenied": {
     "description": "Shown in the notifications drawer when the operating system denied notification permission."
   },
-  "notificationsSystemUnavailable": "System notifications are unavailable. Connection requests remain here.",
+  "notificationsAllow": "Allow notifications",
+  "@notificationsAllow": {
+    "description": "Button in the notifications drawer alert shown when the operating system denied notification permission. It asks the system for that permission again."
+  },
+  "notificationsSystemUnavailable": "System notifications are unavailable. Pairing requests remain here.",
   "@notificationsSystemUnavailable": {
     "description": "Shown in the notifications drawer when operating system notifications cannot be used."
   },
@@ -783,15 +803,15 @@
   "@platformWindowControlsUnavailable": {
     "description": "Desktop setup error: the app cannot hide or manage its window. CopyPaste is the product name."
   },
-  "platformTrayUnavailable": "The system tray is unavailable. Keep CopyPaste open, then retry or quit.",
+  "platformTrayUnavailable": "The system tray is unavailable. Keep CopyPaste open, then try again or quit.",
   "@platformTrayUnavailable": {
     "description": "Desktop setup error: the system tray (menu bar) icon cannot be created. CopyPaste is the product name."
   },
-  "platformQuitFailed": "CopyPaste could not quit.",
+  "platformQuitFailed": "Couldn't quit CopyPaste.",
   "@platformQuitFailed": {
     "description": "Desktop error shown when quitting the application fails. CopyPaste is the product name."
   },
-  "platformVisibilityChangeFailed": "App visibility could not be changed. Please try again.",
+  "platformVisibilityChangeFailed": "Couldn't change app visibility. Try again.",
   "@platformVisibilityChangeFailed": {
     "description": "Settings error when showing or hiding the app in the Dock, taskbar, or system tray fails."
   },
@@ -799,15 +819,15 @@
   "@platformCaptureNotificationTitle": {
     "description": "Operating system notification title shown after a new clipboard item is saved."
   },
-  "platformCaptureNotificationBody": "A new item was added to CopyPaste.",
+  "platformCaptureNotificationBody": "A new clip was added to CopyPaste.",
   "@platformCaptureNotificationBody": {
     "description": "Operating system notification body shown after a new clipboard item is saved, when no preview is available. CopyPaste is the product name."
   },
-  "platformPairingNotificationTitle": "Connection request",
+  "platformPairingNotificationTitle": "Pairing request",
   "@platformPairingNotificationTitle": {
     "description": "Operating system notification title: another device asks to connect to this one."
   },
-  "platformPairingNotificationBody": "{peerName} wants to connect. Open CopyPaste to compare the code and confirm.",
+  "platformPairingNotificationBody": "{peerName} wants to pair. Open CopyPaste to compare the code and confirm.",
   "@platformPairingNotificationBody": {
     "description": "Operating system notification body for a device connection request. CopyPaste is the product name.",
     "placeholders": {
@@ -817,11 +837,11 @@
       }
     }
   },
-  "platformPairingNotificationChannelName": "Device connection requests",
+  "platformPairingNotificationChannelName": "Device pairing requests",
   "@platformPairingNotificationChannelName": {
     "description": "Name of the Android notification category for device connection requests, shown in Android notification settings."
   },
-  "platformPairingNotificationChannelDescription": "Requests to connect nearby devices",
+  "platformPairingNotificationChannelDescription": "Requests to pair nearby devices",
   "@platformPairingNotificationChannelDescription": {
     "description": "Description of the Android notification category for device connection requests, shown in Android notification settings."
   },
@@ -829,7 +849,7 @@
   "@platformNotificationDefaultAction": {
     "description": "Linux notification action that opens the application when the notification is clicked. Verb."
   },
-  "platformFilesSelectionFailed": "Files could not be selected.",
+  "platformFilesSelectionFailed": "Couldn't select files.",
   "@platformFilesSelectionFailed": {
     "description": "Error when the system file picker fails while adding files to the clipboard history."
   },
@@ -841,11 +861,11 @@
   "@platformModulesUnavailable": {
     "description": "Error when optional modules are not supported on this processor architecture."
   },
-  "platformSmsAccessConfigureFailed": "SMS access could not be configured.",
+  "platformSmsAccessConfigureFailed": "Couldn't configure SMS access.",
   "@platformSmsAccessConfigureFailed": {
     "description": "Android error when setting up SMS access for the SMS codes module fails."
   },
-  "platformSmsAccessVerifyFailed": "SMS access could not be verified.",
+  "platformSmsAccessVerifyFailed": "Couldn't verify SMS access.",
   "@platformSmsAccessVerifyFailed": {
     "description": "Android error when the SMS access state reported by the system is invalid."
   },
@@ -861,7 +881,7 @@
   "@platformUpdatesUnavailableInstallation": {
     "description": "Update message when this copy of the application cannot update itself."
   },
-  "platformUpdateLinuxUnsupported": "This Linux installation cannot update automatically.",
+  "platformUpdateLinuxUnsupported": "This Linux installation can't update automatically.",
   "@platformUpdateLinuxUnsupported": {
     "description": "Update message when the Linux package type does not support automatic updates."
   },
@@ -869,11 +889,11 @@
   "@platformUpdateLinuxArchitectureMismatch": {
     "description": "Update message when the installed Linux package is for a different processor architecture."
   },
-  "platformUpdateMacosUnsupported": "This macOS installation cannot update automatically.",
+  "platformUpdateMacosUnsupported": "This macOS installation can't update automatically.",
   "@platformUpdateMacosUnsupported": {
     "description": "Update message when the macOS installation type does not support automatic updates."
   },
-  "platformUpdateStartFailed": "CopyPaste could not start the update.",
+  "platformUpdateStartFailed": "Couldn't start the update.",
   "@platformUpdateStartFailed": {
     "description": "Update error when installing a downloaded update cannot start. CopyPaste is the product name."
   },
@@ -1013,7 +1033,7 @@
   "@pasteQueueSettingsTitle": {
     "description": "Heading of the Paste Queue settings group. Paste Queue is the product feature name."
   },
-  "pasteQueueSettingsSummary": "Collect several copies and paste them in order.",
+  "pasteQueueSettingsSummary": "Collect several clips and paste them in order.",
   "@pasteQueueSettingsSummary": {
     "description": "Description of the Paste Queue settings group."
   },
@@ -1029,7 +1049,7 @@
       }
     }
   },
-  "pasteQueueCopied": "Item {position} of {total} is on the clipboard",
+  "pasteQueueCopied": "Clip {position} of {total} is on the clipboard",
   "@pasteQueueCopied": {
     "description": "Announcement after one queue item was put on the clipboard for the user to paste.",
     "placeholders": {
@@ -1041,7 +1061,7 @@
       }
     }
   },
-  "pasteQueuePastedAll": "{count, plural, =1{Pasted 1 item} other{Pasted {count} items}}",
+  "pasteQueuePastedAll": "{count, plural, =1{Pasted 1 clip} other{Pasted {count} clips}}",
   "@pasteQueuePastedAll": {
     "description": "Announcement after Paste all pasted several queue items at once.",
     "placeholders": {
@@ -1050,7 +1070,7 @@
       }
     }
   },
-  "pasteQueueCopiedAll": "{count, plural, =1{1 item is on the clipboard} other{{count} items are on the clipboard}}",
+  "pasteQueueCopiedAll": "{count, plural, =1{1 clip is on the clipboard} other{{count} clips are on the clipboard}}",
   "@pasteQueueCopiedAll": {
     "description": "Announcement after several queue items were joined and put on the clipboard.",
     "placeholders": {
@@ -1084,7 +1104,7 @@
   "@pasteQueueSeveralFiles": {
     "description": "Why Paste all is unavailable for a queue of several files."
   },
-  "pasteQueueUnavailable": "{count, plural, =1{1 item no longer available} other{{count} items no longer available}}",
+  "pasteQueueUnavailable": "{count, plural, =1{1 clip no longer available} other{{count} clips no longer available}}",
   "@pasteQueueUnavailable": {
     "description": "Notice that queued items were skipped because their history item no longer exists.",
     "placeholders": {
@@ -1097,23 +1117,23 @@
   "@pasteQueueCopyOnlyTitle": {
     "description": "Title of the notice that Paste next only puts items on the clipboard."
   },
-  "pasteQueueAccessibilityMessage": "Item copied. Allow Accessibility to paste automatically.",
+  "pasteQueueAccessibilityMessage": "Clip copied. Allow Accessibility to paste automatically.",
   "@pasteQueueAccessibilityMessage": {
     "description": "macOS notice: without the Accessibility permission the item is only put on the clipboard."
   },
-  "pasteQueuePasteUnsupported": "Couldn't paste automatically. Item copied instead.",
+  "pasteQueuePasteUnsupported": "Couldn't paste automatically. Clip copied instead.",
   "@pasteQueuePasteUnsupported": {
     "description": "Notice that automatic pasting is not possible here, so the item is only on the clipboard."
   },
-  "pasteQueueTargetElevated": "Can't paste into an admin app. Item copied instead.",
+  "pasteQueueTargetElevated": "Can't paste into an admin app. Clip copied instead.",
   "@pasteQueueTargetElevated": {
     "description": "Windows notice: the front app runs as administrator, so the item was not pasted and stays in the queue."
   },
-  "pasteQueueNoTarget": "No app to paste into. Item copied instead.",
+  "pasteQueueNoTarget": "No app to paste into. Clip copied instead.",
   "@pasteQueueNoTarget": {
     "description": "Notice that no app could receive the paste, so the item stays in the queue."
   },
-  "pasteQueueCollectingStarted": "Collecting copies",
+  "pasteQueueCollectingStarted": "Collecting clips",
   "@pasteQueueCollectingStarted": {
     "description": "Announcement and notification when the queue starts collecting copies."
   },
@@ -1160,7 +1180,7 @@
       }
     }
   },
-  "pasteQueueFullMessage": "New copies are no longer added.",
+  "pasteQueueFullMessage": "New clips are no longer added.",
   "@pasteQueueFullMessage": {
     "description": "Explains what happens while the queue is full."
   },
@@ -1168,11 +1188,11 @@
   "@pasteQueueEmptyTitle": {
     "description": "Empty state title of the queue drawer."
   },
-  "pasteQueueEmptyMessage": "Collect copies or add items from history.",
+  "pasteQueueEmptyMessage": "Collect clips or add them from history.",
   "@pasteQueueEmptyMessage": {
     "description": "Empty state message of the queue drawer."
   },
-  "pasteQueueCollectingEmptyTitle": "Copy items to add them",
+  "pasteQueueCollectingEmptyTitle": "Copy something to add it",
   "@pasteQueueCollectingEmptyTitle": {
     "description": "Empty state title while collecting and nothing was copied yet."
   },
@@ -1240,7 +1260,7 @@
   "@pasteQueueRestartTitle": {
     "description": "Dialog title when collecting starts again on a finished queue."
   },
-  "pasteQueueRestartMessage": "Start fresh removes the pasted items. Append keeps them.",
+  "pasteQueueRestartMessage": "Start fresh removes the pasted clips. Append keeps them.",
   "@pasteQueueRestartMessage": {
     "description": "Dialog message explaining Start fresh and Append."
   },
@@ -1290,7 +1310,7 @@
       }
     }
   },
-  "pasteQueueRowLabel": "Item {position}: {content}",
+  "pasteQueueRowLabel": "Clip {position}: {content}",
   "@pasteQueueRowLabel": {
     "description": "Screen-reader label of a queue row: its position and content.",
     "placeholders": {
@@ -1423,7 +1443,7 @@
   "@pasteQueueClipboardOnly": {
     "description": "Delivery style: only put the item on the clipboard."
   },
-  "pasteQueueInsertTitle": "New items go to",
+  "pasteQueueInsertTitle": "New clips go to",
   "@pasteQueueInsertTitle": {
     "description": "Setting: where new items join the queue."
   },
@@ -1435,7 +1455,7 @@
   "@pasteQueueInsertStart": {
     "description": "Insertion position: at the start (last in, first out)."
   },
-  "pasteQueueEndBehaviorTitle": "After the last item",
+  "pasteQueueEndBehaviorTitle": "After the last clip",
   "@pasteQueueEndBehaviorTitle": {
     "description": "Setting: what happens after the last item was pasted."
   },
@@ -1447,7 +1467,7 @@
   "@pasteQueueEndLoop": {
     "description": "End behavior: start over from the first item."
   },
-  "pasteQueueEndKeepLast": "Keep pasting the last item",
+  "pasteQueueEndKeepLast": "Keep pasting the last clip",
   "@pasteQueueEndKeepLast": {
     "description": "End behavior: keep pasting the last item."
   },
@@ -1455,7 +1475,7 @@
   "@pasteQueueSeparatorTitle": {
     "description": "Setting: the separator placed between items by Paste all."
   },
-  "pasteQueueSeparatorDescription": "Placed between items when pasting all at once.",
+  "pasteQueueSeparatorDescription": "Placed between clips when pasting all at once.",
   "@pasteQueueSeparatorDescription": {
     "description": "Description of the separator setting."
   },
@@ -1503,7 +1523,7 @@
   "@pasteQueueIdleStopTitle": {
     "description": "Setting: stop collecting after a period without copies."
   },
-  "pasteQueueIdleStopDescription": "Time without a new copy.",
+  "pasteQueueIdleStopDescription": "Time without a new clip.",
   "@pasteQueueIdleStopDescription": {
     "description": "Description of the idle stop setting."
   },
@@ -1524,7 +1544,7 @@
   "@pasteQueueMaxEntriesTitle": {
     "description": "Setting: the queue size limit."
   },
-  "pasteQueueMaxEntriesDescription": "When full, new copies aren't added.",
+  "pasteQueueMaxEntriesDescription": "When full, new clips aren't added.",
   "@pasteQueueMaxEntriesDescription": {
     "description": "Description of the size limit setting."
   },
@@ -1544,7 +1564,7 @@
   "@settingsModulesDescription": {
     "description": "Description shown under the Modules settings section heading. CopyPaste is the product name."
   },
-  "settingsQuickPasteDescription": "Open clipboard history from anywhere without switching windows.",
+  "settingsQuickPasteDescription": "Open clipboard history from any app.",
   "@settingsQuickPasteDescription": {
     "description": "Description shown under the Quick Paste settings section heading."
   },
@@ -1640,7 +1660,7 @@
   "@settingsLightweightModeTitle": {
     "description": "Desktop settings row title: closing the window quits the app while the background runtime keeps running."
   },
-  "settingsLightweightModeDescription": "Closing the window quits the app; capture and sync keep running. The tray, Quick Paste and shortcuts return when you open it.",
+  "settingsLightweightModeDescription": "Closing the window stops everything except capture and sync.",
   "@settingsLightweightModeDescription": {
     "description": "Description of the lightweight mode setting. Quick Paste is a feature name."
   },
@@ -1780,7 +1800,7 @@
   "@settingsFileStorageTitle": {
     "description": "Settings row title for how captured files are stored."
   },
-  "settingsFileStorageDescription": "A link works only while the original exists; a copy keeps the file.",
+  "settingsFileStorageDescription": "A link needs the original file; a copy keeps its own.",
   "@settingsFileStorageDescription": {
     "description": "Description of the file storage setting: a link versus an encrypted copy."
   },
@@ -1824,7 +1844,7 @@
   "@settingsAutoDownloadTitle": {
     "description": "Settings row title for downloading files from other devices automatically."
   },
-  "settingsAutoDownloadDescription": "Saves files from other devices to the folder while they are online.",
+  "settingsAutoDownloadDescription": "Saves files from other devices while they are online.",
   "@settingsAutoDownloadDescription": {
     "description": "Description of automatic downloads of files received from other devices."
   },
@@ -1892,7 +1912,7 @@
   "@settingsRestoreDialogMessage": {
     "description": "Message of the dialog confirming a backup restore."
   },
-  "settingsRestoreFailed": "The backup could not be restored.",
+  "settingsRestoreFailed": "Couldn't restore the backup.",
   "@settingsRestoreFailed": {
     "description": "Error shown in the restore dialog when restoring fails."
   },
@@ -1940,7 +1960,7 @@
   "@settingsRelayTitle": {
     "description": "Title of the setting that holds the sync relay server address."
   },
-  "settingsRelayDescription": "Sync paired devices across networks through your own relay. Leave empty to turn it off.",
+  "settingsRelayDescription": "Sync across networks through your own relay. Empty means off.",
   "@settingsRelayDescription": {
     "description": "Explains the relay server setting: devices sync across networks through a self-hosted relay."
   },
@@ -1972,7 +1992,7 @@
   "@settingsPortMappingTitle": {
     "description": "Title of the switch that lets direct sync request a UPnP port mapping from the router."
   },
-  "settingsPortMappingDescription": "Let direct sync ask your router (UPnP) to open a port for a few minutes. Helps when both networks block direct connections.",
+  "settingsPortMappingDescription": "Ask your router (UPnP) to open a port briefly for direct sync.",
   "@settingsPortMappingDescription": {
     "description": "Explains the router port mapping switch."
   },
@@ -2000,7 +2020,7 @@
   "@settingsExcludedAppsAndroidDescription": {
     "description": "Android description of excluded applications."
   },
-  "settingsExcludedAppsUnsupportedDescription": "App exclusions are supported on macOS, Windows, Android, and Linux.",
+  "settingsExcludedAppsUnsupportedDescription": "Available on macOS, Windows, Android, and Linux.",
   "@settingsExcludedAppsUnsupportedDescription": {
     "description": "Description of excluded applications on platforms without support."
   },
@@ -2034,7 +2054,7 @@
   "@settingsSkipSecretTitle": {
     "description": "Settings row title for not capturing clipboard content that the source app marked as secret."
   },
-  "settingsSkipSecretDescription": "Don't save copies that apps mark as secret.",
+  "settingsSkipSecretDescription": "Don't save clips that apps mark as secret.",
   "@settingsSkipSecretDescription": {
     "description": "Description of the Skip secret clipboard setting. History is the clipboard history screen."
   },
@@ -2083,7 +2103,7 @@
   "@settingsSkipTransientTitle": {
     "description": "Settings row title for not capturing clipboard content that the source app marked as temporary."
   },
-  "settingsSkipTransientDescription": "Don't save copies that apps mark as temporary.",
+  "settingsSkipTransientDescription": "Don't save clips that apps mark as temporary.",
   "@settingsSkipTransientDescription": {
     "description": "Description of the temporary clipboard setting. History is the clipboard history screen."
   },
@@ -2273,7 +2293,7 @@
   "@settingsUpdateUnavailableTitle": {
     "description": "Toast title when this installation cannot update itself."
   },
-  "settingsUpdateUnavailableMessage": "This installation cannot update automatically.",
+  "settingsUpdateUnavailableMessage": "This installation can't update automatically.",
   "@settingsUpdateUnavailableMessage": {
     "description": "Toast message when this installation cannot update itself."
   },
@@ -2432,7 +2452,7 @@
   "@devicesTrusted": {
     "description": "Badge in device details for a paired device that this device trusts."
   },
-  "devicesConnect": "Connect",
+  "devicesConnect": "Pair",
   "@devicesConnect": {
     "description": "Verb. Button next to a nearby device that starts pairing with it."
   },
@@ -2462,11 +2482,11 @@
   "@devicesNamePlaceholder": {
     "description": "Placeholder of the text field for the device name in the rename dialog."
   },
-  "devicesRenameFailed": "The device name could not be saved.",
+  "devicesRenameFailed": "Couldn't save the device name.",
   "@devicesRenameFailed": {
     "description": "Error shown when renaming the current device fails."
   },
-  "devicesActionFailedMessage": "The device action could not be completed.",
+  "devicesActionFailedMessage": "Couldn't complete the device action.",
   "@devicesActionFailedMessage": {
     "description": "Error shown when unpairing or revoking a device fails."
   },
@@ -2705,7 +2725,7 @@
   },
   "pairingPairDevice": "Pair a device",
   "@pairingPairDevice": {
-    "description": "Title of the pairing panel that shows a code and QR code for another device to join."
+    "description": "Title of the pairing panel that shows a code and QR code for another device to join, and label of the button that opens that panel from the sync details when no device is paired."
   },
   "pairingScanQrCode": "Scan QR code",
   "@pairingScanQrCode": {
@@ -2715,11 +2735,11 @@
   "@pairingEnterPairingCode": {
     "description": "Title of the pairing panel for typing a code shown on another device."
   },
-  "pairingConnectNearbyDevice": "Connect nearby device",
+  "pairingConnectNearbyDevice": "Pair nearby device",
   "@pairingConnectNearbyDevice": {
     "description": "Title of the pairing panel when pairing with a device discovered on the local network."
   },
-  "pairingSendingRequest": "Sending connection request…",
+  "pairingSendingRequest": "Sending pairing request…",
   "@pairingSendingRequest": {
     "description": "Loading message while a pairing request is sent to a nearby device."
   },
@@ -2751,7 +2771,7 @@
   "@pairingActionFailed": {
     "description": "Error title when a pairing step fails."
   },
-  "pairingConnectingDevice": "Connecting device…",
+  "pairingConnectingDevice": "Pairing device…",
   "@pairingConnectingDevice": {
     "description": "Loading message while the system QR scanner is open or the scanned device is being connected."
   },
@@ -2803,7 +2823,7 @@
   "@pairingAccept": {
     "description": "Verb. Button in the protected pairing window that accepts the pairing after comparing verification codes."
   },
-  "pairingJoinDevice": "Join device",
+  "pairingJoinDevice": "Pair device",
   "@pairingJoinDevice": {
     "description": "Button that pairs with another device using the entered code and address."
   },
@@ -2855,7 +2875,7 @@
   "@pairingTimedOutDescription": {
     "description": "Pairing status description after the pairing expired."
   },
-  "pairingIdleDescription": "Start a pairing attempt to connect a device.",
+  "pairingIdleDescription": "Start pairing to add a device.",
   "@pairingIdleDescription": {
     "description": "Pairing status description before any pairing attempt started."
   },
@@ -2879,7 +2899,7 @@
   "@pairingOrEnterCode": {
     "description": "Heading in the protected pairing window above the field for typing a pairing code instead of scanning."
   },
-  "pairingJoinSecurely": "Join securely",
+  "pairingJoinSecurely": "Pair securely",
   "@pairingJoinSecurely": {
     "description": "Button in the protected pairing window that pairs using the typed code."
   },
@@ -2904,7 +2924,7 @@
   "@pairingGoogleScannerUnavailable": {
     "description": "Error on Android when the Google code scanner cannot be used. Google is a brand name."
   },
-  "pairingScannerCouldNotOpen": "The scanner could not open. Enter the pairing code instead.",
+  "pairingScannerCouldNotOpen": "Couldn't open the scanner. Enter the pairing code instead.",
   "@pairingScannerCouldNotOpen": {
     "description": "Error when the QR code scanner fails to open."
   },
@@ -2944,7 +2964,7 @@
   "@syncStatusPartiallySynchronized": {
     "description": "Synchronization status when some items could not be synchronized."
   },
-  "syncStatusRetrying": "Retrying",
+  "syncStatusRetrying": "Trying again",
   "@syncStatusRetrying": {
     "description": "Synchronization status while a failed synchronization is retried automatically."
   },
@@ -3081,7 +3101,7 @@
   "@syncActivityLogUnavailableTitle": {
     "description": "Alert title in synchronization details when the sync activity log cannot be read or saved."
   },
-  "syncActivityLogUnavailableMessage": "Sync activity could not be read or saved.",
+  "syncActivityLogUnavailableMessage": "Couldn't read or save sync activity.",
   "@syncActivityLogUnavailableMessage": {
     "description": "Alert message in synchronization details when the sync activity log cannot be read or saved."
   },
@@ -3208,59 +3228,59 @@
   "@historyErrorUpdatesUnavailable": {
     "description": "Error shown in History when live updates from the clipboard service stop."
   },
-  "historyErrorBulkDelete": "Some selected clips could not be deleted. Try again.",
+  "historyErrorBulkDelete": "Couldn't delete some selected clips. Try again.",
   "@historyErrorBulkDelete": {
     "description": "Error shown after deleting several selected clips when some deletions failed."
   },
-  "historyErrorBulkPin": "Some selected pins could not be updated. Try again.",
+  "historyErrorBulkPin": "Couldn't update some selected pins. Try again.",
   "@historyErrorBulkPin": {
     "description": "Error shown after pinning or unpinning several selected clips when some changes failed."
   },
-  "historyErrorRefresh": "History could not be refreshed. Try again.",
+  "historyErrorRefresh": "Couldn't refresh history. Try again.",
   "@historyErrorRefresh": {
     "description": "Error shown when the History list could not be reloaded after a change."
   },
-  "historyErrorLoadMore": "More history could not be loaded.",
+  "historyErrorLoadMore": "Couldn't load more history.",
   "@historyErrorLoadMore": {
     "description": "Error shown when the next page of older clips fails to load while scrolling down."
   },
-  "historyErrorLoadEarlier": "Earlier history could not be loaded.",
+  "historyErrorLoadEarlier": "Couldn't load earlier history.",
   "@historyErrorLoadEarlier": {
     "description": "Error shown when a previously scrolled page of clips fails to load again while scrolling back."
   },
-  "historyErrorOpenClip": "This clip could not be opened.",
+  "historyErrorOpenClip": "Couldn't open this clip.",
   "@historyErrorOpenClip": {
     "description": "Error shown when the details of the selected clip fail to load."
   },
-  "historyErrorCopyPlainText": "Plain text could not be copied.",
+  "historyErrorCopyPlainText": "Couldn't copy plain text.",
   "@historyErrorCopyPlainText": {
     "description": "Error shown when copying a clip as plain text (without formatting) fails."
   },
-  "historyErrorCopyClip": "This clip could not be copied.",
+  "historyErrorCopyClip": "Couldn't copy this clip.",
   "@historyErrorCopyClip": {
     "description": "Error shown when copying a clip back to the clipboard fails."
   },
-  "historyErrorCopyText": "This text could not be copied.",
+  "historyErrorCopyText": "Couldn't copy this text.",
   "@historyErrorCopyText": {
     "description": "Error shown when copying text selected inside a clip fails."
   },
-  "historyErrorPrepareFile": "This file could not be downloaded. Check the source device and try again.",
+  "historyErrorPrepareFile": "Couldn't download this file. Check the source device and try again.",
   "@historyErrorPrepareFile": {
     "description": "Error shown when a file clip from another device could not be downloaded before copying it."
   },
-  "historyErrorDownloadFile": "This file could not be downloaded.",
+  "historyErrorDownloadFile": "Couldn't download this file.",
   "@historyErrorDownloadFile": {
     "description": "Error shown when saving a file clip to this device fails."
   },
-  "historyErrorSelectFiles": "Files could not be selected. Try again.",
+  "historyErrorSelectFiles": "Couldn't select files. Try again.",
   "@historyErrorSelectFiles": {
     "description": "Error shown when the system file picker for importing files into History fails."
   },
-  "historyErrorReadSelectedFile": "The selected file could not be read. Check access and available storage.",
+  "historyErrorReadSelectedFile": "Couldn't read the selected file. Check access and available storage.",
   "@historyErrorReadSelectedFile": {
     "description": "Reason shown when a file chosen for import into History cannot be read."
   },
-  "historyErrorImportFiles": "{total, plural, =1{{failed} of 1 file could not be imported. First: {name}. {reason}} other{{failed} of {total} files could not be imported. First: {name}. {reason}}}",
+  "historyErrorImportFiles": "{total, plural, =1{Couldn't import {failed} of 1 file. First: {name}. {reason}} other{Couldn't import {failed} of {total} files. First: {name}. {reason}}}",
   "@historyErrorImportFiles": {
     "description": "Error after importing files into History when some imports failed. {failed} is the failed count, {total} the number of chosen files, {name} the first failed file name, {reason} the first failure reason (a full sentence).",
     "placeholders": {
@@ -3278,31 +3298,31 @@
       }
     }
   },
-  "historyErrorSecrecyUpdate": "The spoiler could not be updated.",
+  "historyErrorSecrecyUpdate": "Couldn't update the secret mark.",
   "@historyErrorSecrecyUpdate": {
     "description": "Error shown when adding or removing the spoiler (hidden content) state of a clip fails."
   },
-  "historyErrorPinUpdate": "The pin could not be updated.",
+  "historyErrorPinUpdate": "Couldn't update the pin.",
   "@historyErrorPinUpdate": {
     "description": "Error shown when pinning or unpinning a clip fails."
   },
-  "historyErrorPinnedOrderSave": "The pinned order could not be saved. Try again.",
+  "historyErrorPinnedOrderSave": "Couldn't save the pinned order. Try again.",
   "@historyErrorPinnedOrderSave": {
     "description": "Error shown when the new order of pinned clips could not be saved after reordering."
   },
-  "historyErrorPinnedOrderRefresh": "The order was saved, but history could not be refreshed.",
+  "historyErrorPinnedOrderRefresh": "Couldn't refresh history. The order was saved.",
   "@historyErrorPinnedOrderRefresh": {
     "description": "Error shown when pinned clips were reordered successfully but the list could not be reloaded."
   },
-  "historyErrorDeleteClip": "This clip could not be deleted.",
+  "historyErrorDeleteClip": "Couldn't delete this clip.",
   "@historyErrorDeleteClip": {
     "description": "Error shown when deleting a single clip fails."
   },
-  "historyErrorDeleteAll": "History could not be deleted.",
+  "historyErrorDeleteAll": "Couldn't delete history.",
   "@historyErrorDeleteAll": {
     "description": "Error shown when clearing the whole clipboard history fails."
   },
-  "historyErrorBulkDeleteFallback": "The selected clips could not be deleted.",
+  "historyErrorBulkDeleteFallback": "Couldn't delete the selected clips.",
   "@historyErrorBulkDeleteFallback": {
     "description": "Error shown in the delete confirmation dialog when deleting the selected clips fails."
   },
@@ -3310,11 +3330,11 @@
   "@historyOcrErrorUnavailable": {
     "description": "Error shown when the optional text recognition (OCR) module is not installed or not enabled."
   },
-  "historyOcrErrorStart": "OCR could not be started.",
+  "historyOcrErrorStart": "Couldn't start OCR.",
   "@historyOcrErrorStart": {
     "description": "Error shown when the text recognition (OCR) module fails to start."
   },
-  "historyOcrErrorRecognize": "Image text could not be recognized.",
+  "historyOcrErrorRecognize": "Couldn't recognize image text.",
   "@historyOcrErrorRecognize": {
     "description": "Error shown when text recognition (OCR) on an image clip fails."
   },
@@ -3334,15 +3354,15 @@
   "@historyOcrTitle": {
     "description": "Title of the dialog that shows text recognized in an image clip."
   },
-  "historyOcrCopyError": "Text could not be copied. Try again.",
+  "historyOcrCopyError": "Couldn't copy text. Try again.",
   "@historyOcrCopyError": {
     "description": "Toast message when copying the recognized image text fails."
   },
-  "historyTagsErrorLoad": "Tags could not be loaded. Try again.",
+  "historyTagsErrorLoad": "Couldn't load tags. Try again.",
   "@historyTagsErrorLoad": {
     "description": "Error shown in the tags dialog when the list of tags fails to load."
   },
-  "historyTagsErrorSave": "The tag change could not be saved. Use a unique name of up to 64 characters and select pinned clips.",
+  "historyTagsErrorSave": "Couldn't save the tag change. Use a unique name of up to 64 characters and select pinned clips.",
   "@historyTagsErrorSave": {
     "description": "Error shown in the tags dialog when creating, renaming, deleting, or assigning a tag fails. Only pinned clips can have tags."
   },
@@ -3350,7 +3370,7 @@
   "@historyTags": {
     "description": "Noun. Title of the tags dialog, label of the clip details button that opens it, screen reader label of the tag icon in clip metadata, and tag filter label when the selected tag is unknown."
   },
-  "historyTagsUpdateErrorTitle": "Could not update tags",
+  "historyTagsUpdateErrorTitle": "Couldn't update tags",
   "@historyTagsUpdateErrorTitle": {
     "description": "Error title in the tags dialog."
   },
@@ -3420,11 +3440,11 @@
   "@historyDownloadErrorServiceTimeout": {
     "description": "Error shown when the background service that downloads file clips does not respond in time."
   },
-  "historyFileErrorAccess": "The selected file could not be accessed.",
+  "historyFileErrorAccess": "Couldn't access the selected file.",
   "@historyFileErrorAccess": {
     "description": "Error shown when a file chosen for import cannot be opened."
   },
-  "historySpoilerRevealSemantics": "Confidential content. Reveal spoiler",
+  "historySpoilerRevealSemantics": "Secret content. Reveal",
   "@historySpoilerRevealSemantics": {
     "description": "Screen reader label of the mask that hides confidential clip content; activating it reveals the content."
   },
@@ -3443,6 +3463,23 @@
   "historyEmptyMessage": "Captured clips and matching history appear here.",
   "@historyEmptyMessage": {
     "description": "Empty-state message when History has no clips or no clips match the search and filters."
+  },
+  "historySearchNoMatchesTitle": "No clips match “{query}”",
+  "@historySearchNoMatchesTitle": {
+    "description": "Title of the History empty state when the search text finds no clips. {query} is the search text as typed, shortened when long.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "historyFiltersNoMatchesTitle": "No clips match these filters",
+  "@historyFiltersNoMatchesTitle": {
+    "description": "Title of the History empty state when there is no search text and the selected filters match no clips."
+  },
+  "historyClearSearch": "Clear search",
+  "@historyClearSearch": {
+    "description": "Button under the History empty state shown when the search finds nothing: empties the search field and keeps the filters."
   },
   "historyAttentionTitle": "History needs attention",
   "@historyAttentionTitle": {
@@ -3473,7 +3510,7 @@
       }
     }
   },
-  "historySkippedRowsMessage": "Some clips could not be read and are not shown in this list.",
+  "historySkippedRowsMessage": "Couldn't read some clips. They are not shown in this list.",
   "@historySkippedRowsMessage": {
     "description": "Warning message in History when some stored clips could not be decrypted and are hidden."
   },
@@ -3594,11 +3631,11 @@
   "@historyPinnedButton": {
     "description": "Label of the clip details pin button when the clip is already pinned. Describes the current state of one clip; pressing it unpins the clip."
   },
-  "historyAddSpoiler": "Add spoiler",
+  "historyAddSpoiler": "Mark as secret",
   "@historyAddSpoiler": {
     "description": "Button in clip details that hides the clip content behind a spoiler mask."
   },
-  "historyRemoveSpoiler": "Remove spoiler",
+  "historyRemoveSpoiler": "Unmark as secret",
   "@historyRemoveSpoiler": {
     "description": "Button in clip details that stops hiding the clip content behind a spoiler mask."
   },
@@ -3630,11 +3667,11 @@
   "@historyShare": {
     "description": "Verb. Button, tooltip and menu item that opens the system share sheet for a clip."
   },
-  "historyErrorShareClip": "This clip could not be shared.",
+  "historyErrorShareClip": "Couldn't share this clip.",
   "@historyErrorShareClip": {
     "description": "Toast message when a clip could not be prepared for or passed to the system share sheet."
   },
-  "historyErrorShareClips": "The selected clips could not be shared.",
+  "historyErrorShareClips": "Couldn't share the selected clips.",
   "@historyErrorShareClips": {
     "description": "Toast message when the clips selected in History could not be prepared for or passed to the system share sheet."
   },
@@ -3646,7 +3683,7 @@
   "@historyBulkShareFilesOnlyTitle": {
     "description": "Toast title when a share of selected clips sent only their files because the system cannot share text with files."
   },
-  "historyBulkShareFilesOnly": "Text clips were left out because this system cannot share text together with files. Share them separately.",
+  "historyBulkShareFilesOnly": "Couldn't share text clips together with files. Share them separately.",
   "@historyBulkShareFilesOnly": {
     "description": "Toast message explaining that the selected text clips were not shared with the files."
   },
@@ -3693,7 +3730,7 @@
       }
     }
   },
-  "historyDownloadFailedRetryTooltip": "Download failed · Click to retry",
+  "historyDownloadFailedRetryTooltip": "Download failed. Click to try again.",
   "@historyDownloadFailedRetryTooltip": {
     "description": "Tooltip of the download button after a download failed."
   },
@@ -3706,7 +3743,7 @@
       }
     }
   },
-  "historyRetryDownload": "Retry download",
+  "historyRetryDownload": "Download again",
   "@historyRetryDownload": {
     "description": "Screen reader label of the download button after a download failed."
   },
@@ -3718,7 +3755,7 @@
   "@historyMetadataCaptured": {
     "description": "Clip details row label for the date and time the clip was copied."
   },
-  "historyMetadataObservedApp": "Observed app",
+  "historyMetadataObservedApp": "Source app",
   "@historyMetadataObservedApp": {
     "description": "Clip details row label for the application the clip was copied from."
   },
@@ -3825,7 +3862,7 @@
   "@historyDatePresetAllTime": {
     "description": "Date filter preset button that removes the date filter."
   },
-  "appRuntimeStartFailed": "CopyPaste couldn't start its background service.",
+  "appRuntimeStartFailed": "Couldn't start the CopyPaste background service.",
   "@appRuntimeStartFailed": {
     "description": "Error message shown in History, Devices, and Settings when the app's background service fails to start; a Try again button follows. Use the same term as the Diagnostics log source \"Background service\". CopyPaste is the product name."
   },
@@ -3945,11 +3982,11 @@
   "@sharedApply": {
     "description": "Button on the Shizuku setup card titled \"Apply capture access\" (onboardingAndroidApplyAccess) or \"Apply SMS access\" (modulesSmsApplyAccess). Use the verb of those two titles, alone."
   },
-  "sharedSetupCommandsCopyFailed": "Setup commands could not be copied.",
+  "sharedSetupCommandsCopyFailed": "Couldn't copy setup commands.",
   "@sharedSetupCommandsCopyFailed": {
     "description": "Error shown when copying the ADB setup commands to the clipboard fails."
   },
-  "sharedShizukuOpenFailed": "Shizuku could not be opened.",
+  "sharedShizukuOpenFailed": "Couldn't open Shizuku.",
   "@sharedShizukuOpenFailed": {
     "description": "Error shown when the Shizuku app could not be opened."
   },
@@ -3966,22 +4003,6 @@
   "@onboardingTitle": {
     "description": "Window and header title of the first-run setup flow. CopyPaste is the product name."
   },
-  "onboardingWelcomeTitle": "Welcome to CopyPaste",
-  "@onboardingWelcomeTitle": {
-    "description": "Heading of the first setup step. CopyPaste is the product name."
-  },
-  "onboardingWelcomeSubtitle": "Your clipboard, ready when you are.",
-  "@onboardingWelcomeSubtitle": {
-    "description": "Short tagline under the welcome heading of the first setup step."
-  },
-  "onboardingReadyTitle": "CopyPaste is ready",
-  "@onboardingReadyTitle": {
-    "description": "Heading of the final setup step. CopyPaste is the product name."
-  },
-  "onboardingGetStarted": "Get started",
-  "@onboardingGetStarted": {
-    "description": "Button on the final setup step that finishes setup and opens the app."
-  },
   "onboardingOptionalSetupTitle": "Optional setup needs attention",
   "@onboardingOptionalSetupTitle": {
     "description": "Title of a non-blocking warning shown during setup when an optional step did not succeed."
@@ -3994,7 +4015,7 @@
   "@onboardingSetupErrorTitle": {
     "description": "Title of the error shown under a setup step when the step failed."
   },
-  "onboardingStateReadFailed": "CopyPaste could not read the {platform} setup state.",
+  "onboardingStateReadFailed": "Couldn't read the {platform} setup state.",
   "@onboardingStateReadFailed": {
     "description": "Error shown when the setup flow could not read the operating system setup state; {platform} is the operating system name, such as macOS.",
     "placeholders": {
@@ -4003,7 +4024,7 @@
       }
     }
   },
-  "onboardingSaveProgressFailed": "CopyPaste could not save setup progress.",
+  "onboardingSaveProgressFailed": "Couldn't save setup progress.",
   "@onboardingSaveProgressFailed": {
     "description": "Error shown when the setup flow could not store which step the user reached."
   },
@@ -4015,11 +4036,15 @@
   "@onboardingStartAtLoginSemantics": {
     "description": "Screen reader label of the Start at login switch. CopyPaste is the product name."
   },
-  "onboardingStartAtLoginEnableFailed": "Start at login could not be enabled. You can continue without it.",
+  "onboardingQuickPasteShortcutDescription": "From any app",
+  "@onboardingQuickPasteShortcutDescription": {
+    "description": "Description of the read-only row on the first-run setup step that shows the shortcut opening Quick Paste: the shortcut works while any other app is in front. The row title reuses settingsQuickPasteShortcutTitle."
+  },
+  "onboardingStartAtLoginEnableFailed": "Couldn't enable Start at login. You can continue without it.",
   "@onboardingStartAtLoginEnableFailed": {
     "description": "Non-blocking warning shown when the app could not register itself to start at login."
   },
-  "onboardingStartAtLoginUpdateFailed": "Start at login could not be updated. You can continue without it.",
+  "onboardingStartAtLoginUpdateFailed": "Couldn't update Start at login. You can continue without it.",
   "@onboardingStartAtLoginUpdateFailed": {
     "description": "Non-blocking warning shown when changing the Start at login setting failed."
   },
@@ -4051,23 +4076,23 @@
   "@onboardingLoginItemApprovalMessage": {
     "description": "Warning message on macOS asking the user to approve the login item in System Settings (the macOS app name)."
   },
-  "onboardingMacosStateReadFailed": "CopyPaste could not read the macOS setup state.",
+  "onboardingMacosStateReadFailed": "Couldn't read the macOS setup state.",
   "@onboardingMacosStateReadFailed": {
     "description": "Error shown when the macOS setup step could not read permissions and startup state."
   },
-  "onboardingMacosAccessibilityRequestFailed": "Accessibility permission could not be requested.",
+  "onboardingMacosAccessibilityRequestFailed": "Couldn't request Accessibility permission.",
   "@onboardingMacosAccessibilityRequestFailed": {
     "description": "Error shown when asking macOS for the Accessibility permission failed."
   },
-  "onboardingMacosStateRefreshFailed": "CopyPaste could not refresh the macOS setup state.",
+  "onboardingMacosStateRefreshFailed": "Couldn't refresh the macOS setup state.",
   "@onboardingMacosStateRefreshFailed": {
     "description": "Error shown when re-reading macOS permissions and startup state failed."
   },
-  "onboardingMacosAccessibilityRefreshFailed": "Accessibility status could not be refreshed.",
+  "onboardingMacosAccessibilityRefreshFailed": "Couldn't refresh Accessibility status.",
   "@onboardingMacosAccessibilityRefreshFailed": {
     "description": "Non-blocking warning shown when the app could not re-check the macOS Accessibility permission."
   },
-  "onboardingMacosLoginItemsOpenFailed": "Login Items settings could not be opened.",
+  "onboardingMacosLoginItemsOpenFailed": "Couldn't open Login Items settings.",
   "@onboardingMacosLoginItemsOpenFailed": {
     "description": "Error shown when the macOS Login Items settings page could not be opened."
   },
@@ -4075,7 +4100,7 @@
   "@onboardingMacosStartAtLoginApproval": {
     "description": "Non-blocking warning shown when macOS needs the user to approve the login item in System Settings."
   },
-  "onboardingMacosStartAtLoginDisableFailed": "Start at login could not be disabled.",
+  "onboardingMacosStartAtLoginDisableFailed": "Couldn't disable Start at login.",
   "@onboardingMacosStartAtLoginDisableFailed": {
     "description": "Non-blocking warning shown when the app could not remove itself from the macOS login items."
   },
@@ -4103,15 +4128,15 @@
   "@onboardingWindowsStartAtLoginUnavailableNotice": {
     "description": "Non-blocking warning on Windows when the startup state could not be read."
   },
-  "onboardingWindowsStateReadFailed": "CopyPaste could not read Windows setup state.",
+  "onboardingWindowsStateReadFailed": "Couldn't read the Windows setup state.",
   "@onboardingWindowsStateReadFailed": {
     "description": "Error shown when the Windows setup step could not read its saved state."
   },
-  "onboardingWindowsStartupSettingsFailed": "Windows startup settings could not be opened.",
+  "onboardingWindowsStartupSettingsFailed": "Couldn't open Windows startup settings.",
   "@onboardingWindowsStartupSettingsFailed": {
     "description": "Error shown when the Windows startup apps settings page could not be opened."
   },
-  "onboardingWindowsStartAtLoginChangeLater": "Start at login could not be updated. You can change it later in Settings.",
+  "onboardingWindowsStartAtLoginChangeLater": "Couldn't update Start at login. You can change it later in Settings.",
   "@onboardingWindowsStartAtLoginChangeLater": {
     "description": "Non-blocking warning on Windows when Start at login did not change; Settings is the app's own settings screen."
   },
@@ -4215,11 +4240,11 @@
   "@onboardingLinuxCheckAgain": {
     "description": "Button that re-checks the Linux desktop integration status."
   },
-  "onboardingLinuxStatusReadFailed": "CopyPaste could not read Linux integration status.",
+  "onboardingLinuxStatusReadFailed": "Couldn't read Linux integration status.",
   "@onboardingLinuxStatusReadFailed": {
     "description": "Error shown when the Linux setup step could not read the desktop integration status."
   },
-  "onboardingLinuxSetupOpenFailed": "Desktop integration setup could not be opened.",
+  "onboardingLinuxSetupOpenFailed": "Couldn't open desktop integration setup.",
   "@onboardingLinuxSetupOpenFailed": {
     "description": "Error shown when the installation guide for the Linux desktop extension could not be opened."
   },
@@ -4227,15 +4252,15 @@
   "@onboardingLinuxKeyboardDenied": {
     "description": "Error shown when the user or system declined the Linux keyboard control permission."
   },
-  "onboardingLinuxStartAtLoginFailed": "Start at login could not be updated.",
+  "onboardingLinuxStartAtLoginFailed": "Couldn't update Start at login.",
   "@onboardingLinuxStartAtLoginFailed": {
     "description": "Error shown on Linux when changing the Start at login setting failed."
   },
-  "onboardingLinuxLinksFailed": "CopyPaste links could not be registered.",
+  "onboardingLinuxLinksFailed": "Couldn't register CopyPaste links.",
   "@onboardingLinuxLinksFailed": {
     "description": "Error shown when copypaste:// links could not be registered with the Linux desktop."
   },
-  "onboardingLinuxStatusRefreshFailed": "Linux integration status could not be refreshed.",
+  "onboardingLinuxStatusRefreshFailed": "Couldn't refresh Linux integration status.",
   "@onboardingLinuxStatusRefreshFailed": {
     "description": "Error shown when re-checking the Linux desktop integration failed."
   },
@@ -4307,7 +4332,7 @@
   "@onboardingAndroidVerifyCopy": {
     "description": "Title of the Android step that asks the user to copy something to test capture."
   },
-  "onboardingAndroidCopyReached": "A new copy reached your local History.",
+  "onboardingAndroidCopyReached": "A new clip reached your local History.",
   "@onboardingAndroidCopyReached": {
     "description": "Description shown after the test copy arrived. History is the clipboard history screen name."
   },
@@ -4319,11 +4344,11 @@
   "@onboardingAndroidStartCapture": {
     "description": "Button that starts Android background clipboard capture."
   },
-  "onboardingAndroidStateReadFailed": "CopyPaste could not read Android setup state.",
+  "onboardingAndroidStateReadFailed": "Couldn't read the Android setup state.",
   "@onboardingAndroidStateReadFailed": {
     "description": "Error shown when the Android setup step could not read the capture setup state."
   },
-  "onboardingAndroidStateRefreshFailed": "Android capture state could not be refreshed.",
+  "onboardingAndroidStateRefreshFailed": "Couldn't refresh the Android capture state.",
   "@onboardingAndroidStateRefreshFailed": {
     "description": "Error shown when re-reading the Android capture setup state failed."
   },
@@ -4331,19 +4356,19 @@
   "@onboardingAndroidMonitoringUnavailable": {
     "description": "Error shown when the app cannot watch Android permission changes during setup."
   },
-  "onboardingAndroidIntakeFailed": "Clipboard capture could not be enabled.",
+  "onboardingAndroidIntakeFailed": "Couldn't enable clipboard capture.",
   "@onboardingAndroidIntakeFailed": {
     "description": "Error shown when Android clipboard capture could not be turned on."
   },
-  "onboardingAndroidStopCaptureFailed": "Background capture could not be stopped.",
+  "onboardingAndroidStopCaptureFailed": "Couldn't stop background capture.",
   "@onboardingAndroidStopCaptureFailed": {
     "description": "Error shown when switching to Limited capture could not stop background capture."
   },
-  "onboardingAndroidBatterySettingsFailed": "Battery settings could not be opened.",
+  "onboardingAndroidBatterySettingsFailed": "Couldn't open battery settings.",
   "@onboardingAndroidBatterySettingsFailed": {
     "description": "Error shown when the Android battery optimization settings could not be opened."
   },
-  "onboardingAndroidGrantsFailed": "CopyPaste is allowed in Shizuku, but capture access could not be applied.",
+  "onboardingAndroidGrantsFailed": "Couldn't apply capture access. CopyPaste is allowed in Shizuku.",
   "@onboardingAndroidGrantsFailed": {
     "description": "Error shown when Shizuku permits the app but granting the Android capture permissions failed."
   },
@@ -4359,15 +4384,15 @@
   "@onboardingAndroidAllowNotificationsFirst": {
     "description": "Error shown when capture is started before the notification permission was granted."
   },
-  "onboardingAndroidStartCaptureFailed": "Background capture could not be started.",
+  "onboardingAndroidStartCaptureFailed": "Couldn't start background capture.",
   "@onboardingAndroidStartCaptureFailed": {
     "description": "Error shown when Android background capture failed to start."
   },
-  "onboardingAndroidSetupOpenFailed": "Android capture setup could not be opened.",
+  "onboardingAndroidSetupOpenFailed": "Couldn't open Android capture setup.",
   "@onboardingAndroidSetupOpenFailed": {
     "description": "Error shown when the Android capture setup could not be reopened from Settings."
   },
-  "onboardingAndroidChoiceSaveFailed": "Android setup choice could not be saved.",
+  "onboardingAndroidChoiceSaveFailed": "Couldn't save the Android setup choice.",
   "@onboardingAndroidChoiceSaveFailed": {
     "description": "Error shown when the chosen Android capture mode or setup method could not be stored."
   },
@@ -4495,7 +4520,7 @@
   "@modulesRemove": {
     "description": "Verb. Confirmation button that uninstalls a module."
   },
-  "modulesRemoveFailed": "The module could not be removed.",
+  "modulesRemoveFailed": "Couldn't remove the module.",
   "@modulesRemoveFailed": {
     "description": "Error shown when uninstalling a module failed."
   },
@@ -4609,7 +4634,7 @@
   "@modulesCatalogSignatureInvalid": {
     "description": "Error shown when the downloaded module marketplace list fails its signature check."
   },
-  "modulesMarketplaceConnectFailed": "Could not connect to the module marketplace.",
+  "modulesMarketplaceConnectFailed": "Couldn't connect to the module marketplace.",
   "@modulesMarketplaceConnectFailed": {
     "description": "Error shown when the module marketplace cannot be reached."
   },
@@ -4685,7 +4710,7 @@
   "@modulesNotAvailableForDevice": {
     "description": "Module card note when the module has no package for this device."
   },
-  "modulesAppVersionUnverified": "The installed CopyPaste version could not be verified.",
+  "modulesAppVersionUnverified": "Couldn't verify the installed CopyPaste version.",
   "@modulesAppVersionUnverified": {
     "description": "Module card note when the app's own version is unknown, so compatibility cannot be checked."
   },
@@ -4711,19 +4736,19 @@
   "@modulesSmsSetupRequired": {
     "description": "Error shown when enabling an SMS module before the SMS permission is granted."
   },
-  "modulesSmsMonitoringStillEnabled": "SMS monitoring could not be started. The module is still enabled; disable it again to retry.",
+  "modulesSmsMonitoringStillEnabled": "Couldn't start SMS monitoring. The module is still enabled. Disable it, then try again.",
   "@modulesSmsMonitoringStillEnabled": {
     "description": "Error shown when SMS monitoring failed and the module could not be turned back off."
   },
-  "modulesSmsMonitoringDisabled": "SMS monitoring could not be started. The module was disabled.",
+  "modulesSmsMonitoringDisabled": "Couldn't start SMS monitoring. The module was disabled.",
   "@modulesSmsMonitoringDisabled": {
     "description": "Error shown when SMS monitoring failed and the module was turned off again."
   },
-  "modulesSmsMonitoringUnconfirmed": "SMS monitoring could not be started. The module enabled state could not be confirmed.",
+  "modulesSmsMonitoringUnconfirmed": "Couldn't start SMS monitoring or confirm whether the module is enabled.",
   "@modulesSmsMonitoringUnconfirmed": {
     "description": "Error shown when SMS monitoring failed and the module's on/off state is unknown."
   },
-  "modulesSmsMonitoringFailed": "SMS monitoring could not be started.",
+  "modulesSmsMonitoringFailed": "Couldn't start SMS monitoring.",
   "@modulesSmsMonitoringFailed": {
     "description": "Error shown when watching for new SMS messages could not start."
   },
@@ -4735,11 +4760,11 @@
   "@modulesSmsMonitoringNeedsSetup": {
     "description": "Error shown when an enabled SMS module lost its permission and must be set up again."
   },
-  "modulesSmsMonitoringUnavailable": "SMS monitoring could not be checked.",
+  "modulesSmsMonitoringUnavailable": "Couldn't check SMS monitoring.",
   "@modulesSmsMonitoringUnavailable": {
     "description": "Notice shown when the app could not check whether an enabled SMS module is being monitored."
   },
-  "modulesOperationIncomplete": "The module operation could not be completed.",
+  "modulesOperationIncomplete": "Couldn't complete the module operation.",
   "@modulesOperationIncomplete": {
     "description": "Error shown when a module action failed for an unknown reason."
   },
@@ -4772,7 +4797,7 @@
       }
     }
   },
-  "modulesSmsVerifyFailed": "SMS access could not be verified.",
+  "modulesSmsVerifyFailed": "Couldn't verify SMS access.",
   "@modulesSmsVerifyFailed": {
     "description": "Error shown when the SMS permission state could not be read."
   },
@@ -4784,7 +4809,7 @@
   "@modulesSmsNotGranted": {
     "description": "Error shown when granting the SMS permission did not succeed."
   },
-  "modulesSmsConfigureFailed": "SMS access could not be configured.",
+  "modulesSmsConfigureFailed": "Couldn't configure SMS access.",
   "@modulesSmsConfigureFailed": {
     "description": "Error shown when an SMS setup action failed for an unknown reason."
   },
@@ -4812,7 +4837,7 @@
   "@historyTagsAction": {
     "description": "Menu item on a History row that opens the editor for the clip's tags."
   },
-  "deviceAuthReasonUnlockSecrets": "{platform, select, macos{unlock secret items} other{Unlock secret items}}",
+  "deviceAuthReasonUnlockSecrets": "{platform, select, macos{unlock secret clips} other{Unlock secret clips}}",
   "@deviceAuthReasonUnlockSecrets": {
     "description": "Reason shown in the operating system's identity prompt for unlocking secret items for the current surface (Quick Paste, the Android keyboard panel or History). The macos form is a lowercase clause that macOS inserts into its own sentence \"<App> is trying to <reason>.\" in the system language; the other form is a standalone phrase.",
     "placeholders": {
@@ -4821,7 +4846,7 @@
       }
     }
   },
-  "deviceAuthReasonCopySecret": "{platform, select, macos{copy a secret item} other{Copy a secret item}}",
+  "deviceAuthReasonCopySecret": "{platform, select, macos{copy a secret clip} other{Copy a secret clip}}",
   "@deviceAuthReasonCopySecret": {
     "description": "Reason shown in the operating system's identity prompt for copying a secret item, for example from the tray Recent menu. The macos form is a lowercase clause that macOS inserts into its own sentence \"<App> is trying to <reason>.\" in the system language; the other form is a standalone phrase.",
     "placeholders": {
@@ -4838,7 +4863,7 @@
   "@commonOff": {
     "description": "State word shown beside a switch that is turned off. Adjective; keep it as short as possible."
   },
-  "settingsQuickPasteStartFailed": "Quick Paste could not start, so its shortcut does not work.",
+  "settingsQuickPasteStartFailed": "Couldn't start Quick Paste, so its shortcut doesn't work.",
   "@settingsQuickPasteStartFailed": {
     "description": "Settings error message, shown with a retry action, when Quick Paste fails to start for a reason other than its shortcut being refused. Quick Paste is a feature name."
   },
@@ -5132,20 +5157,6 @@
       }
     }
   },
-  "storageUsageShort": "{used} of {quota}",
-  "@storageUsageShort": {
-    "description": "Short storage usage in the application header, such as '2.1 of 5 GiB'. used is the used amount, without its unit when it shares the quota's unit; quota is the storage quota with its unit.",
-    "placeholders": {
-      "used": {
-        "type": "String",
-        "example": "2.1"
-      },
-      "quota": {
-        "type": "String",
-        "example": "5 GiB"
-      }
-    }
-  },
   "storageUsageOfQuota": "{used} used of {quota}",
   "@storageUsageOfQuota": {
     "description": "Storage used by unpinned history against the storage quota, such as '2.1 GiB used of 5 GiB'.",
@@ -5195,16 +5206,6 @@
       "detail": {
         "type": "String",
         "example": "Oldest clip 14 Aug 2026"
-      }
-    }
-  },
-  "storageHeaderSemanticsLabel": "Storage: {usage}",
-  "@storageHeaderSemanticsLabel": {
-    "description": "Screen reader label of the header button that shows storage usage and opens the storage settings; usage is the usage summary.",
-    "placeholders": {
-      "usage": {
-        "type": "String",
-        "example": "2.1 GiB used of 5 GiB"
       }
     }
   },
@@ -5312,7 +5313,7 @@
   "@trayPauseUntilResumed": {
     "description": "Pause option in the Pause for submenu: no automatic resume."
   },
-  "trayPasteQueue": "{count, plural, =1{Paste Queue: 1 item} other{Paste Queue: {count} items}}",
+  "trayPasteQueue": "{count, plural, =1{Paste Queue: 1 clip} other{Paste Queue: {count} clips}}",
   "@trayPasteQueue": {
     "description": "Tray row with the number of items in the Paste Queue. Paste Queue is a product name.",
     "placeholders": {
@@ -5321,7 +5322,7 @@
       }
     }
   },
-  "trayPasteQueueCollecting": "{count, plural, =1{Collecting: 1 item} other{Collecting: {count} items}}",
+  "trayPasteQueueCollecting": "{count, plural, =1{Collecting: 1 clip} other{Collecting: {count} clips}}",
   "@trayPasteQueueCollecting": {
     "description": "Tray row while the Paste Queue collects copies, with its number of items.",
     "placeholders": {
@@ -5503,7 +5504,7 @@
   "@transformsSavePipelineTitle": {
     "description": "Title of the dialog that names a new pipeline."
   },
-  "transformsSavePipelineFailed": "The pipeline could not be saved.",
+  "transformsSavePipelineFailed": "Couldn't save the pipeline.",
   "@transformsSavePipelineFailed": {
     "description": "Error when saving a pipeline fails."
   },
@@ -5581,7 +5582,7 @@
   "@transformsNeedsNewerVersion": {
     "description": "Shown for a pipeline or step made by a newer app version; it cannot run here."
   },
-  "transformsLoadFailed": "Transforms could not be loaded.",
+  "transformsLoadFailed": "Couldn't load transforms.",
   "@transformsLoadFailed": {
     "description": "Error when the transform catalogue or settings cannot be loaded."
   },
@@ -5980,7 +5981,7 @@
   "@transformsDeletePipelineMessage": {
     "description": "Explanation in the delete pipeline dialog."
   },
-  "transformsDeletePipelineFailed": "The pipeline could not be deleted.",
+  "transformsDeletePipelineFailed": "Couldn't delete the pipeline.",
   "@transformsDeletePipelineFailed": {
     "description": "Error when deleting a pipeline fails."
   },
@@ -6116,7 +6117,7 @@
   "@quickAccessCaptureTierTitle": {
     "description": "Setting row title: how copies made in other apps are saved on this device."
   },
-  "quickAccessCaptureTierSearchDescription": "See how copies from other apps are saved.",
+  "quickAccessCaptureTierSearchDescription": "See how clips from other apps are saved.",
   "@quickAccessCaptureTierSearchDescription": {
     "description": "Settings search result description for the capture mode row."
   },
@@ -6124,11 +6125,11 @@
   "@quickAccessCaptureTierKeywords": {
     "description": "Space-separated search keywords for the capture mode row; translate and add local synonyms."
   },
-  "quickAccessTierFull": "Full: every copy is saved in the background",
+  "quickAccessTierFull": "Full: every clip is saved in the background",
   "@quickAccessTierFull": {
     "description": "Capture mode status: background capture granted through Shizuku or ADB saves every copy."
   },
-  "quickAccessTierPanelCollecting": "Clips keyboard: saves every copy while selected",
+  "quickAccessTierPanelCollecting": "Clips keyboard: saves every clip while selected",
   "@quickAccessTierPanelCollecting": {
     "description": "Capture mode status: the clips keyboard is the current keyboard and saves each copy."
   },
@@ -6299,7 +6300,7 @@
       }
     }
   },
-  "quickPasteUnlockSecrets": "Unlock secret items",
+  "quickPasteUnlockSecrets": "Unlock secret clips",
   "@quickPasteUnlockSecrets": {
     "description": "Button label in Quick Paste that verifies the device owner to show and paste secret items."
   },
@@ -6335,7 +6336,7 @@
   "@quickPastePasteManually": {
     "description": "Toast message when Quick Paste put content on the clipboard but could not paste it."
   },
-  "rulesLoadFailed": "Content rules could not be loaded.",
+  "rulesLoadFailed": "Couldn't load content rules.",
   "@rulesLoadFailed": {
     "description": "Error title when the content rules cannot be read."
   },
@@ -6383,7 +6384,7 @@
   "@rulesMyRulesTitle": {
     "description": "Heading of the list of rules the user created."
   },
-  "rulesMyRulesDescription": "Run in order on new copies.",
+  "rulesMyRulesDescription": "Run in order on new clips.",
   "@rulesMyRulesDescription": {
     "description": "Description of the user rules list."
   },
@@ -6452,7 +6453,7 @@
   "@rulesSkipLogTitle": {
     "description": "Title of the list of copies content rules did not save."
   },
-  "rulesSkipLogDescription": "Copies your rules didn't save on this device.",
+  "rulesSkipLogDescription": "Clips your rules didn't save on this device.",
   "@rulesSkipLogDescription": {
     "description": "Description of the skip log row."
   },
@@ -6464,7 +6465,7 @@
   "@rulesSkipLogShow": {
     "description": "Button that shows the skip log."
   },
-  "rulesSkipLogEmpty": "No copies were skipped.",
+  "rulesSkipLogEmpty": "No clips were skipped.",
   "@rulesSkipLogEmpty": {
     "description": "Skip log text when no copy was skipped."
   },
@@ -6472,7 +6473,7 @@
   "@rulesUnknownApp": {
     "description": "Skip log entry when the source app is not known."
   },
-  "rulesMatchesEverything": "Any copy",
+  "rulesMatchesEverything": "Any clip",
   "@rulesMatchesEverything": {
     "description": "Condition part of a rule summary when the rule has no conditions."
   },
@@ -6622,7 +6623,7 @@
       }
     }
   },
-  "rulesNoConditions": "No conditions: this rule applies to every copy.",
+  "rulesNoConditions": "No conditions: this rule applies to every clip.",
   "@rulesNoConditions": {
     "description": "Editor label of a rule without conditions, which applies to every copy."
   },
@@ -6765,7 +6766,7 @@
   "@rulesUnknownConditionNotice": {
     "description": "Shown on a condition from a newer version, which this version keeps unchanged."
   },
-  "rulesSourceAppNotice": "On Android, only copies made with the clips keyboard match.",
+  "rulesSourceAppNotice": "On Android, only clips copied with the clips keyboard match.",
   "@rulesSourceAppNotice": {
     "description": "Inline notice on a source app condition: Android cannot evaluate it outside the CopyPaste keyboard."
   },
@@ -6811,7 +6812,7 @@
   "@rulesUnknownActionNotice": {
     "description": "Shown on an action from a newer version."
   },
-  "rulesDontSaveWarning": "Matching copies are never stored, indexed or synced.",
+  "rulesDontSaveWarning": "Matching clips are never stored, indexed or synced.",
   "@rulesDontSaveWarning": {
     "description": "Shown under the Don't save action."
   },
@@ -6842,7 +6843,7 @@
       }
     }
   },
-  "rulesClearClipboardAtExpiry": "Also clear the clipboard if it still holds this copy.",
+  "rulesClearClipboardAtExpiry": "Also clear the clipboard if it still holds this clip.",
   "@rulesClearClipboardAtExpiry": {
     "description": "Option of the Delete after action."
   },
@@ -6898,7 +6899,7 @@
   "@rulesRunTest": {
     "description": "Button that runs the rule test."
   },
-  "rulesTestFailed": "The test could not run.",
+  "rulesTestFailed": "Couldn't run the test.",
   "@rulesTestFailed": {
     "description": "Shown when the rule test fails."
   },
@@ -6906,7 +6907,7 @@
   "@rulesPreviewHistory": {
     "description": "Button that previews the rule against recent history."
   },
-  "rulesSaveFailed": "The rule could not be saved.",
+  "rulesSaveFailed": "Couldn't save the rule.",
   "@rulesSaveFailed": {
     "description": "Alert title when saving a rule fails."
   },
@@ -6914,7 +6915,7 @@
   "@rulesReadOnlyNotice": {
     "description": "Editor notice for a rule a newer version wrote."
   },
-  "rulesProblem": "{code, select, invalid_definition{The rule could not be read.} unsupported_schema{This rule needs a newer version of CopyPaste.} unknown_condition_type{This condition needs a newer version of CopyPaste.} unknown_action_type{This action needs a newer version of CopyPaste.} too_many_conditions{A rule can have up to 20 conditions.} too_many_actions{A rule can have up to 8 actions.} too_many_rules{Only the first 200 rules run.} no_actions{Add at least one action.} conflicting_actions{“Don't save” can't be combined with other actions.} duplicate_action{Each action can be used only once.} empty_value{Enter a value.} empty_list{Choose at least one value.} too_many_values{Choose up to 64 values.} invalid_value{This value is not valid.} pattern_too_long{Patterns can be up to 2,000 characters.} unsupported_look_around{Look-ahead and look-behind are not supported. Use two conditions with “All conditions match” instead.} unsupported_backreference{Backreferences are not supported.} pattern_too_large{This pattern is too complex. Simplify its repetitions.} invalid_pattern{This pattern is not valid.} invalid_duration{Choose a duration from 1 minute to 90 days.} invalid_tags{Choose at least one tag.} invalid_transform{Choose a transform.} other{This rule has a problem.}}",
+  "rulesProblem": "{code, select, invalid_definition{Couldn't read the rule.} unsupported_schema{This rule needs a newer version of CopyPaste.} unknown_condition_type{This condition needs a newer version of CopyPaste.} unknown_action_type{This action needs a newer version of CopyPaste.} too_many_conditions{A rule can have up to 20 conditions.} too_many_actions{A rule can have up to 8 actions.} too_many_rules{Only the first 200 rules run.} no_actions{Add at least one action.} conflicting_actions{“Don't save” can't be combined with other actions.} duplicate_action{Each action can be used only once.} empty_value{Enter a value.} empty_list{Choose at least one value.} too_many_values{Choose up to 64 values.} invalid_value{This value is not valid.} pattern_too_long{Patterns can be up to 2,000 characters.} unsupported_look_around{Look-ahead and look-behind are not supported. Use two conditions with “All conditions match” instead.} unsupported_backreference{Backreferences are not supported.} pattern_too_large{This pattern is too complex. Simplify its repetitions.} invalid_pattern{This pattern is not valid.} invalid_duration{Choose a duration from 1 minute to 90 days.} invalid_tags{Choose at least one tag.} invalid_transform{Choose a transform.} other{This rule has a problem.}}",
   "@rulesProblem": {
     "description": "A problem the runtime found in a rule, by error code.",
     "placeholders": {
@@ -6961,11 +6962,11 @@
   "@rulesTraceStopped": {
     "description": "Trace note under a rule that stopped later rules."
   },
-  "rulesTraceUnknownReason": "Unknown for this copy, so it doesn't match.",
+  "rulesTraceUnknownReason": "Unknown for this clip, so it doesn't match.",
   "@rulesTraceUnknownReason": {
     "description": "Trace note under a condition whose attribute is unknown for the copy."
   },
-  "rulesTraceRuleError": "This rule couldn't run, so matches are saved as secret.",
+  "rulesTraceRuleError": "Couldn't run this rule, so matches are saved as secret.",
   "@rulesTraceRuleError": {
     "description": "Trace note under a rule that could not run on this device."
   },
@@ -6973,7 +6974,7 @@
   "@rulesTraceOutcomeTitle": {
     "description": "Heading of the combined result in a trace."
   },
-  "rulesTraceNoEffect": "No rule changes this copy.",
+  "rulesTraceNoEffect": "No rule changes this clip.",
   "@rulesTraceNoEffect": {
     "description": "Trace result when no rule changes the copy."
   },
@@ -7108,7 +7109,7 @@
   "@rulesPreviewCancelled": {
     "description": "Shown after a preview was stopped."
   },
-  "rulesPreviewFailed": "The preview could not run.",
+  "rulesPreviewFailed": "Couldn't run the preview.",
   "@rulesPreviewFailed": {
     "description": "Shown when the preview cannot run."
   },
@@ -7159,7 +7160,7 @@
       }
     }
   },
-  "rulesApplyFailed": "{count, plural, =1{1 clip could not be changed} other{{count} clips could not be changed}}",
+  "rulesApplyFailed": "{count, plural, =1{Couldn't change 1 clip} other{Couldn't change {count} clips}}",
   "@rulesApplyFailed": {
     "description": "Apply report: clips that could not be changed.",
     "placeholders": {
@@ -7217,7 +7218,7 @@
       }
     }
   },
-  "historySendFailed": "{device} couldn't take the clip. Make sure it's online and try again.",
+  "historySendFailed": "Couldn't send the clip to {device}. Make sure it's online and try again.",
   "@historySendFailed": {
     "description": "Error when a paired device could not be reached or refused the send.",
     "placeholders": {
@@ -7267,11 +7268,11 @@
   "@historyQueueAddFailed": {
     "description": "Error toast when clips could not be added to the paste queue. Paste Queue is the feature name."
   },
-  "historyKeepFailed": "This clip could not be kept.",
+  "historyKeepFailed": "Couldn't keep this clip.",
   "@historyKeepFailed": {
     "description": "Error toast when an expiring clip could not be kept."
   },
-  "historyExplainFailed": "The explanation could not be loaded.",
+  "historyExplainFailed": "Couldn't load the explanation.",
   "@historyExplainFailed": {
     "description": "Error shown when the content-rule explanation of a clip could not be loaded."
   },
@@ -7374,7 +7375,7 @@
   "@modulesUnknownModule": {
     "description": "Shown instead of a module name that is no longer known."
   },
-  "modulesPromptAnswerFailed": "Your answer was not sent.",
+  "modulesPromptAnswerFailed": "Couldn't send your answer.",
   "@modulesPromptAnswerFailed": {
     "description": "Error when an answer to a module question could not be sent."
   },
@@ -7411,7 +7412,7 @@
   "@settingsSectionDiagnostics": {
     "description": "Settings section that lists runtime logs."
   },
-  "settingsSectionDiagnosticsSummary": "Runtime logs for troubleshooting. Clipboard content is never logged.",
+  "settingsSectionDiagnosticsSummary": "Troubleshooting logs. Clipboard content is never logged.",
   "@settingsSectionDiagnosticsSummary": {
     "description": "Summary of the Diagnostics settings section."
   },
@@ -7475,11 +7476,11 @@
   "@diagnosticsExportFailed": {
     "description": "Toast title when the Diagnostics export fails."
   },
-  "diagnosticsExportFailedMessage": "The log file could not be saved.",
+  "diagnosticsExportFailedMessage": "Couldn't save the log file.",
   "@diagnosticsExportFailedMessage": {
     "description": "Toast message when the Diagnostics export fails."
   },
-  "diagnosticsLoadFailed": "Logs could not be loaded",
+  "diagnosticsLoadFailed": "Couldn't load logs",
   "@diagnosticsLoadFailed": {
     "description": "Error title when the Diagnostics log cannot be read."
   },
@@ -7523,7 +7524,7 @@
   "@onboardingAndroidOverlayDescription": {
     "description": "Explains why the overlay permission is needed for polling."
   },
-  "onboardingAndroidOverlaySettingsFailed": "Overlay settings could not be opened.",
+  "onboardingAndroidOverlaySettingsFailed": "Couldn't open overlay settings.",
   "@onboardingAndroidOverlaySettingsFailed": {
     "description": "Error when Android overlay permission settings cannot be opened."
   },
@@ -7596,7 +7597,7 @@
   "@settingsStartInBackgroundTitle": {
     "description": "General setting title: a login launch keeps the window closed."
   },
-  "settingsStartInBackgroundDescription": "When CopyPaste starts at login, keep the window closed.",
+  "settingsStartInBackgroundDescription": "Keep the window closed at login.",
   "@settingsStartInBackgroundDescription": {
     "description": "One-line description of Start in background. CopyPaste is the product name."
   },
@@ -7604,7 +7605,7 @@
   "@settingsWindowGlassTitle": {
     "description": "General setting title: desktop windows show the system's translucent, blurred material."
   },
-  "settingsWindowGlassDescription": "Blur the desktop behind the window. Turns off when the system reduces transparency.",
+  "settingsWindowGlassDescription": "Blur the desktop behind the window when the system allows.",
   "@settingsWindowGlassDescription": {
     "description": "One-line description of Glass effect. The system setting is macOS Reduce transparency or Windows Transparency effects."
   },
@@ -7612,7 +7613,7 @@
   "@settingsRestoreClipboardTitle": {
     "description": "Clipboard setting title."
   },
-  "settingsRestoreClipboardDescription": "Put the latest clip back on an empty clipboard at start. Secret clips are skipped.",
+  "settingsRestoreClipboardDescription": "Put the latest clip back on an empty clipboard, unless secret.",
   "@settingsRestoreClipboardDescription": {
     "description": "One-line description of Restore clipboard on startup."
   },
@@ -7624,7 +7625,7 @@
   "@settingsStorageUsageDescription": {
     "description": "One-line description of Storage usage. CopyPaste is the product name."
   },
-  "settingsStorageUsageUnavailable": "Storage usage could not be read.",
+  "settingsStorageUsageUnavailable": "Couldn't read storage usage.",
   "@settingsStorageUsageUnavailable": {
     "description": "Error when the storage breakdown fails to load."
   },
@@ -7672,7 +7673,7 @@
   "@settingsClearCacheDoneMessage": {
     "description": "Toast message after clearing the cache."
   },
-  "settingsClearCacheFailed": "The cache could not be cleared.",
+  "settingsClearCacheFailed": "Couldn't clear the cache.",
   "@settingsClearCacheFailed": {
     "description": "Error when clearing the cache fails."
   },
@@ -7692,7 +7693,7 @@
   "@settingsOpenFolderAction": {
     "description": "Button that opens a folder in the file manager."
   },
-  "settingsOpenFolderFailed": "The folder could not be opened.",
+  "settingsOpenFolderFailed": "Couldn't open the folder.",
   "@settingsOpenFolderFailed": {
     "description": "Error when a folder cannot be shown."
   },
@@ -7708,7 +7709,7 @@
   "@settingsUpgradeBackupsTitle": {
     "description": "Storage row title."
   },
-  "settingsUpgradeBackupsDescription": "Encrypted copies made before data upgrades. The latest 5 are kept.",
+  "settingsUpgradeBackupsDescription": "Encrypted backups made before data upgrades. Latest 5 kept.",
   "@settingsUpgradeBackupsDescription": {
     "description": "One-line description of Upgrade backups."
   },
@@ -7752,7 +7753,7 @@
   "@settingsDownloadUpdatesTitle": {
     "description": "Updates switch title."
   },
-  "settingsDownloadUpdatesDescription": "Fetch and verify a found update so installing is instant. Waits on metered networks and in low-power mode.",
+  "settingsDownloadUpdatesDescription": "Download and verify updates ahead so installing is instant.",
   "@settingsDownloadUpdatesDescription": {
     "description": "One-line description of Download updates in background."
   },
@@ -7856,44 +7857,24 @@
   "@onboardingSpaceSubtitle": {
     "description": "Device space UI text."
   },
-  "onboardingSpaceCreateTitle": "Create a space",
-  "@onboardingSpaceCreateTitle": {
-    "description": "Device space UI text."
+  "onboardingDevicesFirstTitle": "This is my first device",
+  "@onboardingDevicesFirstTitle": {
+    "description": "Title of the first choice on the Devices step of first-run setup: this is the user's first device with the app, so there is nothing to pair with yet. Choosing it finishes setup."
   },
-  "onboardingSpaceCreateDescription": "This is my first device with CopyPaste.",
-  "@onboardingSpaceCreateDescription": {
-    "description": "Device space UI text."
+  "onboardingDevicesFirstDescription": "Pair others later from Devices.",
+  "@onboardingDevicesFirstDescription": {
+    "description": "Description under the first-device choice on the Devices step of first-run setup. Devices is the name of the app section where devices are paired."
   },
-  "onboardingSpaceJoinTitle": "Join a space",
-  "@onboardingSpaceJoinTitle": {
-    "description": "Device space UI text."
+  "onboardingDevicesPairTitle": "Pair with another device",
+  "@onboardingDevicesPairTitle": {
+    "description": "Title of the second choice on the Devices step of first-run setup, and heading of the pairing step it opens: pair this device with one that already runs the app."
   },
-  "onboardingSpaceJoinDescription": "I already use CopyPaste on another device.",
-  "@onboardingSpaceJoinDescription": {
-    "description": "Device space UI text."
+  "onboardingDevicesPairDescription": "CopyPaste is already on it.",
+  "@onboardingDevicesPairDescription": {
+    "description": "Description under the pair choice on the Devices step of first-run setup; \"it\" is the other device. CopyPaste is the product name."
   },
   "onboardingSpaceLater": "Later",
   "@onboardingSpaceLater": {
-    "description": "Device space UI text."
-  },
-  "onboardingReadySpaceCreated": "Add your other devices now or later in Devices.",
-  "@onboardingReadySpaceCreated": {
-    "description": "Device space UI text."
-  },
-  "onboardingReadyJoin": "Next, confirm the code shown on your other device.",
-  "@onboardingReadyJoin": {
-    "description": "Device space UI text."
-  },
-  "onboardingAddDeviceNow": "Add device",
-  "@onboardingAddDeviceNow": {
-    "description": "Device space UI text."
-  },
-  "onboardingJoinNow": "Join now",
-  "@onboardingJoinNow": {
-    "description": "Device space UI text."
-  },
-  "onboardingBadgeWelcome": "Welcome",
-  "@onboardingBadgeWelcome": {
     "description": "Device space UI text."
   },
   "onboardingBadgeSetup": "Setup",
@@ -7902,18 +7883,6 @@
   },
   "onboardingBadgeDevices": "Devices",
   "@onboardingBadgeDevices": {
-    "description": "Device space UI text."
-  },
-  "onboardingBadgeReady": "Ready",
-  "@onboardingBadgeReady": {
-    "description": "Device space UI text."
-  },
-  "onboardingPairJoinTitle": "Join your space",
-  "@onboardingPairJoinTitle": {
-    "description": "Device space UI text."
-  },
-  "onboardingPairAddDeviceSubtitle": "On your other device, open CopyPaste and join with this code or QR code.",
-  "@onboardingPairAddDeviceSubtitle": {
     "description": "Device space UI text."
   },
   "onboardingPairSkip": "Later",
@@ -7926,14 +7895,6 @@
   },
   "onboardingPairInterruptedMessage": "Try again, or continue and pair later in Devices.",
   "@onboardingPairInterruptedMessage": {
-    "description": "Device space UI text."
-  },
-  "onboardingReadyPaired": "Your clipboard now syncs between your devices.",
-  "@onboardingReadyPaired": {
-    "description": "Ready-step message after pairing in the welcome tour. The paired device's name is shown in the card below it."
-  },
-  "onboardingReadyPairLater": "You can pair your devices anytime in Devices.",
-  "@onboardingReadyPairLater": {
     "description": "Device space UI text."
   },
   "settingsSectionShortcuts": "Shortcuts",
@@ -8012,7 +7973,7 @@
   "@errorRuntimeUnavailable": {
     "description": "Failure reason: the CopyPaste background service is not running."
   },
-  "errorRuntimeStartFailed": "CopyPaste couldn't start its background service. Restart the app.",
+  "errorRuntimeStartFailed": "Couldn't start the CopyPaste background service. Restart the app.",
   "@errorRuntimeStartFailed": {
     "description": "Failure reason: the CopyPaste background service could not start."
   },
@@ -8028,7 +7989,7 @@
   "@errorRuntimeMismatch": {
     "description": "Failure reason: the app and its background service are different versions, usually right after an update."
   },
-  "errorPeerUnreachable": "The other device couldn't be reached. Check that it's online.",
+  "errorPeerUnreachable": "Couldn't reach the other device. Check that it's online.",
   "@errorPeerUnreachable": {
     "description": "Failure reason: another paired device could not be reached."
   },
@@ -8062,7 +8023,7 @@
   "@settingsEraseAllDataTitle": {
     "description": "Title of the settings row that deletes all local CopyPaste data."
   },
-  "settingsEraseAllDataDescription": "Removes history, settings and the encryption key, then closes CopyPaste.",
+  "settingsEraseAllDataDescription": "Removes history, settings and the encryption key, then quits.",
   "@settingsEraseAllDataDescription": {
     "description": "Description of the settings row that deletes all local data."
   },
@@ -8074,11 +8035,11 @@
   "@settingsEraseAllDataConfirmTitle": {
     "description": "Title of the dialog confirming deletion of all local data."
   },
-  "settingsEraseAllDataConfirmMessage": "History, files, settings and the encryption key on this device will be deleted and CopyPaste will close. Paired devices and cloud copies stay. This cannot be undone.",
+  "settingsEraseAllDataConfirmMessage": "History, files, settings and the encryption key on this device will be deleted and CopyPaste will close. Paired devices and cloud copies stay. This can't be undone.",
   "@settingsEraseAllDataConfirmMessage": {
     "description": "Message of the dialog confirming deletion of all local data."
   },
-  "settingsEraseAllDataFailed": "Some CopyPaste data could not be deleted.",
+  "settingsEraseAllDataFailed": "Couldn't delete some CopyPaste data.",
   "@settingsEraseAllDataFailed": {
     "description": "Error shown when deleting all local data fails."
   }

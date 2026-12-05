@@ -138,7 +138,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.textContaining('On Android, only copies made with'),
+      find.textContaining('On Android, only clips copied with'),
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('rule-condition-notice-1')), findsNothing);

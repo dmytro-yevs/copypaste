@@ -83,13 +83,6 @@ class _PasteQueueDrawerState extends State<PasteQueueDrawer> {
     if (!mounted) return;
     final l10n = context.l10n;
     final message = l10n.pasteQueueFeedback(feedback);
-    unawaited(
-      SemanticsService.sendAnnouncement(
-        View.of(context),
-        message,
-        Directionality.of(context),
-      ),
-    );
     if (feedback.trigger == PasteQueueTrigger.window && feedback.problem) {
       AppToast.show(
         context,
@@ -99,7 +92,15 @@ class _PasteQueueDrawerState extends State<PasteQueueDrawer> {
             ? AppToastTone.error
             : AppToastTone.information,
       );
+      return;
     }
+    unawaited(
+      SemanticsService.sendAnnouncement(
+        View.of(context),
+        message,
+        Directionality.of(context),
+      ),
+    );
   }
 
   Future<HistorySourceAppIcon?> _icon(String? iconId) {

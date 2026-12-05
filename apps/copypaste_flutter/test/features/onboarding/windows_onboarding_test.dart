@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:copypaste_flutter/features/onboarding/controller/onboarding_controller.dart';
 import 'package:copypaste_flutter/app/theme/app_theme.dart';
 import 'package:copypaste_flutter/features/onboarding/controller/windows_onboarding_setup.dart';
@@ -19,14 +17,12 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
-    await controller.continueFromSetup();
-    expect(await controller.finish(), isFalse);
+    expect(await controller.continueFromSetup(), isFalse);
     expect(controller.complete, isFalse);
     expect(controller.busy, isFalse);
     expect(controller.errorMessage, isNotNull);
   });
-  test('Windows completion persists and cannot finish from Welcome', () async {
+  test('Windows completion persists and cannot finish from Setup', () async {
     final store = MemoryOnboardingStore();
     final startup = _Startup();
     final first = windowsOnboarding(store: store, startup: startup);
@@ -35,11 +31,9 @@ void main() {
     expect(await first.finish(), isFalse);
     expect(first.windows.launchAtLogin, isTrue);
     expect(startup.writes, isEmpty);
-    unawaited(first.showSetup());
-    expect(await first.finish(), isFalse);
-    await first.continueFromSetup();
+    expect(await first.continueFromSetup(), isTrue);
     expect(startup.writes, [true]);
-    expect(await first.finish(), isTrue);
+    expect(first.complete, isTrue);
     final untouched = _Startup()..status = LaunchAtLoginStatus.disabled;
     final restarted = windowsOnboarding(store: store, startup: untouched);
     addTearDown(restarted.dispose);
@@ -56,16 +50,13 @@ void main() {
       final controller = windowsOnboarding(
         store: MemoryOnboardingStore(),
         startup: startup,
+        offersSpace: true,
       );
       addTearDown(controller.dispose);
       await controller.initialize();
-      unawaited(controller.showSetup());
       await controller.windows.setLaunchAtLogin(false);
-      controller.showPreviousStep();
-      expect(controller.step, OnboardingStep.welcome);
-      unawaited(controller.showSetup());
-      expect(controller.windows.launchAtLogin, isFalse);
       await controller.continueFromSetup();
+      expect(controller.step, OnboardingStep.space);
       controller.showPreviousStep();
       expect(controller.step, OnboardingStep.setup);
       expect(controller.windows.launchAtLogin, isFalse);
@@ -83,7 +74,6 @@ void main() {
       );
       addTearDown(controller.dispose);
       await controller.initialize();
-      unawaited(controller.showSetup());
       await controller.continueFromSetup();
       expect(controller.windows.launchAtLogin, isTrue);
       expect(startup.writes, isEmpty);
@@ -98,7 +88,6 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
     await controller.windows.setLaunchAtLogin(false);
     await controller.continueFromSetup();
     expect(controller.windows.launchAtLogin, isFalse);
@@ -113,11 +102,10 @@ void main() {
       final controller = windowsOnboarding(store: store, startup: startup);
       addTearDown(controller.dispose);
       await controller.initialize();
-      unawaited(controller.showSetup());
       expect(await controller.continueFromSetup(), isTrue);
       expect(controller.windows.launchAtLogin, isFalse);
       expect(controller.noticeMessage, contains('continue without it'));
-      expect(await controller.finish(), isTrue);
+      expect(controller.complete, isTrue);
       expect(await store.isComplete(), isTrue);
     },
   );
@@ -137,9 +125,8 @@ void main() {
         await controller.initialize();
         expect(controller.windows.launchAtLoginAvailable, isFalse);
         expect(controller.windows.launchAtLogin, isFalse);
-        unawaited(controller.showSetup());
         expect(await controller.continueFromSetup(), isTrue);
-        expect(await controller.finish(), isTrue);
+        expect(controller.complete, isTrue);
         expect(startup.writes, isEmpty);
       },
     );
@@ -155,7 +142,6 @@ void main() {
       );
       addTearDown(controller.dispose);
       await controller.initialize();
-      unawaited(controller.showSetup());
       await tester.pumpWidget(
         ShadcnApp(
           home: OnboardingScreen(
@@ -189,7 +175,6 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
     await tester.pumpWidget(
       ShadcnApp(
         home: OnboardingScreen(controller: controller, onFinished: () async {}),
@@ -221,7 +206,6 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
     await tester.pumpWidget(
       ShadcnApp(
         theme: AppTheme.dark,
@@ -236,7 +220,7 @@ void main() {
     );
     await tester.tap(find.widgetWithText(Button, 'Continue'));
     await tester.pumpAndSettle();
-    expect(find.text('CopyPaste is ready'), findsOneWidget);
+    expect(controller.complete, isTrue);
     expect(tester.takeException(), isNull);
     expect(startup.writes, isEmpty);
   });
@@ -244,13 +228,14 @@ void main() {
   for (final width in [320.0, 768.0, 1024.0]) {
     for (final dark in [false, true]) {
       testWidgets(
-        'Windows Focus fits $width with dark=$dark and one final action',
+        'Windows Focus fits $width with dark=$dark and finishes on Later',
         (tester) async {
           await tester.binding.setSurfaceSize(Size(width, 640));
           addTearDown(() => tester.binding.setSurfaceSize(null));
           final controller = windowsOnboarding(
             store: MemoryOnboardingStore(),
             startup: _Startup(),
+            offersSpace: true,
           );
           addTearDown(controller.dispose);
           await controller.initialize();
@@ -267,10 +252,8 @@ void main() {
               ),
             ),
           );
-          expect(find.text('Welcome to CopyPaste'), findsOneWidget);
-          expect(tester.takeException(), isNull);
-          await tester.tap(find.widgetWithText(Button, 'Continue'));
-          await tester.pumpAndSettle();
+          expect(find.text('Step 1 of 2'), findsOneWidget);
+          expect(find.text('Set up your PC'), findsOneWidget);
           expect(find.text('Start at login'), findsOneWidget);
           expect(find.text('Accessibility'), findsNothing);
           expect(find.byType(Switch), findsOneWidget);
@@ -279,19 +262,19 @@ void main() {
           await tester.tap(find.byType(Switch));
           await tester.pumpAndSettle();
           expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-          await tester.tap(find.widgetWithText(Button, 'Back'));
-          await tester.pumpAndSettle();
-          expect(find.text('Welcome to CopyPaste'), findsOneWidget);
           await tester.tap(find.widgetWithText(Button, 'Continue'));
+          await tester.pumpAndSettle();
+          expect(find.text('Step 2 of 2'), findsOneWidget);
+          expect(find.text('Your devices'), findsOneWidget);
+          expect(find.text('Accessibility'), findsNothing);
+          expect(tester.takeException(), isNull);
+          await tester.tap(find.widgetWithText(Button, 'Back'));
           await tester.pumpAndSettle();
           expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
           await tester.tap(find.widgetWithText(Button, 'Continue'));
           await tester.pumpAndSettle();
-          expect(find.text('CopyPaste is ready'), findsOneWidget);
-          expect(find.text('Accessibility'), findsNothing);
-          expect(find.widgetWithText(Button, 'Get started'), findsOneWidget);
-          expect(tester.takeException(), isNull);
-          await tester.tap(find.widgetWithText(Button, 'Get started'));
+          expect(finished, isFalse);
+          await tester.tap(find.widgetWithText(Button, 'Later'));
           await tester.pumpAndSettle();
           expect(finished, isTrue);
         },

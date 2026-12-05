@@ -602,14 +602,13 @@ abstract final class AppTheme {
     );
   }
 
-  /// Uppercase caption of a History group band; the label is [emphasized].
+  /// Caption of a History group band; the label is [emphasized].
   static TextStyle historySectionTextStyle(
     BuildContext context, {
     required bool emphasized,
   }) {
     final colors = Theme.of(context).colorScheme;
     return historyMetadataTextStyle(context).copyWith(
-      letterSpacing: AppTypographySize.captionLetterSpacing,
       fontWeight: emphasized ? FontWeight.w600 : FontWeight.normal,
       color: emphasized ? colors.foreground : colors.mutedForeground,
     );
@@ -728,8 +727,12 @@ abstract final class AppTheme {
         );
   }
 
+  /// Forced, so a line holding only an icon is as tall as one with text.
   static StrutStyle historyMetadataStrutStyle(BuildContext context) =>
-      StrutStyle.fromTextStyle(historyMetadataTextStyle(context));
+      StrutStyle.fromTextStyle(
+        historyMetadataTextStyle(context),
+        forceStrutHeight: true,
+      );
 
   static const clipboardSearchFieldTheme = TextFieldTheme(
     filled: true,
@@ -1081,6 +1084,11 @@ abstract final class AppTheme {
   /// Room a scroll view leaves around controls at its edge for that ring.
   static const focusRingInset = AppSpacing.xs;
 
+  // The red under the white label of a filled destructive button, at rest
+  // and hovered. White keeps 4.5:1 on both.
+  static const _destructiveFill = Color(0xFFE02E2A);
+  static const _destructiveFillHovered = Color(0xFFC52825);
+
   static const _lightColors = ColorScheme(
     brightness: Brightness.light,
     background: Color(0xFFFFFFFF),
@@ -1097,7 +1105,7 @@ abstract final class AppTheme {
     mutedForeground: Color(0xFF5D5D5D),
     accent: Color(0xFFEDEDED),
     accentForeground: Color(0xFF1A1C1F),
-    destructive: Color(0xFFE02E2A),
+    destructive: _destructiveFill,
     border: Color(0x141A1C1F),
     input: Color(0xFFEDEDED),
     ring: _lightFocusRing,
@@ -1124,7 +1132,9 @@ abstract final class AppTheme {
     mutedForeground: Color(0xFFAFAFAF),
     accent: Color(0xFF282828),
     accentForeground: Color(0xFFFFFFFF),
-    destructive: Color(0xFFE02E2A),
+    // The light scheme's red at a lightness that keeps red text and icons
+    // at 4.5:1 on every dark surface.
+    destructive: Color(0xFFE96A68),
     border: Color(0x14DFDFDF),
     input: darkShellSurface,
     ring: _darkFocusRing,
@@ -1245,6 +1255,7 @@ abstract final class AppTheme {
   );
 
   static const _destructiveButtonTheme = DestructiveButtonTheme(
+    decoration: _destructiveButtonDecoration,
     padding: _buttonPadding,
     textStyle: _buttonTextStyle,
     iconTheme: _buttonIconTheme,
@@ -1495,6 +1506,27 @@ abstract final class AppTheme {
         color: Theme.of(context).colorScheme.border,
         strokeAlign: BorderSide.strokeAlignCenter,
       ),
+    );
+  }
+
+  /// The stock fill is the red at half strength, too pale on a light surface
+  /// for its white label. Light draws the red in full and deepens it on
+  /// hover; dark keeps the stock strengths, which its surfaces darken.
+  static Decoration _destructiveButtonDecoration(
+    BuildContext context,
+    Set<WidgetState> states,
+    Decoration value,
+  ) {
+    if (value is! BoxDecoration || states.contains(WidgetState.disabled)) {
+      return value;
+    }
+    final hovered = states.contains(WidgetState.hovered);
+    return value.copyWith(
+      color: Theme.of(context).brightness == Brightness.dark
+          ? _destructiveFill.scaleAlpha(hovered ? 0.8 : 0.5)
+          : hovered
+          ? _destructiveFillHovered
+          : _destructiveFill,
     );
   }
 

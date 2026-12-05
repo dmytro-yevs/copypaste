@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'app_motion.dart';
@@ -11,6 +12,9 @@ import 'app_motion.dart';
 /// times its opening delay with an animation, so a resting pointer keeps the
 /// whole window redrawing. A tooltip closes as soon as the pointer leaves its
 /// anchor, so it never has to follow one, and a timer waits without frames.
+///
+/// Pressing or activating the control also closes its tooltip, which then
+/// stays closed until the pointer leaves the control and comes back.
 class AppTooltip extends StatefulWidget {
   const AppTooltip({super.key, required this.tooltip, required this.child});
 
@@ -22,17 +26,50 @@ class AppTooltip extends StatefulWidget {
 }
 
 class _AppTooltipState extends State<AppTooltip> {
+  static final _activationKeys = {
+    LogicalKeyboardKey.enter,
+    LogicalKeyboardKey.numpadEnter,
+    LogicalKeyboardKey.space,
+  };
+
   final _controller = OverlayController();
   Timer? _opening;
+
+  /// The control was pressed or activated under a pointer that has not left
+  /// it since.
+  bool _dismissed = false;
+  Offset? _exitedAt;
 
   @override
   void dispose() {
     _opening?.cancel();
+    HardwareKeyboard.instance.removeHandler(_closeOnActivation);
     _controller.dispose();
     super.dispose();
   }
 
-  void _enter() => _opening ??= Timer(AppMotion.tooltipDelay, _open);
+  void _enter() {
+    if (_opening != null) return;
+    _opening = Timer(AppMotion.tooltipDelay, _open);
+    // The control consumes the keys that activate it, so they are watched
+    // from here. Removing first keeps one handler when this runs again.
+    HardwareKeyboard.instance
+      ..removeHandler(_closeOnActivation)
+      ..addHandler(_closeOnActivation);
+  }
+
+  void _pointerEntered(PointerEnterEvent event) {
+    // A pointer that comes back exactly where it left did not move: an
+    // overlay covered the control and uncovered it again.
+    if (_dismissed && event.position == _exitedAt) return;
+    _dismissed = false;
+    _enter();
+  }
+
+  void _pointerExited(PointerExitEvent event) {
+    _exitedAt = event.position;
+    _leave();
+  }
 
   void _open() {
     _opening = null;
@@ -54,7 +91,29 @@ class _AppTooltipState extends State<AppTooltip> {
   void _leave() {
     _opening?.cancel();
     _opening = null;
+    HardwareKeyboard.instance.removeHandler(_closeOnActivation);
     _controller.close();
+  }
+
+  void _dismiss() {
+    _dismissed = true;
+    _leave();
+  }
+
+  /// Never claims the key: the control still has to act on it.
+  bool _closeOnActivation(KeyEvent event) {
+    if (event is! KeyDownEvent || !_activationKeys.contains(event.logicalKey)) {
+      return false;
+    }
+    var within = false;
+    FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
+      ancestor,
+    ) {
+      within = ancestor == context;
+      return !within;
+    });
+    if (within) _dismiss();
+    return false;
   }
 
   @override
@@ -70,13 +129,17 @@ class _AppTooltipState extends State<AppTooltip> {
       onTapOutside: (_) => _leave(),
       child: MouseRegion(
         hitTestBehavior: HitTestBehavior.deferToChild,
-        onEnter: (_) => _enter(),
-        onExit: (_) => _leave(),
-        child: GestureDetector(
-          onLongPressDown: touch ? (_) => _enter() : null,
-          onLongPressCancel: touch ? _leave : null,
-          onLongPressUp: touch ? _leave : null,
-          child: widget.child,
+        onEnter: _pointerEntered,
+        onExit: _pointerExited,
+        child: Listener(
+          // A touch press belongs to the long press below.
+          onPointerDown: touch ? null : (_) => _dismiss(),
+          child: GestureDetector(
+            onLongPressDown: touch ? (_) => _enter() : null,
+            onLongPressCancel: touch ? _dismiss : null,
+            onLongPressUp: touch ? _dismiss : null,
+            child: widget.child,
+          ),
         ),
       ),
     );

@@ -163,7 +163,7 @@ void main() {
       expect(repository.clips.map((clip) => clip.id), ['two', 'three']);
       expect(controller.bulk.bulkSelectedIds, {'two'});
       expect(controller.bulk.isBulkSelecting, isTrue);
-      expect(controller.errors.message, contains('could not be deleted'));
+      expect(controller.errors.message, contains("Couldn't delete"));
       repository.failedDeletes.clear();
       expect(await controller.bulk.deleteBulkSelection(), isTrue);
       expect(repository.deletedIds, ['one', 'two']);
@@ -190,7 +190,7 @@ void main() {
         isFalse,
       );
       expect(controller.bulk.bulkSelectedIds, {'two', 'three'});
-      expect(controller.errors.message, contains('could not be updated'));
+      expect(controller.errors.message, contains("Couldn't update"));
     },
   );
 

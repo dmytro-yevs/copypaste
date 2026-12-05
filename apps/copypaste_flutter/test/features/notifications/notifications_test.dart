@@ -48,7 +48,7 @@ void main() {
       platform.responses.add('request');
       await Future<void>.delayed(Duration.zero);
       expect(opened, 1);
-      expect(inbox.items.single.title, 'Connection request expired');
+      expect(inbox.items.single.title, 'Pairing request expired');
       expect(platform.dismissed, 1);
     },
   );
@@ -66,9 +66,12 @@ void main() {
         devices.emit('request-$i', PairingState.confirmed);
       }
       expect(inbox.items.length, NotificationsController.maxEntries);
+      expect(inbox.canClearRead, isFalse);
       inbox.markAllRead();
+      expect(inbox.canClearRead, isTrue);
       inbox.clearRead();
       expect(inbox.items, isEmpty);
+      expect(inbox.canClearRead, isFalse);
     },
   );
   testWidgets(
@@ -137,22 +140,10 @@ void main() {
   ) async {
     visible.value = false;
     devices.emit('request', PairingState.awaitingConfirmation);
-    await tester.pumpWidget(
-      ShadcnApp(
-        theme: AppTheme.light,
-        home: DrawerOverlay(
-          child: Scaffold(
-            headers: [
-              AppBar(trailing: [NotificationsHeaderAction(controller: inbox)]),
-            ],
-            child: const SizedBox.expand(),
-          ),
-        ),
-      ),
-    );
+    await tester.pumpWidget(_drawerHost(inbox));
     await tester.tap(find.byKey(const ValueKey('notifications-open')));
     await tester.pumpAndSettle();
-    expect(find.text('Connection request'), findsOneWidget);
+    expect(find.text('Pairing request'), findsOneWidget);
     expect(find.text('Nearby laptop'), findsOneWidget);
     expect(find.text('Review'), findsOneWidget);
     expect(find.text('Clear read notifications'), findsOneWidget);
@@ -162,7 +153,48 @@ void main() {
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('the system alert names the request its action repeats', (
+    tester,
+  ) async {
+    platform.allowed = false;
+    await inbox.enableSystemNotifications();
+    await tester.pumpWidget(_drawerHost(inbox));
+    await tester.tap(find.byKey(const ValueKey('notifications-open')));
+    await tester.pumpAndSettle();
+    expect(find.text('Allow notifications'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+    // Nothing read can be removed from an empty inbox.
+    expect(
+      tester
+          .widget<Button>(
+            find.widgetWithText(Button, 'Clear read notifications'),
+          )
+          .onPressed,
+      isNull,
+    );
+
+    platform.unavailable = true;
+    await tester.tap(find.text('Allow notifications'));
+    await tester.pumpAndSettle();
+    expect(find.text('Try again'), findsOneWidget);
+    expect(find.text('Allow notifications'), findsNothing);
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
+
+Widget _drawerHost(NotificationsController inbox) => ShadcnApp(
+  theme: AppTheme.light,
+  home: DrawerOverlay(
+    child: Scaffold(
+      headers: [
+        AppBar(trailing: [NotificationsHeaderAction(controller: inbox)]),
+      ],
+      child: const SizedBox.expand(),
+    ),
+  ),
+);
 
 class _Devices extends DevicesController {
   _Devices() : super(gateway: _Gateway(), captureProtection: _Protection());
@@ -193,8 +225,14 @@ class _Protection implements PairingCaptureProtection {
 }
 
 class _Platform implements PairingNotificationPort {
+  bool allowed = true;
+  bool unavailable = false;
   @override
-  Future<bool> requestPermission() async => true;
+  Future<bool> requestPermission() async {
+    if (unavailable) throw StateError('No notification service.');
+    return allowed;
+  }
+
   final responses = StreamController<String>.broadcast();
   final shown = <String>[];
   int dismissed = 0;

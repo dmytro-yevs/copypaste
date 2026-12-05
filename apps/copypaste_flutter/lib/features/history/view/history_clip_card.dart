@@ -14,7 +14,6 @@ import 'package:copypaste_flutter/features/history/presentation/history_code_hig
 import 'package:copypaste_flutter/features/history/presentation/source_app_label.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/shared/state_view.dart';
-import 'package:copypaste_flutter/shared/system_date_time.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -23,6 +22,7 @@ import '../presentation/history_color_swatch.dart';
 import '../presentation/history_expiry_text.dart';
 import '../presentation/secret_spoiler.dart';
 import 'history_clip_menu.dart';
+import 'history_sections.dart';
 
 /// One clip in the History list, with its actions and context menu.
 class HistoryClipCard extends StatefulWidget {
@@ -276,16 +276,11 @@ class _HistoryClipCardState extends State<HistoryClipCard> {
                                 ),
                               ),
                               const Gap(AppSpacing.xxs),
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: _ClipMeta(
-                                      clip: clip,
-                                      controller: controller,
-                                      showKindLabel: widget.showKindLabel,
-                                    ),
-                                  ),
-                                ],
+                              _ClipMeta(
+                                clip: clip,
+                                controller: controller,
+                                showKindLabel: widget.showKindLabel,
+                                timeVisible: !showActions,
                               ),
                             ],
                           ),
@@ -666,11 +661,18 @@ class _ClipMeta extends StatelessWidget {
     required this.clip,
     required this.controller,
     required this.showKindLabel,
+    required this.timeVisible,
   });
 
   final HistoryClip clip;
   final HistoryController controller;
   final bool showKindLabel;
+
+  /// False while the row actions cover the end of the line.
+  final bool timeVisible;
+
+  /// The space between two items of the line.
+  static const _gap = WidgetSpan(child: SizedBox(width: AppSpacing.md));
 
   @override
   Widget build(BuildContext context) {
@@ -693,91 +695,124 @@ class _ClipMeta extends StatelessWidget {
     );
     final expiresAt = annotations.keep ? null : annotations.expiresAt;
     final cutLines = HistoryClipPresentation.cutLineCount(clip);
-    return Text.rich(
-      TextSpan(
-        children: [
-          WidgetSpan(
-            alignment: PlaceholderAlignment.middle,
-            child: showKindLabel
-                ? kindIcon
-                : Semantics(
-                    label: context.l10n.historyClipKindSemantics(
-                      clip.contentKind.label,
-                    ),
-                    child: kindIcon,
-                  ),
-          ),
-          if (showKindLabel) TextSpan(text: ' ${clip.contentKind.label}'),
-          if (expiresAt != null) ...[
-            const TextSpan(text: ' • '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: HistoryExpiryText(
-                expiresAt: expiresAt,
-                style: style.copyWith(
-                  color: Theme.of(context).colorScheme.destructive,
+    // A clip captured here does not repeat this device's name.
+    final origin = controller.window.facets.namesOtherDevice(clip.origin)
+        ? clip.origin
+        : null;
+    // The items yield to the time, which always shows in full.
+    return Row(
+      children: [
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              children: [
+                WidgetSpan(
+                  alignment: PlaceholderAlignment.middle,
+                  child: showKindLabel
+                      ? kindIcon
+                      : Semantics(
+                          label: context.l10n.historyClipKindSemantics(
+                            clip.contentKind.label,
+                          ),
+                          child: kindIcon,
+                        ),
                 ),
-                strutStyle: strutStyle,
-              ),
+                if (showKindLabel) TextSpan(text: ' ${clip.contentKind.label}'),
+                if (expiresAt != null) ...[
+                  _gap,
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: HistoryExpiryText(
+                      expiresAt: expiresAt,
+                      style: style.copyWith(
+                        color: Theme.of(context).colorScheme.destructive,
+                      ),
+                      strutStyle: strutStyle,
+                    ),
+                  ),
+                ],
+                if (clip.sourceApp != null) ...[
+                  _gap,
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: SourceAppLabel(
+                      name: clip.sourceApp!,
+                      icon: controller.media.requestSourceIcon(
+                        clip.sourceAppIconId,
+                      ),
+                      iconSize: AppIconSize.xs,
+                      style: style,
+                      strutStyle: strutStyle,
+                    ),
+                  ),
+                ],
+                if (provenance != null) ...[
+                  if (clip.sourceApp == null) _gap,
+                  TextSpan(
+                    text: clip.sourceApp == null
+                        ? provenance
+                        : ' ($provenance)',
+                  ),
+                ],
+                if (origin != null) ...[
+                  _gap,
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: DeviceLabel(
+                      name: origin,
+                      deviceClass: clip.originDeviceClass,
+                      iconSize: AppIconSize.xs,
+                      style: style,
+                      strutStyle: strutStyle,
+                    ),
+                  ),
+                ],
+                if (tags.isNotEmpty) ...[
+                  _gap,
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: Semantics(
+                      label: context.l10n.historyTags,
+                      child: icon(LucideIcons.tag),
+                    ),
+                  ),
+                  TextSpan(text: ' ${tags.join(', ')}'),
+                ],
+                if (cutLines != null) ...[
+                  // Last, so it yields first; the preview is already read
+                  // in full.
+                  _gap,
+                  TextSpan(
+                    text: context.l10n.historyClipLineCount(cutLines),
+                    semanticsLabel: '',
+                  ),
+                ],
+              ],
             ),
-          ],
-          if (clip.sourceApp != null) ...[
-            const TextSpan(text: ' • '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: SourceAppLabel(
-                name: clip.sourceApp!,
-                icon: controller.media.requestSourceIcon(clip.sourceAppIconId),
-                iconSize: AppIconSize.xs,
-                style: style,
-                strutStyle: strutStyle,
-              ),
+            key: ValueKey<String>('history-clip-meta-${clip.id}'),
+            style: style,
+            strutStyle: strutStyle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        const Gap(AppSpacing.md),
+        Visibility.maintain(
+          visible: timeVisible,
+          child: Text(
+            HistoryClipPresentation.capturedAt(
+              context,
+              clip.createdAt,
+              dated: historyRowHasDayBand(clip, controller.window.query.sort),
             ),
-          ],
-          if (provenance != null)
-            TextSpan(
-              text: clip.sourceApp == null
-                  ? ' • $provenance'
-                  : ' ($provenance)',
-            ),
-          if (clip.origin != null) ...[
-            const TextSpan(text: ' • '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: DeviceLabel(
-                name: clip.origin!,
-                deviceClass: clip.originDeviceClass,
-                iconSize: AppIconSize.xs,
-                style: style,
-                strutStyle: strutStyle,
-              ),
-            ),
-          ],
-          TextSpan(text: ' • ${formatSystemDateTime(context, clip.createdAt)}'),
-          if (tags.isNotEmpty) ...[
-            const TextSpan(text: ' • '),
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Semantics(
-                label: context.l10n.historyTags,
-                child: icon(LucideIcons.tag),
-              ),
-            ),
-            TextSpan(text: ' ${tags.join(', ')}'),
-          ],
-          if (cutLines != null)
-            // Last, so it yields first; the preview is already read in full.
-            TextSpan(
-              text: ' • ${context.l10n.historyClipLineCount(cutLines)}',
-              semanticsLabel: '',
-            ),
-        ],
-      ),
-      key: ValueKey<String>('history-clip-meta-${clip.id}'),
-      style: style,
-      strutStyle: strutStyle,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
+            key: ValueKey<String>('history-clip-time-${clip.id}'),
+            style: style,
+            strutStyle: strutStyle,
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ),
+      ],
     );
   }
 }

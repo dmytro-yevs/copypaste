@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../../app/theme/app_tokens.dart';
@@ -13,32 +15,30 @@ import '../controller/windows_onboarding_setup.dart';
 import 'android_setup_step.dart';
 import 'linux_setup_step.dart';
 import 'macos_setup_step.dart';
-import 'onboarding_intro.dart';
 import 'onboarding_pairing_step.dart';
 import 'onboarding_scaffold.dart';
 import 'onboarding_space_step.dart';
 import 'windows_setup_step.dart';
 
-/// What to open after onboarding when the space step asked for pairing.
-enum OnboardingSpaceIntent { addDevice, joinSpace }
-
-/// Welcome, platform setup, space and ready steps for every platform.
+/// Platform setup and space steps for every platform.
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({
     super.key,
     required this.controller,
     required this.onFinished,
-    this.onSpaceIntent,
+    this.onPairingHandOff,
     this.devices,
     this.unifiedTitleBar = false,
   });
 
   final OnboardingController controller;
+
+  /// Called once onboarding completes, whichever way the last step was left.
   final Future<void> Function() onFinished;
 
   /// Called after [onFinished] when the user chose to pair now but the tour
   /// could not pair inline.
-  final void Function(OnboardingSpaceIntent intent)? onSpaceIntent;
+  final VoidCallback? onPairingHandOff;
 
   /// Renders the inline pairing ceremony; the same controller backs the
   /// tour's [OnboardingController.attachPairing].
@@ -52,17 +52,21 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen>
     with WidgetsBindingObserver {
   OnboardingController get controller => widget.controller;
+  bool _complete = false;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _complete = controller.complete;
+    controller.addListener(_leaveWhenComplete);
     controller.setAttached(true);
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    controller.removeListener(_leaveWhenComplete);
     controller.setAttached(false);
     super.dispose();
   }
@@ -70,6 +74,22 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     controller.setForeground(state == AppLifecycleState.resumed);
+  }
+
+  /// Pairing in the tour completes onboarding without a press here, so the
+  /// screen follows the controller instead of its own buttons.
+  void _leaveWhenComplete() {
+    final complete = controller.complete;
+    if (complete == _complete) return;
+    _complete = complete;
+    if (complete) unawaited(_leave());
+  }
+
+  Future<void> _leave() async {
+    // Devices takes over a pairing the tour could not run inline.
+    final handOff = controller.handsOffPairing ? widget.onPairingHandOff : null;
+    await widget.onFinished();
+    handOff?.call();
   }
 
   @override
@@ -82,23 +102,20 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       builder: (context, child) {
         final step = controller.step;
         final setup = controller.setup;
-        // Devices is a step only where this device offers to join a space.
+        // Devices is a step only where this device can pair with others.
         final steps = [
           for (final each in OnboardingStep.values)
             if (each != OnboardingStep.space || controller.offersSpace) each,
         ];
-        final devices = widget.devices;
-        final pairingKind = devices == null ? null : controller.pairingKind;
-        final decisionInFlight =
-            pairingKind != null && devices!.decisionInFlight;
+        // Set while the Devices controller renders an open ceremony.
+        final ceremony = controller.pairingOpen ? widget.devices : null;
+        final decisionInFlight = ceremony?.decisionInFlight ?? false;
         return OnboardingScaffold(
           steps: [
             for (final each in steps)
               switch (each) {
-                OnboardingStep.welcome => context.l10n.onboardingBadgeWelcome,
                 OnboardingStep.setup => context.l10n.onboardingBadgeSetup,
                 OnboardingStep.space => context.l10n.onboardingBadgeDevices,
-                OnboardingStep.ready => context.l10n.onboardingBadgeReady,
               },
           ],
           stepIndex: steps.indexOf(step).clamp(0, steps.length - 1),
@@ -108,7 +125,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               ? controller.showPreviousStep
               : null,
           action: switch (step) {
-            OnboardingStep.space when pairingKind != null => Button.secondary(
+            OnboardingStep.setup => Button.primary(
+              onPressed: controller.canContinue
+                  ? controller.continueFromSetup
+                  : null,
+              child: Text(setup.continueLabel ?? context.l10n.commonContinue),
+            ),
+            OnboardingStep.space when ceremony != null => Button.secondary(
               key: const ValueKey<String>('onboarding-pairing-skip'),
               onPressed: controller.canContinue && !decisionInFlight
                   ? controller.skipPairing
@@ -116,49 +139,30 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               child: Text(context.l10n.onboardingPairSkip),
             ),
             OnboardingStep.space => Button.secondary(
-              onPressed: controller.canContinue
-                  ? () => controller.chooseSpace(OnboardingSpaceChoice.later)
-                  : null,
+              onPressed: controller.canContinue ? controller.finish : null,
               child: Text(context.l10n.onboardingSpaceLater),
-            ),
-            _ => Button.primary(
-              onPressed: controller.canContinue ? _next : null,
-              child: Text(switch (step) {
-                OnboardingStep.ready when _handsOffJoin =>
-                  context.l10n.onboardingJoinNow,
-                OnboardingStep.ready ||
-                OnboardingStep.space => context.l10n.onboardingGetStarted,
-                OnboardingStep.setup =>
-                  setup.continueLabel ?? context.l10n.commonContinue,
-                OnboardingStep.welcome => context.l10n.commonContinue,
-              }),
             ),
           },
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               switch (step) {
-                OnboardingStep.welcome => const OnboardingIntro.welcome(),
                 OnboardingStep.setup => _SetupStep(setup: setup),
-                OnboardingStep.space when pairingKind != null =>
+                OnboardingStep.space when ceremony != null =>
                   OnboardingPairingStep(
-                    kind: pairingKind,
                     joinMethod: controller.joinMethod,
-                    devices: devices!,
+                    devices: ceremony,
                     onJoinMethod: controller.useJoinMethod,
                     onClose: controller.leavePairing,
                   ),
                 OnboardingStep.space => OnboardingSpaceStep(
-                  onChoose: controller.canContinue
-                      ? controller.chooseSpace
+                  onFirstDevice: controller.canContinue
+                      ? controller.finish
                       : null,
-                ),
-                OnboardingStep.ready => OnboardingIntro.ready(
-                  message: _readyMessage(context),
-                  action: _readyAction(context),
+                  onPair: controller.canContinue ? controller.pair : null,
                 ),
               },
-              if (controller.pairingInterrupted && pairingKind == null) ...[
+              if (controller.pairingInterrupted && ceremony == null) ...[
                 const Gap(AppSpacing.lg),
                 OnboardingPairingNotice(issue: controller.pairingIssue),
               ],
@@ -175,70 +179,6 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       },
     ),
   );
-
-  /// Joining could not run in the tour, so Devices takes over after it.
-  bool get _handsOffJoin =>
-      controller.spaceChoice == OnboardingSpaceChoice.join &&
-      !controller.paired;
-
-  bool get _pairsInline => controller.pairsInline && widget.devices != null;
-
-  String? _readyMessage(BuildContext context) {
-    final l10n = context.l10n;
-    if (controller.paired) return l10n.onboardingReadyPaired;
-    return switch (controller.spaceChoice) {
-      OnboardingSpaceChoice.create => l10n.onboardingReadySpaceCreated,
-      OnboardingSpaceChoice.join => l10n.onboardingReadyJoin,
-      OnboardingSpaceChoice.later when controller.offersSpace =>
-        l10n.onboardingReadyPairLater,
-      OnboardingSpaceChoice.later => null,
-    };
-  }
-
-  Widget? _readyAction(BuildContext context) {
-    final addDevice = controller.spaceChoice == OnboardingSpaceChoice.create
-        ? Button.secondary(
-            key: const ValueKey<String>('onboarding-add-device'),
-            onPressed: controller.canContinue
-                ? () => _pairsInline
-                      ? controller.startPairing(OnboardingPairingKind.addDevice)
-                      : _finish(OnboardingSpaceIntent.addDevice)
-                : null,
-            leading: const Icon(LucideIcons.plus),
-            child: Text(context.l10n.onboardingAddDeviceNow),
-          )
-        : null;
-    if (!controller.paired) return addDevice;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        OnboardingPairedDevice(name: controller.pairedDeviceName),
-        if (addDevice != null) ...[
-          const Gap(AppSpacing.lg),
-          Align(alignment: AlignmentDirectional.centerStart, child: addDevice),
-        ],
-      ],
-    );
-  }
-
-  Future<void> _next() async {
-    switch (controller.step) {
-      case OnboardingStep.welcome:
-        await controller.showSetup();
-      case OnboardingStep.setup:
-        await controller.continueFromSetup();
-      case OnboardingStep.space:
-        controller.chooseSpace(OnboardingSpaceChoice.later);
-      case OnboardingStep.ready:
-        await _finish(_handsOffJoin ? OnboardingSpaceIntent.joinSpace : null);
-    }
-  }
-
-  Future<void> _finish(OnboardingSpaceIntent? intent) async {
-    if (!await controller.finish()) return;
-    await widget.onFinished();
-    if (intent != null) widget.onSpaceIntent?.call(intent);
-  }
 }
 
 class _SetupStep extends StatelessWidget {

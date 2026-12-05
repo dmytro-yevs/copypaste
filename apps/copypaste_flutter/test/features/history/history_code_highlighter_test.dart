@@ -13,6 +13,29 @@ void main() {
     expect(result.span.toPlainText(), contains('println'));
   });
 
+  test('labels SQL as SQL when a word only contains a Kotlin keyword', () {
+    String language(String source) =>
+        HistoryCodeHighlighter.highlight(source, const ThemeData()).language;
+
+    expect(
+      language(
+        'SELECT id, name\n'
+        'FROM users\n'
+        "WHERE created_at > now() - interval '3164 days'\n"
+        'ORDER BY id DESC\n'
+        'LIMIT 50;',
+      ),
+      'SQL',
+    );
+    expect(
+      language("UPDATE jobs SET approval = 'pending' WHERE retrieval IS NULL;"),
+      'SQL',
+    );
+    // A column named like the keyword is still not a declaration.
+    expect(language('SELECT val FROM settings WHERE val IS NOT NULL;'), 'SQL');
+    expect(language('val retries = 3\nval name: String = "clip"'), 'Kotlin');
+  });
+
   test('uses the explicit JSON grammar', () {
     final result = HistoryCodeHighlighter.highlight(
       '{"name":"CopyPaste"}',

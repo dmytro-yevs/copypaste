@@ -3,9 +3,10 @@ import 'dart:async';
 import 'package:copypaste_flutter/features/onboarding/controller/onboarding_controller.dart';
 import 'package:copypaste_flutter/features/onboarding/controller/onboarding_setup.dart';
 import 'package:copypaste_flutter/features/onboarding/repository/onboarding_store.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'onboarding_test_support.dart';
 
 void main() {
   test(
@@ -46,7 +47,7 @@ void main() {
     'completion serializes persistence and retries only after an actual failure',
     () async {
       final setup = _Setup();
-      final controller = await _ready(setup);
+      final controller = await _atSpace(setup: setup);
       final pending = Completer<void>();
       setup.persist = () => pending.future;
       final first = controller.finish();
@@ -69,7 +70,7 @@ void main() {
     'late completion after disposal never completes the setup flow',
     () async {
       final setup = _Setup();
-      final controller = await _ready(setup);
+      final controller = await _atSpace(setup: setup);
       final pending = Completer<void>();
       setup.persist = () => pending.future;
       final result = controller.finish();
@@ -81,92 +82,120 @@ void main() {
   );
 
   test(
+    'without a space step, continuing from setup completes onboarding',
+    () async {
+      final setup = _Setup();
+      final controller = OnboardingController(setup: setup);
+      addTearDown(controller.dispose);
+      await controller.initialize();
+      expect(controller.step, OnboardingStep.setup);
+      expect(await controller.finish(), isFalse);
+
+      setup.persist = () async => throw StateError('storage failed');
+      expect(await controller.continueFromSetup(), isFalse);
+      expect(controller.complete, isFalse);
+      expect(controller.errorMessage, isNotNull);
+
+      setup.persist = () async {};
+      expect(await controller.continueFromSetup(), isTrue);
+      expect(controller.complete, isTrue);
+    },
+  );
+
+  test(
     'visible setup refreshes on resume or follows the change stream',
     () async {
       final refreshing = _Setup();
-      final flow = OnboardingController(setup: refreshing);
+      final flow = OnboardingController(setup: refreshing, offersSpace: true);
       addTearDown(flow.dispose);
       await flow.initialize();
       flow.setAttached(true);
       flow.setForeground(false);
       flow.setForeground(true);
-      expect(refreshing.refreshes, 0, reason: 'Welcome is not the setup step.');
-      await flow.showSetup();
+      expect(refreshing.refreshes, 1);
+      await flow.continueFromSetup();
       flow.setForeground(false);
       flow.setForeground(true);
-      expect(refreshing.refreshes, 1);
+      expect(refreshing.refreshes, 1, reason: 'Devices is not the setup step.');
 
       final streaming = _Setup(monitorsChanges: true);
-      final monitored = OnboardingController(setup: streaming);
+      final monitored = OnboardingController(
+        setup: streaming,
+        offersSpace: true,
+      );
       addTearDown(monitored.dispose);
       await monitored.initialize();
       monitored.setAttached(true);
-      await monitored.showSetup();
       expect(streaming.monitoring, isTrue);
       monitored.setForeground(false);
       expect(streaming.monitoring, isFalse);
       monitored.setForeground(true);
       expect(streaming.monitoring, isTrue);
       expect(streaming.refreshes, 0);
-      monitored.showPreviousStep();
+      await monitored.continueFromSetup();
       expect(streaming.monitoring, isFalse);
+      monitored.showPreviousStep();
+      await pumpEventQueue();
+      expect(streaming.monitoring, isTrue);
     },
   );
-  test('the space step records the choice and goes back to it', () async {
-    final controller = OnboardingController(setup: _Setup(), offersSpace: true);
+
+  test('the space step goes back to setup and completes when left', () async {
+    final controller = await _atSpace();
     addTearDown(controller.dispose);
-    await controller.initialize();
-    await controller.showSetup();
+    expect(controller.canGoBack, isTrue);
+    controller.showPreviousStep();
+    expect(controller.step, OnboardingStep.setup);
+    expect(controller.canGoBack, isFalse);
     expect(await controller.continueFromSetup(), isTrue);
     expect(controller.step, OnboardingStep.space);
-    controller.chooseSpace(OnboardingSpaceChoice.join);
-    expect(controller.step, OnboardingStep.ready);
-    expect(controller.spaceChoice, OnboardingSpaceChoice.join);
-    controller.showPreviousStep();
-    expect(controller.step, OnboardingStep.space);
-    controller.chooseSpace(OnboardingSpaceChoice.later);
     expect(await controller.finish(), isTrue);
+    expect(controller.complete, isTrue);
+    expect(controller.handsOffPairing, isFalse);
+  });
+
+  test('pairing without a ceremony in the tour is handed to Devices', () async {
+    final controller = await _atSpace();
+    addTearDown(controller.dispose);
+    await controller.pair();
+    expect(controller.complete, isTrue);
+    expect(controller.handsOffPairing, isTrue);
   });
 
   group('inline pairing', () {
-    late _Pairing pairing;
+    late FakeOnboardingPairing pairing;
     late OnboardingController controller;
 
     setUp(() async {
-      pairing = _Pairing();
-      controller = await _atSpace(pairing);
+      pairing = FakeOnboardingPairing();
+      controller = await _atSpace(pairing: pairing);
     });
     tearDown(() => controller.dispose());
 
-    test('joining pairs in the tour and shows the device ready', () async {
-      controller.chooseSpace(OnboardingSpaceChoice.join);
-      await pumpEventQueue();
-      expect(pairing.opened, [OnboardingPairingKind.join]);
+    test('pairing in the tour completes onboarding', () async {
+      await controller.pair();
+      expect(pairing.opened, 1);
       expect(controller.step, OnboardingStep.space);
-      expect(controller.pairingKind, OnboardingPairingKind.join);
+      expect(controller.pairingOpen, isTrue);
 
       await controller.useJoinMethod(OnboardingJoinMethod.qr);
       expect(controller.joinMethod, OnboardingJoinMethod.qr);
 
-      pairing.emit(OnboardingPairingPhase.paired, peerName: 'Laptop');
-      expect(controller.step, OnboardingStep.ready);
-      expect(controller.pairingKind, isNull);
-      expect(controller.paired, isTrue);
-      expect(controller.pairedDeviceName, 'Laptop');
-      expect(controller.spaceChoice, OnboardingSpaceChoice.join);
+      pairing.emit(OnboardingPairingPhase.paired);
+      await pumpEventQueue();
+      expect(controller.pairingOpen, isFalse);
+      expect(controller.complete, isTrue);
+      expect(controller.handsOffPairing, isFalse);
       expect(pairing.closes, 1);
-      expect(await controller.finish(), isTrue);
     });
 
     test('a failed or unavailable ceremony returns with a notice', () async {
-      controller.chooseSpace(OnboardingSpaceChoice.join);
-      await pumpEventQueue();
+      await controller.pair();
       pairing.emit(OnboardingPairingPhase.failed);
-      expect(controller.step, OnboardingStep.space);
-      expect(controller.pairingKind, OnboardingPairingKind.join);
+      expect(controller.pairingOpen, isTrue);
 
       await controller.leavePairing();
-      expect(controller.pairingKind, isNull);
+      expect(controller.pairingOpen, isFalse);
       expect(controller.step, OnboardingStep.space);
       expect(controller.pairingInterrupted, isTrue);
       expect(pairing.closes, 1);
@@ -174,105 +203,43 @@ void main() {
       pairing
         ..opens = false
         ..errorMessage = 'Protection unavailable';
-      expect(
-        await controller.startPairing(OnboardingPairingKind.join),
-        isFalse,
-      );
-      expect(controller.step, OnboardingStep.space);
+      await controller.pair();
+      expect(controller.pairingOpen, isFalse);
       expect(controller.pairingIssue, 'Protection unavailable');
 
-      controller.chooseSpace(OnboardingSpaceChoice.later);
-      expect(controller.pairingInterrupted, isFalse);
-      expect(controller.step, OnboardingStep.ready);
+      expect(await controller.finish(), isTrue);
     });
 
-    test('adding a device returns to ready on back and on skip', () async {
-      controller.chooseSpace(OnboardingSpaceChoice.create);
-      expect(
-        await controller.startPairing(OnboardingPairingKind.addDevice),
-        isTrue,
-      );
-      expect(controller.step, OnboardingStep.space);
-
+    test('Back leaves the ceremony and Later completes without it', () async {
+      await controller.pair();
       controller.showPreviousStep();
       await pumpEventQueue();
-      expect(controller.step, OnboardingStep.ready);
+      expect(controller.pairingOpen, isFalse);
+      expect(controller.step, OnboardingStep.space);
       expect(controller.pairingInterrupted, isFalse);
+      expect(controller.complete, isFalse);
 
-      expect(
-        await controller.startPairing(OnboardingPairingKind.addDevice),
-        isTrue,
-      );
+      await controller.pair();
+      expect(controller.pairingOpen, isTrue);
       await controller.skipPairing();
-      expect(controller.step, OnboardingStep.ready);
-      expect(controller.spaceChoice, OnboardingSpaceChoice.create);
-      expect(controller.paired, isFalse);
+      expect(controller.complete, isTrue);
+      expect(controller.handsOffPairing, isFalse);
       expect(pairing.closes, 2);
     });
   });
 }
 
-Future<OnboardingController> _atSpace(_Pairing pairing) async {
-  final controller = OnboardingController(setup: _Setup(), offersSpace: true)
-    ..attachPairing(pairing);
+Future<OnboardingController> _atSpace({
+  _Setup? setup,
+  FakeOnboardingPairing? pairing,
+}) async {
+  final controller = OnboardingController(
+    setup: setup ?? _Setup(),
+    offersSpace: true,
+  )..attachPairing(pairing);
   await controller.initialize();
-  await controller.showSetup();
   expect(await controller.continueFromSetup(), isTrue);
   expect(controller.step, OnboardingStep.space);
-  return controller;
-}
-
-class _Pairing extends ChangeNotifier implements OnboardingPairing {
-  final opened = <OnboardingPairingKind>[];
-  bool opens = true;
-  int closes = 0;
-
-  @override
-  OnboardingPairingPhase phase = OnboardingPairingPhase.idle;
-  @override
-  OnboardingJoinMethod? joinMethod;
-  @override
-  String? peerName;
-  @override
-  String? errorMessage;
-
-  @override
-  Future<bool> open(OnboardingPairingKind kind) async {
-    opened.add(kind);
-    if (!opens) return false;
-    phase = OnboardingPairingPhase.inProgress;
-    joinMethod = kind == OnboardingPairingKind.join
-        ? OnboardingJoinMethod.code
-        : null;
-    return true;
-  }
-
-  @override
-  Future<void> useJoinMethod(OnboardingJoinMethod method) async {
-    joinMethod = method;
-    notifyListeners();
-  }
-
-  @override
-  Future<void> close() async {
-    closes++;
-    phase = OnboardingPairingPhase.idle;
-    notifyListeners();
-  }
-
-  void emit(OnboardingPairingPhase next, {String? peerName}) {
-    phase = next;
-    this.peerName = peerName;
-    notifyListeners();
-  }
-}
-
-Future<OnboardingController> _ready(_Setup setup) async {
-  final controller = OnboardingController(setup: setup);
-  await controller.initialize();
-  await controller.showSetup();
-  expect(await controller.continueFromSetup(), isTrue);
-  expect(controller.step, OnboardingStep.ready);
   return controller;
 }
 
@@ -289,7 +256,7 @@ class _Setup extends OnboardingSetup {
   String get platformLabel => 'Test';
 
   @override
-  Future<OnboardingResume> restore() async => OnboardingResume.welcome;
+  Future<OnboardingResume> restore() async => OnboardingResume.start;
 
   @override
   Future<bool> apply() async => true;

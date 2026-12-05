@@ -2,7 +2,9 @@ import 'package:copypaste_flutter/features/onboarding/controller/onboarding_cont
 import 'package:copypaste_flutter/features/onboarding/controller/linux_onboarding_setup.dart';
 import 'package:copypaste_flutter/features/onboarding/repository/onboarding_store.dart';
 import 'package:copypaste_flutter/features/onboarding/view/onboarding_screen.dart';
+import 'package:copypaste_flutter/platform/desktop/global_shortcut.dart';
 import 'package:copypaste_flutter/platform/permissions/linux_integration.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -27,18 +29,18 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    await controller.showSetup();
     expect(controller.linux.captureReady, isTrue);
 
     integration.failStatus = true;
-    await controller.continueFromSetup();
+    expect(await controller.continueFromSetup(), isFalse);
     expect(controller.step, OnboardingStep.setup);
-    expect(controller.errorMessage, contains('could not be refreshed'));
+    expect(controller.errorMessage, contains("Couldn't refresh"));
     expect(await controller.finish(), isFalse);
+    expect(controller.complete, isFalse);
 
     integration.failStatus = false;
-    await controller.continueFromSetup();
-    expect(controller.step, OnboardingStep.ready);
+    expect(await controller.continueFromSetup(), isTrue);
+    expect(controller.complete, isTrue);
     expect(controller.errorMessage, isNull);
   });
 
@@ -63,9 +65,9 @@ void main() {
     addTearDown(controller.dispose);
 
     await controller.initialize();
-    await controller.showSetup();
     await controller.continueFromSetup();
     expect(controller.step, OnboardingStep.setup);
+    expect(controller.complete, isFalse);
     expect(controller.errorMessage, contains('signed GNOME or KDE companion'));
 
     integration.statusValue = const LinuxIntegrationStatus(
@@ -80,7 +82,7 @@ void main() {
       uriRegistered: false,
     );
     await controller.continueFromSetup();
-    expect(controller.step, OnboardingStep.ready);
+    expect(controller.complete, isTrue);
   });
 
   test('X11 setup requires clipboard availability', () async {
@@ -102,10 +104,10 @@ void main() {
     addTearDown(controller.dispose);
 
     await controller.initialize();
-    await controller.showSetup();
     await controller.continueFromSetup();
 
     expect(controller.step, OnboardingStep.setup);
+    expect(controller.complete, isFalse);
     expect(
       controller.errorMessage,
       contains('Clipboard access is unavailable'),
@@ -122,7 +124,7 @@ void main() {
     );
     await controller.continueFromSetup();
 
-    expect(controller.step, OnboardingStep.ready);
+    expect(controller.complete, isTrue);
   });
 
   test(
@@ -196,41 +198,86 @@ void main() {
     },
   );
 
-  test('refreshes Linux readiness when integration setup opens', () async {
+  test('refreshes Linux readiness when setup is shown again', () async {
     final integration = _Integration(
       const LinuxIntegrationStatus(
         session: LinuxDesktopSession.wayland,
         globalShortcuts: true,
-        remoteDesktop: LinuxRemoteDesktopState.consentRequired,
+        remoteDesktop: LinuxRemoteDesktopState.active,
         companion: LinuxCompanionState.active,
-        clipboard: false,
-        quickPaste: false,
+        clipboard: true,
+        quickPaste: true,
         screenshotProtection: false,
       ),
     );
     final controller = linuxOnboarding(
       store: MemoryOnboardingStore(),
       integration: integration,
+      offersSpace: true,
     );
     addTearDown(controller.dispose);
 
     await controller.initialize();
-    expect(controller.linux.captureReady, isFalse);
+    expect(await controller.continueFromSetup(), isTrue);
+    expect(controller.step, OnboardingStep.space);
 
     integration.statusValue = const LinuxIntegrationStatus(
       session: LinuxDesktopSession.wayland,
       globalShortcuts: true,
-      remoteDesktop: LinuxRemoteDesktopState.active,
+      remoteDesktop: LinuxRemoteDesktopState.consentRequired,
       companion: LinuxCompanionState.active,
-      clipboard: true,
-      quickPaste: true,
+      clipboard: false,
+      quickPaste: false,
       screenshotProtection: false,
     );
-    await controller.showSetup();
+    controller.showPreviousStep();
+    await pumpEventQueue();
 
     expect(controller.step, OnboardingStep.setup);
-    expect(controller.linux.captureReady, isTrue);
+    expect(controller.linux.captureReady, isFalse);
   });
+
+  test(
+    'teaches the Quick Paste shortcut only once Quick Paste works',
+    () async {
+      const shortcut = DesktopShortcut(
+        key: PhysicalKeyboardKey.f6,
+        modifiers: [DesktopShortcutModifier.meta],
+      );
+      final integration = _Integration(
+        const LinuxIntegrationStatus(
+          session: LinuxDesktopSession.wayland,
+          globalShortcuts: true,
+          remoteDesktop: LinuxRemoteDesktopState.consentRequired,
+          companion: LinuxCompanionState.active,
+          clipboard: true,
+          quickPaste: false,
+          screenshotProtection: false,
+        ),
+      );
+      final controller = linuxOnboarding(
+        store: MemoryOnboardingStore(),
+        integration: integration,
+        quickPasteShortcut: () async => shortcut,
+      );
+      addTearDown(controller.dispose);
+
+      await controller.initialize();
+      expect(controller.linux.quickPasteShortcut, isNull);
+
+      integration.statusValue = const LinuxIntegrationStatus(
+        session: LinuxDesktopSession.wayland,
+        globalShortcuts: true,
+        remoteDesktop: LinuxRemoteDesktopState.active,
+        companion: LinuxCompanionState.active,
+        clipboard: true,
+        quickPaste: true,
+        screenshotProtection: false,
+      );
+      await controller.linux.refresh();
+      expect(controller.linux.quickPasteShortcut, shortcut);
+    },
+  );
 
   testWidgets('Linux setup states the screenshot protection exception', (
     tester,
@@ -253,7 +300,6 @@ void main() {
     );
     addTearDown(controller.dispose);
     await controller.initialize();
-    await controller.showSetup();
 
     await tester.pumpWidget(
       ShadcnApp(
@@ -296,7 +342,6 @@ void main() {
     final controller = linuxOnboarding(store: store, integration: integration);
     addTearDown(controller.dispose);
     await controller.initialize();
-    await controller.showSetup();
 
     var finished = false;
     await tester.pumpWidget(
@@ -324,10 +369,9 @@ void main() {
     );
     expect(tester.widget<Button>(continueButton).onPressed, isNotNull);
 
+    expect(find.text('Open Quick Paste'), findsNothing);
+
     await tester.tap(continueButton);
-    await tester.pumpAndSettle();
-    expect(controller.step, OnboardingStep.ready);
-    await tester.tap(find.widgetWithText(Button, 'Get started'));
     await tester.pumpAndSettle();
     expect(finished, isTrue);
 

@@ -660,7 +660,7 @@ void main() {
       await tester.pumpAndSettle();
       final pair = find.descendant(
         of: find.byKey(const ValueKey('discovered-device-row-Nearby 7')),
-        matching: find.widgetWithText(Button, 'Connect'),
+        matching: find.widgetWithText(Button, 'Pair'),
       );
       expect(
         tester.getRect(pair).bottom,
@@ -807,7 +807,7 @@ void main() {
           closeTo(tester.getCenter(find.text('Nearby devices')).dy, 1),
         );
 
-        final pair = find.descendant(of: row, matching: find.text('Connect'));
+        final pair = find.descendant(of: row, matching: find.text('Pair'));
         await tester.ensureVisible(pair);
         await tester.tap(pair);
         await tester.pumpAndSettle();
@@ -1144,7 +1144,7 @@ void main() {
           );
           if (outcome == 'join failure') {
             expect(find.text('Pairing action failed'), findsOneWidget);
-            expect(find.text('Connecting device…'), findsNothing);
+            expect(find.text('Pairing device…'), findsNothing);
           }
           await tester.runAsync(controller.closePairing);
           await tester.pumpAndSettle();
@@ -1868,7 +1868,7 @@ void main() {
             .top,
         greaterThan(emptyRect.bottom),
       );
-      expect(find.widgetWithText(Button, 'Connect'), findsOneWidget);
+      expect(find.widgetWithText(Button, 'Pair'), findsOneWidget);
       for (final label in ['Add device', 'Scan QR', 'Enter code']) {
         expect(
           find.descendant(of: emptyState, matching: find.text(label)),

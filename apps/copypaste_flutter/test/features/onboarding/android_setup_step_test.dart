@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:copypaste_flutter/features/onboarding/controller/onboarding_controller.dart';
 import 'package:copypaste_flutter/features/onboarding/controller/android_onboarding_setup.dart';
 import 'package:copypaste_flutter/features/onboarding/repository/android_onboarding_store.dart';
@@ -18,7 +16,6 @@ void main() {
     final controller = _controller();
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     await tester.pumpWidget(_app(controller));
 
@@ -71,7 +68,6 @@ void main() {
     final controller = _controller();
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
     await controller.android.selectMethod(AndroidCaptureSetupMethod.adb);
     await tester.pumpWidget(_app(controller));
 
@@ -87,15 +83,13 @@ void main() {
     expect(find.byIcon(LucideIcons.copyCheck), findsOneWidget);
   });
 
-  testWidgets('final step has one action and completes before opening home', (
+  testWidgets('Limited setup completes on Continue before opening home', (
     tester,
   ) async {
     final controller = _controller();
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
     await controller.android.selectMode(AndroidCaptureMode.limited);
-    await controller.continueFromSetup();
     var finished = false;
     await tester.pumpWidget(
       ShadcnApp(
@@ -107,28 +101,29 @@ void main() {
         ),
       ),
     );
-    expect(find.byType(Button), findsOneWidget);
-    expect(find.text('Open History'), findsNothing);
-    expect(find.text('Pair a device'), findsNothing);
-    await tester.tap(find.widgetWithText(Button, 'Get started'));
+    expect(finished, isFalse);
+    await tester.tap(find.widgetWithText(Button, 'Continue'));
     await tester.pumpAndSettle();
     expect(finished, isTrue);
   });
 
-  testWidgets('Limited mode reaches Sync without privileged setup', (
+  testWidgets('Limited mode reaches Devices without privileged setup', (
     tester,
   ) async {
-    final controller = _controller();
+    final controller = _controller(offersSpace: true);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
     await controller.android.selectMode(AndroidCaptureMode.limited);
 
     await tester.pumpWidget(_app(controller));
+    expect(find.text('Step 1 of 2'), findsOneWidget);
+    expect(find.text('Open Quick Paste'), findsNothing);
     await tester.tap(find.widgetWithText(Button, 'Continue'));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(find.text('CopyPaste is ready'), findsOneWidget);
+    expect(find.text('Step 2 of 2'), findsOneWidget);
+    expect(find.text('Your devices'), findsOneWidget);
+    expect(find.widgetWithText(Button, 'Later'), findsOneWidget);
   });
 
   testWidgets('fits a narrow phone with enlarged text', (tester) async {
@@ -136,10 +131,9 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.binding.setSurfaceSize(const Size(320, 640));
     tester.platformDispatcher.textScaleFactorTestValue = 2;
-    final controller = _controller();
+    final controller = _controller(offersSpace: true);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     await tester.pumpWidget(_app(controller));
     expect(tester.takeException(), isNull);
@@ -150,6 +144,7 @@ void main() {
 
     await controller.continueFromSetup();
     await tester.pump();
+    expect(controller.step, OnboardingStep.space);
     expect(tester.takeException(), isNull);
   });
 
@@ -157,7 +152,6 @@ void main() {
     final controller = _controller();
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     await tester.pumpWidget(_app(controller));
 
@@ -224,10 +218,12 @@ const _commands = [
   'adb shell am set-standby-bucket com.copypaste.app active',
 ];
 
-OnboardingController _controller() => androidOnboarding(
-  store: MemoryAndroidOnboardingStore(),
-  setup: _ScreenAndroidCaptureSetupGateway(),
-);
+OnboardingController _controller({bool offersSpace = false}) =>
+    androidOnboarding(
+      store: MemoryAndroidOnboardingStore(),
+      setup: _ScreenAndroidCaptureSetupGateway(),
+      offersSpace: offersSpace,
+    );
 
 Widget _app(OnboardingController controller) => ShadcnApp(
   home: OnboardingScreen(controller: controller, onFinished: () async {}),

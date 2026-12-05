@@ -17,6 +17,7 @@ import '../../../shared/inspector_table.dart';
 import '../../../shared/state_view.dart';
 import '../../../shared/system_date_time.dart';
 import '../../devices/device_label.dart';
+import '../../devices/device_presentation.dart';
 import '../../devices/devices_controller.dart';
 import '../../devices/devices_gateway.dart';
 import '../controller/settings_controller.dart';
@@ -27,11 +28,15 @@ class SyncHeaderAction extends StatefulWidget {
     super.key,
     required this.controller,
     this.devices,
+    this.onOpenDevices,
     this.onDrawerVisibilityChanged,
   });
 
   final SettingsController controller;
   final DevicesController? devices;
+
+  /// Shows the Devices screen, which presents a pairing started here.
+  final VoidCallback? onOpenDevices;
   final ValueChanged<bool>? onDrawerVisibilityChanged;
 
   @override
@@ -124,6 +129,7 @@ class _SyncHeaderActionState extends State<SyncHeaderAction> {
                   status: _status,
                   devices: widget.devices,
                   onClose: () => unawaited(closeDrawer<void>(context)),
+                  onPairDevice: _pairDevice(context),
                 ),
               ),
             ),
@@ -143,6 +149,24 @@ class _SyncHeaderActionState extends State<SyncHeaderAction> {
       widget.onDrawerVisibilityChanged?.call(false);
     }
   }
+
+  /// The add-device flow of the Devices screen; null while it cannot start.
+  VoidCallback? _pairDevice(BuildContext drawer) {
+    final devices = widget.devices;
+    final openDevices = widget.onOpenDevices;
+    if (devices == null ||
+        openDevices == null ||
+        devices.loadState != DevicesLoadState.ready ||
+        devices.pairingInspectorOpen ||
+        !devices.canChangePairingMode) {
+      return null;
+    }
+    return () {
+      unawaited(closeDrawer<void>(drawer));
+      openDevices();
+      unawaited(devices.openInvitation());
+    };
+  }
 }
 
 AppStatusTone _statusTone(SyncTone tone) => switch (tone) {
@@ -160,11 +184,13 @@ class _SyncDetails extends StatelessWidget {
     required this.status,
     required this.devices,
     required this.onClose,
+    required this.onPairDevice,
   });
 
   final SyncStatus status;
   final DevicesController? devices;
   final VoidCallback onClose;
+  final VoidCallback? onPairDevice;
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -202,6 +228,11 @@ class _SyncDetails extends StatelessWidget {
               : StateView.empty(
                   title: context.l10n.syncStatusNoPairedDevices,
                   message: context.l10n.syncNoPairedDevicesMessage,
+                  icon: DevicePresentation.unpairedIcon,
+                  actionLabel: onPairDevice == null
+                      ? null
+                      : context.l10n.pairingPairDevice,
+                  onAction: onPairDevice,
                 )
         : LayoutBuilder(
             builder: (context, constraints) => Padding(

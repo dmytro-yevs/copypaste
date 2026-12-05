@@ -8,6 +8,7 @@ class WindowsOnboardingSetup extends OnboardingSetup {
   WindowsOnboardingSetup({
     required OnboardingStore store,
     required LaunchAtLoginGateway startup,
+    super.quickPasteShortcut,
   }) : _store = store,
        _startup = startup;
 
@@ -56,10 +57,10 @@ class WindowsOnboardingSetup extends OnboardingSetup {
         _noticeMessage =
             AppStrings.current.onboardingWindowsStartAtLoginUnavailableNotice;
       }
-      return OnboardingResume.welcome;
+      return OnboardingResume.start;
     } catch (_) {
       errorMessage = AppStrings.current.onboardingWindowsStateReadFailed;
-      return OnboardingResume.welcome;
+      return OnboardingResume.start;
     } finally {
       busy = false;
       notifyIfActive();

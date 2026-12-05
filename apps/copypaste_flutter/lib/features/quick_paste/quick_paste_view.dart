@@ -27,6 +27,7 @@ import '../../shared/state_view.dart';
 import '../../platform/desktop/desktop_shortcuts.dart';
 import '../history/controller/history_window_controller.dart';
 import '../history/models/history_models.dart';
+import '../history/view/history_delete_dialog.dart';
 import '../history/view/history_inspector.dart';
 import '../history/presentation/history_clip_presentation.dart';
 import '../history/presentation/source_app_label.dart';
@@ -38,6 +39,16 @@ import '../transforms/view/transform_palette.dart';
 import 'quick_paste_controller.dart';
 import 'package:copypaste_flutter/features/history/presentation/file_clip_summary.dart';
 import 'quick_paste_row_geometry.dart';
+
+// The bindings the key hints name, so a hint never shows another key.
+const _pasteActivator = SingleActivator(LogicalKeyboardKey.enter);
+const _plainTextActivator = SingleActivator(
+  LogicalKeyboardKey.enter,
+  shift: true,
+);
+const _pinActivator = SingleActivator(LogicalKeyboardKey.keyP, alt: true);
+SingleActivator get _transformActivator =>
+    desktopShortcut(LogicalKeyboardKey.keyT);
 
 HistoryImagePreviewBounds _quickPastePreviewBounds(BuildContext context) {
   final ratio = MediaQuery.devicePixelRatioOf(context);
@@ -538,6 +549,26 @@ class _QuickPasteViewState extends State<QuickPasteView>
               ),
             ),
           ),
+          const Gap(AppSpacing.xs),
+          AppTooltip(
+            tooltip: (_) => TooltipContainer(
+              child: Text(context.l10n.quickPasteMoreActions),
+            ),
+            child: Semantics(
+              label: context.l10n.quickPasteMoreActions,
+              button: true,
+              child: Builder(
+                builder: (anchor) => Button.ghost(
+                  key: const ValueKey('quick-paste-menu'),
+                  style: AppTheme.controlButtonStyle(
+                    const ButtonStyle.ghostIcon(),
+                  ),
+                  onPressed: () => unawaited(_openAppMenu(anchor)),
+                  child: const AppIconFrame(child: Icon(LucideIcons.ellipsis)),
+                ),
+              ),
+            ),
+          ),
         ],
       ),
       if (controller.tabs case final tabs when tabs.length > 1) ...[
@@ -578,14 +609,121 @@ class _QuickPasteViewState extends State<QuickPasteView>
       ],
       const Gap(AppSpacing.xs),
       Expanded(child: _body(context)),
-      if (controller.tab != QuickPasteTab.queue) ...[
+      if (controller.actsOnClip) ...[
         const Gap(AppSpacing.xs),
         const Divider(),
         const Gap(AppSpacing.xs),
-        _Footer(controller: controller),
+        _KeyHints(
+          pastes: controller.autoPaste,
+          transforms: controller.canTransform,
+        ),
       ],
     ],
   );
+
+  /// The application actions, opened under the header button.
+  Future<void> _openAppMenu(BuildContext anchor) {
+    final l10n = context.l10n;
+    MenuButton item(
+      IconData icon,
+      String label,
+      VoidCallback? onPressed, {
+      LogicalKeyboardKey? shortcut,
+    }) => MenuButton(
+      enabled: onPressed != null,
+      onPressed: onPressed == null ? null : (_) => onPressed(),
+      leading: AppIconFrame(
+        size: AppIconSize.sm,
+        child: Icon(icon, size: AppIconSize.sm),
+      ),
+      trailing: shortcut == null
+          ? null
+          : MenuShortcut(
+              activator: desktopShortcut(shortcut),
+              combiner: const SizedBox.shrink(),
+            ),
+      child: Text(label),
+    );
+    return showDropdown<void>(
+      context: anchor,
+      alignment: AlignmentDirectional.topEnd,
+      anchorAlignment: AlignmentDirectional.bottomEnd,
+      builder: (popupContext) => AppTheme.popupSurface(
+        popupContext,
+        child: DropdownMenu(
+          children: [
+            item(
+              LucideIcons.trash2,
+              l10n.quickPasteClearHistory,
+              controller.canClearHistory
+                  ? () => unawaited(_confirmClear())
+                  : null,
+            ),
+            item(
+              LucideIcons.settings,
+              l10n.quickPasteSettings,
+              () => unawaited(controller.openSettings()),
+              shortcut: LogicalKeyboardKey.comma,
+            ),
+            item(
+              LucideIcons.info,
+              l10n.quickPasteAbout,
+              () => unawaited(_showAbout()),
+            ),
+            item(
+              LucideIcons.power,
+              l10n.quickPasteQuit,
+              () => unawaited(controller.quit()),
+              shortcut: LogicalKeyboardKey.keyQ,
+            ),
+          ],
+        ),
+      ),
+    ).future;
+  }
+
+  Future<void> _confirmClear() async {
+    await AppOverlays.showActionDialog(
+      context,
+      icon: LucideIcons.trash2,
+      title: Text(context.l10n.quickPasteClearHistoryTitle),
+      content: Text(context.l10n.quickPasteClearHistoryMessage),
+      actionLabel: context.l10n.commonClear,
+      onConfirm: controller.clearUnpinned,
+      failureMessage: () =>
+          controller.history.errors.message ??
+          AppStrings.current.quickPasteClearHistoryFailed,
+    );
+  }
+
+  Future<void> _showAbout() {
+    return AppOverlays.showDialog<void>(
+      context,
+      builder: (dialogContext) => AppOverlays.alertDialog(
+        icon: LucideIcons.info,
+        title: const Text('CopyPaste'),
+        content: Text(dialogContext.l10n.quickPasteAboutDescription),
+        actions: [
+          Button.primary(
+            style: AppTheme.dialogButtonStyle(const ButtonStyle.primary()),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(dialogContext.l10n.commonDone),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Asks first as the History setting says, like every single-clip delete.
+  Future<void> _deleteFocused() async {
+    final clip = controller.focusedClip;
+    if (clip == null) return;
+    await showHistoryDeleteDialog(
+      context,
+      controller: controller.history,
+      clipId: clip.id,
+    );
+  }
 
   String _tabLabel(BuildContext context, QuickPasteTab tab) =>
       switch (tab.kind) {
@@ -1106,8 +1244,7 @@ class _QuickPasteViewState extends State<QuickPasteView>
       ),
       const SingleActivator(LogicalKeyboardKey.escape): () =>
           unawaited(controller.close()),
-      desktopShortcut(LogicalKeyboardKey.keyT): () =>
-          unawaited(_openTransforms()),
+      _transformActivator: () => unawaited(_openTransforms()),
       desktopShortcut(LogicalKeyboardKey.keyQ, shift: true): () =>
           unawaited(controller.addFocusedToQueue()),
       desktopShortcut(LogicalKeyboardKey.enter, shift: true): () =>
@@ -1124,9 +1261,8 @@ class _QuickPasteViewState extends State<QuickPasteView>
       const SingleActivator(LogicalKeyboardKey.arrowUp): () => _moveFocus(-1),
       const SingleActivator(LogicalKeyboardKey.pageDown): () => _moveFocus(5),
       const SingleActivator(LogicalKeyboardKey.pageUp): () => _moveFocus(-5),
-      const SingleActivator(LogicalKeyboardKey.enter): () =>
-          unawaited(controller.activateFocused()),
-      const SingleActivator(LogicalKeyboardKey.enter, shift: true): () =>
+      _pasteActivator: () => unawaited(controller.activateFocused()),
+      _plainTextActivator: () =>
           unawaited(controller.activateFocused(plainText: true)),
       const SingleActivator(LogicalKeyboardKey.enter, alt: true): () =>
           unawaited(controller.activateFocused(invertAutoPaste: true)),
@@ -1137,13 +1273,12 @@ class _QuickPasteViewState extends State<QuickPasteView>
       ): () => unawaited(
         controller.activateFocused(plainText: true, forcePaste: true),
       ),
-      const SingleActivator(LogicalKeyboardKey.keyP, alt: true): () =>
-          unawaited(controller.toggleFocusedPin()),
+      _pinActivator: () => unawaited(controller.toggleFocusedPin()),
       // Word and line deletion stay with the search field; Shift deletes a clip.
       desktopShortcut(LogicalKeyboardKey.backspace, shift: true): () =>
-          unawaited(controller.deleteFocused()),
+          unawaited(_deleteFocused()),
       desktopShortcut(LogicalKeyboardKey.delete, shift: true): () =>
-          unawaited(controller.deleteFocused()),
+          unawaited(_deleteFocused()),
       desktopShortcut(LogicalKeyboardKey.comma): () =>
           unawaited(controller.openSettings()),
     };
@@ -1691,101 +1826,59 @@ class _ShortcutKeySlot extends StatelessWidget {
   }
 }
 
-class _Footer extends StatelessWidget {
-  const _Footer({required this.controller});
+/// The keys that act on the clip Enter takes, fixed under the list.
+class _KeyHints extends StatelessWidget {
+  const _KeyHints({required this.pastes, required this.transforms});
 
-  final QuickPasteController controller;
+  /// Enter pastes the clip; otherwise it only copies it.
+  final bool pastes;
+
+  /// The transform palette is on.
+  final bool transforms;
+
+  /// Legends as the platform writes them: glyphs on macOS, names elsewhere.
+  static Widget _legend(BuildContext context, LogicalKeyboardKey key) {
+    final macOS = defaultTargetPlatform == TargetPlatform.macOS;
+    return Text(switch (key) {
+      LogicalKeyboardKey.enter => macOS ? '↵' : 'Enter',
+      LogicalKeyboardKey.shift => macOS ? '⇧' : 'Shift',
+      LogicalKeyboardKey.alt => macOS ? '⌥' : 'Alt',
+      LogicalKeyboardKey.control => macOS ? '⌃' : 'Ctrl',
+      LogicalKeyboardKey.meta => '⌘',
+      _ => key.keyLabel,
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _action(
-          LucideIcons.trash2,
-          l10n.quickPasteClearHistory,
-          () => confirmClear(context, controller),
-        ),
-        _action(
-          LucideIcons.settings,
-          l10n.quickPasteSettings,
-          controller.openSettings,
-          shortcut: LogicalKeyboardKey.comma,
-        ),
-        _action(
-          LucideIcons.info,
-          l10n.quickPasteAbout,
-          () => showAbout(context),
-        ),
-        _action(
-          LucideIcons.power,
-          l10n.quickPasteQuit,
-          controller.quit,
-          shortcut: LogicalKeyboardKey.keyQ,
-        ),
-      ],
-    );
-  }
-
-  /// Laid out like a clip row, so icons and labels share its columns.
-  Widget _action(
-    IconData icon,
-    String label,
-    VoidCallback onPressed, {
-    LogicalKeyboardKey? shortcut,
-  }) => Button.ghost(
-    style: AppTheme.clipboardMenuButtonStyle(),
-    alignment: Alignment.centerLeft,
-    onPressed: onPressed,
-    child: Row(
-      children: [
-        AppIconFrame(
-          size: AppIconSize.sm,
-          child: Icon(icon, size: AppIconSize.sm),
-        ),
-        const Gap(AppSpacing.sm),
-        Expanded(child: Text(label)),
-        if (shortcut != null)
-          MenuShortcut(
-            activator: desktopShortcut(shortcut),
-            combiner: const SizedBox.shrink(),
-          ),
-      ],
-    ),
-  );
-
-  static Future<void> confirmClear(
-    BuildContext context,
-    QuickPasteController controller,
-  ) async {
-    await AppOverlays.showActionDialog(
-      context,
-      icon: LucideIcons.trash2,
-      title: Text(context.l10n.quickPasteClearHistoryTitle),
-      content: Text(context.l10n.quickPasteClearHistoryMessage),
-      actionLabel: context.l10n.commonClear,
-      onConfirm: controller.clearUnpinned,
-      failureMessage: () =>
-          controller.history.errors.message ??
-          AppStrings.current.quickPasteClearHistoryFailed,
-    );
-  }
-
-  static Future<void> showAbout(BuildContext context) {
-    return AppOverlays.showDialog<void>(
-      context,
-      builder: (dialogContext) => AppOverlays.alertDialog(
-        icon: LucideIcons.info,
-        title: const Text('CopyPaste'),
-        content: Text(dialogContext.l10n.quickPasteAboutDescription),
-        actions: [
-          Button.primary(
-            style: AppTheme.dialogButtonStyle(const ButtonStyle.primary()),
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(dialogContext.l10n.commonDone),
-          ),
-        ],
+    final hints = [
+      (_pasteActivator, pastes ? l10n.quickPasteHintPaste : l10n.commonCopy),
+      (_plainTextActivator, l10n.quickPasteHintPlainText),
+      (_pinActivator, l10n.commonPin),
+      if (transforms) (_transformActivator, l10n.quickPasteHintTransform),
+    ];
+    return KeyboardShortcutDisplayMapper(
+      builder: _legend,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+        child: Wrap(
+          key: const ValueKey('quick-paste-key-hints'),
+          spacing: AppSpacing.md,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            for (final (activator, label) in hints)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  KeyboardDisplay.fromActivator(activator: activator),
+                  const Gap(AppSpacing.xs),
+                  Text(label),
+                ],
+              ),
+          ],
+        ).xSmall().muted(),
       ),
     );
   }

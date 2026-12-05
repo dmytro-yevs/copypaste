@@ -105,7 +105,7 @@ class DevicesList extends StatelessWidget {
           StateView.empty(
             title: context.l10n.devicesEmptyTitle,
             message: context.l10n.devicesEmptyMessage,
-            icon: LucideIcons.link,
+            icon: DevicePresentation.unpairedIcon,
           ),
           Wrap(
             alignment: WrapAlignment.center,

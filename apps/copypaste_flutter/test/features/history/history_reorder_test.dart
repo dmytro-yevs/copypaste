@@ -82,7 +82,7 @@ void main() {
       expect(await saving, isFalse);
       expect(_ids(controller.window.items), ['a', 'b', 'c']);
       expect(controller.pinnedOrder.isReorderingPinned, isFalse);
-      expect(controller.errors.message, contains('could not be saved'));
+      expect(controller.errors.message, contains("Couldn't save"));
       expect(repository.orders, hasLength(1));
     },
   );

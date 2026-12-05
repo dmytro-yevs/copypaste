@@ -106,7 +106,7 @@ void main() {
         DeviceAuthPurpose.unlockSecrets,
         platform: TargetPlatform.macOS,
       ),
-      'unlock secret items',
+      'unlock secret clips',
     );
     expect(
       deviceAuthReason(
@@ -114,7 +114,7 @@ void main() {
         DeviceAuthPurpose.unlockSecrets,
         platform: TargetPlatform.windows,
       ),
-      'Unlock secret items',
+      'Unlock secret clips',
     );
   });
 }

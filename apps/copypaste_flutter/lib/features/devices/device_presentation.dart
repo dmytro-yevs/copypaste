@@ -10,6 +10,9 @@ import 'pairing_progress.dart';
 abstract final class DevicePresentation {
   static const IconData collectionIcon = LucideIcons.monitorSmartphone;
 
+  /// Marks an empty state that offers pairing while no device is paired.
+  static const IconData unpairedIcon = LucideIcons.link;
+
   static String connectionLabel(DeviceConnectionState state) {
     final strings = AppStrings.current;
     return switch (state) {

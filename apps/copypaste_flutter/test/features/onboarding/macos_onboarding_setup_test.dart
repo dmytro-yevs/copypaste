@@ -24,7 +24,6 @@ void main() {
       expect(controller.macos.launchAtLogin, isTrue);
       await controller.macos.refresh();
       expect(controller.macos.launchAtLogin, isTrue);
-      await controller.showSetup();
       await controller.continueFromSetup();
 
       expect(setup.launchAtLoginValues, [true]);
@@ -38,7 +37,6 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     await controller.macos.setLaunchAtLogin(false);
     expect(setup.launchAtLoginValues, [false]);
@@ -106,7 +104,7 @@ void main() {
 
     expect(controller.macos.launchAtLogin, isFalse);
     expect(controller.busy, isFalse);
-    expect(controller.noticeMessage, contains('could not be updated'));
+    expect(controller.noticeMessage, contains("Couldn't update"));
   });
 
   test(
@@ -133,12 +131,12 @@ void main() {
       expect(controller.busy, isFalse);
       expect(controller.macos.launchAtLogin, isTrue);
       expect(controller.macos.loginItemNeedsAttention, isTrue);
-      expect(controller.noticeMessage, contains('requires approval'));
+      expect(controller.macos.noticeMessage, contains('requires approval'));
     },
   );
 
   test(
-    'fresh onboarding starts at Welcome with Start at login enabled',
+    'fresh onboarding starts at Setup with Start at login enabled',
     () async {
       final controller = _controller();
       addTearDown(controller.dispose);
@@ -147,7 +145,7 @@ void main() {
 
       expect(controller.initialized, isTrue);
       expect(controller.complete, isFalse);
-      expect(controller.step, OnboardingStep.welcome);
+      expect(controller.step, OnboardingStep.setup);
       expect(controller.macos.launchAtLogin, isTrue);
     },
   );
@@ -157,7 +155,6 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     setup.accessibility = true;
     await controller.macos.requestAccessibility();
@@ -172,27 +169,27 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     expect(controller.macos.launchAtLogin, isFalse);
     expect(controller.macos.launchAtLoginAvailable, isFalse);
     expect(await controller.continueFromSetup(), isTrue);
-    expect(controller.step, OnboardingStep.ready);
+    expect(controller.complete, isTrue);
   });
 
   test(
     'Accessibility is optional while Start at login still applies',
     () async {
+      final store = MemoryOnboardingStore();
       final setup = _FakeMacosSetupGateway();
-      final controller = _controller(setup: setup);
+      final controller = _controller(store: store, setup: setup);
       addTearDown(controller.dispose);
       await controller.initialize();
-      unawaited(controller.showSetup());
 
       expect(controller.canContinue, isTrue);
       expect(await controller.continueFromSetup(), isTrue);
-      expect(controller.step, OnboardingStep.ready);
       expect(setup.launchAtLoginValues, [true]);
+      expect(store.complete, isTrue);
+      expect(controller.complete, isTrue);
     },
   );
 
@@ -209,15 +206,20 @@ void main() {
     },
   );
 
-  test('finish persists completion after the Sync step', () async {
+  test('finish persists completion after the Devices step', () async {
     final store = MemoryOnboardingStore();
     final setup = _FakeMacosSetupGateway(accessibility: true);
-    final controller = _controller(store: store, setup: setup);
+    final controller = _controller(
+      store: store,
+      setup: setup,
+      offersSpace: true,
+    );
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
     await controller.continueFromSetup();
 
+    expect(controller.step, OnboardingStep.space);
+    expect(store.complete, isFalse);
     expect(await controller.finish(), isTrue);
     expect(store.complete, isTrue);
     expect(controller.complete, isTrue);
@@ -228,13 +230,12 @@ void main() {
       accessibility: true,
       statusAfterUpdate: MacosLoginItemStatus.requiresApproval,
     );
-    final controller = _controller(setup: setup);
+    final controller = _controller(setup: setup, offersSpace: true);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     expect(await controller.continueFromSetup(), isTrue);
-    expect(controller.step, OnboardingStep.ready);
+    expect(controller.step, OnboardingStep.space);
     expect(controller.errorMessage, isNull);
     expect(controller.noticeMessage, contains('requires approval'));
   });
@@ -244,13 +245,12 @@ void main() {
       accessibility: true,
       failLaunchAtLoginUpdate: true,
     );
-    final controller = _controller(setup: setup);
+    final controller = _controller(setup: setup, offersSpace: true);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     expect(await controller.continueFromSetup(), isTrue);
-    expect(controller.step, OnboardingStep.ready);
+    expect(controller.step, OnboardingStep.space);
     expect(controller.errorMessage, isNull);
     expect(controller.noticeMessage, contains('continue without it'));
   });
@@ -259,10 +259,12 @@ void main() {
 OnboardingController _controller({
   OnboardingStore? store,
   _FakeMacosSetupGateway? setup,
+  bool offersSpace = false,
 }) {
   return macosOnboarding(
     store: store ?? MemoryOnboardingStore(),
     setup: setup ?? _FakeMacosSetupGateway(),
+    offersSpace: offersSpace,
   );
 }
 

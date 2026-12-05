@@ -12,7 +12,7 @@ enum HeaderStage {
   iconCommands,
 
   /// Status keeps its state words and drops the secondary text: the sync
-  /// device count and, once the status carries it, the storage figures.
+  /// device count.
   labeled,
 
   /// Status falls back to icon-only controls.

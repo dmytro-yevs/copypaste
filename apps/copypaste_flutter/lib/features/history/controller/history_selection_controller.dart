@@ -43,6 +43,25 @@ class HistorySelectionController {
     await _startSelectedDetailLoad(id, queryEpoch, detailEpoch);
   }
 
+  /// Moves the selection [offset] rows through [orderedIds], the rendered
+  /// order, and stops at its ends. A selection that is not listed starts at
+  /// [fallbackId], else at the first row. Returns the newly selected clip.
+  String? selectAdjacent(
+    int offset, {
+    required List<String> orderedIds,
+    String? fallbackId,
+  }) {
+    if (_history.bulk.isBulkSelecting || orderedIds.isEmpty) return null;
+    final selected = _selectedId;
+    final index = selected == null ? -1 : orderedIds.indexOf(selected);
+    final id = index < 0
+        ? fallbackId ?? orderedIds.first
+        : orderedIds[(index + offset).clamp(0, orderedIds.length - 1)];
+    if (id == selected) return null;
+    unawaited(select(id));
+    return id;
+  }
+
   void clearSelection() {
     _selectedDetailEpoch++;
     _selectedDetailLoad = null;

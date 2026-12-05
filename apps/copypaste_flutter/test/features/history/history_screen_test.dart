@@ -128,13 +128,20 @@ void main() {
     final l10n = AppStrings.current;
     Finder count(String key) =>
         find.byKey(ValueKey<String>('history-section-count-$key'));
-    expect(find.text(l10n.historySectionClipCount(14).toUpperCase()), findsOne);
-    expect(find.text(l10n.historySectionClipCount(2).toUpperCase()), findsOne);
+    expect(find.text(l10n.historySectionClipCount(14)), findsOne);
+    expect(find.text(l10n.historySectionClipCount(2)), findsOne);
     // The count shares the band's line and is read with its name.
     expect(
       tester.getCenter(count('today')).dy,
       closeTo(
-        tester.getCenter(find.text(l10n.historySectionToday.toUpperCase())).dy,
+        tester
+            .getCenter(
+              find.descendant(
+                of: find.byKey(const ValueKey<String>('history-section-today')),
+                matching: find.text(l10n.historySectionToday),
+              ),
+            )
+            .dy,
         1,
       ),
     );
@@ -389,17 +396,11 @@ void main() {
         ),
       );
       await tester.pump();
-      expect(
-        find.semantics.byLabel(RegExp('Confidential content')),
-        findsWidgets,
-      );
+      expect(find.semantics.byLabel(RegExp('Secret content')), findsWidgets);
       await tester.tap(find.byKey(const ValueKey('history-select-clips')));
       await tester.pump();
       final spoiler = find.byKey(const ValueKey('history-spoiler-bulk-secret'));
-      expect(
-        find.semantics.byLabel(RegExp('Confidential content')),
-        findsNothing,
-      );
+      expect(find.semantics.byLabel(RegExp('Secret content')), findsNothing);
       await tester.tapAt(tester.getCenter(spoiler));
       await tester.pump();
       expect(controller.bulk.bulkSelectedIds, {'bulk-secret'});
@@ -1298,7 +1299,7 @@ void main() {
       findsOneWidget,
     );
     expect(tester.getSize(list).width, lessThan(1400 - AppSpacing.xxxl));
-    expect(find.text('Observed app'), findsNothing);
+    expect(find.text('Source app'), findsNothing);
     expect(
       find.byKey(const ValueKey<String>('history-detail-source-app')),
       findsNothing,
@@ -1576,7 +1577,7 @@ void main() {
       }
       for (final label in [
         'Captured',
-        'Observed app',
+        'Source app',
         'File',
         'Type',
         'Size',
@@ -2734,9 +2735,10 @@ void main() {
         .widget<Text>(find.byKey(ValueKey<String>('history-clip-meta-$id')))
         .textSpan!
         .toPlainText(includeSemanticsLabels: false);
-    expect(meta('cut'), endsWith(' • 5 lines'));
-    expect(meta('code'), endsWith(' • 6 lines'));
-    expect(meta('counted'), endsWith(' • 120 lines'));
+    // A gap, which reads as a placeholder, sets the note apart.
+    expect(meta('cut'), endsWith('￼5 lines'));
+    expect(meta('code'), endsWith('￼6 lines'));
+    expect(meta('counted'), endsWith('￼120 lines'));
     for (final id in ['fits', 'wrapped', 'long']) {
       expect(meta(id), isNot(contains('lines')));
     }
@@ -2749,7 +2751,7 @@ void main() {
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await tester.binding.setSurfaceSize(const Size(360, 900));
     await tester.pumpAndSettle();
-    expect(meta('cut'), endsWith(' • 5 lines'));
+    expect(meta('cut'), endsWith('￼5 lines'));
     expect(
       tester
           .getSize(find.byKey(const ValueKey<String>('history-clip-meta-cut')))
@@ -2828,6 +2830,15 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(1400, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     final repository = _ScreenRepository()
+      ..availableFacets = const HistoryFacets(
+        originDevices: [
+          HistoryDeviceFacet(
+            id: 'device-work',
+            label: 'Work Mac',
+            deviceClass: DeviceClass.laptop,
+          ),
+        ],
+      )
       ..page = HistoryClipPage(
         items: [
           HistoryClip(
@@ -2876,6 +2887,204 @@ void main() {
       find.descendant(of: metaFinder, matching: find.byIcon(LucideIcons.type)),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a row lists its kind, app and other device, then the time', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    HistoryClip clip(String id, String origin, {bool pinned = false}) =>
+        HistoryClip(
+          id: id,
+          contentType: 'text',
+          preview: 'Clip $id',
+          createdAt: DateTime(2026, 11, 27, 14, 5),
+          pinned: pinned,
+          kind: HistoryClipKind.text,
+          sourceApp: 'Editor',
+          sourceAppIconId: 'app:editor',
+          origin: origin,
+          originDeviceClass: DeviceClass.laptop,
+        );
+    final repository = _ScreenRepository()
+      ..availableFacets = const HistoryFacets(
+        originDevices: [
+          HistoryDeviceFacet(
+            id: 'device-home',
+            label: 'Home Mac',
+            deviceClass: DeviceClass.laptop,
+            local: true,
+          ),
+          HistoryDeviceFacet(
+            id: 'device-work',
+            label: 'Work Mac',
+            deviceClass: DeviceClass.laptop,
+          ),
+        ],
+      )
+      ..page = HistoryClipPage(
+        items: [
+          clip('pinned', 'Home Mac', pinned: true),
+          clip('home', 'Home Mac'),
+          clip('work', 'Work Mac'),
+        ],
+      );
+    final controller = HistoryController(repository);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        localizationsDelegates: AppLocalization.delegates,
+        supportedLocales: AppLocalization.supportedLocales,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Finder meta(String id) =>
+        find.byKey(ValueKey<String>('history-clip-meta-$id'));
+    Finder time(String id) =>
+        find.byKey(ValueKey<String>('history-clip-time-$id'));
+    Finder inMeta(String id, Finder matching) =>
+        find.descendant(of: meta(id), matching: matching);
+
+    // Only a clip from another device names it, after the source app.
+    expect(inMeta('home', find.byType(DeviceLabel)), findsNothing);
+    final kind = tester.getCenter(
+      inMeta('work', find.byIcon(LucideIcons.type)),
+    );
+    final app = tester.getCenter(inMeta('work', find.byType(SourceAppLabel)));
+    final device = tester.getCenter(inMeta('work', find.byType(DeviceLabel)));
+    expect(kind.dx, lessThan(app.dx));
+    expect(app.dx, lessThan(device.dx));
+
+    // The group band carries the date; the row ends with the time alone.
+    final items = tester.widget<Text>(meta('work')).textSpan!.toPlainText();
+    expect(items, isNot(contains('•')));
+    expect(items, isNot(contains('2026')));
+    expect(find.text('Nov 27, 2026'), findsOneWidget);
+    expect(tester.widget<Text>(time('work')).data, '2:05 PM');
+    // No band dates a pinned clip, so its row keeps the date.
+    expect(tester.widget<Text>(time('pinned')).data, 'Nov 27, 2026 2:05 PM');
+    expect(
+      tester.getRect(time('work')).left,
+      greaterThanOrEqualTo(tester.getRect(meta('work')).right),
+    );
+    expect(
+      tester.getRect(time('work')).right,
+      tester.getRect(time('home')).right,
+    );
+  });
+
+  testWidgets('an empty result names its cause and offers the way out', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final controller = HistoryController(_ScreenRepository());
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No clips found'), findsOneWidget);
+    expect(find.text('Clear search'), findsNothing);
+    expect(find.text('Reset filters'), findsNothing);
+
+    await tester.enterText(find.byType(TextField), 'invoice');
+    // The search runs after its debounce.
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(find.text('No clips match “invoice”'), findsOneWidget);
+    await tester.tap(find.text('Clear search'));
+    await tester.pumpAndSettle();
+    expect(controller.window.query.search, isEmpty);
+    expect(find.text('invoice'), findsNothing);
+    expect(find.text('No clips found'), findsOneWidget);
+
+    await controller.window.updateQuery(
+      const HistoryQuery(kind: HistoryClipKind.image),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('No clips match these filters'), findsOneWidget);
+    await tester.tap(find.text('Reset filters'));
+    await tester.pumpAndSettle();
+    expect(controller.window.hasActiveFilters, isFalse);
+    expect(find.text('No clips found'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the arrow keys move the selection and keep it in view', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _ScreenRepository()
+      ..page = HistoryClipPage(
+        items: [
+          for (var index = 0; index < 30; index++)
+            HistoryClip(
+              id: 'clip-$index',
+              contentType: 'text',
+              preview: 'Clip $index',
+              createdAt: DateTime(2026, 1, 2, 12, 59 - index),
+              pinned: false,
+            ),
+        ],
+      );
+    final controller = HistoryController(repository);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> press(LogicalKeyboardKey key, {int times = 1}) async {
+      for (var count = 0; count < times; count++) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+    }
+
+    Rect row(String id) =>
+        tester.getRect(find.byKey(ValueKey<String>('history-clip-$id')));
+
+    await tester.tap(find.text('Clip 0'));
+    await tester.pumpAndSettle();
+    expect(controller.selection.selectedId, 'clip-0');
+    final viewport = tester.getRect(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('history-clip-list')),
+        matching: find.byType(CustomScrollView),
+      ),
+    );
+
+    await press(LogicalKeyboardKey.arrowDown, times: 20);
+    expect(controller.selection.selectedId, 'clip-20');
+    expect(row('clip-20').top, greaterThanOrEqualTo(viewport.top));
+    expect(row('clip-20').bottom, lessThanOrEqualTo(viewport.bottom));
+
+    // The selection stops at the first clip.
+    await press(LogicalKeyboardKey.arrowUp, times: 25);
+    expect(controller.selection.selectedId, 'clip-0');
+    expect(row('clip-0').top, greaterThanOrEqualTo(viewport.top));
+
+    // In the search field the arrows stay caret keys.
+    await tester.tap(find.byType(TextField).first);
+    await tester.pump();
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(controller.selection.selectedId, 'clip-0');
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('offers every semantic kind and sends the selected filter', (

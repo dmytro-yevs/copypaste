@@ -652,7 +652,7 @@ void main() {
       expect(find.text('Action failed'), findsOneWidget);
       expect(find.text('Please try again.'), findsOneWidget);
       // The failure toast can cover the bottom-placed Android actions.
-      await tester.pump(AppMotion.toastHold);
+      await tester.pump(AppMotion.toastFailureHold);
       await tester.pumpAndSettle();
       expect(find.text('Action failed'), findsNothing);
       pending = Completer<bool?>();

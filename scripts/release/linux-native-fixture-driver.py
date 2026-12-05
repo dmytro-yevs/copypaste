@@ -340,7 +340,7 @@ def require_linux_onboarding(args, *, gui_pid, environment):
         atspi_action(actor, "click", gui_pid, "Settings", environment)
         atspi_action(actor, "observe", gui_pid, "Quick Paste", environment)
         atspi_action(actor, "click", gui_pid, "Quick Paste", environment)
-        atspi_action(actor, "observe", gui_pid, "Open clipboard history from anywhere without switching windows.", environment)
+        atspi_action(actor, "observe", gui_pid, "Open clipboard history from any app.", environment)
         if atspi_present(actor, gui_pid, "Allow keyboard control", environment):
             helper = require_helper(args.wayland_quick_paste_helper, "Wayland Quick Paste helper")
             permission = run(
@@ -357,8 +357,6 @@ def require_linux_onboarding(args, *, gui_pid, environment):
         atspi_action(actor, "click", gui_pid, "History", environment)
         atspi_action(actor, "observe", gui_pid, "History", environment)
         return
-    atspi_action(actor, "observe", gui_pid, "Continue", environment)
-    atspi_action(actor, "click", gui_pid, "Continue", environment)
     atspi_action(actor, "observe", gui_pid, "Set up your Linux desktop", environment)
     ready_rows = 1
     if args.session == "wayland":
@@ -378,11 +376,9 @@ def require_linux_onboarding(args, *, gui_pid, environment):
         ready_rows = 2
     atspi_action(actor, "observe", gui_pid, "Ready.", environment, count=ready_rows)
     atspi_action(actor, "click", gui_pid, "Continue", environment)
-    # A desktop runtime offers to join a space before the ready step.
+    # A desktop runtime offers pairing last; leaving that step ends onboarding.
     atspi_action(actor, "observe", gui_pid, "Your devices", environment)
     atspi_action(actor, "click", gui_pid, "Later", environment)
-    atspi_action(actor, "observe", gui_pid, "Get started", environment)
-    atspi_action(actor, "click", gui_pid, "Get started", environment)
     atspi_action(actor, "observe", gui_pid, "History", environment)
 
 

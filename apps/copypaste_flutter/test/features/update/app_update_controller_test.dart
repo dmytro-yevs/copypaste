@@ -292,7 +292,7 @@ void main() {
       final platform = _FakeUpdatePlatform(
         target: AppUpdateTarget.linux,
         availabilityResult: const AppUpdateAvailability.unavailable(
-          'This Linux installation cannot update automatically.',
+          "This Linux installation can't update automatically.",
         ),
       );
       final controller = AppUpdateController(
@@ -316,7 +316,7 @@ void main() {
       final platform = _FakeUpdatePlatform(
         target: AppUpdateTarget.linux,
         availabilityResult: const AppUpdateAvailability.unavailable(
-          'This Linux installation cannot update automatically.',
+          "This Linux installation can't update automatically.",
         ),
       );
       final controller = AppUpdateController(
@@ -521,7 +521,7 @@ void main() {
       await controller.restartApplication();
       expect(controller.phase, AppUpdatePhase.restartRequired);
       expect(controller.busy, isFalse);
-      expect(controller.message, 'CopyPaste could not restart. Try again.');
+      expect(controller.message, "Couldn't restart CopyPaste. Try again.");
       await controller.restartApplication();
       expect(restartCalls, 2);
     },

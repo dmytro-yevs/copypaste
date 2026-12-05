@@ -18,7 +18,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get commonDone => 'Bitti';
 
   @override
-  String get commonRetry => 'Yeniden dene';
+  String get commonRetry => 'Tekrar dene';
 
   @override
   String get commonTryAgain => 'Tekrar dene';
@@ -421,6 +421,18 @@ class AppLocalizationsTr extends AppLocalizations {
       'macOS, Android, Windows ve Linux\'ta özel pano geçmişi.';
 
   @override
+  String get quickPasteMoreActions => 'Diğer işlemler';
+
+  @override
+  String get quickPasteHintPaste => 'Yapıştır';
+
+  @override
+  String get quickPasteHintPlainText => 'Düz metin';
+
+  @override
+  String get quickPasteHintTransform => 'Dönüştür';
+
+  @override
   String get transfersTitle => 'Aktarımlar';
 
   @override
@@ -534,7 +546,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Aktarım güncellemeleri yüklenemedi.';
 
   @override
-  String get transfersRetryFailed => 'Bu dosya yeniden denenemedi.';
+  String get transfersRetryFailed => 'Bu dosya tekrar denenemedi.';
 
   @override
   String get transfersClearHistoryFailed => 'Aktarım geçmişi temizlenemedi.';
@@ -573,7 +585,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get notificationsEmptyMessage =>
-      'Cihaz bağlantı istekleri ve sonuçları burada görünür.';
+      'Eşleme istekleri ve sonuçları burada görünür.';
 
   @override
   String get notificationsSystemAlertTitle => 'Sistem bildirimleri';
@@ -582,26 +594,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String get notificationsReview => 'İncele';
 
   @override
-  String get notificationsConnectionRequest => 'Bağlantı isteği';
+  String get notificationsConnectionRequest => 'Eşleme isteği';
 
   @override
-  String get notificationsConfirmConnection => 'Bağlantıyı onayla';
+  String get notificationsConfirmConnection => 'Eşlemeyi onayla';
 
   @override
-  String get notificationsDeviceConnected => 'Cihaz bağlandı';
+  String get notificationsDeviceConnected => 'Cihaz eşlendi';
 
   @override
-  String get notificationsConnectionRejected => 'Bağlantı reddedildi';
+  String get notificationsConnectionRejected => 'Eşleme reddedildi';
 
   @override
-  String get notificationsConnectionCancelled => 'Bağlantı iptal edildi';
+  String get notificationsConnectionCancelled => 'Eşleme iptal edildi';
 
   @override
   String get notificationsConnectionRequestExpired =>
-      'Bağlantı isteğinin süresi doldu';
+      'Eşleme isteğinin süresi doldu';
 
   @override
-  String get notificationsConnectionFailed => 'Bağlantı başarısız oldu';
+  String get notificationsConnectionFailed => 'Eşleme başarısız oldu';
 
   @override
   String get notificationsNearbyDevice => 'Yakındaki cihaz';
@@ -611,8 +623,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'Arka planda istek almak için işletim sistemi ayarlarınızda sistem bildirimlerine izin verin.';
 
   @override
+  String get notificationsAllow => 'Bildirimlere izin ver';
+
+  @override
   String get notificationsSystemUnavailable =>
-      'Sistem bildirimleri kullanılamıyor. Bağlantı istekleri burada kalır.';
+      'Sistem bildirimleri kullanılamıyor. Eşleme istekleri burada kalır.';
 
   @override
   String get platformCaptureStateUnavailable => 'Kullanılamıyor';
@@ -651,7 +666,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get platformTrayUnavailable =>
-      'Sistem tepsisi kullanılamıyor. CopyPaste\'i açık tutun, ardından yeniden deneyin veya çıkın.';
+      'Sistem tepsisi kullanılamıyor. CopyPaste\'i açık tutun, ardından tekrar deneyin veya çıkın.';
 
   @override
   String get platformQuitFailed => 'CopyPaste\'ten çıkılamadı.';
@@ -668,20 +683,19 @@ class AppLocalizationsTr extends AppLocalizations {
       'CopyPaste\'e yeni bir öğe eklendi.';
 
   @override
-  String get platformPairingNotificationTitle => 'Bağlantı isteği';
+  String get platformPairingNotificationTitle => 'Eşleme isteği';
 
   @override
   String platformPairingNotificationBody(String peerName) {
-    return '$peerName bağlanmak istiyor. Kodu karşılaştırıp onaylamak için CopyPaste\'i açın.';
+    return '$peerName eşleşmek istiyor. Kodu karşılaştırıp onaylamak için CopyPaste\'i açın.';
   }
 
   @override
-  String get platformPairingNotificationChannelName =>
-      'Cihaz bağlantı istekleri';
+  String get platformPairingNotificationChannelName => 'Cihaz eşleme istekleri';
 
   @override
   String get platformPairingNotificationChannelDescription =>
-      'Yakındaki cihazları bağlama istekleri';
+      'Yakındaki cihazları eşleme istekleri';
 
   @override
   String get platformNotificationDefaultAction => 'Aç';
@@ -836,7 +850,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pasteQueueSettingsSummary =>
-      'Birden çok kopyayı toplayın ve sırayla yapıştırın.';
+      'Birden çok öğeyi toplayın ve sırayla yapıştırın.';
 
   @override
   String pasteQueuePasted(int position, int total) {
@@ -927,7 +941,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yapıştırılacak uygulama yok. Bunun yerine öğe kopyalandı.';
 
   @override
-  String get pasteQueueCollectingStarted => 'Kopyalar toplanıyor';
+  String get pasteQueueCollectingStarted => 'Öğeler toplanıyor';
 
   @override
   String get pasteQueueCollectingStopped => 'Toplama durduruldu';
@@ -969,18 +983,18 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get pasteQueueFullMessage => 'Yeni kopyalar artık eklenmiyor.';
+  String get pasteQueueFullMessage => 'Yeni öğeler artık eklenmiyor.';
 
   @override
   String get pasteQueueEmptyTitle => 'Paste Queue boş';
 
   @override
   String get pasteQueueEmptyMessage =>
-      'Kopyaları toplayın veya geçmişten öğe ekleyin.';
+      'Öğeleri toplayın veya geçmişten ekleyin.';
 
   @override
   String get pasteQueueCollectingEmptyTitle =>
-      'Eklemek için öğeleri kopyalayın';
+      'Eklemek için bir şey kopyalayın';
 
   @override
   String get pasteQueueStartCollecting => 'Toplamaya başla';
@@ -1233,7 +1247,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pasteQueueIdleStopTitle => 'Toplamayı şu süreden sonra durdur';
 
   @override
-  String get pasteQueueIdleStopDescription => 'Yeni kopya olmadan geçen süre.';
+  String get pasteQueueIdleStopDescription => 'Yeni öğe olmadan geçen süre.';
 
   @override
   String pasteQueueIdleMinutes(int minutes) {
@@ -1248,7 +1262,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pasteQueueMaxEntriesDescription =>
-      'Dolduğunda yeni kopyalar eklenmez.';
+      'Dolduğunda yeni öğeler eklenmez.';
 
   @override
   String get pasteQueueRestoreTitle => 'Bitince önceki panoyu geri yükle';
@@ -1266,7 +1280,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsQuickPasteDescription =>
-      'Pencere değiştirmeden pano geçmişini her yerden açın.';
+      'Pano geçmişini herhangi bir uygulamadan açın.';
 
   @override
   String get settingsUnavailableTitle => 'Ayarlar kullanılamıyor';
@@ -1349,7 +1363,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsLightweightModeDescription =>
-      'Pencereyi kapatmak uygulamadan çıkar; yakalama ve eşitleme sürer. Tepsi, Quick Paste ve kısayollar uygulamayı açınca geri gelir.';
+      'Pencereyi kapatmak yakalama ve eşitleme dışındaki her şeyi durdurur.';
 
   @override
   String get settingsLightweightModeKeywords =>
@@ -1474,7 +1488,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsFileStorageDescription =>
-      'Bağlantı yalnızca orijinal varken çalışır; kopya dosyayı saklar.';
+      'Bağlantı orijinal dosyayı gerektirir; kopya kendi dosyasını saklar.';
 
   @override
   String get settingsFileStorageKeywords =>
@@ -1511,7 +1525,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsAutoDownloadDescription =>
-      'Diğer cihazlar çevrimiçiyken dosyalarını klasöre kaydeder.';
+      'Diğer cihazlar çevrimiçiyken dosyalarını kaydeder.';
 
   @override
   String get settingsAutoDownloadNeedsFolder =>
@@ -1613,7 +1627,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsRelayDescription =>
-      'Eşlenmiş cihazları kendi aktarma sunucunuz üzerinden farklı ağlar arasında eşitleyin. Kapatmak için boş bırakın.';
+      'Kendi aktarma sunucunuzla ağlar arasında eşitleyin. Boş bırakmak kapatır.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1640,7 +1654,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsPortMappingDescription =>
-      'Doğrudan eşitlemenin yönlendiriciden (UPnP) birkaç dakikalığına bir port açmasını istemesine izin verin. İki ağ da doğrudan bağlantıları engellediğinde yardımcı olur.';
+      'Doğrudan eşitleme için yönlendiriciden (UPnP) kısa süreliğine port açmasını ister.';
 
   @override
   String get settingsPortMappingKeywords =>
@@ -1667,7 +1681,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
-      'Uygulama hariç tutma macOS, Windows, Android ve Linux\'ta desteklenir.';
+      'macOS, Windows, Android ve Linux\'ta kullanılabilir.';
 
   @override
   String get settingsExcludedAppsAdd => 'Ekle';
@@ -1691,7 +1705,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsSkipSecretDescription =>
-      'Uygulamaların gizli olarak işaretlediği kopyaları kaydetme.';
+      'Uygulamaların gizli olarak işaretlediği öğeleri kaydetme.';
 
   @override
   String get settingsSkipSecretKeywords =>
@@ -1736,7 +1750,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsSkipTransientDescription =>
-      'Uygulamaların geçici olarak işaretlediği kopyaları kaydetme.';
+      'Uygulamaların geçici olarak işaretlediği öğeleri kaydetme.';
 
   @override
   String get settingsSkipTransientKeywords =>
@@ -2009,7 +2023,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get devicesTrusted => 'Güvenilir';
 
   @override
-  String get devicesConnect => 'Bağlan';
+  String get devicesConnect => 'Eşle';
 
   @override
   String devicesCardPing(String ping) {
@@ -2219,10 +2233,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingEnterPairingCode => 'Eşleme kodunu gir';
 
   @override
-  String get pairingConnectNearbyDevice => 'Yakındaki cihazı bağla';
+  String get pairingConnectNearbyDevice => 'Yakındaki cihazı eşle';
 
   @override
-  String get pairingSendingRequest => 'Bağlantı isteği gönderiliyor…';
+  String get pairingSendingRequest => 'Eşleme isteği gönderiliyor…';
 
   @override
   String get pairingCreatingInvitation => 'Eşleme daveti oluşturuluyor.';
@@ -2247,7 +2261,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingActionFailed => 'Eşleme işlemi başarısız oldu';
 
   @override
-  String get pairingConnectingDevice => 'Cihaz bağlanıyor…';
+  String get pairingConnectingDevice => 'Cihaz eşleniyor…';
 
   @override
   String get pairingCameraPreviewPlaceholder =>
@@ -2292,7 +2306,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingAccept => 'Kabul et';
 
   @override
-  String get pairingJoinDevice => 'Cihaza katıl';
+  String get pairingJoinDevice => 'Cihazı eşle';
 
   @override
   String get pairingStartScanner => 'Tarayıcıyı başlat';
@@ -2334,8 +2348,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Devam etmek için yeni bir eşleme denemesi başlatın.';
 
   @override
-  String get pairingIdleDescription =>
-      'Bir cihaz bağlamak için eşleme denemesi başlatın.';
+  String get pairingIdleDescription => 'Cihaz eklemek için eşlemeyi başlatın.';
 
   @override
   String get pairingProtectedUnavailableTitle =>
@@ -2355,7 +2368,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingOrEnterCode => 'Veya eşleme kodu girin';
 
   @override
-  String get pairingJoinSecurely => 'Güvenli şekilde katıl';
+  String get pairingJoinSecurely => 'Güvenli şekilde eşle';
 
   @override
   String get pairingProtectedWaitingDescription =>
@@ -2407,7 +2420,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get syncStatusPartiallySynchronized => 'Kısmen senkronize edildi';
 
   @override
-  String get syncStatusRetrying => 'Yeniden deneniyor';
+  String get syncStatusRetrying => 'Tekrar deneniyor';
 
   @override
   String get syncStatusWaitingToSync => 'Senkronize edilmeyi bekliyor';
@@ -2685,7 +2698,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get historyErrorSecrecyUpdate => 'Gizleme durumu güncellenemedi.';
+  String get historyErrorSecrecyUpdate => 'Gizli işareti güncellenemedi.';
 
   @override
   String get historyErrorPinUpdate => 'Sabitleme güncellenemedi.';
@@ -2804,7 +2817,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historyFileErrorAccess => 'Seçilen dosyaya erişilemedi.';
 
   @override
-  String get historySpoilerRevealSemantics => 'Gizli içerik. İçeriği göster';
+  String get historySpoilerRevealSemantics => 'Gizli içerik. Göster';
 
   @override
   String get historyActionFailedTitle => 'İşlem başarısız oldu';
@@ -2818,6 +2831,17 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get historyEmptyMessage =>
       'Yakalanan öğeler ve eşleşen geçmiş burada görünür.';
+
+  @override
+  String historySearchNoMatchesTitle(String query) {
+    return '“$query” ile eşleşen öğe yok';
+  }
+
+  @override
+  String get historyFiltersNoMatchesTitle => 'Bu filtrelerle eşleşen öğe yok';
+
+  @override
+  String get historyClearSearch => 'Aramayı temizle';
 
   @override
   String get historyAttentionTitle => 'Geçmiş dikkat gerektiriyor';
@@ -2938,10 +2962,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historyPinnedButton => 'Sabitlendi';
 
   @override
-  String get historyAddSpoiler => 'İçeriği gizle';
+  String get historyAddSpoiler => 'Gizli olarak işaretle';
 
   @override
-  String get historyRemoveSpoiler => 'Gizlemeyi kaldır';
+  String get historyRemoveSpoiler => 'Gizli işaretini kaldır';
 
   @override
   String get historyUpdateFailedTitle => 'Güncelleme başarısız oldu';
@@ -3009,7 +3033,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get historyDownloadFailedRetryTooltip =>
-      'İndirme başarısız oldu · Yeniden denemek için tıklayın';
+      'İndirme başarısız oldu. Tekrar denemek için tıklayın.';
 
   @override
   String historyCancelDownloadSemantics(int percent) {
@@ -3017,7 +3041,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get historyRetryDownload => 'İndirmeyi yeniden dene';
+  String get historyRetryDownload => 'İndirmeyi tekrar dene';
 
   @override
   String get historyShowFile => 'Dosyayı göster';
@@ -3026,7 +3050,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historyMetadataCaptured => 'Yakalanma zamanı';
 
   @override
-  String get historyMetadataObservedApp => 'Algılanan uygulama';
+  String get historyMetadataObservedApp => 'Kaynak uygulama';
 
   @override
   String get historyMetadataDevice => 'Cihaz';
@@ -3231,19 +3255,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get onboardingTitle => 'CopyPaste kurulumu';
 
   @override
-  String get onboardingWelcomeTitle => 'CopyPaste\'e hoş geldiniz';
-
-  @override
-  String get onboardingWelcomeSubtitle =>
-      'Panonuz, ihtiyacınız olduğunda hazır.';
-
-  @override
-  String get onboardingReadyTitle => 'CopyPaste hazır';
-
-  @override
-  String get onboardingGetStarted => 'Başlayın';
-
-  @override
   String get onboardingOptionalSetupTitle =>
       'İsteğe bağlı kurulum dikkat gerektiriyor';
 
@@ -3267,6 +3278,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboardingStartAtLoginSemantics => 'CopyPaste\'i girişte başlat';
+
+  @override
+  String get onboardingQuickPasteShortcutDescription => 'Her uygulamadan';
 
   @override
   String get onboardingStartAtLoginEnableFailed =>
@@ -3532,7 +3546,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboardingAndroidCopyReached =>
-      'Yeni bir kopya yerel Geçmiş\'inize ulaştı.';
+      'Yeni bir öğe yerel Geçmiş\'inize ulaştı.';
 
   @override
   String get onboardingAndroidCopyInstruction =>
@@ -4151,11 +4165,6 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String storageUsageShort(String used, String quota) {
-    return '$used / $quota';
-  }
-
-  @override
   String storageUsageOfQuota(String used, String quota) {
     return '$quota alanın $used kadarı kullanılıyor';
   }
@@ -4176,11 +4185,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String storageUsageDetail(String usage, String detail) {
     return '$usage · $detail';
-  }
-
-  @override
-  String storageHeaderSemanticsLabel(String usage) {
-    return 'Depolama: $usage';
   }
 
   @override
@@ -4839,18 +4843,18 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get quickAccessCaptureTierSearchDescription =>
-      'Diğer uygulamalardaki kopyaların nasıl kaydedildiğini görün.';
+      'Diğer uygulamalardaki öğelerin nasıl kaydedildiğini görün.';
 
   @override
   String get quickAccessCaptureTierKeywords =>
       'yakalama düzey tam panel manuel shizuku toplama';
 
   @override
-  String get quickAccessTierFull => 'Tam: her kopya arka planda kaydedilir';
+  String get quickAccessTierFull => 'Tam: her öğe arka planda kaydedilir';
 
   @override
   String get quickAccessTierPanelCollecting =>
-      'Öğe klavyesi: seçiliyken her kopyayı kaydeder';
+      'Öğe klavyesi: seçiliyken her öğeyi kaydeder';
 
   @override
   String get quickAccessTierPanelCatchUp =>
@@ -5060,7 +5064,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rulesMyRulesTitle => 'Kurallarım';
 
   @override
-  String get rulesMyRulesDescription => 'Yeni kopyalarda sırayla çalışır.';
+  String get rulesMyRulesDescription => 'Yeni öğelerde sırayla çalışır.';
 
   @override
   String get rulesMyRulesKeywords =>
@@ -5109,7 +5113,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rulesSkipLogDescription =>
-      'Kurallarınızın bu cihazda kaydetmediği kopyalar.';
+      'Kurallarınızın bu cihazda kaydetmediği öğeler.';
 
   @override
   String get rulesSkipLogKeywords => 'atlanan yok sayılan kaydedilmeyen günlük';
@@ -5118,13 +5122,13 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rulesSkipLogShow => 'Göster';
 
   @override
-  String get rulesSkipLogEmpty => 'Atlanan kopya yok.';
+  String get rulesSkipLogEmpty => 'Atlanan öğe yok.';
 
   @override
   String get rulesUnknownApp => 'Bilinmeyen uygulama';
 
   @override
-  String get rulesMatchesEverything => 'Herhangi bir kopya';
+  String get rulesMatchesEverything => 'Herhangi bir öğe';
 
   @override
   String rulesSummary(String conditions, String actions) {
@@ -5229,7 +5233,7 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
-  String get rulesNoConditions => 'Koşul yok: Bu kural her kopyaya uygulanır.';
+  String get rulesNoConditions => 'Koşul yok: Bu kural her öğeye uygulanır.';
 
   @override
   String get rulesAddCondition => 'Koşul ekle';
@@ -5400,7 +5404,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rulesSourceAppNotice =>
-      'Android’de yalnızca öğe klavyesiyle yapılan kopyalar eşleşir.';
+      'Android’de yalnızca öğe klavyesiyle kopyalanan öğeler eşleşir.';
 
   @override
   String get rulesPrivacyMarkerNotice => 'Her sistem her işaretçiyi bildirmez.';
@@ -5446,7 +5450,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rulesDontSaveWarning =>
-      'Eşleşen kopyalar hiçbir zaman kaydedilmez, dizine eklenmez veya eşitlenmez.';
+      'Eşleşen öğeler hiçbir zaman kaydedilmez, dizine eklenmez veya eşitlenmez.';
 
   @override
   String rulesMinutes(int count) {
@@ -5480,7 +5484,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rulesClearClipboardAtExpiry =>
-      'Pano hâlâ bu kopyayı içeriyorsa onu da temizle.';
+      'Pano hâlâ bu öğeyi içeriyorsa onu da temizle.';
 
   @override
   String get rulesNoTags => 'Burada kullanmak için Geçmiş’te etiket oluşturun.';
@@ -5599,7 +5603,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rulesTraceUnknownReason =>
-      'Bu kopya için bilinmiyor, bu yüzden eşleşmez.';
+      'Bu öğe için bilinmiyor, bu yüzden eşleşmez.';
 
   @override
   String get rulesTraceRuleError =>
@@ -5609,7 +5613,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rulesTraceOutcomeTitle => 'Sonuç';
 
   @override
-  String get rulesTraceNoEffect => 'Hiçbir kural bu kopyayı değiştirmez.';
+  String get rulesTraceNoEffect => 'Hiçbir kural bu öğeyi değiştirmez.';
 
   @override
   String get rulesTraceSkipped => 'Kaydedilmez';
@@ -5978,7 +5982,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsSectionDiagnosticsSummary =>
-      'Sorun giderme için çalışma günlükleri. Pano içeriği asla kaydedilmez.';
+      'Sorun giderme günlükleri. Pano içeriği asla kaydedilmez.';
 
   @override
   String get diagnosticsSearchPlaceholder => 'Günlüklerde ara';
@@ -6133,21 +6137,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsStartInBackgroundDescription =>
-      'CopyPaste oturum açılışında başlarsa pencere kapalı kalır.';
+      'Oturum açılışında pencere kapalı kalır.';
 
   @override
   String get settingsWindowGlassTitle => 'Cam efekti';
 
   @override
   String get settingsWindowGlassDescription =>
-      'Pencerenin arkasındaki masaüstünü bulanıklaştırır. Sistem saydamlığı azalttığında kapanır.';
+      'Sistem izin verdiğinde pencerenin arkasındaki masaüstünü bulanıklaştırır.';
 
   @override
   String get settingsRestoreClipboardTitle => 'Başlangıçta panoyu geri yükle';
 
   @override
   String get settingsRestoreClipboardDescription =>
-      'Başlangıçta en son kaydı boş panoya geri koyar. Gizli kayıtlar atlanır.';
+      'Gizli değilse en son öğeyi boş panoya geri koyar.';
 
   @override
   String get settingsStorageUsageTitle => 'Depolama kullanımı';
@@ -6218,14 +6222,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsConfirmDeleteDescription =>
-      'Tek kaydı silmeden önce sor. Birden fazlasını silmek her zaman sorar.';
+      'Tek öğeyi silmeden önce sor. Birden fazlasını silmek her zaman sorar.';
 
   @override
   String get settingsUpgradeBackupsTitle => 'Yükseltme yedekleri';
 
   @override
   String get settingsUpgradeBackupsDescription =>
-      'Veri yükseltmelerinden önce alınan şifreli kopyalar. Son 5 tanesi saklanır.';
+      'Veri yükseltmelerinden önce alınan şifreli yedekler. Son 5 tanesi saklanır.';
 
   @override
   String get settingsUpgradeBackupsEmpty => 'Henüz yükseltme yedeği yok.';
@@ -6243,7 +6247,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String settingsUpgradeBackupRestoreMessage(String date) {
-    return 'Geçmiş, $date tarihinde alınan kopyayla değiştirilir. Sonradan eklenen kayıtlar kaldırılır.';
+    return 'Geçmiş, $date tarihinde alınan kopyayla değiştirilir. Sonradan eklenen öğeler kaldırılır.';
   }
 
   @override
@@ -6251,7 +6255,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsDownloadUpdatesDescription =>
-      'Bulunan güncellemeyi önceden indirip doğrular, kurulum hemen başlar. Ölçülü ağlarda ve düşük güç modunda bekler.';
+      'Güncellemeleri önceden indirip doğrular, kurulum hemen başlar.';
 
   @override
   String settingsUpdateDownloadedReady(String available) {
@@ -6337,54 +6341,27 @@ class AppLocalizationsTr extends AppLocalizations {
       'Panoyu kendi cihazlarınız arasında eşitleyin. Her şey şifreli kalır.';
 
   @override
-  String get onboardingSpaceCreateTitle => 'Alan oluştur';
+  String get onboardingDevicesFirstTitle => 'Bu ilk cihazım';
 
   @override
-  String get onboardingSpaceCreateDescription =>
-      'Bu, CopyPaste kullandığım ilk cihaz.';
+  String get onboardingDevicesFirstDescription =>
+      'Diğerlerini daha sonra Cihazlar bölümünden eşleyin.';
 
   @override
-  String get onboardingSpaceJoinTitle => 'Bir alana katıl';
+  String get onboardingDevicesPairTitle => 'Başka bir cihazla eşle';
 
   @override
-  String get onboardingSpaceJoinDescription =>
-      'CopyPaste\'i zaten başka bir cihazda kullanıyorum.';
+  String get onboardingDevicesPairDescription =>
+      'CopyPaste o cihazda zaten kurulu.';
 
   @override
   String get onboardingSpaceLater => 'Daha sonra';
-
-  @override
-  String get onboardingReadySpaceCreated =>
-      'Diğer cihazlarınızı şimdi veya daha sonra Cihazlar bölümünden ekleyin.';
-
-  @override
-  String get onboardingReadyJoin =>
-      'Şimdi diğer cihazınızda gösterilen kodu onaylayın.';
-
-  @override
-  String get onboardingAddDeviceNow => 'Cihaz ekle';
-
-  @override
-  String get onboardingJoinNow => 'Şimdi katıl';
-
-  @override
-  String get onboardingBadgeWelcome => 'Hoş geldiniz';
 
   @override
   String get onboardingBadgeSetup => 'Kurulum';
 
   @override
   String get onboardingBadgeDevices => 'Cihazlar';
-
-  @override
-  String get onboardingBadgeReady => 'Hazır';
-
-  @override
-  String get onboardingPairJoinTitle => 'Alanınıza katılın';
-
-  @override
-  String get onboardingPairAddDeviceSubtitle =>
-      'Diğer cihazınızda CopyPaste\'i açın ve bu kodla ya da QR koduyla katılın.';
 
   @override
   String get onboardingPairSkip => 'Daha sonra';
@@ -6394,15 +6371,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboardingPairInterruptedMessage =>
-      'Yeniden deneyin ya da devam edip daha sonra Cihazlar bölümünden eşleyin.';
-
-  @override
-  String get onboardingReadyPaired =>
-      'Panonuz artık cihazlarınız arasında senkronize ediliyor.';
-
-  @override
-  String get onboardingReadyPairLater =>
-      'Cihazlarınızı istediğiniz zaman Cihazlar bölümünden eşleyebilirsiniz.';
+      'Tekrar deneyin ya da devam edip daha sonra Cihazlar bölümünden eşleyin.';
 
   @override
   String get settingsSectionShortcuts => 'Kısayollar';
@@ -6460,7 +6429,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get modulesDetailsStatus => 'Durum';
 
   @override
-  String get errorUnexpected => 'Bir sorun oluştu. Yeniden deneyin.';
+  String get errorUnexpected => 'Bir sorun oluştu. Tekrar deneyin.';
 
   @override
   String get errorRuntimeUnavailable =>
@@ -6472,11 +6441,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get errorRuntimeStarting =>
-      'CopyPaste hâlâ başlatılıyor. Birazdan yeniden deneyin.';
+      'CopyPaste hâlâ başlatılıyor. Birazdan tekrar deneyin.';
 
   @override
   String get errorRuntimeTimeout =>
-      'CopyPaste zamanında yanıt vermedi. Yeniden deneyin.';
+      'CopyPaste zamanında yanıt vermedi. Tekrar deneyin.';
 
   @override
   String get errorRuntimeMismatch =>
@@ -6492,7 +6461,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get errorRateLimited =>
-      'Çok fazla deneme. Biraz bekleyip yeniden deneyin.';
+      'Çok fazla deneme. Biraz bekleyip tekrar deneyin.';
 
   @override
   String devicesSyncFailedWith(String devices) {

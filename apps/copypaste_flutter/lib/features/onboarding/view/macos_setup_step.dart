@@ -6,6 +6,7 @@ import '../../../l10n/l10n.dart';
 import '../../../platform/startup/launch_at_login.dart';
 import '../../../shared/setup_setting_row.dart';
 import '../controller/macos_onboarding_setup.dart';
+import 'quick_paste_shortcut_row.dart';
 
 class MacosSetupStep extends StatelessWidget {
   const MacosSetupStep({super.key, required this.setup});
@@ -72,6 +73,10 @@ class MacosSetupStep extends StatelessWidget {
             child: Text(context.l10n.onboardingOpenSystemSettings),
           ),
         ),
+      ],
+      if (setup.quickPasteShortcut case final shortcut?) ...[
+        const Gap(AppSpacing.lg),
+        Card(child: QuickPasteShortcutRow(shortcut: shortcut)),
       ],
     ],
   );

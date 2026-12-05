@@ -174,7 +174,7 @@ void main() {
     );
     expect(
       _item(surface.menu, TrayMenuKeys.pasteQueue).label,
-      'Paste Queue: 3 items',
+      'Paste Queue: 3 clips',
     );
 
     await controller.setPasteQueue(
@@ -182,7 +182,7 @@ void main() {
     );
     expect(
       _item(surface.menu, TrayMenuKeys.pasteQueue).label,
-      'Collecting: 1 item',
+      'Collecting: 1 clip',
     );
     await controller.dispose();
   });

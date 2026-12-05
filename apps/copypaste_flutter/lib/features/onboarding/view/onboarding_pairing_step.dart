@@ -10,18 +10,16 @@ import '../../devices/view/pairing_inspector.dart';
 import '../controller/onboarding_controller.dart';
 
 /// The Devices pairing ceremony inside the space step: entering a code or
-/// scanning a QR to join, or showing an invitation to add a device.
+/// scanning the QR shown on the other device.
 class OnboardingPairingStep extends StatelessWidget {
   const OnboardingPairingStep({
     super.key,
-    required this.kind,
     required this.joinMethod,
     required this.devices,
     required this.onJoinMethod,
     required this.onClose,
   });
 
-  final OnboardingPairingKind kind;
   final OnboardingJoinMethod joinMethod;
   final DevicesController devices;
   final ValueChanged<OnboardingJoinMethod> onJoinMethod;
@@ -30,22 +28,17 @@ class OnboardingPairingStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final joining = kind == OnboardingPairingKind.join;
     final mode = devices.pairingEntryMode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          joining ? l10n.onboardingPairJoinTitle : l10n.onboardingAddDeviceNow,
+          l10n.onboardingDevicesPairTitle,
           style: Theme.of(context).typography.h3,
         ),
-        if (!joining) ...[
-          const Gap(AppSpacing.sm),
-          Text(l10n.onboardingPairAddDeviceSubtitle).muted(),
-        ],
         const Gap(AppSpacing.xxl),
         // The method is fixed once a ceremony has started.
-        if (joining && devices.pairing == null) ...[
+        if (devices.pairing == null) ...[
           Tabs(
             key: const ValueKey<String>('onboarding-join-method'),
             index: joinMethod.index,
@@ -62,11 +55,7 @@ class OnboardingPairingStep extends StatelessWidget {
           const Gap(AppSpacing.lg),
         ],
         if (mode == null)
-          StateView.loading(
-            message: joining
-                ? l10n.pairingConnectingDevice
-                : l10n.pairingCreatingInvitation,
-          )
+          StateView.loading(message: l10n.pairingConnectingDevice)
         else
           PairingInspector(
             key: ValueKey<PairingEntryMode>(mode),
@@ -78,36 +67,6 @@ class OnboardingPairingStep extends StatelessWidget {
       ],
     );
   }
-}
-
-/// The device paired during the tour, shown on the ready step.
-class OnboardingPairedDevice extends StatelessWidget {
-  const OnboardingPairedDevice({super.key, required this.name});
-
-  final String? name;
-
-  @override
-  Widget build(BuildContext context) => Card(
-    key: const ValueKey<String>('onboarding-paired-device'),
-    child: Row(
-      children: [
-        const AppIconFrame(
-          size: AppIconSize.lg,
-          child: Icon(LucideIcons.monitorSmartphone, size: AppIconSize.md),
-        ),
-        const Gap(AppSpacing.md),
-        Expanded(
-          child: Text(
-            name ?? context.l10n.pairingOtherDevice,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ).medium(),
-        ),
-        const Gap(AppSpacing.md),
-        SecondaryBadge(child: Text(context.l10n.pairingStepPaired)),
-      ],
-    ),
-  );
 }
 
 /// What to do after a ceremony failed or could not start.

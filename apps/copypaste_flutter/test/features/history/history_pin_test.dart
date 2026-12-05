@@ -8,7 +8,6 @@ import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/features/history/repository/history_repository.dart';
 import 'package:copypaste_flutter/features/history/view/history_screen.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
-import 'package:copypaste_flutter/shared/locale_case.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -365,16 +364,20 @@ void main() {
     final date = DateFormat.MMMMEEEEd('en_US').format(now);
     Finder inBand(Finder band, Finder matching) =>
         find.descendant(of: band, matching: matching);
-    expect(inBand(pinned, find.text('PINNED')), findsOneWidget);
+    expect(inBand(pinned, find.text('Pinned')), findsOneWidget);
     expect(inBand(pinned, find.byIcon(LucideIcons.pin)), findsOneWidget);
-    expect(inBand(today, find.text('TODAY')), findsOneWidget);
-    expect(inBand(today, find.text(date.toUpperCase())), findsOneWidget);
+    expect(inBand(today, find.text('Today')), findsOneWidget);
+    expect(inBand(today, find.text(date)), findsOneWidget);
     // The emphasised label and the quieter date differ in weight and colour.
-    final label = tester.widget<Text>(find.text('TODAY')).style!;
-    final detail = tester.widget<Text>(find.text(date.toUpperCase())).style!;
+    final label = tester.widget<Text>(inBand(today, find.text('Today'))).style!;
+    final detail = tester.widget<Text>(inBand(today, find.text(date))).style!;
     expect(label.fontWeight, isNot(detail.fontWeight));
     expect(label.color, isNot(detail.color));
-    expect(label.letterSpacing, greaterThan(0));
+    // The band is set like the clip metadata: no caption tracking.
+    expect(
+      label.letterSpacing,
+      AppTheme.historyMetadataTextStyle(tester.element(today)).letterSpacing,
+    );
     expect(
       tester.getSemantics(today),
       isSemantics(
@@ -443,17 +446,10 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Turkish keeps its dotted capital; caseless scripts stay as written.
-    expect(toLocaleUpperCase('ilk ışık', locale), 'İLK IŞIK');
-    expect(toLocaleUpperCase('今日', const Locale('ja')), '今日');
-    expect(find.text('SABİTLENENLER'), findsOneWidget);
-    expect(find.text('BUGÜN'), findsOneWidget);
-    expect(
-      find.text(
-        toLocaleUpperCase(DateFormat.MMMMEEEEd('tr').format(now), locale),
-      ),
-      findsOneWidget,
-    );
+    // The band shows the strings as translated.
+    expect(find.text('Sabitlenenler'), findsOneWidget);
+    expect(find.text('Bugün'), findsOneWidget);
+    expect(find.text(DateFormat.MMMMEEEEd('tr').format(now)), findsOneWidget);
     for (final key in ['history-section-pinned', 'history-section-today']) {
       final band = find.byKey(ValueKey<String>(key));
       final chevron = tester.getRect(

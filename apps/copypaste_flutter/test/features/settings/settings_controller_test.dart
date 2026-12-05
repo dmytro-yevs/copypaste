@@ -256,10 +256,7 @@ void main() {
           ),
         ),
       );
-      expect(
-        controller.errorMessage,
-        contains('could not read saved settings'),
-      );
+      expect(controller.errorMessage, contains("Couldn't read saved settings"));
       await transition(
         capture(
           epoch: 1,
@@ -383,7 +380,7 @@ void main() {
       expect(find.text('Replace local history?'), findsOneWidget);
       expect(find.text('Action failed'), findsOneWidget);
       // The failure toast closes on its own before the retry.
-      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(AppMotion.toastFailureHold);
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('Replace local history?'), findsOneWidget);
 
@@ -912,11 +909,9 @@ void main() {
     TargetPlatform.windows: 'Skip automatic capture from these apps.',
     TargetPlatform.android:
         'Automatic capture pauses while any app is excluded.',
-    TargetPlatform.iOS:
-        'App exclusions are supported on macOS, Windows, Android, and Linux.',
+    TargetPlatform.iOS: 'Available on macOS, Windows, Android, and Linux.',
     TargetPlatform.linux: 'Skip automatic capture from these apps.',
-    TargetPlatform.fuchsia:
-        'App exclusions are supported on macOS, Windows, Android, and Linux.',
+    TargetPlatform.fuchsia: 'Available on macOS, Windows, Android, and Linux.',
   }.entries) {
     testWidgets('describes exclusions on ${entry.key.name}', (tester) async {
       final controller = SettingsController(

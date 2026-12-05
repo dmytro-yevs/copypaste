@@ -3,7 +3,6 @@ import 'package:copypaste_flutter/app/theme/app_theme.dart';
 import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
-import 'package:copypaste_flutter/shared/locale_case.dart';
 import 'package:copypaste_flutter/shared/system_date_time.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -87,8 +86,6 @@ class HistorySectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final locale =
-        Localizations.maybeLocaleOf(context) ?? AppLocalization.fallback;
     final label = section.label(context);
     final detail = section.detail(context);
     final count = switch (this.count) {
@@ -122,7 +119,7 @@ class HistorySectionHeader extends StatelessWidget {
                     spacing: AppSpacing.sm,
                     children: [
                       Text(
-                        toLocaleUpperCase(label, locale),
+                        label,
                         style: AppTheme.historySectionTextStyle(
                           context,
                           emphasized: true,
@@ -130,7 +127,7 @@ class HistorySectionHeader extends StatelessWidget {
                       ),
                       if (detail != null)
                         Text(
-                          toLocaleUpperCase(detail, locale),
+                          detail,
                           style: AppTheme.historySectionTextStyle(
                             context,
                             emphasized: false,
@@ -138,7 +135,7 @@ class HistorySectionHeader extends StatelessWidget {
                         ),
                       if (count != null)
                         Text(
-                          toLocaleUpperCase(count, locale),
+                          count,
                           key: ValueKey<String>(
                             'history-section-count-${section.key}',
                           ),
@@ -167,6 +164,11 @@ class HistorySectionHeader extends StatelessWidget {
     );
   }
 }
+
+/// Whether [clip] is listed under a band that names its calendar day. The
+/// pinned group and the relevance order have no such band.
+bool historyRowHasDayBand(HistoryClip clip, HistorySort sort) =>
+    !clip.pinned && sort != HistorySort.relevance;
 
 /// The rows of one page of clips under their group headers. A page that
 /// continues the group [initialSectionKey] does not repeat its header.

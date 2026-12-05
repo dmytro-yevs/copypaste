@@ -182,6 +182,7 @@ Future<void> quickPasteMain() async {
   if (Platform.isLinux) {
     await runtime.attachDesktopRuntime(endpoint: await host.runtimeEndpoint());
   }
+  final confirmSingleDelete = DevicePreferences.confirmSingleDeletePreference();
   QuickPasteController createController() {
     final repository = RuntimeHistoryRepository();
     final modules = ModulesController(
@@ -215,6 +216,7 @@ Future<void> quickPasteMain() async {
       transformRecents: SharedPreferencesTransformRecentsStore(),
       delivery: const RuntimeQuickPasteDeliveryRepository(),
       authenticator: MethodChannelDeviceAuthenticator(),
+      confirmSingleDelete: confirmSingleDelete,
       createQueue: (hideWindow) {
         final queue = PasteQueueController(
           repository: RuntimePasteQueueRepository(),
@@ -241,7 +243,7 @@ Future<void> quickPasteMain() async {
     accent: DevicePreferences.accentPreference(),
     systemAccent: MethodChannelSystemAccentHost(),
   );
-  await appearance.start();
+  await Future.wait([appearance.start(), confirmSingleDelete.load()]);
   runApp(
     QuickPasteApp(
       controller: createController(),
@@ -818,14 +820,11 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
   }
 
   /// Falls back to the Devices screen when the tour could not pair inline.
-  void _openSpacePairing(OnboardingSpaceIntent intent) {
+  void _openPairingCodeEntry() {
     final devices = _devicesController;
     if (devices == null) return;
     _navigation.selectDestination(AppDestination.devices);
-    unawaited(switch (intent) {
-      OnboardingSpaceIntent.addDevice => devices.openInvitation(),
-      OnboardingSpaceIntent.joinSpace => devices.openCodeEntry(),
-    });
+    unawaited(devices.openCodeEntry());
   }
 
   Future<void> _finishOnboarding() async {
@@ -1035,7 +1034,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
             child: OnboardingScreen(
               controller: onboarding,
               onFinished: _finishOnboarding,
-              onSpaceIntent: _openSpacePairing,
+              onPairingHandOff: _openPairingCodeEntry,
               devices: _devicesController,
               unifiedTitleBar: unifiedTitleBar,
             ),

@@ -131,26 +131,27 @@ void main() {
     await controller.activateFocused();
     await tester.pumpAndSettle();
     expect(find.text('Action failed'), findsOneWidget);
-    expect(find.text('This clip could not be copied.'), findsOneWidget);
+    expect(find.text("Couldn't copy this clip."), findsOneWidget);
     expect(host.closeIds, isEmpty);
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     repository.failPin = true;
     await controller.toggleFocusedPin();
     await tester.pumpAndSettle();
-    expect(find.text('The pin could not be updated.'), findsOneWidget);
+    expect(find.text("Couldn't update the pin."), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     repository.failDelete = true;
-    await controller.deleteFocused();
+    final focusedId = controller.focusedClip!.id;
+    await controller.history.mutations.deleteClip(focusedId);
     await tester.pumpAndSettle();
-    expect(find.text('This clip could not be deleted.'), findsOneWidget);
+    expect(find.text("Couldn't delete this clip."), findsOneWidget);
     expect(controller.items, hasLength(2));
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
-    await controller.deleteFocused();
+    await controller.history.mutations.deleteClip(focusedId);
     await tester.pumpAndSettle();
-    expect(find.text('This clip could not be deleted.'), findsOneWidget);
+    expect(find.text("Couldn't delete this clip."), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
     await tester.pumpWidget(const SizedBox.shrink());
@@ -273,7 +274,8 @@ void main() {
 
   for (final platform in [TargetPlatform.macOS, TargetPlatform.windows]) {
     testWidgets(
-      'word deletion edits the search while Shift deletes a clip on $platform',
+      'word deletion edits the search while Shift asks to delete a clip on '
+      '$platform',
       (tester) async {
         final repository = _Repository();
         final controller = QuickPasteController(
@@ -314,6 +316,10 @@ void main() {
         await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
         await tester.sendKeyUpEvent(primary);
         await tester.pumpAndSettle();
+        expect(find.text('Delete this clip?'), findsOneWidget);
+        expect(repository.clips, hasLength(clips));
+        await tester.tap(find.widgetWithText(Button, 'Delete').last);
+        await tester.pumpAndSettle();
         expect(controller.items, hasLength(clips - 1));
         expect(repository.clips, hasLength(clips - 1));
         await tester.pumpWidget(const SizedBox.shrink());
@@ -321,6 +327,38 @@ void main() {
       variant: TargetPlatformVariant({platform}),
     );
   }
+
+  testWidgets('Shift deletes a clip without asking while confirmation is off', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    final controller = QuickPasteController(
+      repository: repository,
+      preferencesStore: MemoryQuickPastePreferencesStore(),
+      host: _ContextHost(),
+      confirmSingleDelete: ValueNotifier(false),
+    );
+    await tester.binding.setSurfaceSize(const Size(448, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(QuickPasteApp(controller: controller));
+    await tester.pumpAndSettle();
+    await controller.opened(1);
+    await tester.pumpAndSettle();
+    final clips = repository.clips.length;
+    await tester.enterText(find.byType(EditableText).first, '');
+    await tester.pumpAndSettle();
+    controller.focus(controller.items.first);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.backspace);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('Delete this clip?'), findsNothing);
+    expect(repository.clips, hasLength(clips - 1));
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
   test(
     'file transfer reuses a copy, retries failure, and honors cancellation',
     () async {
@@ -576,7 +614,7 @@ void main() {
         greaterThanOrEqualTo(AppSpacing.sm),
       );
       // The narrow inspector shows the retry action as an icon button.
-      expect(find.bySemanticsLabel('Retry download'), findsOneWidget);
+      expect(find.bySemanticsLabel('Download again'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     },
@@ -1066,7 +1104,7 @@ void main() {
         final recent = tester.widget<ScrollView>(recentFinder).controller!;
         final pinned = tester.widget<ScrollView>(pinnedFinder).controller!;
         recent.jumpTo(400);
-        pinned.jumpTo(80);
+        pinned.jumpTo(40);
         await tester.pumpAndSettle();
         final recentPosition = recent.position;
         final pinnedPosition = pinned.position;
@@ -1091,7 +1129,7 @@ void main() {
         expect(recent.position, same(recentPosition));
         expect(pinned.position, same(pinnedPosition));
         expect(recent.offset, 400);
-        expect(pinned.offset, 80);
+        expect(pinned.offset, 40);
         expect(
           tester
               .getSize(find.byKey(const ValueKey('quick-paste-header')))
@@ -1105,10 +1143,10 @@ void main() {
         expect(recent.position, same(recentPosition));
         expect(pinned.position, same(pinnedPosition));
         expect(recent.offset, 400);
-        expect(pinned.offset, 80);
-        for (final label in ['Clear history…', 'Settings…', 'About', 'Quit']) {
-          final buttons = find.ancestor(
-            of: find.text(label),
+        expect(pinned.offset, 40);
+        for (final list in [recentFinder, pinnedFinder]) {
+          final buttons = find.descendant(
+            of: list,
             matching: find.byType(Button),
           );
           final button = tester.widget<Button>(buttons.first);
@@ -1554,7 +1592,7 @@ void main() {
     expect(controller.paginationFailed, isFalse);
   });
 
-  testWidgets('renders the keyboard-first popup and footer actions', (
+  testWidgets('renders the keyboard-first popup, key hints and menu', (
     tester,
   ) async {
     final controller = QuickPasteController(
@@ -1577,10 +1615,15 @@ void main() {
       tester.widgetList<SourceAppLabel>(sourceApps).map((label) => label.name),
       everyElement('Editor'),
     );
-    expect(find.text('Clear history…'), findsOneWidget);
-    expect(find.text('Settings…'), findsOneWidget);
-    expect(find.text('About'), findsOneWidget);
-    expect(find.text('Quit'), findsOneWidget);
+    final hints = find.byKey(const ValueKey('quick-paste-key-hints'));
+    for (final label in ['Paste', 'Plain text', 'Pin']) {
+      expect(
+        find.descendant(of: hints, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('Transform'), findsNothing);
+    expect(find.text('Clear history…'), findsNothing);
     expect(find.byType(Command), findsNothing);
     expect(find.byType(Alert), findsNothing);
     expect(find.text('CopyPaste'), findsNothing);
@@ -1607,16 +1650,88 @@ void main() {
       greaterThan(tester.getTopLeft(find.text('Recent clip')).dy),
     );
     expect(
-      tester.getTopLeft(find.text('Settings…')).dy,
-      greaterThan(tester.getTopLeft(find.text('Clear history…')).dy),
-    );
-    expect(
       tester
           .widgetList<SourceAppLabel>(sourceApps)
           .map((label) => label.showName),
       everyElement(false),
     );
+
+    final menu = tester.getRect(find.byKey(const ValueKey('quick-paste-menu')));
+    expect(menu.left, greaterThan(inspectorToggle.right));
+    expect(menu.center.dy, closeTo(inspectorToggle.center.dy, 0.1));
+    await tester.tap(find.byKey(const ValueKey('quick-paste-menu')));
+    await tester.pumpAndSettle();
+    final rows = [
+      for (final label in ['Clear history…', 'Settings…', 'About', 'Quit'])
+        tester.getTopLeft(find.widgetWithText(MenuButton, label)).dy,
+    ];
+    for (var index = 1; index < rows.length; index++) {
+      expect(rows[index], greaterThan(rows[index - 1]));
+    }
     expect(tester.takeException(), isNull);
+  });
+
+  for (final (platform, legends) in [
+    (TargetPlatform.macOS, ['↵', '⇧', '↵', '⌥', 'P', '⌘', 'T']),
+    (
+      TargetPlatform.windows,
+      ['Enter', 'Shift', 'Enter', 'Alt', 'P', 'Ctrl', 'T'],
+    ),
+  ]) {
+    testWidgets('key hints name the keys as $platform writes them', (
+      tester,
+    ) async {
+      final controller = QuickPasteController(
+        repository: _Repository(),
+        preferencesStore: MemoryQuickPastePreferencesStore(),
+        host: _ContextHost()..permissionGranted = true,
+        transforms: FakeTransformRepository(),
+      );
+      await tester.binding.setSurfaceSize(const Size(448, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(QuickPasteApp(controller: controller));
+      await tester.pumpAndSettle();
+      final hints = find.byKey(const ValueKey('quick-paste-key-hints'));
+      expect(
+        find.descendant(of: hints, matching: find.text('Transform')),
+        findsOneWidget,
+      );
+      final keys = find.descendant(
+        of: hints,
+        matching: find.byType(KeyboardKeyDisplay),
+      );
+      expect(
+        tester
+            .widgetList<Text>(
+              find.descendant(of: keys, matching: find.byType(Text)),
+            )
+            .map((legend) => legend.data),
+        legends,
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+    }, variant: TargetPlatformVariant({platform}));
+  }
+
+  testWidgets('the menu offers no clearing while the history is empty', (
+    tester,
+  ) async {
+    final controller = QuickPasteController(
+      repository: _Repository()..clips.clear(),
+      preferencesStore: MemoryQuickPastePreferencesStore(),
+      host: _ContextHost()..permissionGranted = true,
+    );
+    await tester.binding.setSurfaceSize(const Size(448, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(QuickPasteApp(controller: controller));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('quick-paste-key-hints')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('quick-paste-menu')));
+    await tester.pumpAndSettle();
+    MenuButton row(String label) =>
+        tester.widget(find.widgetWithText(MenuButton, label));
+    expect(row('Clear history…').enabled, isFalse);
+    expect(row('Quit').enabled, isTrue);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 
   for (final kind in HistoryClipKind.values) {
@@ -1673,8 +1788,13 @@ void main() {
         find.byKey(const ValueKey('quick-paste-search')).hitTestable(),
         findsOneWidget,
       );
-      expect(find.text('Quit').hitTestable(), findsOneWidget);
-      expect(tester.getRect(find.text('Quit')).bottom, lessThanOrEqualTo(600));
+      expect(find.text('Paste').hitTestable(), findsOneWidget);
+      expect(
+        tester
+            .getRect(find.byKey(const ValueKey('quick-paste-key-hints')))
+            .bottom,
+        lessThanOrEqualTo(600),
+      );
       expect(tester.takeException(), isNull);
     });
   }
@@ -1708,7 +1828,8 @@ void main() {
     );
     final pinned = find.byKey(const ValueKey('quick-paste-pinned'));
     final pinnedRect = tester.getRect(pinned);
-    final footerRect = tester.getRect(find.text('Clear history…'));
+    final hints = find.byKey(const ValueKey('quick-paste-key-hints'));
+    final footerRect = tester.getRect(hints);
     expect(find.descendant(of: historyScroll, matching: pinned), findsNothing);
     expect(
       pinnedRect.top,
@@ -1721,7 +1842,7 @@ void main() {
     final scroll = tester.widget<ScrollView>(historyScroll);
     expect(scroll.controller!.offset, greaterThan(0));
     expect(tester.getRect(pinned), pinnedRect);
-    expect(tester.getRect(find.text('Clear history…')), footerRect);
+    expect(tester.getRect(hints), footerRect);
     expect(tester.takeException(), isNull);
   });
 
@@ -1753,10 +1874,11 @@ void main() {
       final pinnedScroll = find.byKey(
         const ValueKey('quick-paste-pinned-scroll'),
       );
-      final footerRect = tester.getRect(find.text('Clear history…'));
+      final hints = find.byKey(const ValueKey('quick-paste-key-hints'));
+      final footerRect = tester.getRect(hints);
       await tester.drag(pinnedScroll, const Offset(0, -300));
       await tester.pumpAndSettle();
-      expect(tester.getRect(find.text('Clear history…')), footerRect);
+      expect(tester.getRect(hints), footerRect);
       expect(tester.takeException(), isNull);
     });
   }
@@ -2677,10 +2799,7 @@ void main() {
     expect(tester.widget<Button>(download).onPressed, isNotNull);
     await tester.tap(download);
     await tester.pumpAndSettle();
-    expect(
-      controller.history.errors.message,
-      'This file could not be downloaded.',
-    );
+    expect(controller.history.errors.message, "Couldn't download this file.");
     expect(controller.history.transfers.downloadFailedFor('download'), isTrue);
     expect(
       find.descendant(
@@ -2692,7 +2811,7 @@ void main() {
     expect(tester.widget<Button>(download).onPressed, isNotNull);
     expect(host.closeCalls, 0);
     expect(tester.takeException(), isNull);
-    await tester.pump(const Duration(seconds: 6));
+    await tester.pump(AppMotion.toastFailureHold);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
@@ -3406,6 +3525,22 @@ void main() {
     expect(host.pasteIds, [2]);
   });
 
+  test('clearing is offered only while the history holds a clip', () async {
+    for (final empty in [false, true]) {
+      final repository = _Repository();
+      if (empty) repository.clips.clear();
+      final controller = QuickPasteController(
+        repository: repository,
+        preferencesStore: MemoryQuickPastePreferencesStore(),
+        host: _ContextHost(),
+      );
+      addTearDown(controller.dispose);
+      await controller.initialize();
+      await controller.opened(1);
+      expect(controller.canClearHistory, !empty);
+    }
+  });
+
   group('library integration', () {
     test(
       'module tabs list results and mix a limited few into history',
@@ -3438,6 +3573,7 @@ void main() {
         expect(controller.tabs, [QuickPasteTab.history, tab]);
         expect(controller.moduleTabTitle(tab), 'Snippets');
         expect(controller.moduleResults, isEmpty);
+        expect(controller.actsOnClip, isTrue);
 
         await controller.search('s');
         await pumpEventQueue();
@@ -3446,6 +3582,7 @@ void main() {
           's1',
         ]);
         expect(controller.focusedResult?.item.id, 's1');
+        expect(controller.actsOnClip, isFalse);
 
         await controller.selectTab(tab);
         expect(controller.moduleResults.map((row) => row.item.id), [
@@ -3706,10 +3843,9 @@ void main() {
       await tester.pumpWidget(QuickPasteApp(controller: controller));
       await tester.pumpAndSettle(const Duration(milliseconds: 150));
 
-      // The recent clip, the pinned clip, Settings and Quit: `1`, the pin's
-      // letter, `,` and `Q`.
+      // The recent clip and the pinned clip: `1` and the pin's letter.
       final modifiers = find.text('⌘');
-      expect(modifiers, findsNWidgets(4));
+      expect(modifiers, findsNWidgets(2));
       final columns = [
         for (final element in modifiers.evaluate())
           (element.renderObject! as RenderBox).localToGlobal(Offset.zero).dx,

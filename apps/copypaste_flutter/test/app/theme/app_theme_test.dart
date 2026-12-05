@@ -247,6 +247,94 @@ void main() {
     expect(_contrast(dark.muted, dark.mutedForeground), greaterThan(4.5));
   });
 
+  test('dark destructive text and icons keep WCAG AA contrast', () {
+    final light = AppTheme.light.colorScheme;
+    final dark = AppTheme.dark.colorScheme;
+    for (final surface in [
+      dark.background,
+      dark.card,
+      dark.popover,
+      dark.secondary,
+      dark.muted,
+      dark.accent,
+      dark.input,
+    ]) {
+      expect(
+        _contrast(dark.destructive, surface),
+        greaterThanOrEqualTo(4.5),
+        reason: 'destructive on $surface',
+      );
+    }
+    // The dark red is the light scheme's red, only lighter.
+    expect(
+      HSLColor.fromColor(dark.destructive).hue,
+      closeTo(HSLColor.fromColor(light.destructive).hue, 1),
+    );
+  });
+
+  testWidgets('filled destructive buttons keep WCAG AA contrast', (
+    tester,
+  ) async {
+    for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+      late BuildContext context;
+      await tester.pumpWidget(
+        ShadcnApp(
+          // A new application per mode skips the animated theme change.
+          key: ValueKey<ThemeMode>(mode),
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: mode,
+          builder: AppTheme.builder,
+          home: Builder(
+            builder: (value) {
+              context = value;
+              return const SizedBox.shrink();
+            },
+          ),
+        ),
+      );
+      final colors = Theme.of(context).colorScheme;
+      expect(
+        colors.brightness,
+        mode == ThemeMode.dark ? Brightness.dark : Brightness.light,
+      );
+      for (final style in <AbstractButtonStyle>[
+        const ButtonStyle.destructive(),
+        const ButtonStyle.destructiveIcon(),
+        AppTheme.dialogButtonStyle(const ButtonStyle.destructive()),
+      ]) {
+        for (final states in <Set<WidgetState>>[
+          const {},
+          const {WidgetState.hovered},
+          const {WidgetState.focused},
+          const {WidgetState.pressed},
+        ]) {
+          final fill =
+              (style.decoration(context, states) as BoxDecoration).color!;
+          for (final surface in [
+            colors.background,
+            colors.card,
+            colors.popover,
+            colors.secondary,
+            colors.muted,
+          ]) {
+            final painted = Color.alphaBlend(fill, surface);
+            for (final foreground in [
+              style.textStyle(context, states).color!,
+              style.iconTheme(context, states).color!,
+            ]) {
+              expect(
+                _contrast(foreground, painted),
+                greaterThanOrEqualTo(4.5),
+                reason: '$mode $states on $surface',
+              );
+            }
+          }
+        }
+      }
+    }
+  });
+
   test('uses native compact typography and standardized icon sizes', () {
     final typography = AppTheme.light.typography;
     final icons = AppTheme.light.iconTheme;

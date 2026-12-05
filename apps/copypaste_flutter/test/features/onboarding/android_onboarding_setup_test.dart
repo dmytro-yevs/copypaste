@@ -13,7 +13,6 @@ void main() {
     final store = MemoryAndroidOnboardingStore();
     final first = _controller(store: store);
     await first.initialize();
-    unawaited(first.showSetup());
     await Future<void>.delayed(Duration.zero);
     first.dispose();
 
@@ -40,7 +39,6 @@ void main() {
       );
       final first = _controller(store: store, setup: setup);
       await first.initialize();
-      unawaited(first.showSetup());
       await first.android.beginVerification();
       first.dispose();
 
@@ -109,7 +107,7 @@ void main() {
       addTearDown(controller.dispose);
       await controller.initialize();
       expect(controller.complete, isTrue);
-      expect(controller.errorMessage, contains('could not be enabled'));
+      expect(controller.errorMessage, contains("Couldn't enable"));
     },
   );
 
@@ -126,7 +124,7 @@ void main() {
       addTearDown(setup.events.close);
       await controller.initialize();
       expect(controller.step, OnboardingStep.setup);
-      expect(controller.errorMessage, contains('could not read'));
+      expect(controller.errorMessage, contains("Couldn't read"));
 
       controller.android.setMonitoring(true);
       await Future<void>.delayed(Duration.zero);
@@ -150,7 +148,6 @@ void main() {
       final controller = _controller(setup: setup);
       addTearDown(controller.dispose);
       await controller.initialize();
-      unawaited(controller.showSetup());
       await controller.android.beginVerification();
       setup.current = _state(
         privilegedGrants: true,
@@ -178,7 +175,6 @@ void main() {
     addTearDown(controller.dispose);
     addTearDown(setup.events.close);
     await controller.initialize();
-    unawaited(controller.showSetup());
     controller.android.setMonitoring(true);
     await Future<void>.delayed(Duration.zero);
 
@@ -187,10 +183,7 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(setup.applyCalls, 1);
     expect(controller.android.setupState!.shizuku.permission, isTrue);
-    expect(
-      controller.errorMessage,
-      contains('capture access could not be applied'),
-    );
+    expect(controller.errorMessage, contains("Couldn't apply capture access"));
 
     setup.events.add(setup.current);
     await Future<void>.delayed(Duration.zero);
@@ -213,7 +206,6 @@ void main() {
       addTearDown(controller.dispose);
       addTearDown(setup.events.close);
       await controller.initialize();
-      unawaited(controller.showSetup());
       controller.android.setMonitoring(true);
       await Future<void>.delayed(Duration.zero);
       await controller.android.beginVerification();
@@ -245,7 +237,8 @@ void main() {
 
       await controller.initialize();
 
-      expect(controller.step, OnboardingStep.welcome);
+      expect(controller.step, OnboardingStep.setup);
+      expect(controller.complete, isFalse);
       expect(controller.android.selectedMode, AndroidCaptureMode.full);
       expect(controller.android.mode, AndroidCaptureMode.limited);
       expect(controller.android.method, AndroidCaptureSetupMethod.shizuku);
@@ -258,13 +251,11 @@ void main() {
     final controller = _controller(store: store);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     await controller.android.selectMode(AndroidCaptureMode.limited);
-    await controller.continueFromSetup();
+    expect(await controller.continueFromSetup(), isTrue);
 
-    expect(controller.step, OnboardingStep.ready);
-    expect(await controller.finish(), isTrue);
+    expect(controller.complete, isTrue);
     expect(store.complete, isTrue);
     expect(store.mode, AndroidCaptureMode.limited);
   });
@@ -280,7 +271,6 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     await controller.android.beginVerification();
     expect(controller.android.verifying, isTrue);
@@ -311,7 +301,6 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     await controller.android.selectCaptureMethod(
       AndroidBackgroundCaptureMethod.polling,
@@ -343,7 +332,6 @@ void main() {
     final controller = _controller(setup: setup);
     addTearDown(controller.dispose);
     await controller.initialize();
-    unawaited(controller.showSetup());
 
     await controller.android.beginVerification();
     setup.current = _state(

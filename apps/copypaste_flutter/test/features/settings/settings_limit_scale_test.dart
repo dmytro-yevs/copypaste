@@ -425,7 +425,7 @@ void main() {
     await tester.pump();
     expect(find.text('Action failed'), findsOneWidget);
     expect(
-      find.text('The requested change could not be completed.'),
+      find.text("Couldn't complete the requested change."),
       findsOneWidget,
     );
     expect(find.text('Settings need attention'), findsNothing);

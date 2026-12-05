@@ -202,4 +202,37 @@ void main() {
     expect(facets.sourceApps.single.label, 'Editor');
     expect(facets.sourceApps.single.iconId, 'clip-with-editor-icon');
   });
+
+  test('tells this device from the others by its identity', () {
+    const devices = runtime.HistoryFacets(
+      tags: [],
+      originDevices: [
+        runtime.HistoryDeviceFacet(
+          id: 'device-1',
+          label: 'Home Mac',
+          deviceClass: runtime.DeviceClass.laptop,
+        ),
+        runtime.HistoryDeviceFacet(
+          id: 'device-2',
+          label: 'Work Mac',
+          deviceClass: runtime.DeviceClass.laptop,
+        ),
+      ],
+      sourceApps: [],
+    );
+
+    final facets = RuntimeHistoryRepository.mapFacets(
+      devices,
+      localDeviceId: 'device-1',
+    );
+    expect(facets.originDevices.map((device) => device.local), [true, false]);
+    expect(facets.namesOtherDevice('Home Mac'), isFalse);
+    expect(facets.namesOtherDevice('Work Mac'), isTrue);
+    expect(facets.namesOtherDevice(null), isFalse);
+    // While this device is unknown, every listed device counts as another.
+    expect(
+      RuntimeHistoryRepository.mapFacets(devices).namesOtherDevice('Home Mac'),
+      isTrue,
+    );
+  });
 }

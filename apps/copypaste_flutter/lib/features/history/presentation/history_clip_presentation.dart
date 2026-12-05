@@ -1,4 +1,5 @@
 import 'package:copypaste_flutter/l10n/l10n.dart';
+import 'package:copypaste_flutter/shared/system_date_time.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../models/history_models.dart';
@@ -31,6 +32,22 @@ abstract final class HistoryClipPresentation {
     HistoryProvenance.module => strings.historyProvenanceModule,
     null => null,
   };
+
+  /// When a clip was captured, for the end of its row, in the system locale
+  /// and 12 or 24-hour setting. Under a band that names the day ([dated]) it
+  /// is the clock time alone: the shared timestamp without its date.
+  static String capturedAt(
+    BuildContext context,
+    DateTime createdAt, {
+    required bool dated,
+  }) {
+    final stamp = formatSystemDateTime(context, createdAt);
+    if (!dated) return stamp;
+    final date = formatSystemDate(context, createdAt);
+    return stamp.startsWith(date)
+        ? stamp.substring(date.length).trimLeft()
+        : stamp;
+  }
 
   /// The most displayed lines a History row gives to a text preview.
   static const previewMaxLines = 4;

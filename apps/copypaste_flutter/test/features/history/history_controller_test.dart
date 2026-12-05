@@ -971,7 +971,7 @@ void main() {
       await controller.mutations.togglePin(controller.window.items.single);
 
       expect(controller.window.items.single.pinned, isFalse);
-      expect(controller.errors.message, 'The pin could not be updated.');
+      expect(controller.errors.message, "Couldn't update the pin.");
       controller.dispose();
     });
 
@@ -1015,6 +1015,35 @@ void main() {
       expect(controller.window.items.map((clip) => clip.id), ['one']);
       expect(controller.selection.selectedId, 'one');
       expect(controller.selection.selectedClip?.id, 'one');
+    });
+
+    test('moves the selection to a neighbouring clip up to the ends', () async {
+      const ids = ['one', 'two', 'three'];
+      final repository = _HistoryRepository();
+      repository.pages.add(
+        Future.value(HistoryClipPage(items: ids.map(_clip).toList())),
+      );
+      final controller = HistoryController(repository);
+      addTearDown(controller.dispose);
+      await controller.initialize();
+      final selection = controller.selection;
+
+      // With nothing selected the move starts at the given row.
+      expect(
+        selection.selectAdjacent(1, orderedIds: ids, fallbackId: 'two'),
+        'two',
+      );
+      expect(selection.selectAdjacent(1, orderedIds: ids), 'three');
+      expect(selection.selectAdjacent(1, orderedIds: ids), isNull);
+      expect(selection.selectedId, 'three');
+      expect(selection.selectAdjacent(-1, orderedIds: ids), 'two');
+      await selection.awaitCurrentDetail();
+      expect(selection.selectedClip?.id, 'two');
+
+      // Bulk selection owns the rows while it is active.
+      controller.bulk.beginBulkSelection('two');
+      expect(selection.selectAdjacent(-1, orderedIds: ids), isNull);
+      expect(selection.selectedId, isNull);
     });
 
     test('guards delete mutations and preserves state after failure', () async {
