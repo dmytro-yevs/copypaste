@@ -61,10 +61,15 @@ class FileOperationsHeaderAction extends StatefulWidget {
     required this.controller,
     this.onDrawerVisibilityChanged,
     this.resolveDeviceClass,
+    this.quiet = false,
   });
   final FileOperationsController controller;
   final ValueChanged<bool>? onDrawerVisibilityChanged;
   final DeviceClass? Function(String displayName)? resolveDeviceClass;
+
+  /// For a header of borderless controls: draws no surface of its own and
+  /// takes no room until an operation is active.
+  final bool quiet;
   @override
   State<FileOperationsHeaderAction> createState() =>
       _FileOperationsHeaderActionState();
@@ -84,6 +89,7 @@ class _FileOperationsHeaderActionState
     listenable: widget.controller,
     builder: (context, _) {
       final active = widget.controller.active.toList(growable: false);
+      if (widget.quiet && active.isEmpty) return const SizedBox.shrink();
       final total = active.fold<int>(0, (sum, item) => sum + item.total);
       final written = active.fold<int>(0, (sum, item) => sum + item.written);
       final button = Semantics(
@@ -95,16 +101,18 @@ class _FileOperationsHeaderActionState
                 formatBytes(total),
               ),
         button: true,
-        child: Button.secondary(
+        child: Button(
           key: const ValueKey('file-operations-open'),
           style: AppTheme.headerActionButtonStyle(
-            const ButtonStyle.secondaryIcon(),
+            widget.quiet
+                ? const ButtonStyle.ghostIcon()
+                : const ButtonStyle.secondaryIcon(),
           ),
           onPressed: _open,
           child: HeaderActionContent(
             icon: const AppIconFrame(child: Icon(LucideIcons.download)),
             label: active.isEmpty ? null : '${active.length}',
-            labelUntil: HeaderStage.bottomNavigation,
+            labelUntil: widget.quiet ? null : HeaderStage.bottomNavigation,
           ),
         ),
       );

@@ -534,7 +534,7 @@ class _QuickPasteViewState extends State<QuickPasteView>
           const Gap(AppSpacing.xs),
           if (controller.history.transfers.fileOperations
               case final transfers?) ...[
-            FileOperationsHeaderAction(controller: transfers),
+            FileOperationsHeaderAction(controller: transfers, quiet: true),
             const Gap(AppSpacing.xs),
           ],
           Semantics(
@@ -571,19 +571,11 @@ class _QuickPasteViewState extends State<QuickPasteView>
           ),
         ],
       ),
-      if (controller.tabs case final tabs when tabs.length > 1) ...[
-        const Gap(AppSpacing.xs),
-        Tabs(
-          key: const ValueKey('quick-paste-tabs'),
-          expand: true,
-          index: tabs.indexOf(controller.tab),
-          onChanged: (index) => unawaited(controller.selectTab(tabs[index])),
-          children: [
-            for (final tab in tabs)
-              TabItem(child: Text(_tabLabel(context, tab))),
-          ],
-        ),
-      ],
+      const Gap(AppSpacing.xs),
+      if (controller.tabs case final tabs when tabs.length > 1)
+        _tabs(tabs)
+      else
+        const Divider(),
       if (controller.maskedMode) ...[
         const Gap(AppSpacing.xs),
         _Notice(
@@ -619,6 +611,36 @@ class _QuickPasteViewState extends State<QuickPasteView>
         ),
       ],
     ],
+  );
+
+  /// Scrolls sideways once the tabs outgrow the menu; their line spans it.
+  Widget _tabs(List<QuickPasteTab> tabs) => LayoutBuilder(
+    builder: (context, constraints) => SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: ConstrainedBox(
+        constraints: BoxConstraints(minWidth: constraints.maxWidth),
+        child: ComponentTheme<FixedButtonTheme>(
+          data: AppTheme.clipboardTabButtonTheme,
+          child: TabList(
+            key: const ValueKey('quick-paste-tabs'),
+            index: tabs.indexOf(controller.tab),
+            onChanged: (index) => unawaited(controller.selectTab(tabs[index])),
+            children: [
+              for (final tab in tabs)
+                TabItem(
+                  child: Text(
+                    _tabLabel(context, tab),
+                    style: AppTheme.clipboardTabTextStyle(
+                      context,
+                      selected: tab == controller.tab,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ),
   );
 
   /// The application actions, opened under the header button.

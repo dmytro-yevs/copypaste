@@ -424,6 +424,34 @@ void main() {
     },
   );
 
+  testWidgets('a quiet action takes no room until a transfer is active', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    final controller = FileOperationsController(repository);
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await tester.pumpWidget(
+      ShadcnApp(
+        home: Center(
+          child: FileOperationsHeaderAction(
+            controller: controller,
+            quiet: true,
+          ),
+        ),
+      ),
+    );
+    final action = find.byType(FileOperationsHeaderAction);
+    expect(tester.getSize(action), Size.zero);
+
+    repository.records = [operation('video', FileOperationPhase.running)];
+    await controller.refresh();
+    await tester.pump();
+
+    expect(tester.getSize(action).width, greaterThan(0));
+    expect(find.text('1'), findsOneWidget);
+  });
+
   testWidgets('an interrupted resumable file set offers Resume', (
     tester,
   ) async {

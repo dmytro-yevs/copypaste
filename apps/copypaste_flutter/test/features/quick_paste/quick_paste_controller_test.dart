@@ -3793,7 +3793,7 @@ void main() {
   });
 
   test(
-    'a hidden queue tab is not offered and does not stay selected',
+    'the queue tab is offered only when enabled and does not stay selected',
     () async {
       final store = MemoryQuickPastePreferencesStore();
       final controller = QuickPasteController(
@@ -3809,11 +3809,15 @@ void main() {
       addTearDown(controller.dispose);
       await controller.initialize();
       await controller.opened(1);
+      expect(controller.tabs, [QuickPasteTab.history]);
+
+      store.value = store.value.copyWith(queueTab: true);
+      await controller.opened(2);
       await controller.selectTab(QuickPasteTab.queue);
       expect(controller.tab, QuickPasteTab.queue);
 
       store.value = store.value.copyWith(queueTab: false);
-      await controller.opened(2);
+      await controller.opened(3);
 
       expect(controller.tabs, [QuickPasteTab.history]);
       expect(controller.tab, QuickPasteTab.history);
