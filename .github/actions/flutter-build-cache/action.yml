@@ -99,7 +99,7 @@ runs:
           flutter-bridge-v2-${{ inputs.platform }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-
     - name: Cache Android Gradle dependencies and build tasks
       if: inputs.platform == 'android'
-      uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
       with:
         cache-read-only: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
         cache-cleanup: on-success
