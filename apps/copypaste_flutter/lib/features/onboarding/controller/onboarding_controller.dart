@@ -25,6 +25,7 @@ class OnboardingController extends ChangeNotifier {
   final bool offersSpace;
   OnboardingStep _step = OnboardingStep.setup;
   bool _initialized = false;
+  Future<void>? _initialization;
   bool _busy = false;
   bool _complete = false;
   bool _disposed = false;
@@ -70,8 +71,10 @@ class OnboardingController extends ChangeNotifier {
     OnboardingStep.space => !busy,
   };
 
-  Future<void> initialize() async {
-    if (_initialized || _disposed) return;
+  Future<void> initialize() => _initialization ??= _initialize();
+
+  Future<void> _initialize() async {
+    if (_disposed) return;
     _busy = true;
     notifyIfActive();
     try {
@@ -169,6 +172,21 @@ class OnboardingController extends ChangeNotifier {
       _returnFromPairing(interrupted: true);
     }
     notifyIfActive();
+    if (pairing != null) unawaited(_readSetupAfterRuntimeStart());
+  }
+
+  /// The setup step is first read while the runtime it reports on is still
+  /// starting; platforms without a change stream read it again once it is up.
+  Future<void> _readSetupAfterRuntimeStart() async {
+    await _initialization;
+    if (!_initialized ||
+        _disposed ||
+        _complete ||
+        _step != OnboardingStep.setup ||
+        _setup.monitorsChanges) {
+      return;
+    }
+    await _setup.refresh();
   }
 
   /// Switches between code entry and QR scanning during the ceremony.

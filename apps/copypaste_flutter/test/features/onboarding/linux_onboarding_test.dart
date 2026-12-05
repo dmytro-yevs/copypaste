@@ -44,6 +44,41 @@ void main() {
     expect(controller.errorMessage, isNull);
   });
 
+  test('setup read before the runtime started is read again', () async {
+    const starting = LinuxIntegrationStatus(
+      session: LinuxDesktopSession.x11,
+      globalShortcuts: true,
+      remoteDesktop: LinuxRemoteDesktopState.unsupported,
+      companion: LinuxCompanionState.unavailable,
+      clipboard: false,
+      quickPaste: false,
+      screenshotProtection: false,
+    );
+    final integration = _Integration(starting);
+    final controller = linuxOnboarding(
+      store: MemoryOnboardingStore(),
+      integration: integration,
+      offersSpace: true,
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    expect(controller.linux.quickPasteReady, isFalse);
+
+    integration.statusValue = const LinuxIntegrationStatus(
+      session: LinuxDesktopSession.x11,
+      globalShortcuts: true,
+      remoteDesktop: LinuxRemoteDesktopState.unsupported,
+      companion: LinuxCompanionState.unavailable,
+      clipboard: true,
+      quickPaste: true,
+      screenshotProtection: false,
+    );
+    controller.attachPairing(FakeOnboardingPairing());
+    await pumpEventQueue();
+
+    expect(controller.linux.quickPasteReady, isTrue);
+  });
+
   test('Wayland setup requires clipboard access from the companion', () async {
     final integration = _Integration(
       const LinuxIntegrationStatus(
