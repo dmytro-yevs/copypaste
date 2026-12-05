@@ -31,6 +31,7 @@ class MainFlutterWindow: NSWindow {
   private var quickPasteInspectorVisible = false
   private var pendingPairingURI: String?
   private var trafficLightLayoutObservers: [NSObjectProtocol] = []
+  private var trafficLightAppearanceObservation: NSKeyValueObservation?
   private var trafficLightLayoutScheduled = false
 
   override func awakeFromNib() {
@@ -173,6 +174,20 @@ class MainFlutterWindow: NSWindow {
         queue: .main
       ) { [weak self] _ in
         self?.scheduleTrafficLightLayout()
+      }
+    }
+    // A new appearance makes AppKit tile the title bar again, and no window
+    // notification reports it. Its pending pass has to run before this one.
+    trafficLightAppearanceObservation = NSApplication.shared.observe(
+      \.effectiveAppearance
+    ) { [weak self] _, _ in
+      DispatchQueue.main.async {
+        guard let self,
+              MainFlutterWindow.usesUnifiedTrafficLightLayout(styleMask: self.styleMask) else {
+          return
+        }
+        self.displayIfNeeded()
+        self.layoutTrafficLights()
       }
     }
   }

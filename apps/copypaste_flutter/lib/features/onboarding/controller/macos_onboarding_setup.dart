@@ -10,6 +10,7 @@ class MacosOnboardingSetup extends OnboardingSetup {
     required OnboardingStore store,
     required MacosSetupGateway setup,
     required LaunchAtLoginGateway startup,
+    super.quickPasteShortcut,
   }) : _store = store,
        _setup = setup,
        _startup = startup;
@@ -51,12 +52,10 @@ class MacosOnboardingSetup extends OnboardingSetup {
     busy = true;
     notifyIfActive();
     // Saved progress decides the resume step; a later failure must not reset it.
-    var resume = OnboardingResume.welcome;
+    var resume = OnboardingResume.start;
     try {
       final wasComplete = await _store.isComplete();
-      resume = wasComplete
-          ? OnboardingResume.complete
-          : OnboardingResume.welcome;
+      resume = wasComplete ? OnboardingResume.complete : OnboardingResume.start;
       _loginDefaultPending = !wasComplete;
       await _refreshSystemState();
       errorMessage = null;

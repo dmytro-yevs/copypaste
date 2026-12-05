@@ -130,7 +130,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('settings-show-in-tray')));
       await tester.pump(const Duration(milliseconds: 500));
       expect(
-        find.text('App visibility could not be changed. Please try again.'),
+        find.text("Couldn't change app visibility. Try again."),
         findsOneWidget,
       );
       expect(

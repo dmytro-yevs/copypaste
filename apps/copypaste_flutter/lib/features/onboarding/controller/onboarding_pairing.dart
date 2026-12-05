@@ -1,15 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-/// Which side of the pairing ceremony this device takes in the tour.
-enum OnboardingPairingKind {
-  /// This device shows an invitation for another device to join.
-  addDevice,
-
-  /// This device joins a space by code or QR.
-  join,
-}
-
-/// How this device enters a space it joins.
+/// How this device enters the pairing: a typed code or a scanned QR.
 enum OnboardingJoinMethod { code, qr }
 
 /// Lifecycle of the pairing ceremony as the tour sees it.
@@ -20,19 +11,16 @@ enum OnboardingPairingPhase { idle, inProgress, paired, failed }
 abstract interface class OnboardingPairing implements Listenable {
   OnboardingPairingPhase get phase;
 
-  /// How a joining device currently enters the space, if it is joining.
+  /// How this device currently enters the pairing, while a ceremony is open.
   OnboardingJoinMethod? get joinMethod;
-
-  /// The other device's name once known.
-  String? get peerName;
 
   /// Why the ceremony could not start or stopped, when known.
   String? get errorMessage;
 
-  /// Opens the ceremony; false when it could not start.
-  Future<bool> open(OnboardingPairingKind kind);
+  /// Opens the ceremony with code entry; false when it could not start.
+  Future<bool> open();
 
-  /// Switches how a joining device enters the space.
+  /// Switches how this device enters the pairing.
   Future<void> useJoinMethod(OnboardingJoinMethod method);
 
   /// Cancels an unfinished ceremony and releases its protected surface.

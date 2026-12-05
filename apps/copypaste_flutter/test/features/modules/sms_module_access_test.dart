@@ -497,7 +497,7 @@ void main() {
       final setup = SmsAccessSetupController(access: access);
       addTearDown(setup.dispose);
       await setup.refresh();
-      expect(setup.errorMessage, contains('could not be verified'));
+      expect(setup.errorMessage, contains("Couldn't verify"));
       access.failsRead = false;
       await setup.refresh();
       expect(setup.errorMessage, isNull);
@@ -590,7 +590,7 @@ void main() {
     await controller.setEnabled(sms.id, true);
     expect(repository.calls, ['enabled:true', 'enabled:false']);
     expect(controller.modules.single.enabled, isFalse);
-    expect(controller.errorMessage, contains('could not be started'));
+    expect(controller.errorMessage, contains("Couldn't start"));
   });
 
   test('lost SMS access keeps the module list available', () async {

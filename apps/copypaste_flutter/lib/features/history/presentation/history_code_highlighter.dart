@@ -186,8 +186,9 @@ abstract final class HistoryCodeHighlighter {
         value.contains('System.out.println')) {
       return 'java';
     }
+    // A declaration, not the letters: `interval '7 days'` is SQL.
     if (RegExp(r'\bfun\s+\w+\s*\(').hasMatch(value) ||
-        value.contains('val ') ||
+        RegExp(r'\bval\s+\w+\s*[:=]').hasMatch(value) ||
         value.contains('data class ')) {
       return 'kotlin';
     }

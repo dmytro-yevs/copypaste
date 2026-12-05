@@ -152,6 +152,7 @@ class QuickPasteController extends ChangeNotifier {
     QuickPasteDeliveryRepository? delivery,
     DeviceAuthenticator? authenticator,
     QuickPasteQueueFactory? createQueue,
+    ValueListenable<bool>? confirmSingleDelete,
   }) : _disposeRepository = disposeRepository,
        _initializeInspector = initializeInspector,
        _preferencesStore = preferencesStore,
@@ -179,6 +180,7 @@ class QuickPasteController extends ChangeNotifier {
          fileTransfer: fileTransfer,
          fileOperations: fileOperations,
          ocr: ocr,
+         confirmSingleDelete: confirmSingleDelete,
          authenticator: authenticator,
        ),
        _preferences = QuickPastePreferences.defaults() {
@@ -317,6 +319,14 @@ class QuickPasteController extends ChangeNotifier {
       _secretAccess == null || history.spoilers.allows(clipId);
 
   bool get canTransform => _transforms != null && !_maskedMode;
+
+  /// Whether Enter acts on a history clip: not while a module result, a
+  /// module form or another tab takes it, or no clip is listed.
+  bool get actsOnClip =>
+      _tab == QuickPasteTab.history &&
+      _moduleForm == null &&
+      _focusedResult == null &&
+      items.isNotEmpty;
 
   /// The pipeline Enter pastes text through; Mod+Shift+Enter bypasses it.
   TransformPipeline? get defaultPipeline =>
@@ -1551,12 +1561,11 @@ class QuickPasteController extends ChangeNotifier {
     }
   }
 
-  Future<void> deleteFocused() async {
-    final clip = _focusedClip;
-    if (clip == null) return;
-    await history.selection.select(clip.id);
-    await history.mutations.deleteSelected();
-  }
+  /// Whether the history holds a clip to clear; a search hides what it
+  /// holds, so it counts as holding one.
+  bool get canClearHistory =>
+      !history.window.hasUnfilteredQuery ||
+      history.window.state != HistoryLoadState.empty;
 
   Future<bool> clearUnpinned() => history.mutations.deleteAll();
 

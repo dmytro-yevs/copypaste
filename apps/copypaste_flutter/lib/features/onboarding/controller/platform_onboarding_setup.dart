@@ -1,9 +1,11 @@
 import 'dart:io';
 
 import '../../../platform/android/android_capture_setup_gateway.dart';
+import '../../../platform/desktop/global_shortcut.dart';
 import '../../../platform/macos/macos_setup_gateway.dart';
 import '../../../platform/permissions/linux_integration.dart';
 import '../../../platform/startup/launch_at_login.dart';
+import '../../settings/repository/quick_paste_preferences_store.dart';
 import '../repository/android_onboarding_store.dart';
 import '../repository/onboarding_store.dart';
 import 'android_onboarding_setup.dart';
@@ -25,6 +27,7 @@ OnboardingSetup? platformOnboardingSetup({
       ),
       setup: MethodChannelMacosSetupGateway(),
       startup: startup,
+      quickPasteShortcut: _savedQuickPasteShortcut,
     );
   }
   if (Platform.isWindows) {
@@ -33,6 +36,7 @@ OnboardingSetup? platformOnboardingSetup({
         platform: OnboardingPlatform.windows,
       ),
       startup: startup,
+      quickPasteShortcut: _savedQuickPasteShortcut,
     );
   }
   if (Platform.isLinux) {
@@ -42,6 +46,7 @@ OnboardingSetup? platformOnboardingSetup({
       ),
       integration: MethodChannelLinuxIntegrationPort(),
       startup: startup,
+      quickPasteShortcut: _savedQuickPasteShortcut,
     );
   }
   if (Platform.isAndroid) {
@@ -51,4 +56,11 @@ OnboardingSetup? platformOnboardingSetup({
     );
   }
   return null;
+}
+
+/// The shortcut saved in Quick Paste settings, unless it is switched off.
+Future<DesktopShortcut?> _savedQuickPasteShortcut() async {
+  final preferences = await SharedPreferencesQuickPastePreferencesStore()
+      .read();
+  return preferences.shortcutEnabled ? preferences.shortcut : null;
 }

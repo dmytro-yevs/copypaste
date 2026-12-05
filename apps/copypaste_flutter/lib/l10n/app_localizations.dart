@@ -139,7 +139,7 @@ abstract class AppLocalizations {
   /// Button that repeats a failed action.
   ///
   /// In en, this message translates to:
-  /// **'Retry'**
+  /// **'Try again'**
   String get commonRetry;
 
   /// Button that repeats a failed action.
@@ -247,19 +247,19 @@ abstract class AppLocalizations {
   /// Settings error message shown when turning automatic start at login on or off fails.
   ///
   /// In en, this message translates to:
-  /// **'Start at login could not be updated. Try again.'**
+  /// **'Couldn\'t update Start at login. Try again.'**
   String get settingsRuntimeLaunchAtLoginUpdateFailed;
 
   /// Settings error message shown when the operating system's startup (login items) settings page cannot be opened.
   ///
   /// In en, this message translates to:
-  /// **'System startup settings could not be opened.'**
+  /// **'Couldn\'t open system startup settings.'**
   String get settingsRuntimeStartupSettingsOpenFailed;
 
   /// Settings error message shown when re-reading the current settings from the background service fails.
   ///
   /// In en, this message translates to:
-  /// **'Settings could not be refreshed. Try again.'**
+  /// **'Couldn\'t refresh settings. Try again.'**
   String get settingsRuntimeRefreshFailed;
 
   /// Settings error message shown when the user adds an application that is already in the list of applications excluded from clipboard capture.
@@ -271,7 +271,7 @@ abstract class AppLocalizations {
   /// Generic settings error message shown when saving a setting or running a settings action fails.
   ///
   /// In en, this message translates to:
-  /// **'The requested change could not be completed.'**
+  /// **'Couldn\'t complete the requested change.'**
   String get settingsRuntimeChangeFailed;
 
   /// Settings error message shown when clipboard capture cannot resume because required permissions are still missing.
@@ -295,7 +295,7 @@ abstract class AppLocalizations {
   /// Settings warning shown when the saved settings file is unreadable and safe default values are used instead. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not read saved settings. Protective values are active; review and save your preferences to repair them.'**
+  /// **'Couldn\'t read saved settings. Protective values are active; review and save your preferences to repair them.'**
   String get settingsRuntimeSavedSettingsUnreadable;
 
   /// Settings warning shown when some saved settings were unreadable and were replaced with safe default values. CopyPaste is the product name.
@@ -319,43 +319,43 @@ abstract class AppLocalizations {
   /// Settings error message shown when turning automatic pasting after selection on or off fails.
   ///
   /// In en, this message translates to:
-  /// **'Auto-paste could not be updated.'**
+  /// **'Couldn\'t update auto-paste.'**
   String get settingsRuntimeAutoPasteUpdateFailed;
 
   /// Settings error message shown when the chosen global keyboard shortcut cannot be registered with the system.
   ///
   /// In en, this message translates to:
-  /// **'That shortcut could not be registered.'**
+  /// **'Couldn\'t register that shortcut.'**
   String get settingsRuntimeShortcutRegisterFailed;
 
   /// Settings error message shown when the current global keyboard shortcut cannot be temporarily disabled before recording a new one.
   ///
   /// In en, this message translates to:
-  /// **'The current shortcut could not be paused.'**
+  /// **'Couldn\'t pause the current shortcut.'**
   String get settingsRuntimeShortcutPauseFailed;
 
   /// Settings error message shown when the previous global keyboard shortcut cannot be registered again after recording is cancelled.
   ///
   /// In en, this message translates to:
-  /// **'The shortcut could not be restored.'**
+  /// **'Couldn\'t restore the shortcut.'**
   String get settingsRuntimeShortcutRestoreFailed;
 
   /// Error message shown when the Quick Paste window cannot be opened from its keyboard shortcut. Quick Paste is a feature name.
   ///
   /// In en, this message translates to:
-  /// **'Quick Paste could not be opened.'**
+  /// **'Couldn\'t open Quick Paste.'**
   String get settingsRuntimeQuickPasteOpenFailed;
 
   /// Settings error message shown when the system Accessibility permission prompt (needed for automatic pasting) cannot be shown.
   ///
   /// In en, this message translates to:
-  /// **'Accessibility permission could not be requested.'**
+  /// **'Couldn\'t request Accessibility permission.'**
   String get settingsRuntimeAccessibilityRequestFailed;
 
   /// Settings error message on Linux shown when the status of desktop integration (shortcuts, clipboard input) cannot be read.
   ///
   /// In en, this message translates to:
-  /// **'Linux integration status could not be refreshed.'**
+  /// **'Couldn\'t refresh Linux integration status.'**
   String get settingsRuntimeLinuxIntegrationRefreshFailed;
 
   /// Settings error message on Linux shown when the user declines the system permission that lets CopyPaste paste into other apps.
@@ -367,13 +367,13 @@ abstract class AppLocalizations {
   /// Settings error message on Linux shown when the system permission prompt for pasting into other apps cannot be shown.
   ///
   /// In en, this message translates to:
-  /// **'Clipboard input permission could not be requested.'**
+  /// **'Couldn\'t request clipboard input permission.'**
   String get settingsRuntimeClipboardInputRequestFailed;
 
   /// Settings error message on Linux shown when the setup of the desktop integration companion cannot be opened.
   ///
   /// In en, this message translates to:
-  /// **'Desktop integration setup could not be opened.'**
+  /// **'Couldn\'t open desktop integration setup.'**
   String get settingsRuntimeDesktopIntegrationSetupOpenFailed;
 
   /// File type name shown in the system save dialog when exporting text history as a JSON file. CopyPaste is the product name.
@@ -409,13 +409,13 @@ abstract class AppLocalizations {
   /// Update error message shown when the state of an update installation started earlier cannot be restored after relaunch. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not restore the update installation.'**
+  /// **'Couldn\'t restore the update installation.'**
   String get updateRestoreInstallationFailed;
 
   /// Update error message shown when the installed Linux package type does not support automatic updates.
   ///
   /// In en, this message translates to:
-  /// **'This Linux installation cannot update automatically.'**
+  /// **'This Linux installation can\'t update automatically.'**
   String get updateLinuxAutomaticUnsupported;
 
   /// Update status message shown when the newest release has no signed macOS package to install automatically.
@@ -433,7 +433,7 @@ abstract class AppLocalizations {
   /// Update error message shown when there is no network connection to GitHub, where releases are published. CopyPaste and GitHub are product names.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not reach GitHub to check for updates.'**
+  /// **'Couldn\'t reach GitHub to check for updates.'**
   String get updateCheckUnreachable;
 
   /// Update error message shown when checking for a new version takes too long.
@@ -445,19 +445,19 @@ abstract class AppLocalizations {
   /// Update error message shown when the device cannot run the update check. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not check for updates on this device.'**
+  /// **'Couldn\'t check for updates on this device.'**
   String get updateCheckDeviceFailed;
 
   /// Generic update error message shown when checking for a new version fails. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not check for updates.'**
+  /// **'Couldn\'t check for updates.'**
   String get updateCheckFailed;
 
   /// Update error message shown when downloading the update package fails. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not download the update.'**
+  /// **'Couldn\'t download the update.'**
   String get updateDownloadFailed;
 
   /// Update error message shown when downloading the update package takes too long.
@@ -469,7 +469,7 @@ abstract class AppLocalizations {
   /// Generic update error message shown when installing the update fails. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not install the update.'**
+  /// **'Couldn\'t install the update.'**
   String get updateInstallFailed;
 
   /// Update status message on Android shown after the system app installer opens.
@@ -523,13 +523,13 @@ abstract class AppLocalizations {
   /// Update error message shown when the app fails to restart after an update. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not restart. Try again.'**
+  /// **'Couldn\'t restart CopyPaste. Try again.'**
   String get updateRestartFailed;
 
   /// Update error message shown when the release page on GitHub cannot be opened in the browser. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not open the release page.'**
+  /// **'Couldn\'t open the release page.'**
   String get updateReleasePageOpenFailed;
 
   /// Update error message shown when the downloaded file is not a valid app package. CopyPaste is the product name.
@@ -613,7 +613,7 @@ abstract class AppLocalizations {
   /// Update error message shown when the operating system installer for the update cannot be launched. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not start the system installer.'**
+  /// **'Couldn\'t start the system installer.'**
   String get updateInstallerLaunchFailed;
 
   /// Update error message on macOS shown when the app runs from a temporary location and cannot replace itself. CopyPaste is the product name; Applications is the macOS folder name.
@@ -625,7 +625,7 @@ abstract class AppLocalizations {
   /// Update error message on macOS shown when the app's folder is not writable, so the user must update manually from the release page. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste cannot replace itself in its current folder. Use the release page to update.'**
+  /// **'CopyPaste can\'t replace itself in its current folder. Use the release page to update.'**
   String get updateInstallLocationUnwritable;
 
   /// Update error message on macOS shown when the system blocks replacing the app. App Management is the macOS privacy settings section name. CopyPaste is the product name.
@@ -760,25 +760,25 @@ abstract class AppLocalizations {
   /// **'Path unavailable'**
   String get quickPastePathUnavailable;
 
-  /// Menu item in the Quick Paste footer that opens the application settings.
+  /// Item in the Quick Paste menu that opens the application settings.
   ///
   /// In en, this message translates to:
   /// **'Settings…'**
   String get quickPasteSettings;
 
-  /// Menu item in the Quick Paste footer that shows information about the application.
+  /// Item in the Quick Paste menu that shows information about the application.
   ///
   /// In en, this message translates to:
   /// **'About'**
   String get quickPasteAbout;
 
-  /// Menu item in the Quick Paste footer that quits the application. Verb.
+  /// Item in the Quick Paste menu that quits the application. Verb.
   ///
   /// In en, this message translates to:
   /// **'Quit'**
   String get quickPasteQuit;
 
-  /// Menu item in the Quick Paste footer that asks to clear the clipboard history.
+  /// Item in the Quick Paste menu that asks to clear the clipboard history.
   ///
   /// In en, this message translates to:
   /// **'Clear history…'**
@@ -799,7 +799,7 @@ abstract class AppLocalizations {
   /// Error shown when clearing the clipboard history from Quick Paste fails.
   ///
   /// In en, this message translates to:
-  /// **'History could not be deleted.'**
+  /// **'Couldn\'t delete history.'**
   String get quickPasteClearHistoryFailed;
 
   /// Body of the About dialog opened from Quick Paste. Describes the product; operating system names stay unchanged.
@@ -807,6 +807,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Private clipboard history across macOS, Android, Windows, and Linux.'**
   String get quickPasteAboutDescription;
+
+  /// Tooltip and accessible name of the icon button in the Quick Paste header that opens the menu with Clear history, Settings, About and Quit.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get quickPasteMoreActions;
+
+  /// Key hint under the Quick Paste list, shown next to the Enter key: pastes the selected clip. Verb, keep it to one word.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get quickPasteHintPaste;
+
+  /// Key hint under the Quick Paste list, shown next to Shift+Enter: pastes the selected clip without formatting. Keep it short.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text'**
+  String get quickPasteHintPlainText;
+
+  /// Key hint under the Quick Paste list, shown next to the shortcut that opens the text transform palette for the selected clip. Verb, keep it to one word.
+  ///
+  /// In en, this message translates to:
+  /// **'Transform'**
+  String get quickPasteHintTransform;
 
   /// Title of the transfers drawer, and tooltip and accessibility label of the icon-only header button that opens it. Covers file imports, downloads and outgoing transfers.
   ///
@@ -973,31 +997,31 @@ abstract class AppLocalizations {
   /// Error in the transfers drawer when the latest state of a transfer cannot be loaded.
   ///
   /// In en, this message translates to:
-  /// **'Transfer updates could not be loaded.'**
+  /// **'Couldn\'t load transfer updates.'**
   String get transfersUpdatesLoadFailed;
 
   /// Error when restarting a failed file download fails.
   ///
   /// In en, this message translates to:
-  /// **'This file could not be retried.'**
+  /// **'Couldn\'t try this file again.'**
   String get transfersRetryFailed;
 
   /// Error when removing finished transfer records fails.
   ///
   /// In en, this message translates to:
-  /// **'Transfer history could not be cleared.'**
+  /// **'Couldn\'t clear transfer history.'**
   String get transfersClearHistoryFailed;
 
   /// Error when removing one finished transfer record fails.
   ///
   /// In en, this message translates to:
-  /// **'This history record could not be removed.'**
+  /// **'Couldn\'t remove this history record.'**
   String get transfersRemoveRecordFailed;
 
   /// Error when stopping an active file transfer fails.
   ///
   /// In en, this message translates to:
-  /// **'The transfer could not be cancelled. It may still be running.'**
+  /// **'Couldn\'t cancel the transfer. It may still be running.'**
   String get transfersCancelFailed;
 
   /// Error when the downloaded file cannot be shown because it no longer exists.
@@ -1033,7 +1057,7 @@ abstract class AppLocalizations {
   /// Empty-state message of the notifications drawer.
   ///
   /// In en, this message translates to:
-  /// **'Device connection requests and their results appear here.'**
+  /// **'Pairing requests and their results appear here.'**
   String get notificationsEmptyMessage;
 
   /// Title of the alert in the notifications drawer explaining a problem with operating system notifications.
@@ -1051,43 +1075,43 @@ abstract class AppLocalizations {
   /// Notification title: another device asks to connect to this one.
   ///
   /// In en, this message translates to:
-  /// **'Connection request'**
+  /// **'Pairing request'**
   String get notificationsConnectionRequest;
 
   /// Notification title: this device started a connection that the user still has to confirm.
   ///
   /// In en, this message translates to:
-  /// **'Confirm connection'**
+  /// **'Confirm pairing'**
   String get notificationsConfirmConnection;
 
   /// Notification title: a device connection was confirmed.
   ///
   /// In en, this message translates to:
-  /// **'Device connected'**
+  /// **'Device paired'**
   String get notificationsDeviceConnected;
 
   /// Notification title: a device connection request was rejected.
   ///
   /// In en, this message translates to:
-  /// **'Connection rejected'**
+  /// **'Pairing rejected'**
   String get notificationsConnectionRejected;
 
   /// Notification title: a device connection request was cancelled.
   ///
   /// In en, this message translates to:
-  /// **'Connection cancelled'**
+  /// **'Pairing cancelled'**
   String get notificationsConnectionCancelled;
 
   /// Notification title: a device connection request timed out.
   ///
   /// In en, this message translates to:
-  /// **'Connection request expired'**
+  /// **'Pairing request expired'**
   String get notificationsConnectionRequestExpired;
 
   /// Notification title: a device connection attempt failed.
   ///
   /// In en, this message translates to:
-  /// **'Connection failed'**
+  /// **'Pairing failed'**
   String get notificationsConnectionFailed;
 
   /// Name shown for a device asking to connect when it did not report its own name.
@@ -1102,10 +1126,16 @@ abstract class AppLocalizations {
   /// **'Allow system notifications in your OS settings to receive requests in the background.'**
   String get notificationsPermissionDenied;
 
+  /// Button in the notifications drawer alert shown when the operating system denied notification permission. It asks the system for that permission again.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications'**
+  String get notificationsAllow;
+
   /// Shown in the notifications drawer when operating system notifications cannot be used.
   ///
   /// In en, this message translates to:
-  /// **'System notifications are unavailable. Connection requests remain here.'**
+  /// **'System notifications are unavailable. Pairing requests remain here.'**
   String get notificationsSystemUnavailable;
 
   /// Clipboard capture status: capture cannot run on this device. Adjective.
@@ -1177,19 +1207,19 @@ abstract class AppLocalizations {
   /// Desktop setup error: the system tray (menu bar) icon cannot be created. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'The system tray is unavailable. Keep CopyPaste open, then retry or quit.'**
+  /// **'The system tray is unavailable. Keep CopyPaste open, then try again or quit.'**
   String get platformTrayUnavailable;
 
   /// Desktop error shown when quitting the application fails. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not quit.'**
+  /// **'Couldn\'t quit CopyPaste.'**
   String get platformQuitFailed;
 
   /// Settings error when showing or hiding the app in the Dock, taskbar, or system tray fails.
   ///
   /// In en, this message translates to:
-  /// **'App visibility could not be changed. Please try again.'**
+  /// **'Couldn\'t change app visibility. Try again.'**
   String get platformVisibilityChangeFailed;
 
   /// Operating system notification title shown after a new clipboard item is saved.
@@ -1201,31 +1231,31 @@ abstract class AppLocalizations {
   /// Operating system notification body shown after a new clipboard item is saved, when no preview is available. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'A new item was added to CopyPaste.'**
+  /// **'A new clip was added to CopyPaste.'**
   String get platformCaptureNotificationBody;
 
   /// Operating system notification title: another device asks to connect to this one.
   ///
   /// In en, this message translates to:
-  /// **'Connection request'**
+  /// **'Pairing request'**
   String get platformPairingNotificationTitle;
 
   /// Operating system notification body for a device connection request. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'{peerName} wants to connect. Open CopyPaste to compare the code and confirm.'**
+  /// **'{peerName} wants to pair. Open CopyPaste to compare the code and confirm.'**
   String platformPairingNotificationBody(String peerName);
 
   /// Name of the Android notification category for device connection requests, shown in Android notification settings.
   ///
   /// In en, this message translates to:
-  /// **'Device connection requests'**
+  /// **'Device pairing requests'**
   String get platformPairingNotificationChannelName;
 
   /// Description of the Android notification category for device connection requests, shown in Android notification settings.
   ///
   /// In en, this message translates to:
-  /// **'Requests to connect nearby devices'**
+  /// **'Requests to pair nearby devices'**
   String get platformPairingNotificationChannelDescription;
 
   /// Linux notification action that opens the application when the notification is clicked. Verb.
@@ -1237,7 +1267,7 @@ abstract class AppLocalizations {
   /// Error when the system file picker fails while adding files to the clipboard history.
   ///
   /// In en, this message translates to:
-  /// **'Files could not be selected.'**
+  /// **'Couldn\'t select files.'**
   String get platformFilesSelectionFailed;
 
   /// Error when the user tries to add a folder or another non-file item to the clipboard history.
@@ -1255,13 +1285,13 @@ abstract class AppLocalizations {
   /// Android error when setting up SMS access for the SMS codes module fails.
   ///
   /// In en, this message translates to:
-  /// **'SMS access could not be configured.'**
+  /// **'Couldn\'t configure SMS access.'**
   String get platformSmsAccessConfigureFailed;
 
   /// Android error when the SMS access state reported by the system is invalid.
   ///
   /// In en, this message translates to:
-  /// **'SMS access could not be verified.'**
+  /// **'Couldn\'t verify SMS access.'**
   String get platformSmsAccessVerifyFailed;
 
   /// Update error on an operating system without application update support.
@@ -1285,7 +1315,7 @@ abstract class AppLocalizations {
   /// Update message when the Linux package type does not support automatic updates.
   ///
   /// In en, this message translates to:
-  /// **'This Linux installation cannot update automatically.'**
+  /// **'This Linux installation can\'t update automatically.'**
   String get platformUpdateLinuxUnsupported;
 
   /// Update message when the installed Linux package is for a different processor architecture.
@@ -1297,13 +1327,13 @@ abstract class AppLocalizations {
   /// Update message when the macOS installation type does not support automatic updates.
   ///
   /// In en, this message translates to:
-  /// **'This macOS installation cannot update automatically.'**
+  /// **'This macOS installation can\'t update automatically.'**
   String get platformUpdateMacosUnsupported;
 
   /// Update error when installing a downloaded update cannot start. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not start the update.'**
+  /// **'Couldn\'t start the update.'**
   String get platformUpdateStartFailed;
 
   /// Description of the global keyboard shortcut registered with the Linux desktop, shown in system shortcut settings. Quick Paste is the feature name.
@@ -1513,7 +1543,7 @@ abstract class AppLocalizations {
   /// Description of the Paste Queue settings group.
   ///
   /// In en, this message translates to:
-  /// **'Collect several copies and paste them in order.'**
+  /// **'Collect several clips and paste them in order.'**
   String get pasteQueueSettingsSummary;
 
   /// Announcement after Paste next pasted one queue item.
@@ -1525,19 +1555,19 @@ abstract class AppLocalizations {
   /// Announcement after one queue item was put on the clipboard for the user to paste.
   ///
   /// In en, this message translates to:
-  /// **'Item {position} of {total} is on the clipboard'**
+  /// **'Clip {position} of {total} is on the clipboard'**
   String pasteQueueCopied(int position, int total);
 
   /// Announcement after Paste all pasted several queue items at once.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Pasted 1 item} other{Pasted {count} items}}'**
+  /// **'{count, plural, =1{Pasted 1 clip} other{Pasted {count} clips}}'**
   String pasteQueuePastedAll(int count);
 
   /// Announcement after several queue items were joined and put on the clipboard.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item is on the clipboard} other{{count} items are on the clipboard}}'**
+  /// **'{count, plural, =1{1 clip is on the clipboard} other{{count} clips are on the clipboard}}'**
   String pasteQueueCopiedAll(int count);
 
   /// Announcement when the last queue item was pasted.
@@ -1573,7 +1603,7 @@ abstract class AppLocalizations {
   /// Notice that queued items were skipped because their history item no longer exists.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 item no longer available} other{{count} items no longer available}}'**
+  /// **'{count, plural, =1{1 clip no longer available} other{{count} clips no longer available}}'**
   String pasteQueueUnavailable(int count);
 
   /// Title of the notice that Paste next only puts items on the clipboard.
@@ -1585,31 +1615,31 @@ abstract class AppLocalizations {
   /// macOS notice: without the Accessibility permission the item is only put on the clipboard.
   ///
   /// In en, this message translates to:
-  /// **'Item copied. Allow Accessibility to paste automatically.'**
+  /// **'Clip copied. Allow Accessibility to paste automatically.'**
   String get pasteQueueAccessibilityMessage;
 
   /// Notice that automatic pasting is not possible here, so the item is only on the clipboard.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t paste automatically. Item copied instead.'**
+  /// **'Couldn\'t paste automatically. Clip copied instead.'**
   String get pasteQueuePasteUnsupported;
 
   /// Windows notice: the front app runs as administrator, so the item was not pasted and stays in the queue.
   ///
   /// In en, this message translates to:
-  /// **'Can\'t paste into an admin app. Item copied instead.'**
+  /// **'Can\'t paste into an admin app. Clip copied instead.'**
   String get pasteQueueTargetElevated;
 
   /// Notice that no app could receive the paste, so the item stays in the queue.
   ///
   /// In en, this message translates to:
-  /// **'No app to paste into. Item copied instead.'**
+  /// **'No app to paste into. Clip copied instead.'**
   String get pasteQueueNoTarget;
 
   /// Announcement and notification when the queue starts collecting copies.
   ///
   /// In en, this message translates to:
-  /// **'Collecting copies'**
+  /// **'Collecting clips'**
   String get pasteQueueCollectingStarted;
 
   /// Announcement and notification when the queue stops collecting copies.
@@ -1657,7 +1687,7 @@ abstract class AppLocalizations {
   /// Explains what happens while the queue is full.
   ///
   /// In en, this message translates to:
-  /// **'New copies are no longer added.'**
+  /// **'New clips are no longer added.'**
   String get pasteQueueFullMessage;
 
   /// Empty state title of the queue drawer.
@@ -1669,13 +1699,13 @@ abstract class AppLocalizations {
   /// Empty state message of the queue drawer.
   ///
   /// In en, this message translates to:
-  /// **'Collect copies or add items from history.'**
+  /// **'Collect clips or add them from history.'**
   String get pasteQueueEmptyMessage;
 
   /// Empty state title while collecting and nothing was copied yet.
   ///
   /// In en, this message translates to:
-  /// **'Copy items to add them'**
+  /// **'Copy something to add it'**
   String get pasteQueueCollectingEmptyTitle;
 
   /// Button that starts collecting copies into the queue.
@@ -1777,7 +1807,7 @@ abstract class AppLocalizations {
   /// Dialog message explaining Start fresh and Append.
   ///
   /// In en, this message translates to:
-  /// **'Start fresh removes the pasted items. Append keeps them.'**
+  /// **'Start fresh removes the pasted clips. Append keeps them.'**
   String get pasteQueueRestartMessage;
 
   /// One-line hint that the pending items are old.
@@ -1837,7 +1867,7 @@ abstract class AppLocalizations {
   /// Screen-reader label of a queue row: its position and content.
   ///
   /// In en, this message translates to:
-  /// **'Item {position}: {content}'**
+  /// **'Clip {position}: {content}'**
   String pasteQueueRowLabel(String position, String content);
 
   /// Announcement after an item was moved.
@@ -2017,7 +2047,7 @@ abstract class AppLocalizations {
   /// Setting: where new items join the queue.
   ///
   /// In en, this message translates to:
-  /// **'New items go to'**
+  /// **'New clips go to'**
   String get pasteQueueInsertTitle;
 
   /// Insertion position: at the end (first in, first out).
@@ -2035,7 +2065,7 @@ abstract class AppLocalizations {
   /// Setting: what happens after the last item was pasted.
   ///
   /// In en, this message translates to:
-  /// **'After the last item'**
+  /// **'After the last clip'**
   String get pasteQueueEndBehaviorTitle;
 
   /// End behavior: stop and finish the queue.
@@ -2053,7 +2083,7 @@ abstract class AppLocalizations {
   /// End behavior: keep pasting the last item.
   ///
   /// In en, this message translates to:
-  /// **'Keep pasting the last item'**
+  /// **'Keep pasting the last clip'**
   String get pasteQueueEndKeepLast;
 
   /// Setting: the separator placed between items by Paste all.
@@ -2065,7 +2095,7 @@ abstract class AppLocalizations {
   /// Description of the separator setting.
   ///
   /// In en, this message translates to:
-  /// **'Placed between items when pasting all at once.'**
+  /// **'Placed between clips when pasting all at once.'**
   String get pasteQueueSeparatorDescription;
 
   /// Separator choice.
@@ -2137,7 +2167,7 @@ abstract class AppLocalizations {
   /// Description of the idle stop setting.
   ///
   /// In en, this message translates to:
-  /// **'Time without a new copy.'**
+  /// **'Time without a new clip.'**
   String get pasteQueueIdleStopDescription;
 
   /// Idle stop choice in minutes.
@@ -2161,7 +2191,7 @@ abstract class AppLocalizations {
   /// Description of the size limit setting.
   ///
   /// In en, this message translates to:
-  /// **'When full, new copies aren\'t added.'**
+  /// **'When full, new clips aren\'t added.'**
   String get pasteQueueMaxEntriesDescription;
 
   /// Setting: restore the clipboard from before the queue started pasting.
@@ -2191,7 +2221,7 @@ abstract class AppLocalizations {
   /// Description shown under the Quick Paste settings section heading.
   ///
   /// In en, this message translates to:
-  /// **'Open clipboard history from anywhere without switching windows.'**
+  /// **'Open clipboard history from any app.'**
   String get settingsQuickPasteDescription;
 
   /// Error title shown when settings could not be loaded.
@@ -2335,7 +2365,7 @@ abstract class AppLocalizations {
   /// Description of the lightweight mode setting. Quick Paste is a feature name.
   ///
   /// In en, this message translates to:
-  /// **'Closing the window quits the app; capture and sync keep running. The tray, Quick Paste and shortcuts return when you open it.'**
+  /// **'Closing the window stops everything except capture and sync.'**
   String get settingsLightweightModeDescription;
 
   /// Space-separated search keywords that find the lightweight mode setting. Translate each word and keep the English words too.
@@ -2545,7 +2575,7 @@ abstract class AppLocalizations {
   /// Description of the file storage setting: a link versus an encrypted copy.
   ///
   /// In en, this message translates to:
-  /// **'A link works only while the original exists; a copy keeps the file.'**
+  /// **'A link needs the original file; a copy keeps its own.'**
   String get settingsFileStorageDescription;
 
   /// Space-separated search keywords that find the file storage setting. Translate each word and keep the English words too.
@@ -2611,7 +2641,7 @@ abstract class AppLocalizations {
   /// Description of automatic downloads of files received from other devices.
   ///
   /// In en, this message translates to:
-  /// **'Saves files from other devices to the folder while they are online.'**
+  /// **'Saves files from other devices while they are online.'**
   String get settingsAutoDownloadDescription;
 
   /// Automatic download row description while no save folder is chosen.
@@ -2713,7 +2743,7 @@ abstract class AppLocalizations {
   /// Error shown in the restore dialog when restoring fails.
   ///
   /// In en, this message translates to:
-  /// **'The backup could not be restored.'**
+  /// **'Couldn\'t restore the backup.'**
   String get settingsRestoreFailed;
 
   /// Settings row title for the master synchronization switch. Noun, short for synchronization.
@@ -2785,7 +2815,7 @@ abstract class AppLocalizations {
   /// Explains the relay server setting: devices sync across networks through a self-hosted relay.
   ///
   /// In en, this message translates to:
-  /// **'Sync paired devices across networks through your own relay. Leave empty to turn it off.'**
+  /// **'Sync across networks through your own relay. Empty means off.'**
   String get settingsRelayDescription;
 
   /// Space-separated search keywords that find the relay setting. Translate each word and keep the English words too.
@@ -2833,7 +2863,7 @@ abstract class AppLocalizations {
   /// Explains the router port mapping switch.
   ///
   /// In en, this message translates to:
-  /// **'Let direct sync ask your router (UPnP) to open a port for a few minutes. Helps when both networks block direct connections.'**
+  /// **'Ask your router (UPnP) to open a port briefly for direct sync.'**
   String get settingsPortMappingDescription;
 
   /// Space-separated search keywords that find the port mapping setting. Translate each word and keep the English words too.
@@ -2875,7 +2905,7 @@ abstract class AppLocalizations {
   /// Description of excluded applications on platforms without support.
   ///
   /// In en, this message translates to:
-  /// **'App exclusions are supported on macOS, Windows, Android, and Linux.'**
+  /// **'Available on macOS, Windows, Android, and Linux.'**
   String get settingsExcludedAppsUnsupportedDescription;
 
   /// Verb. Button that adds an application to the excluded applications.
@@ -2917,7 +2947,7 @@ abstract class AppLocalizations {
   /// Description of the Skip secret clipboard setting. History is the clipboard history screen.
   ///
   /// In en, this message translates to:
-  /// **'Don\'t save copies that apps mark as secret.'**
+  /// **'Don\'t save clips that apps mark as secret.'**
   String get settingsSkipSecretDescription;
 
   /// Space-separated search keywords that find the confidential clipboard setting. Translate each word and keep the English words too.
@@ -2983,7 +3013,7 @@ abstract class AppLocalizations {
   /// Description of the temporary clipboard setting. History is the clipboard history screen.
   ///
   /// In en, this message translates to:
-  /// **'Don\'t save copies that apps mark as temporary.'**
+  /// **'Don\'t save clips that apps mark as temporary.'**
   String get settingsSkipTransientDescription;
 
   /// Space-separated search keywords that find the temporary clipboard setting. Translate each word and keep the English words too.
@@ -3211,7 +3241,7 @@ abstract class AppLocalizations {
   /// Toast message when this installation cannot update itself.
   ///
   /// In en, this message translates to:
-  /// **'This installation cannot update automatically.'**
+  /// **'This installation can\'t update automatically.'**
   String get settingsUpdateUnavailableMessage;
 
   /// Toast title when checking for updates failed.
@@ -3433,7 +3463,7 @@ abstract class AppLocalizations {
   /// Verb. Button next to a nearby device that starts pairing with it.
   ///
   /// In en, this message translates to:
-  /// **'Connect'**
+  /// **'Pair'**
   String get devicesConnect;
 
   /// Network round-trip time shown on a device card; {ping} is a value such as '12 ms'.
@@ -3463,13 +3493,13 @@ abstract class AppLocalizations {
   /// Error shown when renaming the current device fails.
   ///
   /// In en, this message translates to:
-  /// **'The device name could not be saved.'**
+  /// **'Couldn\'t save the device name.'**
   String get devicesRenameFailed;
 
   /// Error shown when unpairing or revoking a device fails.
   ///
   /// In en, this message translates to:
-  /// **'The device action could not be completed.'**
+  /// **'Couldn\'t complete the device action.'**
   String get devicesActionFailedMessage;
 
   /// Tooltip and screen reader label of the button that closes the device details panel.
@@ -3814,7 +3844,7 @@ abstract class AppLocalizations {
   /// **'Pairing'**
   String get pairingTitle;
 
-  /// Title of the pairing panel that shows a code and QR code for another device to join.
+  /// Title of the pairing panel that shows a code and QR code for another device to join, and label of the button that opens that panel from the sync details when no device is paired.
   ///
   /// In en, this message translates to:
   /// **'Pair a device'**
@@ -3835,13 +3865,13 @@ abstract class AppLocalizations {
   /// Title of the pairing panel when pairing with a device discovered on the local network.
   ///
   /// In en, this message translates to:
-  /// **'Connect nearby device'**
+  /// **'Pair nearby device'**
   String get pairingConnectNearbyDevice;
 
   /// Loading message while a pairing request is sent to a nearby device.
   ///
   /// In en, this message translates to:
-  /// **'Sending connection request…'**
+  /// **'Sending pairing request…'**
   String get pairingSendingRequest;
 
   /// Loading message while a pairing code and QR code are created.
@@ -3889,7 +3919,7 @@ abstract class AppLocalizations {
   /// Loading message while the system QR scanner is open or the scanned device is being connected.
   ///
   /// In en, this message translates to:
-  /// **'Connecting device…'**
+  /// **'Pairing device…'**
   String get pairingConnectingDevice;
 
   /// Message in the placeholder shown before the camera preview starts.
@@ -3967,7 +3997,7 @@ abstract class AppLocalizations {
   /// Button that pairs with another device using the entered code and address.
   ///
   /// In en, this message translates to:
-  /// **'Join device'**
+  /// **'Pair device'**
   String get pairingJoinDevice;
 
   /// Button that starts the camera to scan a pairing QR code.
@@ -4045,7 +4075,7 @@ abstract class AppLocalizations {
   /// Pairing status description before any pairing attempt started.
   ///
   /// In en, this message translates to:
-  /// **'Start a pairing attempt to connect a device.'**
+  /// **'Start pairing to add a device.'**
   String get pairingIdleDescription;
 
   /// Error title when the screen-capture-protected pairing window cannot be used.
@@ -4081,7 +4111,7 @@ abstract class AppLocalizations {
   /// Button in the protected pairing window that pairs using the typed code.
   ///
   /// In en, this message translates to:
-  /// **'Join securely'**
+  /// **'Pair securely'**
   String get pairingJoinSecurely;
 
   /// Description in the protected pairing window while waiting for the user to choose a pairing method.
@@ -4111,7 +4141,7 @@ abstract class AppLocalizations {
   /// Error when the QR code scanner fails to open.
   ///
   /// In en, this message translates to:
-  /// **'The scanner could not open. Enter the pairing code instead.'**
+  /// **'Couldn\'t open the scanner. Enter the pairing code instead.'**
   String get pairingScannerCouldNotOpen;
 
   /// Error when the app cannot protect the pairing screen from screenshots and screen recording.
@@ -4171,7 +4201,7 @@ abstract class AppLocalizations {
   /// Synchronization status while a failed synchronization is retried automatically.
   ///
   /// In en, this message translates to:
-  /// **'Retrying'**
+  /// **'Trying again'**
   String get syncStatusRetrying;
 
   /// Synchronization status of a device when some items are queued for synchronization.
@@ -4315,7 +4345,7 @@ abstract class AppLocalizations {
   /// Alert message in synchronization details when the sync activity log cannot be read or saved.
   ///
   /// In en, this message translates to:
-  /// **'Sync activity could not be read or saved.'**
+  /// **'Couldn\'t read or save sync activity.'**
   String get syncActivityLogUnavailableMessage;
 
   /// Section heading in synchronization details above the list of paired devices.
@@ -4483,85 +4513,85 @@ abstract class AppLocalizations {
   /// Error shown after deleting several selected clips when some deletions failed.
   ///
   /// In en, this message translates to:
-  /// **'Some selected clips could not be deleted. Try again.'**
+  /// **'Couldn\'t delete some selected clips. Try again.'**
   String get historyErrorBulkDelete;
 
   /// Error shown after pinning or unpinning several selected clips when some changes failed.
   ///
   /// In en, this message translates to:
-  /// **'Some selected pins could not be updated. Try again.'**
+  /// **'Couldn\'t update some selected pins. Try again.'**
   String get historyErrorBulkPin;
 
   /// Error shown when the History list could not be reloaded after a change.
   ///
   /// In en, this message translates to:
-  /// **'History could not be refreshed. Try again.'**
+  /// **'Couldn\'t refresh history. Try again.'**
   String get historyErrorRefresh;
 
   /// Error shown when the next page of older clips fails to load while scrolling down.
   ///
   /// In en, this message translates to:
-  /// **'More history could not be loaded.'**
+  /// **'Couldn\'t load more history.'**
   String get historyErrorLoadMore;
 
   /// Error shown when a previously scrolled page of clips fails to load again while scrolling back.
   ///
   /// In en, this message translates to:
-  /// **'Earlier history could not be loaded.'**
+  /// **'Couldn\'t load earlier history.'**
   String get historyErrorLoadEarlier;
 
   /// Error shown when the details of the selected clip fail to load.
   ///
   /// In en, this message translates to:
-  /// **'This clip could not be opened.'**
+  /// **'Couldn\'t open this clip.'**
   String get historyErrorOpenClip;
 
   /// Error shown when copying a clip as plain text (without formatting) fails.
   ///
   /// In en, this message translates to:
-  /// **'Plain text could not be copied.'**
+  /// **'Couldn\'t copy plain text.'**
   String get historyErrorCopyPlainText;
 
   /// Error shown when copying a clip back to the clipboard fails.
   ///
   /// In en, this message translates to:
-  /// **'This clip could not be copied.'**
+  /// **'Couldn\'t copy this clip.'**
   String get historyErrorCopyClip;
 
   /// Error shown when copying text selected inside a clip fails.
   ///
   /// In en, this message translates to:
-  /// **'This text could not be copied.'**
+  /// **'Couldn\'t copy this text.'**
   String get historyErrorCopyText;
 
   /// Error shown when a file clip from another device could not be downloaded before copying it.
   ///
   /// In en, this message translates to:
-  /// **'This file could not be downloaded. Check the source device and try again.'**
+  /// **'Couldn\'t download this file. Check the source device and try again.'**
   String get historyErrorPrepareFile;
 
   /// Error shown when saving a file clip to this device fails.
   ///
   /// In en, this message translates to:
-  /// **'This file could not be downloaded.'**
+  /// **'Couldn\'t download this file.'**
   String get historyErrorDownloadFile;
 
   /// Error shown when the system file picker for importing files into History fails.
   ///
   /// In en, this message translates to:
-  /// **'Files could not be selected. Try again.'**
+  /// **'Couldn\'t select files. Try again.'**
   String get historyErrorSelectFiles;
 
   /// Reason shown when a file chosen for import into History cannot be read.
   ///
   /// In en, this message translates to:
-  /// **'The selected file could not be read. Check access and available storage.'**
+  /// **'Couldn\'t read the selected file. Check access and available storage.'**
   String get historyErrorReadSelectedFile;
 
   /// Error after importing files into History when some imports failed. {failed} is the failed count, {total} the number of chosen files, {name} the first failed file name, {reason} the first failure reason (a full sentence).
   ///
   /// In en, this message translates to:
-  /// **'{total, plural, =1{{failed} of 1 file could not be imported. First: {name}. {reason}} other{{failed} of {total} files could not be imported. First: {name}. {reason}}}'**
+  /// **'{total, plural, =1{Couldn\'t import {failed} of 1 file. First: {name}. {reason}} other{Couldn\'t import {failed} of {total} files. First: {name}. {reason}}}'**
   String historyErrorImportFiles(
     int total,
     int failed,
@@ -4572,43 +4602,43 @@ abstract class AppLocalizations {
   /// Error shown when adding or removing the spoiler (hidden content) state of a clip fails.
   ///
   /// In en, this message translates to:
-  /// **'The spoiler could not be updated.'**
+  /// **'Couldn\'t update the secret mark.'**
   String get historyErrorSecrecyUpdate;
 
   /// Error shown when pinning or unpinning a clip fails.
   ///
   /// In en, this message translates to:
-  /// **'The pin could not be updated.'**
+  /// **'Couldn\'t update the pin.'**
   String get historyErrorPinUpdate;
 
   /// Error shown when the new order of pinned clips could not be saved after reordering.
   ///
   /// In en, this message translates to:
-  /// **'The pinned order could not be saved. Try again.'**
+  /// **'Couldn\'t save the pinned order. Try again.'**
   String get historyErrorPinnedOrderSave;
 
   /// Error shown when pinned clips were reordered successfully but the list could not be reloaded.
   ///
   /// In en, this message translates to:
-  /// **'The order was saved, but history could not be refreshed.'**
+  /// **'Couldn\'t refresh history. The order was saved.'**
   String get historyErrorPinnedOrderRefresh;
 
   /// Error shown when deleting a single clip fails.
   ///
   /// In en, this message translates to:
-  /// **'This clip could not be deleted.'**
+  /// **'Couldn\'t delete this clip.'**
   String get historyErrorDeleteClip;
 
   /// Error shown when clearing the whole clipboard history fails.
   ///
   /// In en, this message translates to:
-  /// **'History could not be deleted.'**
+  /// **'Couldn\'t delete history.'**
   String get historyErrorDeleteAll;
 
   /// Error shown in the delete confirmation dialog when deleting the selected clips fails.
   ///
   /// In en, this message translates to:
-  /// **'The selected clips could not be deleted.'**
+  /// **'Couldn\'t delete the selected clips.'**
   String get historyErrorBulkDeleteFallback;
 
   /// Error shown when the optional text recognition (OCR) module is not installed or not enabled.
@@ -4620,13 +4650,13 @@ abstract class AppLocalizations {
   /// Error shown when the text recognition (OCR) module fails to start.
   ///
   /// In en, this message translates to:
-  /// **'OCR could not be started.'**
+  /// **'Couldn\'t start OCR.'**
   String get historyOcrErrorStart;
 
   /// Error shown when text recognition (OCR) on an image clip fails.
   ///
   /// In en, this message translates to:
-  /// **'Image text could not be recognized.'**
+  /// **'Couldn\'t recognize image text.'**
   String get historyOcrErrorRecognize;
 
   /// Loading message in the image text dialog while text recognition (OCR) runs.
@@ -4656,19 +4686,19 @@ abstract class AppLocalizations {
   /// Toast message when copying the recognized image text fails.
   ///
   /// In en, this message translates to:
-  /// **'Text could not be copied. Try again.'**
+  /// **'Couldn\'t copy text. Try again.'**
   String get historyOcrCopyError;
 
   /// Error shown in the tags dialog when the list of tags fails to load.
   ///
   /// In en, this message translates to:
-  /// **'Tags could not be loaded. Try again.'**
+  /// **'Couldn\'t load tags. Try again.'**
   String get historyTagsErrorLoad;
 
   /// Error shown in the tags dialog when creating, renaming, deleting, or assigning a tag fails. Only pinned clips can have tags.
   ///
   /// In en, this message translates to:
-  /// **'The tag change could not be saved. Use a unique name of up to 64 characters and select pinned clips.'**
+  /// **'Couldn\'t save the tag change. Use a unique name of up to 64 characters and select pinned clips.'**
   String get historyTagsErrorSave;
 
   /// Noun. Title of the tags dialog, label of the clip details button that opens it, screen reader label of the tag icon in clip metadata, and tag filter label when the selected tag is unknown.
@@ -4680,7 +4710,7 @@ abstract class AppLocalizations {
   /// Error title in the tags dialog.
   ///
   /// In en, this message translates to:
-  /// **'Could not update tags'**
+  /// **'Couldn\'t update tags'**
   String get historyTagsUpdateErrorTitle;
 
   /// Empty-state title in the tags dialog when no tags exist.
@@ -4770,13 +4800,13 @@ abstract class AppLocalizations {
   /// Error shown when a file chosen for import cannot be opened.
   ///
   /// In en, this message translates to:
-  /// **'The selected file could not be accessed.'**
+  /// **'Couldn\'t access the selected file.'**
   String get historyFileErrorAccess;
 
   /// Screen reader label of the mask that hides confidential clip content; activating it reveals the content.
   ///
   /// In en, this message translates to:
-  /// **'Confidential content. Reveal spoiler'**
+  /// **'Secret content. Reveal'**
   String get historySpoilerRevealSemantics;
 
   /// Title of the error toast when a History action such as copy or download fails.
@@ -4802,6 +4832,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Captured clips and matching history appear here.'**
   String get historyEmptyMessage;
+
+  /// Title of the History empty state when the search text finds no clips. {query} is the search text as typed, shortened when long.
+  ///
+  /// In en, this message translates to:
+  /// **'No clips match “{query}”'**
+  String historySearchNoMatchesTitle(String query);
+
+  /// Title of the History empty state when there is no search text and the selected filters match no clips.
+  ///
+  /// In en, this message translates to:
+  /// **'No clips match these filters'**
+  String get historyFiltersNoMatchesTitle;
+
+  /// Button under the History empty state shown when the search finds nothing: empties the search field and keeps the filters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear search'**
+  String get historyClearSearch;
 
   /// Title of the error banner at the end of the History list.
   ///
@@ -4842,7 +4890,7 @@ abstract class AppLocalizations {
   /// Warning message in History when some stored clips could not be decrypted and are hidden.
   ///
   /// In en, this message translates to:
-  /// **'Some clips could not be read and are not shown in this list.'**
+  /// **'Couldn\'t read some clips. They are not shown in this list.'**
   String get historySkippedRowsMessage;
 
   /// Placeholder of the History search field and tooltip of the button that opens it.
@@ -5016,13 +5064,13 @@ abstract class AppLocalizations {
   /// Button in clip details that hides the clip content behind a spoiler mask.
   ///
   /// In en, this message translates to:
-  /// **'Add spoiler'**
+  /// **'Mark as secret'**
   String get historyAddSpoiler;
 
   /// Button in clip details that stops hiding the clip content behind a spoiler mask.
   ///
   /// In en, this message translates to:
-  /// **'Remove spoiler'**
+  /// **'Unmark as secret'**
   String get historyRemoveSpoiler;
 
   /// Title of the error toast when changing the spoiler state of a clip fails.
@@ -5070,13 +5118,13 @@ abstract class AppLocalizations {
   /// Toast message when a clip could not be prepared for or passed to the system share sheet.
   ///
   /// In en, this message translates to:
-  /// **'This clip could not be shared.'**
+  /// **'Couldn\'t share this clip.'**
   String get historyErrorShareClip;
 
   /// Toast message when the clips selected in History could not be prepared for or passed to the system share sheet.
   ///
   /// In en, this message translates to:
-  /// **'The selected clips could not be shared.'**
+  /// **'Couldn\'t share the selected clips.'**
   String get historyErrorShareClips;
 
   /// Tooltip of the selection toolbar button that shares the selected clips in one share sheet.
@@ -5094,7 +5142,7 @@ abstract class AppLocalizations {
   /// Toast message explaining that the selected text clips were not shared with the files.
   ///
   /// In en, this message translates to:
-  /// **'Text clips were left out because this system cannot share text together with files. Share them separately.'**
+  /// **'Couldn\'t share text clips together with files. Share them separately.'**
   String get historyBulkShareFilesOnly;
 
   /// Verb. Button and tooltip in clip details that saves a file clip to this device.
@@ -5142,7 +5190,7 @@ abstract class AppLocalizations {
   /// Tooltip of the download button after a download failed.
   ///
   /// In en, this message translates to:
-  /// **'Download failed · Click to retry'**
+  /// **'Download failed. Click to try again.'**
   String get historyDownloadFailedRetryTooltip;
 
   /// Screen reader label of the download button during a download. {percent} is a whole number from 0 to 100.
@@ -5154,7 +5202,7 @@ abstract class AppLocalizations {
   /// Screen reader label of the download button after a download failed.
   ///
   /// In en, this message translates to:
-  /// **'Retry download'**
+  /// **'Download again'**
   String get historyRetryDownload;
 
   /// Button in clip details that opens a downloaded file.
@@ -5172,7 +5220,7 @@ abstract class AppLocalizations {
   /// Clip details row label for the application the clip was copied from.
   ///
   /// In en, this message translates to:
-  /// **'Observed app'**
+  /// **'Source app'**
   String get historyMetadataObservedApp;
 
   /// Clip details row label for the device the clip was copied on.
@@ -5310,7 +5358,7 @@ abstract class AppLocalizations {
   /// Error message shown in History, Devices, and Settings when the app's background service fails to start; a Try again button follows. Use the same term as the Diagnostics log source "Background service". CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste couldn\'t start its background service.'**
+  /// **'Couldn\'t start the CopyPaste background service.'**
   String get appRuntimeStartFailed;
 
   /// Message under the loading indicator in History, Devices, and Settings while the app waits for the operating system to unlock its encrypted history. CopyPaste is the product name.
@@ -5490,13 +5538,13 @@ abstract class AppLocalizations {
   /// Error shown when copying the ADB setup commands to the clipboard fails.
   ///
   /// In en, this message translates to:
-  /// **'Setup commands could not be copied.'**
+  /// **'Couldn\'t copy setup commands.'**
   String get sharedSetupCommandsCopyFailed;
 
   /// Error shown when the Shizuku app could not be opened.
   ///
   /// In en, this message translates to:
-  /// **'Shizuku could not be opened.'**
+  /// **'Couldn\'t open Shizuku.'**
   String get sharedShizukuOpenFailed;
 
   /// File size in bytes; {size} is the number. B is the abbreviation for bytes.
@@ -5510,30 +5558,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set up CopyPaste'**
   String get onboardingTitle;
-
-  /// Heading of the first setup step. CopyPaste is the product name.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome to CopyPaste'**
-  String get onboardingWelcomeTitle;
-
-  /// Short tagline under the welcome heading of the first setup step.
-  ///
-  /// In en, this message translates to:
-  /// **'Your clipboard, ready when you are.'**
-  String get onboardingWelcomeSubtitle;
-
-  /// Heading of the final setup step. CopyPaste is the product name.
-  ///
-  /// In en, this message translates to:
-  /// **'CopyPaste is ready'**
-  String get onboardingReadyTitle;
-
-  /// Button on the final setup step that finishes setup and opens the app.
-  ///
-  /// In en, this message translates to:
-  /// **'Get started'**
-  String get onboardingGetStarted;
 
   /// Title of a non-blocking warning shown during setup when an optional step did not succeed.
   ///
@@ -5556,13 +5580,13 @@ abstract class AppLocalizations {
   /// Error shown when the setup flow could not read the operating system setup state; {platform} is the operating system name, such as macOS.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not read the {platform} setup state.'**
+  /// **'Couldn\'t read the {platform} setup state.'**
   String onboardingStateReadFailed(String platform);
 
   /// Error shown when the setup flow could not store which step the user reached.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not save setup progress.'**
+  /// **'Couldn\'t save setup progress.'**
   String get onboardingSaveProgressFailed;
 
   /// Title of the setup row that launches the app automatically when the user signs in to the computer.
@@ -5577,16 +5601,22 @@ abstract class AppLocalizations {
   /// **'Start CopyPaste at login'**
   String get onboardingStartAtLoginSemantics;
 
+  /// Description of the read-only row on the first-run setup step that shows the shortcut opening Quick Paste: the shortcut works while any other app is in front. The row title reuses settingsQuickPasteShortcutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'From any app'**
+  String get onboardingQuickPasteShortcutDescription;
+
   /// Non-blocking warning shown when the app could not register itself to start at login.
   ///
   /// In en, this message translates to:
-  /// **'Start at login could not be enabled. You can continue without it.'**
+  /// **'Couldn\'t enable Start at login. You can continue without it.'**
   String get onboardingStartAtLoginEnableFailed;
 
   /// Non-blocking warning shown when changing the Start at login setting failed.
   ///
   /// In en, this message translates to:
-  /// **'Start at login could not be updated. You can continue without it.'**
+  /// **'Couldn\'t update Start at login. You can continue without it.'**
   String get onboardingStartAtLoginUpdateFailed;
 
   /// Heading of the macOS setup step.
@@ -5634,31 +5664,31 @@ abstract class AppLocalizations {
   /// Error shown when the macOS setup step could not read permissions and startup state.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not read the macOS setup state.'**
+  /// **'Couldn\'t read the macOS setup state.'**
   String get onboardingMacosStateReadFailed;
 
   /// Error shown when asking macOS for the Accessibility permission failed.
   ///
   /// In en, this message translates to:
-  /// **'Accessibility permission could not be requested.'**
+  /// **'Couldn\'t request Accessibility permission.'**
   String get onboardingMacosAccessibilityRequestFailed;
 
   /// Error shown when re-reading macOS permissions and startup state failed.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not refresh the macOS setup state.'**
+  /// **'Couldn\'t refresh the macOS setup state.'**
   String get onboardingMacosStateRefreshFailed;
 
   /// Non-blocking warning shown when the app could not re-check the macOS Accessibility permission.
   ///
   /// In en, this message translates to:
-  /// **'Accessibility status could not be refreshed.'**
+  /// **'Couldn\'t refresh Accessibility status.'**
   String get onboardingMacosAccessibilityRefreshFailed;
 
   /// Error shown when the macOS Login Items settings page could not be opened.
   ///
   /// In en, this message translates to:
-  /// **'Login Items settings could not be opened.'**
+  /// **'Couldn\'t open Login Items settings.'**
   String get onboardingMacosLoginItemsOpenFailed;
 
   /// Non-blocking warning shown when macOS needs the user to approve the login item in System Settings.
@@ -5670,7 +5700,7 @@ abstract class AppLocalizations {
   /// Non-blocking warning shown when the app could not remove itself from the macOS login items.
   ///
   /// In en, this message translates to:
-  /// **'Start at login could not be disabled.'**
+  /// **'Couldn\'t disable Start at login.'**
   String get onboardingMacosStartAtLoginDisableFailed;
 
   /// Heading of the Windows setup step.
@@ -5712,19 +5742,19 @@ abstract class AppLocalizations {
   /// Error shown when the Windows setup step could not read its saved state.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not read Windows setup state.'**
+  /// **'Couldn\'t read the Windows setup state.'**
   String get onboardingWindowsStateReadFailed;
 
   /// Error shown when the Windows startup apps settings page could not be opened.
   ///
   /// In en, this message translates to:
-  /// **'Windows startup settings could not be opened.'**
+  /// **'Couldn\'t open Windows startup settings.'**
   String get onboardingWindowsStartupSettingsFailed;
 
   /// Non-blocking warning on Windows when Start at login did not change; Settings is the app's own settings screen.
   ///
   /// In en, this message translates to:
-  /// **'Start at login could not be updated. You can change it later in Settings.'**
+  /// **'Couldn\'t update Start at login. You can change it later in Settings.'**
   String get onboardingWindowsStartAtLoginChangeLater;
 
   /// Text shown while the Linux setup step detects the desktop session.
@@ -5880,13 +5910,13 @@ abstract class AppLocalizations {
   /// Error shown when the Linux setup step could not read the desktop integration status.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not read Linux integration status.'**
+  /// **'Couldn\'t read Linux integration status.'**
   String get onboardingLinuxStatusReadFailed;
 
   /// Error shown when the installation guide for the Linux desktop extension could not be opened.
   ///
   /// In en, this message translates to:
-  /// **'Desktop integration setup could not be opened.'**
+  /// **'Couldn\'t open desktop integration setup.'**
   String get onboardingLinuxSetupOpenFailed;
 
   /// Error shown when the user or system declined the Linux keyboard control permission.
@@ -5898,19 +5928,19 @@ abstract class AppLocalizations {
   /// Error shown on Linux when changing the Start at login setting failed.
   ///
   /// In en, this message translates to:
-  /// **'Start at login could not be updated.'**
+  /// **'Couldn\'t update Start at login.'**
   String get onboardingLinuxStartAtLoginFailed;
 
   /// Error shown when copypaste:// links could not be registered with the Linux desktop.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste links could not be registered.'**
+  /// **'Couldn\'t register CopyPaste links.'**
   String get onboardingLinuxLinksFailed;
 
   /// Error shown when re-checking the Linux desktop integration failed.
   ///
   /// In en, this message translates to:
-  /// **'Linux integration status could not be refreshed.'**
+  /// **'Couldn\'t refresh Linux integration status.'**
   String get onboardingLinuxStatusRefreshFailed;
 
   /// Error shown when setup cannot continue because the X11 session gives no clipboard access.
@@ -6018,7 +6048,7 @@ abstract class AppLocalizations {
   /// Description shown after the test copy arrived. History is the clipboard history screen name.
   ///
   /// In en, this message translates to:
-  /// **'A new copy reached your local History.'**
+  /// **'A new clip reached your local History.'**
   String get onboardingAndroidCopyReached;
 
   /// Instruction for the Android capture test.
@@ -6036,13 +6066,13 @@ abstract class AppLocalizations {
   /// Error shown when the Android setup step could not read the capture setup state.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste could not read Android setup state.'**
+  /// **'Couldn\'t read the Android setup state.'**
   String get onboardingAndroidStateReadFailed;
 
   /// Error shown when re-reading the Android capture setup state failed.
   ///
   /// In en, this message translates to:
-  /// **'Android capture state could not be refreshed.'**
+  /// **'Couldn\'t refresh the Android capture state.'**
   String get onboardingAndroidStateRefreshFailed;
 
   /// Error shown when the app cannot watch Android permission changes during setup.
@@ -6054,25 +6084,25 @@ abstract class AppLocalizations {
   /// Error shown when Android clipboard capture could not be turned on.
   ///
   /// In en, this message translates to:
-  /// **'Clipboard capture could not be enabled.'**
+  /// **'Couldn\'t enable clipboard capture.'**
   String get onboardingAndroidIntakeFailed;
 
   /// Error shown when switching to Limited capture could not stop background capture.
   ///
   /// In en, this message translates to:
-  /// **'Background capture could not be stopped.'**
+  /// **'Couldn\'t stop background capture.'**
   String get onboardingAndroidStopCaptureFailed;
 
   /// Error shown when the Android battery optimization settings could not be opened.
   ///
   /// In en, this message translates to:
-  /// **'Battery settings could not be opened.'**
+  /// **'Couldn\'t open battery settings.'**
   String get onboardingAndroidBatterySettingsFailed;
 
   /// Error shown when Shizuku permits the app but granting the Android capture permissions failed.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste is allowed in Shizuku, but capture access could not be applied.'**
+  /// **'Couldn\'t apply capture access. CopyPaste is allowed in Shizuku.'**
   String get onboardingAndroidGrantsFailed;
 
   /// Error shown when the app must first be allowed in the Shizuku app.
@@ -6096,19 +6126,19 @@ abstract class AppLocalizations {
   /// Error shown when Android background capture failed to start.
   ///
   /// In en, this message translates to:
-  /// **'Background capture could not be started.'**
+  /// **'Couldn\'t start background capture.'**
   String get onboardingAndroidStartCaptureFailed;
 
   /// Error shown when the Android capture setup could not be reopened from Settings.
   ///
   /// In en, this message translates to:
-  /// **'Android capture setup could not be opened.'**
+  /// **'Couldn\'t open Android capture setup.'**
   String get onboardingAndroidSetupOpenFailed;
 
   /// Error shown when the chosen Android capture mode or setup method could not be stored.
   ///
   /// In en, this message translates to:
-  /// **'Android setup choice could not be saved.'**
+  /// **'Couldn\'t save the Android setup choice.'**
   String get onboardingAndroidChoiceSaveFailed;
 
   /// Tab that lists optional modules available to install.
@@ -6270,7 +6300,7 @@ abstract class AppLocalizations {
   /// Error shown when uninstalling a module failed.
   ///
   /// In en, this message translates to:
-  /// **'The module could not be removed.'**
+  /// **'Couldn\'t remove the module.'**
   String get modulesRemoveFailed;
 
   /// Tooltip and screen reader label of the button that closes a module's settings panel.
@@ -6414,7 +6444,7 @@ abstract class AppLocalizations {
   /// Error shown when the module marketplace cannot be reached.
   ///
   /// In en, this message translates to:
-  /// **'Could not connect to the module marketplace.'**
+  /// **'Couldn\'t connect to the module marketplace.'**
   String get modulesMarketplaceConnectFailed;
 
   /// Error shown when the module marketplace request timed out.
@@ -6516,7 +6546,7 @@ abstract class AppLocalizations {
   /// Module card note when the app's own version is unknown, so compatibility cannot be checked.
   ///
   /// In en, this message translates to:
-  /// **'The installed CopyPaste version could not be verified.'**
+  /// **'Couldn\'t verify the installed CopyPaste version.'**
   String get modulesAppVersionUnverified;
 
   /// Module card note when the module does not support this app version; {version} is the app version number.
@@ -6540,25 +6570,25 @@ abstract class AppLocalizations {
   /// Error shown when SMS monitoring failed and the module could not be turned back off.
   ///
   /// In en, this message translates to:
-  /// **'SMS monitoring could not be started. The module is still enabled; disable it again to retry.'**
+  /// **'Couldn\'t start SMS monitoring. The module is still enabled. Disable it, then try again.'**
   String get modulesSmsMonitoringStillEnabled;
 
   /// Error shown when SMS monitoring failed and the module was turned off again.
   ///
   /// In en, this message translates to:
-  /// **'SMS monitoring could not be started. The module was disabled.'**
+  /// **'Couldn\'t start SMS monitoring. The module was disabled.'**
   String get modulesSmsMonitoringDisabled;
 
   /// Error shown when SMS monitoring failed and the module's on/off state is unknown.
   ///
   /// In en, this message translates to:
-  /// **'SMS monitoring could not be started. The module enabled state could not be confirmed.'**
+  /// **'Couldn\'t start SMS monitoring or confirm whether the module is enabled.'**
   String get modulesSmsMonitoringUnconfirmed;
 
   /// Error shown when watching for new SMS messages could not start.
   ///
   /// In en, this message translates to:
-  /// **'SMS monitoring could not be started.'**
+  /// **'Couldn\'t start SMS monitoring.'**
   String get modulesSmsMonitoringFailed;
 
   /// Error shown when SMS setup is opened on a platform other than Android.
@@ -6576,13 +6606,13 @@ abstract class AppLocalizations {
   /// Notice shown when the app could not check whether an enabled SMS module is being monitored.
   ///
   /// In en, this message translates to:
-  /// **'SMS monitoring could not be checked.'**
+  /// **'Couldn\'t check SMS monitoring.'**
   String get modulesSmsMonitoringUnavailable;
 
   /// Error shown when a module action failed for an unknown reason.
   ///
   /// In en, this message translates to:
-  /// **'The module operation could not be completed.'**
+  /// **'Couldn\'t complete the module operation.'**
   String get modulesOperationIncomplete;
 
   /// Error shown when an installed module declares a system event this app does not support.
@@ -6624,7 +6654,7 @@ abstract class AppLocalizations {
   /// Error shown when the SMS permission state could not be read.
   ///
   /// In en, this message translates to:
-  /// **'SMS access could not be verified.'**
+  /// **'Couldn\'t verify SMS access.'**
   String get modulesSmsVerifyFailed;
 
   /// Error shown when the notification permission needed by the SMS module was declined. SMS Codes is the module name.
@@ -6642,7 +6672,7 @@ abstract class AppLocalizations {
   /// Error shown when an SMS setup action failed for an unknown reason.
   ///
   /// In en, this message translates to:
-  /// **'SMS access could not be configured.'**
+  /// **'Couldn\'t configure SMS access.'**
   String get modulesSmsConfigureFailed;
 
   /// Primary button on the Linux setup step when clipboard capture works but Quick Paste is not set up yet; continuing keeps basic clipboard history only.
@@ -6684,13 +6714,13 @@ abstract class AppLocalizations {
   /// Reason shown in the operating system's identity prompt for unlocking secret items for the current surface (Quick Paste, the Android keyboard panel or History). The macos form is a lowercase clause that macOS inserts into its own sentence "<App> is trying to <reason>." in the system language; the other form is a standalone phrase.
   ///
   /// In en, this message translates to:
-  /// **'{platform, select, macos{unlock secret items} other{Unlock secret items}}'**
+  /// **'{platform, select, macos{unlock secret clips} other{Unlock secret clips}}'**
   String deviceAuthReasonUnlockSecrets(String platform);
 
   /// Reason shown in the operating system's identity prompt for copying a secret item, for example from the tray Recent menu. The macos form is a lowercase clause that macOS inserts into its own sentence "<App> is trying to <reason>." in the system language; the other form is a standalone phrase.
   ///
   /// In en, this message translates to:
-  /// **'{platform, select, macos{copy a secret item} other{Copy a secret item}}'**
+  /// **'{platform, select, macos{copy a secret clip} other{Copy a secret clip}}'**
   String deviceAuthReasonCopySecret(String platform);
 
   /// State word shown beside a switch that is turned on. Adjective; keep it as short as possible.
@@ -6708,7 +6738,7 @@ abstract class AppLocalizations {
   /// Settings error message, shown with a retry action, when Quick Paste fails to start for a reason other than its shortcut being refused. Quick Paste is a feature name.
   ///
   /// In en, this message translates to:
-  /// **'Quick Paste could not start, so its shortcut does not work.'**
+  /// **'Couldn\'t start Quick Paste, so its shortcut doesn\'t work.'**
   String get settingsQuickPasteStartFailed;
 
   /// Warning in the Quick Paste shortcut row when the system refuses the global shortcut because another application already uses it.
@@ -6987,12 +7017,6 @@ abstract class AppLocalizations {
   /// **'{size} GiB'**
   String sharedSizeGibibytes(String size);
 
-  /// Short storage usage in the application header, such as '2.1 of 5 GiB'. used is the used amount, without its unit when it shares the quota's unit; quota is the storage quota with its unit.
-  ///
-  /// In en, this message translates to:
-  /// **'{used} of {quota}'**
-  String storageUsageShort(String used, String quota);
-
   /// Storage used by unpinned history against the storage quota, such as '2.1 GiB used of 5 GiB'.
   ///
   /// In en, this message translates to:
@@ -7022,12 +7046,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{usage} · {detail}'**
   String storageUsageDetail(String usage, String detail);
-
-  /// Screen reader label of the header button that shows storage usage and opens the storage settings; usage is the usage summary.
-  ///
-  /// In en, this message translates to:
-  /// **'Storage: {usage}'**
-  String storageHeaderSemanticsLabel(String usage);
 
   /// Body of the confirmation shown before a storage quota smaller than the current usage removes the oldest unpinned clips. size is the chosen quota; used is the storage unpinned history uses now.
   ///
@@ -7140,13 +7158,13 @@ abstract class AppLocalizations {
   /// Tray row with the number of items in the Paste Queue. Paste Queue is a product name.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Paste Queue: 1 item} other{Paste Queue: {count} items}}'**
+  /// **'{count, plural, =1{Paste Queue: 1 clip} other{Paste Queue: {count} clips}}'**
   String trayPasteQueue(int count);
 
   /// Tray row while the Paste Queue collects copies, with its number of items.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{Collecting: 1 item} other{Collecting: {count} items}}'**
+  /// **'{count, plural, =1{Collecting: 1 clip} other{Collecting: {count} clips}}'**
   String trayPasteQueueCollecting(int count);
 
   /// Tray submenu listing captures that content rules did not save, with their number.
@@ -7380,7 +7398,7 @@ abstract class AppLocalizations {
   /// Error when saving a pipeline fails.
   ///
   /// In en, this message translates to:
-  /// **'The pipeline could not be saved.'**
+  /// **'Couldn\'t save the pipeline.'**
   String get transformsSavePipelineFailed;
 
   /// Label of the pipeline name field.
@@ -7464,7 +7482,7 @@ abstract class AppLocalizations {
   /// Error when the transform catalogue or settings cannot be loaded.
   ///
   /// In en, this message translates to:
-  /// **'Transforms could not be loaded.'**
+  /// **'Couldn\'t load transforms.'**
   String get transformsLoadFailed;
 
   /// Title shown when the palette opens on an image, file or color item.
@@ -7962,7 +7980,7 @@ abstract class AppLocalizations {
   /// Error when deleting a pipeline fails.
   ///
   /// In en, this message translates to:
-  /// **'The pipeline could not be deleted.'**
+  /// **'Couldn\'t delete the pipeline.'**
   String get transformsDeletePipelineFailed;
 
   /// Placeholder of the selector that adds a step to a pipeline.
@@ -8166,7 +8184,7 @@ abstract class AppLocalizations {
   /// Settings search result description for the capture mode row.
   ///
   /// In en, this message translates to:
-  /// **'See how copies from other apps are saved.'**
+  /// **'See how clips from other apps are saved.'**
   String get quickAccessCaptureTierSearchDescription;
 
   /// Space-separated search keywords for the capture mode row; translate and add local synonyms.
@@ -8178,13 +8196,13 @@ abstract class AppLocalizations {
   /// Capture mode status: background capture granted through Shizuku or ADB saves every copy.
   ///
   /// In en, this message translates to:
-  /// **'Full: every copy is saved in the background'**
+  /// **'Full: every clip is saved in the background'**
   String get quickAccessTierFull;
 
   /// Capture mode status: the clips keyboard is the current keyboard and saves each copy.
   ///
   /// In en, this message translates to:
-  /// **'Clips keyboard: saves every copy while selected'**
+  /// **'Clips keyboard: saves every clip while selected'**
   String get quickAccessTierPanelCollecting;
 
   /// Capture mode status: the clips keyboard is turned on and saves the clipboard when it opens.
@@ -8424,7 +8442,7 @@ abstract class AppLocalizations {
   /// Button label in Quick Paste that verifies the device owner to show and paste secret items.
   ///
   /// In en, this message translates to:
-  /// **'Unlock secret items'**
+  /// **'Unlock secret clips'**
   String get quickPasteUnlockSecrets;
 
   /// Chip in Quick Paste naming the transform pipeline that Enter pastes text through.
@@ -8460,7 +8478,7 @@ abstract class AppLocalizations {
   /// Error title when the content rules cannot be read.
   ///
   /// In en, this message translates to:
-  /// **'Content rules could not be loaded.'**
+  /// **'Couldn\'t load content rules.'**
   String get rulesLoadFailed;
 
   /// Button and editor title that creates a content rule.
@@ -8532,7 +8550,7 @@ abstract class AppLocalizations {
   /// Description of the user rules list.
   ///
   /// In en, this message translates to:
-  /// **'Run in order on new copies.'**
+  /// **'Run in order on new clips.'**
   String get rulesMyRulesDescription;
 
   /// Search keywords for the user rules list.
@@ -8616,7 +8634,7 @@ abstract class AppLocalizations {
   /// Description of the skip log row.
   ///
   /// In en, this message translates to:
-  /// **'Copies your rules didn\'t save on this device.'**
+  /// **'Clips your rules didn\'t save on this device.'**
   String get rulesSkipLogDescription;
 
   /// Search keywords for the skip log row.
@@ -8634,7 +8652,7 @@ abstract class AppLocalizations {
   /// Skip log text when no copy was skipped.
   ///
   /// In en, this message translates to:
-  /// **'No copies were skipped.'**
+  /// **'No clips were skipped.'**
   String get rulesSkipLogEmpty;
 
   /// Skip log entry when the source app is not known.
@@ -8646,7 +8664,7 @@ abstract class AppLocalizations {
   /// Condition part of a rule summary when the rule has no conditions.
   ///
   /// In en, this message translates to:
-  /// **'Any copy'**
+  /// **'Any clip'**
   String get rulesMatchesEverything;
 
   /// One-line rule summary: its conditions, an arrow, its actions.
@@ -8778,7 +8796,7 @@ abstract class AppLocalizations {
   /// Editor label of a rule without conditions, which applies to every copy.
   ///
   /// In en, this message translates to:
-  /// **'No conditions: this rule applies to every copy.'**
+  /// **'No conditions: this rule applies to every clip.'**
   String get rulesNoConditions;
 
   /// Button that adds a condition.
@@ -8898,7 +8916,7 @@ abstract class AppLocalizations {
   /// Inline notice on a source app condition: Android cannot evaluate it outside the CopyPaste keyboard.
   ///
   /// In en, this message translates to:
-  /// **'On Android, only copies made with the clips keyboard match.'**
+  /// **'On Android, only clips copied with the clips keyboard match.'**
   String get rulesSourceAppNotice;
 
   /// Inline notice on a privacy marker condition.
@@ -8952,7 +8970,7 @@ abstract class AppLocalizations {
   /// Shown under the Don't save action.
   ///
   /// In en, this message translates to:
-  /// **'Matching copies are never stored, indexed or synced.'**
+  /// **'Matching clips are never stored, indexed or synced.'**
   String get rulesDontSaveWarning;
 
   /// A duration in minutes.
@@ -8976,7 +8994,7 @@ abstract class AppLocalizations {
   /// Option of the Delete after action.
   ///
   /// In en, this message translates to:
-  /// **'Also clear the clipboard if it still holds this copy.'**
+  /// **'Also clear the clipboard if it still holds this clip.'**
   String get rulesClearClipboardAtExpiry;
 
   /// Shown in the Add tags action when no tags exist.
@@ -9060,7 +9078,7 @@ abstract class AppLocalizations {
   /// Shown when the rule test fails.
   ///
   /// In en, this message translates to:
-  /// **'The test could not run.'**
+  /// **'Couldn\'t run the test.'**
   String get rulesTestFailed;
 
   /// Button that previews the rule against recent history.
@@ -9072,7 +9090,7 @@ abstract class AppLocalizations {
   /// Alert title when saving a rule fails.
   ///
   /// In en, this message translates to:
-  /// **'The rule could not be saved.'**
+  /// **'Couldn\'t save the rule.'**
   String get rulesSaveFailed;
 
   /// Editor notice for a rule a newer version wrote.
@@ -9084,7 +9102,7 @@ abstract class AppLocalizations {
   /// A problem the runtime found in a rule, by error code.
   ///
   /// In en, this message translates to:
-  /// **'{code, select, invalid_definition{The rule could not be read.} unsupported_schema{This rule needs a newer version of CopyPaste.} unknown_condition_type{This condition needs a newer version of CopyPaste.} unknown_action_type{This action needs a newer version of CopyPaste.} too_many_conditions{A rule can have up to 20 conditions.} too_many_actions{A rule can have up to 8 actions.} too_many_rules{Only the first 200 rules run.} no_actions{Add at least one action.} conflicting_actions{“Don\'t save” can\'t be combined with other actions.} duplicate_action{Each action can be used only once.} empty_value{Enter a value.} empty_list{Choose at least one value.} too_many_values{Choose up to 64 values.} invalid_value{This value is not valid.} pattern_too_long{Patterns can be up to 2,000 characters.} unsupported_look_around{Look-ahead and look-behind are not supported. Use two conditions with “All conditions match” instead.} unsupported_backreference{Backreferences are not supported.} pattern_too_large{This pattern is too complex. Simplify its repetitions.} invalid_pattern{This pattern is not valid.} invalid_duration{Choose a duration from 1 minute to 90 days.} invalid_tags{Choose at least one tag.} invalid_transform{Choose a transform.} other{This rule has a problem.}}'**
+  /// **'{code, select, invalid_definition{Couldn\'t read the rule.} unsupported_schema{This rule needs a newer version of CopyPaste.} unknown_condition_type{This condition needs a newer version of CopyPaste.} unknown_action_type{This action needs a newer version of CopyPaste.} too_many_conditions{A rule can have up to 20 conditions.} too_many_actions{A rule can have up to 8 actions.} too_many_rules{Only the first 200 rules run.} no_actions{Add at least one action.} conflicting_actions{“Don\'t save” can\'t be combined with other actions.} duplicate_action{Each action can be used only once.} empty_value{Enter a value.} empty_list{Choose at least one value.} too_many_values{Choose up to 64 values.} invalid_value{This value is not valid.} pattern_too_long{Patterns can be up to 2,000 characters.} unsupported_look_around{Look-ahead and look-behind are not supported. Use two conditions with “All conditions match” instead.} unsupported_backreference{Backreferences are not supported.} pattern_too_large{This pattern is too complex. Simplify its repetitions.} invalid_pattern{This pattern is not valid.} invalid_duration{Choose a duration from 1 minute to 90 days.} invalid_tags{Choose at least one tag.} invalid_transform{Choose a transform.} other{This rule has a problem.}}'**
   String rulesProblem(String code);
 
   /// One line of a rule trace: a rule or condition and its result.
@@ -9120,13 +9138,13 @@ abstract class AppLocalizations {
   /// Trace note under a condition whose attribute is unknown for the copy.
   ///
   /// In en, this message translates to:
-  /// **'Unknown for this copy, so it doesn\'t match.'**
+  /// **'Unknown for this clip, so it doesn\'t match.'**
   String get rulesTraceUnknownReason;
 
   /// Trace note under a rule that could not run on this device.
   ///
   /// In en, this message translates to:
-  /// **'This rule couldn\'t run, so matches are saved as secret.'**
+  /// **'Couldn\'t run this rule, so matches are saved as secret.'**
   String get rulesTraceRuleError;
 
   /// Heading of the combined result in a trace.
@@ -9138,7 +9156,7 @@ abstract class AppLocalizations {
   /// Trace result when no rule changes the copy.
   ///
   /// In en, this message translates to:
-  /// **'No rule changes this copy.'**
+  /// **'No rule changes this clip.'**
   String get rulesTraceNoEffect;
 
   /// Trace result: the copy is not saved.
@@ -9258,7 +9276,7 @@ abstract class AppLocalizations {
   /// Shown when the preview cannot run.
   ///
   /// In en, this message translates to:
-  /// **'The preview could not run.'**
+  /// **'Couldn\'t run the preview.'**
   String get rulesPreviewFailed;
 
   /// Confirmation title before applying a rule that deletes clips.
@@ -9300,7 +9318,7 @@ abstract class AppLocalizations {
   /// Apply report: clips that could not be changed.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{1 clip could not be changed} other{{count} clips could not be changed}}'**
+  /// **'{count, plural, =1{Couldn\'t change 1 clip} other{Couldn\'t change {count} clips}}'**
   String rulesApplyFailed(int count);
 
   /// Shown after applying was stopped.
@@ -9372,7 +9390,7 @@ abstract class AppLocalizations {
   /// Error when a paired device could not be reached or refused the send.
   ///
   /// In en, this message translates to:
-  /// **'{device} couldn\'t take the clip. Make sure it\'s online and try again.'**
+  /// **'Couldn\'t send the clip to {device}. Make sure it\'s online and try again.'**
   String historySendFailed(String device);
 
   /// Error when paired devices could not be listed or the send could not start.
@@ -9432,13 +9450,13 @@ abstract class AppLocalizations {
   /// Error toast when an expiring clip could not be kept.
   ///
   /// In en, this message translates to:
-  /// **'This clip could not be kept.'**
+  /// **'Couldn\'t keep this clip.'**
   String get historyKeepFailed;
 
   /// Error shown when the content-rule explanation of a clip could not be loaded.
   ///
   /// In en, this message translates to:
-  /// **'The explanation could not be loaded.'**
+  /// **'Couldn\'t load the explanation.'**
   String get historyExplainFailed;
 
   /// Countdown of an expiring clip with less than one minute left.
@@ -9540,7 +9558,7 @@ abstract class AppLocalizations {
   /// Error when an answer to a module question could not be sent.
   ///
   /// In en, this message translates to:
-  /// **'Your answer was not sent.'**
+  /// **'Couldn\'t send your answer.'**
   String get modulesPromptAnswerFailed;
 
   /// System notification text for a module question that arrives while the app is hidden.
@@ -9588,7 +9606,7 @@ abstract class AppLocalizations {
   /// Summary of the Diagnostics settings section.
   ///
   /// In en, this message translates to:
-  /// **'Runtime logs for troubleshooting. Clipboard content is never logged.'**
+  /// **'Troubleshooting logs. Clipboard content is never logged.'**
   String get settingsSectionDiagnosticsSummary;
 
   /// Placeholder of the Diagnostics log search field.
@@ -9684,13 +9702,13 @@ abstract class AppLocalizations {
   /// Toast message when the Diagnostics export fails.
   ///
   /// In en, this message translates to:
-  /// **'The log file could not be saved.'**
+  /// **'Couldn\'t save the log file.'**
   String get diagnosticsExportFailedMessage;
 
   /// Error title when the Diagnostics log cannot be read.
   ///
   /// In en, this message translates to:
-  /// **'Logs could not be loaded'**
+  /// **'Couldn\'t load logs'**
   String get diagnosticsLoadFailed;
 
   /// Shown when no log entry matches the Diagnostics filters.
@@ -9756,7 +9774,7 @@ abstract class AppLocalizations {
   /// Error when Android overlay permission settings cannot be opened.
   ///
   /// In en, this message translates to:
-  /// **'Overlay settings could not be opened.'**
+  /// **'Couldn\'t open overlay settings.'**
   String get onboardingAndroidOverlaySettingsFailed;
 
   /// Setting that keeps sync running while the Android app is closed.
@@ -9858,7 +9876,7 @@ abstract class AppLocalizations {
   /// One-line description of Start in background. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'When CopyPaste starts at login, keep the window closed.'**
+  /// **'Keep the window closed at login.'**
   String get settingsStartInBackgroundDescription;
 
   /// General setting title: desktop windows show the system's translucent, blurred material.
@@ -9870,7 +9888,7 @@ abstract class AppLocalizations {
   /// One-line description of Glass effect. The system setting is macOS Reduce transparency or Windows Transparency effects.
   ///
   /// In en, this message translates to:
-  /// **'Blur the desktop behind the window. Turns off when the system reduces transparency.'**
+  /// **'Blur the desktop behind the window when the system allows.'**
   String get settingsWindowGlassDescription;
 
   /// Clipboard setting title.
@@ -9882,7 +9900,7 @@ abstract class AppLocalizations {
   /// One-line description of Restore clipboard on startup.
   ///
   /// In en, this message translates to:
-  /// **'Put the latest clip back on an empty clipboard at start. Secret clips are skipped.'**
+  /// **'Put the latest clip back on an empty clipboard, unless secret.'**
   String get settingsRestoreClipboardDescription;
 
   /// Storage row title.
@@ -9900,7 +9918,7 @@ abstract class AppLocalizations {
   /// Error when the storage breakdown fails to load.
   ///
   /// In en, this message translates to:
-  /// **'Storage usage could not be read.'**
+  /// **'Couldn\'t read storage usage.'**
   String get settingsStorageUsageUnavailable;
 
   /// Storage breakdown label: the clipboard history database.
@@ -9972,7 +9990,7 @@ abstract class AppLocalizations {
   /// Error when clearing the cache fails.
   ///
   /// In en, this message translates to:
-  /// **'The cache could not be cleared.'**
+  /// **'Couldn\'t clear the cache.'**
   String get settingsClearCacheFailed;
 
   /// Storage row title.
@@ -10002,7 +10020,7 @@ abstract class AppLocalizations {
   /// Error when a folder cannot be shown.
   ///
   /// In en, this message translates to:
-  /// **'The folder could not be opened.'**
+  /// **'Couldn\'t open the folder.'**
   String get settingsOpenFolderFailed;
 
   /// Storage switch title.
@@ -10026,7 +10044,7 @@ abstract class AppLocalizations {
   /// One-line description of Upgrade backups.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted copies made before data upgrades. The latest 5 are kept.'**
+  /// **'Encrypted backups made before data upgrades. Latest 5 kept.'**
   String get settingsUpgradeBackupsDescription;
 
   /// Shown when no upgrade backup exists.
@@ -10068,7 +10086,7 @@ abstract class AppLocalizations {
   /// One-line description of Download updates in background.
   ///
   /// In en, this message translates to:
-  /// **'Fetch and verify a found update so installing is instant. Waits on metered networks and in low-power mode.'**
+  /// **'Download and verify updates ahead so installing is instant.'**
   String get settingsDownloadUpdatesDescription;
 
   /// Update row description after a background download. CopyPaste is the product name.
@@ -10197,65 +10215,35 @@ abstract class AppLocalizations {
   /// **'Sync your clipboard between your own devices. Everything stays encrypted.'**
   String get onboardingSpaceSubtitle;
 
-  /// Device space UI text.
+  /// Title of the first choice on the Devices step of first-run setup: this is the user's first device with the app, so there is nothing to pair with yet. Choosing it finishes setup.
   ///
   /// In en, this message translates to:
-  /// **'Create a space'**
-  String get onboardingSpaceCreateTitle;
+  /// **'This is my first device'**
+  String get onboardingDevicesFirstTitle;
 
-  /// Device space UI text.
+  /// Description under the first-device choice on the Devices step of first-run setup. Devices is the name of the app section where devices are paired.
   ///
   /// In en, this message translates to:
-  /// **'This is my first device with CopyPaste.'**
-  String get onboardingSpaceCreateDescription;
+  /// **'Pair others later from Devices.'**
+  String get onboardingDevicesFirstDescription;
 
-  /// Device space UI text.
+  /// Title of the second choice on the Devices step of first-run setup, and heading of the pairing step it opens: pair this device with one that already runs the app.
   ///
   /// In en, this message translates to:
-  /// **'Join a space'**
-  String get onboardingSpaceJoinTitle;
+  /// **'Pair with another device'**
+  String get onboardingDevicesPairTitle;
 
-  /// Device space UI text.
+  /// Description under the pair choice on the Devices step of first-run setup; "it" is the other device. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
-  /// **'I already use CopyPaste on another device.'**
-  String get onboardingSpaceJoinDescription;
+  /// **'CopyPaste is already on it.'**
+  String get onboardingDevicesPairDescription;
 
   /// Device space UI text.
   ///
   /// In en, this message translates to:
   /// **'Later'**
   String get onboardingSpaceLater;
-
-  /// Device space UI text.
-  ///
-  /// In en, this message translates to:
-  /// **'Add your other devices now or later in Devices.'**
-  String get onboardingReadySpaceCreated;
-
-  /// Device space UI text.
-  ///
-  /// In en, this message translates to:
-  /// **'Next, confirm the code shown on your other device.'**
-  String get onboardingReadyJoin;
-
-  /// Device space UI text.
-  ///
-  /// In en, this message translates to:
-  /// **'Add device'**
-  String get onboardingAddDeviceNow;
-
-  /// Device space UI text.
-  ///
-  /// In en, this message translates to:
-  /// **'Join now'**
-  String get onboardingJoinNow;
-
-  /// Device space UI text.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome'**
-  String get onboardingBadgeWelcome;
 
   /// Device space UI text.
   ///
@@ -10268,24 +10256,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Devices'**
   String get onboardingBadgeDevices;
-
-  /// Device space UI text.
-  ///
-  /// In en, this message translates to:
-  /// **'Ready'**
-  String get onboardingBadgeReady;
-
-  /// Device space UI text.
-  ///
-  /// In en, this message translates to:
-  /// **'Join your space'**
-  String get onboardingPairJoinTitle;
-
-  /// Device space UI text.
-  ///
-  /// In en, this message translates to:
-  /// **'On your other device, open CopyPaste and join with this code or QR code.'**
-  String get onboardingPairAddDeviceSubtitle;
 
   /// Device space UI text.
   ///
@@ -10304,18 +10274,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try again, or continue and pair later in Devices.'**
   String get onboardingPairInterruptedMessage;
-
-  /// Ready-step message after pairing in the welcome tour. The paired device's name is shown in the card below it.
-  ///
-  /// In en, this message translates to:
-  /// **'Your clipboard now syncs between your devices.'**
-  String get onboardingReadyPaired;
-
-  /// Device space UI text.
-  ///
-  /// In en, this message translates to:
-  /// **'You can pair your devices anytime in Devices.'**
-  String get onboardingReadyPairLater;
 
   /// Settings section with global keyboard shortcuts.
   ///
@@ -10434,7 +10392,7 @@ abstract class AppLocalizations {
   /// Failure reason: the CopyPaste background service could not start.
   ///
   /// In en, this message translates to:
-  /// **'CopyPaste couldn\'t start its background service. Restart the app.'**
+  /// **'Couldn\'t start the CopyPaste background service. Restart the app.'**
   String get errorRuntimeStartFailed;
 
   /// Failure reason: the CopyPaste background service is still starting.
@@ -10458,7 +10416,7 @@ abstract class AppLocalizations {
   /// Failure reason: another paired device could not be reached.
   ///
   /// In en, this message translates to:
-  /// **'The other device couldn\'t be reached. Check that it\'s online.'**
+  /// **'Couldn\'t reach the other device. Check that it\'s online.'**
   String get errorPeerUnreachable;
 
   /// Failure reason: another device runs a CopyPaste version that cannot talk to this one.
@@ -10500,7 +10458,7 @@ abstract class AppLocalizations {
   /// Description of the settings row that deletes all local data.
   ///
   /// In en, this message translates to:
-  /// **'Removes history, settings and the encryption key, then closes CopyPaste.'**
+  /// **'Removes history, settings and the encryption key, then quits.'**
   String get settingsEraseAllDataDescription;
 
   /// Button that starts deleting all local data.
@@ -10518,13 +10476,13 @@ abstract class AppLocalizations {
   /// Message of the dialog confirming deletion of all local data.
   ///
   /// In en, this message translates to:
-  /// **'History, files, settings and the encryption key on this device will be deleted and CopyPaste will close. Paired devices and cloud copies stay. This cannot be undone.'**
+  /// **'History, files, settings and the encryption key on this device will be deleted and CopyPaste will close. Paired devices and cloud copies stay. This can\'t be undone.'**
   String get settingsEraseAllDataConfirmMessage;
 
   /// Error shown when deleting all local data fails.
   ///
   /// In en, this message translates to:
-  /// **'Some CopyPaste data could not be deleted.'**
+  /// **'Couldn\'t delete some CopyPaste data.'**
   String get settingsEraseAllDataFailed;
 }
 

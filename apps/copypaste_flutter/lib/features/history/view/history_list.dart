@@ -152,6 +152,12 @@ class HistoryListState extends State<HistoryList> {
           ?.findAncestorWidgetOfExactType<EditableText>() !=
       null;
 
+  /// Whether a toolbar control, rather than the list, holds the focus.
+  bool get _toolbarFocused =>
+      FocusManager.instance.primaryFocus?.context
+          ?.findAncestorWidgetOfExactType<HistoryToolbar>() !=
+      null;
+
   /// Shortcuts for the selected clip, unless a text field owns them:
   /// copy, and the edit and transform actions.
   static final _clipShortcuts = {
@@ -159,12 +165,27 @@ class HistoryListState extends State<HistoryList> {
     LogicalKeyboardKey.keyT: HistoryClipAction.transform,
   };
 
+  /// Plain arrows only: with a modifier they belong to other controls, such
+  /// as reordering a pinned clip.
+  static const _previousClip = SingleActivator(LogicalKeyboardKey.arrowUp);
+  static const _nextClip = SingleActivator(LogicalKeyboardKey.arrowDown);
+
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
-    final id = controller.selection.selectedId;
-    if (id == null || controller.bulk.isBulkSelecting || _editingText) {
+    if (controller.bulk.isBulkSelecting || _editingText) {
       return KeyEventResult.ignored;
     }
     final keyboard = HardwareKeyboard.instance;
+    final step = _previousClip.accepts(event, keyboard)
+        ? -1
+        : _nextClip.accepts(event, keyboard)
+        ? 1
+        : 0;
+    if (step != 0 && controller.window.state == HistoryLoadState.ready) {
+      _moveSelection(step);
+      return KeyEventResult.handled;
+    }
+    final id = controller.selection.selectedId;
+    if (id == null) return KeyEventResult.ignored;
     if (desktopShortcut(LogicalKeyboardKey.keyC).accepts(event, keyboard)) {
       unawaited(copyHistoryClip(context, controller: controller, clipId: id));
       return KeyEventResult.handled;
@@ -188,6 +209,108 @@ class HistoryListState extends State<HistoryList> {
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
+  }
+
+  /// Selects the neighbouring clip and brings its row into view.
+  void _moveSelection(int offset) {
+    final id = controller.selection.selectAdjacent(
+      offset,
+      orderedIds: orderedIds,
+      fallbackId: _firstVisibleClip,
+    );
+    if (id != null) unawaited(_reveal(id));
+  }
+
+  /// The first clip whose row is on screen.
+  String? get _firstVisibleClip {
+    final extent = visibleExtent;
+    if (extent == null) return null;
+    for (final id in orderedIds) {
+      final span = rowSpan(id);
+      if (span != null && span.$2 > 0 && span.$1 < extent) return id;
+    }
+    return null;
+  }
+
+  /// Scrolls the least that shows the whole row of [id], paging towards a
+  /// row the list has not built yet.
+  Future<void> _reveal(String id) async {
+    if (controller.window.clipById(id) == null) {
+      await controller.window.materializeId(id);
+    }
+    await WidgetsBinding.instance.endOfFrame;
+    while (mounted &&
+        controller.selection.selectedId == id &&
+        scrollController.hasClients) {
+      final extent = visibleExtent;
+      if (extent == null) return;
+      final position = scrollController.position;
+      final span = rowSpan(id);
+      final double delta;
+      if (span != null) {
+        // The inset keeps the card's ring inside the viewport.
+        final top = span.$1 - AppTheme.focusRingInset;
+        delta = top < 0 || span.$2 - top > extent
+            ? top
+            : math.max(0.0, span.$2 - extent);
+      } else {
+        final target = orderedIds.indexOf(id);
+        final built = orderedIds.indexWhere((row) => rowSpan(row) != null);
+        if (target < 0 || built < 0) return;
+        delta = position.viewportDimension * (target < built ? -1 : 1);
+      }
+      final offset = (position.pixels + delta).clamp(
+        position.minScrollExtent,
+        position.maxScrollExtent,
+      );
+      if (offset == position.pixels) return;
+      scrollController.jumpTo(offset);
+      if (span != null) return;
+      await WidgetsBinding.instance.endOfFrame;
+    }
+  }
+
+  void _clearSearch() {
+    searchController.clear();
+    final window = controller.window;
+    unawaited(window.updateQuery(window.query.copyWith(search: '')));
+    controller.searchSuggestions.update('', window.query, window.facets);
+  }
+
+  void _resetFilters() {
+    searchController.clear();
+    unawaited(controller.window.resetFilters());
+  }
+
+  /// The longest search text the empty state quotes in full.
+  static const _quotedSearchLength = 40;
+
+  /// Says why nothing is listed, with the action that widens the result.
+  Widget _emptyState(BuildContext context) {
+    final window = controller.window;
+    final search = window.query.search.trim().characters;
+    if (search.isNotEmpty) {
+      return StateView.empty(
+        title: context.l10n.historySearchNoMatchesTitle(
+          search.length > _quotedSearchLength
+              ? '${search.take(_quotedSearchLength)}…'
+              : search.string,
+        ),
+        actionLabel: context.l10n.historyClearSearch,
+        onAction: _clearSearch,
+      );
+    }
+    if (!window.hasUnfilteredQuery) {
+      return StateView.empty(
+        title: context.l10n.historyFiltersNoMatchesTitle,
+        actionLabel: context.l10n.historyResetFilters,
+        onAction: _resetFilters,
+      );
+    }
+    return StateView.empty(
+      title: context.l10n.historyEmptyTitle,
+      message: context.l10n.historyEmptyMessage,
+    );
   }
 
   @override
@@ -228,12 +351,7 @@ class HistoryListState extends State<HistoryList> {
             const Gap(AppSpacing.md),
             _SkippedRowsWarning(count: controller.window.skippedUndecryptable),
           ],
-          Expanded(
-            child: StateView.empty(
-              title: context.l10n.historyEmptyTitle,
-              message: context.l10n.historyEmptyMessage,
-            ),
-          ),
+          Expanded(child: _emptyState(context)),
         ],
       );
     }
@@ -424,7 +542,11 @@ class HistoryListState extends State<HistoryList> {
               additive: additive,
             );
           } else {
-            if (!_focus.hasFocus || _editingText) _focus.requestFocus();
+            // The list takes the keyboard from a field or toolbar control,
+            // so the arrows move the selection; a focused row keeps its ring.
+            if (!_focus.hasFocus || _editingText || _toolbarFocused) {
+              _focus.requestFocus();
+            }
             onSelected(clip);
           }
         },

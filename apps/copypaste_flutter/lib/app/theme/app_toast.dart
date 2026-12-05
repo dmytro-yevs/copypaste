@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:copypaste_flutter/app/theme/app_icon_frame.dart';
+import 'package:flutter/semantics.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import 'app_motion.dart';
@@ -30,8 +33,10 @@ class AppToast extends StatelessWidget {
   final String? actionLabel;
   final VoidCallback? onAction;
 
-  /// A toast with an action stays twice as long while assistive technology
-  /// is active, so the action can still be reached.
+  /// Every toast is announced to assistive technology as it appears. A
+  /// failure stays twice as long as other toasts; so does a toast with an
+  /// action while assistive technology is active, so the action can still be
+  /// reached.
   static ToastOverlay show(
     BuildContext context, {
     required String title,
@@ -55,7 +60,9 @@ class AppToast extends StatelessWidget {
         MediaQuery.maybeAccessibleNavigationOf(context) == true;
     final overlay = showToast(
       context: context,
-      showDuration: accessible
+      showDuration: tone == AppToastTone.error
+          ? AppMotion.toastFailureHold
+          : accessible
           ? AppMotion.toastActionHoldAccessible
           : AppMotion.toastHold,
       builder: (context, overlay) => AppToast(
@@ -71,6 +78,17 @@ class AppToast extends StatelessWidget {
               },
       ),
     );
+    // Where the platform discourages direct announcements, the toast is a
+    // live region instead.
+    if (MediaQuery.supportsAnnounceOf(context)) {
+      unawaited(
+        SemanticsService.sendAnnouncement(
+          View.of(context),
+          message == null ? title : '$title\n$message',
+          Directionality.of(context),
+        ),
+      );
+    }
     if (tone == AppToastTone.error) {
       _lastError = overlay;
       _lastErrorMessage = failure;
@@ -103,19 +121,21 @@ class AppToast extends StatelessWidget {
             onPressed: onAction,
             child: Text(actionLabel!),
           );
-    if (tone == AppToastTone.error) {
-      return Alert.destructive(
-        leading: AppIconFrame(child: Icon(icon)),
-        title: Text(title),
-        content: content,
-        trailing: action,
-      );
-    }
-    return Alert(
-      leading: AppIconFrame(child: Icon(icon)),
-      title: Text(title),
-      content: content,
-      trailing: action,
-    );
+    final alert = tone == AppToastTone.error
+        ? Alert.destructive(
+            leading: AppIconFrame(child: Icon(icon)),
+            title: Text(title),
+            content: content,
+            trailing: action,
+          )
+        : Alert(
+            leading: AppIconFrame(child: Icon(icon)),
+            title: Text(title),
+            content: content,
+            trailing: action,
+          );
+    return MediaQuery.supportsAnnounceOf(context)
+        ? alert
+        : Semantics(container: true, liveRegion: true, child: alert);
   }
 }

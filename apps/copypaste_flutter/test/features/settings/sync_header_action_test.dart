@@ -525,6 +525,42 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('an empty sync drawer starts pairing on the Devices screen', (
+    tester,
+  ) async {
+    final repository = FakeSettingsRepository()
+      ..capture = const CaptureSettingsState(
+        running: true,
+        paused: false,
+        epoch: 0,
+        syncStatus: SyncStatus(revision: 1, phase: SyncPhase.waiting),
+      );
+    final controller = _controller(repository);
+    final devices = _InvitingDevices();
+    addTearDown(controller.dispose);
+    addTearDown(devices.dispose);
+    await controller.initialize();
+    var opened = 0;
+    await tester.pumpWidget(
+      _app(controller, devices: devices, onOpenDevices: () => opened++),
+    );
+    await tester.tap(find.byKey(const ValueKey<String>('sync-header-open')));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Pair a device to sync clipboard history.'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Pair a device'));
+    await tester.pumpAndSettle();
+    expect(opened, 1);
+    expect(devices.invitations, 1);
+    expect(
+      find.byKey(const ValueKey<String>('sync-details-drawer')),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('sync details fit a narrow phone with enlarged text', (
     tester,
   ) async {
@@ -583,6 +619,7 @@ SettingsController _controller(FakeSettingsRepository repository) =>
 Widget _app(
   SettingsController controller, {
   DevicesController? devices,
+  VoidCallback? onOpenDevices,
   ValueChanged<bool>? onVisibility,
   AppNavigationController? navigation,
   bool unifiedTitleBar = false,
@@ -598,6 +635,7 @@ Widget _app(
               SyncHeaderAction(
                 controller: controller,
                 devices: devices,
+                onOpenDevices: onOpenDevices,
                 onDrawerVisibilityChanged: onVisibility,
               ),
             ],
@@ -613,11 +651,39 @@ Widget _app(
             child: SyncHeaderAction(
               controller: controller,
               devices: devices,
+              onOpenDevices: onOpenDevices,
               onDrawerVisibilityChanged: onVisibility,
             ),
           ),
         ),
 );
+
+class _InvitingDevices extends DevicesController {
+  _InvitingDevices()
+    : super(gateway: _NoPeers(), captureProtection: _Protection());
+  int invitations = 0;
+  @override
+  Future<void> openInvitation() async {
+    invitations++;
+  }
+}
+
+class _NoPeers implements DevicesGateway {
+  @override
+  Stream<void> get changes => const Stream.empty();
+  @override
+  Future<DevicesSnapshot> load() async => const DevicesSnapshot(
+    thisDevice: ThisDevice(
+      name: 'Mac',
+      appVersion: '1.0.6',
+      protocolVersion: 6,
+    ),
+    discovered: [],
+    peers: [],
+  );
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 class _Devices implements DevicesGateway {
   _Devices(this.now);

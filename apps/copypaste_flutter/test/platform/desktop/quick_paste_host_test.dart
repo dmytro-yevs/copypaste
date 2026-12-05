@@ -246,7 +246,7 @@ void main() {
 
     await registrar.callback!();
 
-    expect(controller.errorMessage, 'Quick Paste could not be opened.');
+    expect(controller.errorMessage, "Couldn't open Quick Paste.");
   });
   group('typed presentation context', () {
     const contextChannel = MethodChannel('test/quick_paste_context');

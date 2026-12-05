@@ -1,13 +1,24 @@
 import 'package:flutter/foundation.dart';
 
-/// Where a restored onboarding flow continues.
-enum OnboardingResume { welcome, setup, complete }
+import '../../../platform/desktop/global_shortcut.dart';
 
-/// Platform-specific middle step hosted by `OnboardingController`.
+/// Where a restored onboarding flow continues: entering setup for the first
+/// time, back in a setup already begun, or nowhere.
+enum OnboardingResume { start, setup, complete }
+
+/// Reads the shortcut that opens Quick Paste; null while it is switched off.
+typedef QuickPasteShortcutReader = Future<DesktopShortcut?> Function();
+
+/// Platform-specific first step hosted by `OnboardingController`.
 ///
 /// Platforms that publish setup changes override [monitorsChanges] and
 /// [setMonitoring]; the others are refreshed when the app resumes.
 abstract class OnboardingSetup extends ChangeNotifier {
+  OnboardingSetup({QuickPasteShortcutReader? quickPasteShortcut})
+    : _readQuickPasteShortcut = quickPasteShortcut;
+
+  final QuickPasteShortcutReader? _readQuickPasteShortcut;
+  DesktopShortcut? _quickPasteShortcut;
   bool _busy = false;
   bool _disposed = false;
   String? _errorMessage;
@@ -16,6 +27,10 @@ abstract class OnboardingSetup extends ChangeNotifier {
   String get platformLabel;
   bool get busy => _busy;
   String? get errorMessage => _errorMessage;
+
+  /// The shortcut that opens Quick Paste, for the step to teach; null where
+  /// there is none to show.
+  DesktopShortcut? get quickPasteShortcut => _quickPasteShortcut;
 
   /// Optional setup result shown without blocking onboarding.
   String? get noticeMessage => null;
@@ -48,7 +63,17 @@ abstract class OnboardingSetup extends ChangeNotifier {
   Future<OnboardingResume> restore();
 
   /// Called whenever the flow navigates to this step.
-  Future<void> enter() async {}
+  @mustCallSuper
+  Future<void> enter() async {
+    final read = _readQuickPasteShortcut;
+    if (read == null) return;
+    try {
+      _quickPasteShortcut = await read();
+    } catch (_) {
+      _quickPasteShortcut = null;
+    }
+    notifyIfActive();
+  }
 
   /// Called whenever the flow navigates away from this step.
   void leave() {}
@@ -56,7 +81,7 @@ abstract class OnboardingSetup extends ChangeNotifier {
   /// Applies setup choices; returns whether the flow may advance.
   Future<bool> apply();
 
-  /// Persists completion after the final step.
+  /// Persists completion once the last step is left.
   Future<void> persistCompletion();
 
   /// Re-reads system state that may have changed outside CopyPaste.

@@ -387,6 +387,18 @@ class AppLocalizationsKo extends AppLocalizations {
       'macOS, Android, Windows, Linux에서 사용하는 비공개 클립보드 기록.';
 
   @override
+  String get quickPasteMoreActions => '추가 작업';
+
+  @override
+  String get quickPasteHintPaste => '붙여넣기';
+
+  @override
+  String get quickPasteHintPlainText => '일반 텍스트';
+
+  @override
+  String get quickPasteHintTransform => '변환';
+
+  @override
   String get transfersTitle => '전송';
 
   @override
@@ -532,7 +544,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get notificationsEmptyTitle => '알림 없음';
 
   @override
-  String get notificationsEmptyMessage => '기기 연결 요청과 그 결과가 여기에 표시됩니다.';
+  String get notificationsEmptyMessage => '페어링 요청과 그 결과가 여기에 표시됩니다.';
 
   @override
   String get notificationsSystemAlertTitle => '시스템 알림';
@@ -541,25 +553,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get notificationsReview => '검토';
 
   @override
-  String get notificationsConnectionRequest => '연결 요청';
+  String get notificationsConnectionRequest => '페어링 요청';
 
   @override
-  String get notificationsConfirmConnection => '연결 확인';
+  String get notificationsConfirmConnection => '페어링 확인';
 
   @override
-  String get notificationsDeviceConnected => '기기 연결됨';
+  String get notificationsDeviceConnected => '기기 페어링됨';
 
   @override
-  String get notificationsConnectionRejected => '연결 거부됨';
+  String get notificationsConnectionRejected => '페어링 거부됨';
 
   @override
-  String get notificationsConnectionCancelled => '연결 취소됨';
+  String get notificationsConnectionCancelled => '페어링 취소됨';
 
   @override
-  String get notificationsConnectionRequestExpired => '연결 요청 만료됨';
+  String get notificationsConnectionRequestExpired => '페어링 요청 만료됨';
 
   @override
-  String get notificationsConnectionFailed => '연결 실패';
+  String get notificationsConnectionFailed => '페어링 실패';
 
   @override
   String get notificationsNearbyDevice => '근처 기기';
@@ -569,8 +581,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '백그라운드에서 요청을 받으려면 OS 설정에서 시스템 알림을 허용하십시오.';
 
   @override
+  String get notificationsAllow => '알림 허용';
+
+  @override
   String get notificationsSystemUnavailable =>
-      '시스템 알림을 사용할 수 없습니다. 연결 요청은 여기에 계속 표시됩니다.';
+      '시스템 알림을 사용할 수 없습니다. 페어링 요청은 여기에 계속 표시됩니다.';
 
   @override
   String get platformCaptureStateUnavailable => '사용할 수 없음';
@@ -621,21 +636,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get platformCaptureNotificationTitle => '클립보드 저장됨';
 
   @override
-  String get platformCaptureNotificationBody => 'CopyPaste에 새 항목이 추가되었습니다.';
+  String get platformCaptureNotificationBody => 'CopyPaste에 새 클립이 추가되었습니다.';
 
   @override
-  String get platformPairingNotificationTitle => '연결 요청';
+  String get platformPairingNotificationTitle => '페어링 요청';
 
   @override
   String platformPairingNotificationBody(String peerName) {
-    return '$peerName에서 연결을 요청합니다. CopyPaste를 열어 코드를 비교하고 확인하십시오.';
+    return '$peerName에서 페어링을 요청합니다. CopyPaste를 열어 코드를 비교하고 확인하십시오.';
   }
 
   @override
-  String get platformPairingNotificationChannelName => '기기 연결 요청';
+  String get platformPairingNotificationChannelName => '기기 페어링 요청';
 
   @override
-  String get platformPairingNotificationChannelDescription => '근처 기기의 연결 요청';
+  String get platformPairingNotificationChannelDescription => '근처 기기의 페어링 요청';
 
   @override
   String get platformNotificationDefaultAction => '열기';
@@ -784,7 +799,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pasteQueueSettingsTitle => 'Paste Queue';
 
   @override
-  String get pasteQueueSettingsSummary => '여러 복사 항목을 모아 순서대로 붙여넣습니다.';
+  String get pasteQueueSettingsSummary => '여러 클립을 모아 순서대로 붙여넣습니다.';
 
   @override
   String pasteQueuePasted(int position, int total) {
@@ -793,7 +808,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String pasteQueueCopied(int position, int total) {
-    return '$total개 중 $position번째 항목이 클립보드에 있습니다';
+    return '$total개 중 $position번째 클립이 클립보드에 있습니다';
   }
 
   @override
@@ -801,7 +816,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count개 항목을 붙여 넣었습니다',
+      other: '클립 $count개를 붙여 넣었습니다',
     );
     return '$_temp0';
   }
@@ -811,7 +826,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count개 항목이 클립보드에 있습니다',
+      other: '클립 $count개가 클립보드에 있습니다',
     );
     return '$_temp0';
   }
@@ -843,7 +858,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count개 항목을 더 이상 사용할 수 없습니다',
+      other: '클립 $count개를 더 이상 사용할 수 없습니다',
     );
     return '$_temp0';
   }
@@ -853,19 +868,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pasteQueueAccessibilityMessage =>
-      '항목을 복사했습니다. 자동으로 붙여 넣으려면 손쉬운 사용을 허용하세요.';
+      '클립을 복사했습니다. 자동으로 붙여 넣으려면 손쉬운 사용을 허용하세요.';
 
   @override
-  String get pasteQueuePasteUnsupported => '자동으로 붙여 넣지 못했습니다. 대신 항목을 복사했습니다.';
+  String get pasteQueuePasteUnsupported => '자동으로 붙여 넣지 못했습니다. 대신 클립을 복사했습니다.';
 
   @override
-  String get pasteQueueTargetElevated => '관리자 앱에는 붙여 넣을 수 없습니다. 대신 항목을 복사했습니다.';
+  String get pasteQueueTargetElevated => '관리자 앱에는 붙여 넣을 수 없습니다. 대신 클립을 복사했습니다.';
 
   @override
-  String get pasteQueueNoTarget => '붙여 넣을 앱이 없습니다. 대신 항목을 복사했습니다.';
+  String get pasteQueueNoTarget => '붙여 넣을 앱이 없습니다. 대신 클립을 복사했습니다.';
 
   @override
-  String get pasteQueueCollectingStarted => '복사 항목 수집 중';
+  String get pasteQueueCollectingStarted => '클립 수집 중';
 
   @override
   String get pasteQueueCollectingStopped => '수집을 중지했습니다';
@@ -905,13 +920,13 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get pasteQueueFullMessage => '새 복사 항목이 더 이상 추가되지 않습니다.';
+  String get pasteQueueFullMessage => '새 클립이 더 이상 추가되지 않습니다.';
 
   @override
   String get pasteQueueEmptyTitle => 'Paste Queue가 비어 있습니다';
 
   @override
-  String get pasteQueueEmptyMessage => '복사 항목을 모으거나 기록에서 항목을 추가하세요.';
+  String get pasteQueueEmptyMessage => '클립을 모으거나 기록에서 추가하세요.';
 
   @override
   String get pasteQueueCollectingEmptyTitle => '복사하면 추가됩니다';
@@ -947,7 +962,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pasteQueueSkip => '건너뛰기';
 
   @override
-  String get pasteQueueRemovePasted => '붙여 넣은 항목 제거';
+  String get pasteQueueRemovePasted => '붙여 넣은 클립 제거';
 
   @override
   String get pasteQueueCleared => '대기열을 비웠습니다';
@@ -966,7 +981,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pasteQueueRestartMessage =>
-      '새로 시작은 붙여 넣은 항목을 제거하고, 이어서 추가는 유지합니다.';
+      '새로 시작은 붙여 넣은 클립을 제거하고, 이어서 추가는 유지합니다.';
 
   @override
   String pasteQueueStale(String time) {
@@ -1001,7 +1016,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String pasteQueueRowLabel(String position, String content) {
-    return '항목 $position: $content';
+    return '클립 $position: $content';
   }
 
   @override
@@ -1096,7 +1111,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pasteQueueClipboardOnly => '클립보드에만 넣기';
 
   @override
-  String get pasteQueueInsertTitle => '새 항목 추가 위치';
+  String get pasteQueueInsertTitle => '새 클립 추가 위치';
 
   @override
   String get pasteQueueInsertEnd => '끝(선입선출)';
@@ -1105,7 +1120,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pasteQueueInsertStart => '처음(후입선출)';
 
   @override
-  String get pasteQueueEndBehaviorTitle => '마지막 항목 다음';
+  String get pasteQueueEndBehaviorTitle => '마지막 클립 다음';
 
   @override
   String get pasteQueueEndStop => '중지';
@@ -1114,13 +1129,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pasteQueueEndLoop => '처음부터 다시';
 
   @override
-  String get pasteQueueEndKeepLast => '마지막 항목 계속 붙여 넣기';
+  String get pasteQueueEndKeepLast => '마지막 클립 계속 붙여 넣기';
 
   @override
   String get pasteQueueSeparatorTitle => '모두 붙여 넣기 구분자';
 
   @override
-  String get pasteQueueSeparatorDescription => '한 번에 모두 붙여 넣을 때 항목 사이에 들어갑니다.';
+  String get pasteQueueSeparatorDescription => '한 번에 모두 붙여 넣을 때 클립 사이에 들어갑니다.';
 
   @override
   String get pasteQueueSeparatorNewLine => '줄 바꿈';
@@ -1156,7 +1171,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pasteQueueIdleStopTitle => '수집 자동 중지 시간';
 
   @override
-  String get pasteQueueIdleStopDescription => '새 복사가 없는 시간입니다.';
+  String get pasteQueueIdleStopDescription => '새 클립이 없는 시간입니다.';
 
   @override
   String pasteQueueIdleMinutes(int minutes) {
@@ -1170,7 +1185,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pasteQueueMaxEntriesTitle => '대기열 크기 제한';
 
   @override
-  String get pasteQueueMaxEntriesDescription => '가득 차면 새 복사 항목이 추가되지 않습니다.';
+  String get pasteQueueMaxEntriesDescription => '가득 차면 새 클립이 추가되지 않습니다.';
 
   @override
   String get pasteQueueRestoreTitle => '완료되면 이전 클립보드 복원';
@@ -1185,7 +1200,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsModulesDescription => 'CopyPaste의 선택적 기능.';
 
   @override
-  String get settingsQuickPasteDescription => '창을 전환하지 않고 어디서든 클립보드 기록을 엽니다.';
+  String get settingsQuickPasteDescription => '어느 앱에서나 클립보드 기록을 엽니다.';
 
   @override
   String get settingsUnavailableTitle => '설정을 사용할 수 없음';
@@ -1264,7 +1279,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsLightweightModeDescription =>
-      '창을 닫으면 앱이 종료되고 수집과 동기화는 계속됩니다. 트레이, Quick Paste, 단축키는 앱을 다시 열면 돌아옵니다.';
+      '창을 닫으면 수집과 동기화를 제외한 모든 것이 중지됩니다.';
 
   @override
   String get settingsLightweightModeKeywords =>
@@ -1381,7 +1396,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsFileStorageDescription =>
-      '링크는 원본이 있는 동안만 작동하며, 사본은 파일을 보관합니다.';
+      '링크는 원본 파일이 필요하고, 사본은 자체 파일을 보관합니다.';
 
   @override
   String get settingsFileStorageKeywords =>
@@ -1416,8 +1431,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsAutoDownloadTitle => '받은 파일 다운로드';
 
   @override
-  String get settingsAutoDownloadDescription =>
-      '다른 기기가 온라인일 때 해당 파일을 폴더에 저장합니다.';
+  String get settingsAutoDownloadDescription => '다른 기기가 온라인일 때 해당 파일을 저장합니다.';
 
   @override
   String get settingsAutoDownloadNeedsFolder => '먼저 파일을 저장할 폴더를 선택하세요.';
@@ -1513,7 +1527,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsRelayDescription =>
-      '자체 릴레이를 통해 다른 네트워크에 있는 페어링된 기기를 동기화합니다. 끄려면 비워 두십시오.';
+      '자체 릴레이를 통해 네트워크 간에 동기화합니다. 비워 두면 꺼집니다.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1539,7 +1553,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsPortMappingDescription =>
-      '직접 동기화가 라우터(UPnP)에 몇 분 동안 포트를 열도록 요청할 수 있게 합니다. 두 네트워크 모두 직접 연결을 차단할 때 도움이 됩니다.';
+      '직접 동기화를 위해 라우터(UPnP)에 잠시 포트를 열도록 요청합니다.';
 
   @override
   String get settingsPortMappingKeywords =>
@@ -1564,7 +1578,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
-      '앱 제외는 macOS, Windows, Android 및 Linux에서 지원됩니다.';
+      'macOS, Windows, Android 및 Linux에서 사용할 수 있습니다.';
 
   @override
   String get settingsExcludedAppsAdd => '추가';
@@ -1587,17 +1601,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSkipSecretTitle => '비밀 클립보드 건너뛰기';
 
   @override
-  String get settingsSkipSecretDescription => '앱이 비밀로 표시한 복사본은 저장하지 않습니다.';
+  String get settingsSkipSecretDescription => '앱이 비밀로 표시한 클립은 저장하지 않습니다.';
 
   @override
   String get settingsSkipSecretKeywords =>
       '기밀 비밀번호 민감 숨김 스포일러 secret password sensitive concealed spoiler';
 
   @override
-  String get settingsSecretUnlockTitle => '비밀 항목 보기 전 확인';
+  String get settingsSecretUnlockTitle => '비밀 클립 보기 전 확인';
 
   @override
-  String get settingsSecretUnlockDescription => '비밀 항목에서 지문이나 암호를 요청하는 시점입니다.';
+  String get settingsSecretUnlockDescription => '비밀 클립에서 지문이나 암호를 요청하는 시점입니다.';
 
   @override
   String get settingsSecretUnlockKeywords =>
@@ -1629,7 +1643,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSkipTransientTitle => '임시 클립보드 건너뛰기';
 
   @override
-  String get settingsSkipTransientDescription => '앱이 임시로 표시한 복사본은 저장하지 않습니다.';
+  String get settingsSkipTransientDescription => '앱이 임시로 표시한 클립은 저장하지 않습니다.';
 
   @override
   String get settingsSkipTransientKeywords =>
@@ -1885,7 +1899,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get devicesTrusted => '신뢰함';
 
   @override
-  String get devicesConnect => '연결';
+  String get devicesConnect => '페어링';
 
   @override
   String devicesCardPing(String ping) {
@@ -2093,10 +2107,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingEnterPairingCode => '페어링 코드 입력';
 
   @override
-  String get pairingConnectNearbyDevice => '근처 기기 연결';
+  String get pairingConnectNearbyDevice => '근처 기기 페어링';
 
   @override
-  String get pairingSendingRequest => '연결 요청을 보내는 중…';
+  String get pairingSendingRequest => '페어링 요청을 보내는 중…';
 
   @override
   String get pairingCreatingInvitation => '페어링 초대를 만드는 중입니다.';
@@ -2120,7 +2134,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingActionFailed => '페어링 작업 실패';
 
   @override
-  String get pairingConnectingDevice => '기기 연결 중…';
+  String get pairingConnectingDevice => '기기 페어링 중…';
 
   @override
   String get pairingCameraPreviewPlaceholder => '카메라 미리보기가 여기에 표시됩니다.';
@@ -2160,7 +2174,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingAccept => '수락';
 
   @override
-  String get pairingJoinDevice => '기기 연결';
+  String get pairingJoinDevice => '기기 페어링';
 
   @override
   String get pairingStartScanner => '스캐너 시작';
@@ -2199,7 +2213,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingTimedOutDescription => '계속하려면 새 페어링을 시작하십시오.';
 
   @override
-  String get pairingIdleDescription => '기기를 연결하려면 페어링을 시작하십시오.';
+  String get pairingIdleDescription => '기기를 추가하려면 페어링을 시작하십시오.';
 
   @override
   String get pairingProtectedUnavailableTitle => '보호된 페어링을 사용할 수 없음';
@@ -2218,7 +2232,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingOrEnterCode => '또는 페어링 코드 입력';
 
   @override
-  String get pairingJoinSecurely => '안전하게 연결';
+  String get pairingJoinSecurely => '안전하게 페어링';
 
   @override
   String get pairingProtectedWaitingDescription =>
@@ -2530,7 +2544,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get historyErrorSecrecyUpdate => '스포일러를 업데이트할 수 없습니다.';
+  String get historyErrorSecrecyUpdate => '비밀 표시를 업데이트할 수 없습니다.';
 
   @override
   String get historyErrorPinUpdate => '고정 상태를 업데이트할 수 없습니다.';
@@ -2645,7 +2659,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyFileErrorAccess => '선택한 파일에 접근할 수 없습니다.';
 
   @override
-  String get historySpoilerRevealSemantics => '기밀 내용. 스포일러 표시';
+  String get historySpoilerRevealSemantics => '비밀 내용. 표시';
 
   @override
   String get historyActionFailedTitle => '작업 실패';
@@ -2658,6 +2672,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get historyEmptyMessage => '수집된 클립과 일치하는 기록이 여기에 표시됩니다.';
+
+  @override
+  String historySearchNoMatchesTitle(String query) {
+    return '“$query”와(과) 일치하는 클립 없음';
+  }
+
+  @override
+  String get historyFiltersNoMatchesTitle => '이 필터와 일치하는 클립 없음';
+
+  @override
+  String get historyClearSearch => '검색 지우기';
 
   @override
   String get historyAttentionTitle => '기록 확인 필요';
@@ -2775,10 +2800,10 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyPinnedButton => '고정됨';
 
   @override
-  String get historyAddSpoiler => '스포일러 추가';
+  String get historyAddSpoiler => '비밀로 표시';
 
   @override
-  String get historyRemoveSpoiler => '스포일러 제거';
+  String get historyRemoveSpoiler => '비밀 표시 해제';
 
   @override
   String get historyUpdateFailedTitle => '업데이트 실패';
@@ -2845,7 +2870,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get historyDownloadFailedRetryTooltip => '다운로드 실패 · 클릭하여 다시 시도';
+  String get historyDownloadFailedRetryTooltip => '다운로드 실패. 클릭하여 다시 시도';
 
   @override
   String historyCancelDownloadSemantics(int percent) {
@@ -2862,7 +2887,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyMetadataCaptured => '수집 시각';
 
   @override
-  String get historyMetadataObservedApp => '감지된 앱';
+  String get historyMetadataObservedApp => '원본 앱';
 
   @override
   String get historyMetadataDevice => '기기';
@@ -3057,18 +3082,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboardingTitle => 'CopyPaste 설정';
 
   @override
-  String get onboardingWelcomeTitle => 'CopyPaste에 오신 것을 환영합니다';
-
-  @override
-  String get onboardingWelcomeSubtitle => '필요할 때 언제든 준비된 클립보드.';
-
-  @override
-  String get onboardingReadyTitle => 'CopyPaste 준비 완료';
-
-  @override
-  String get onboardingGetStarted => '시작하기';
-
-  @override
   String get onboardingOptionalSetupTitle => '선택 설정 확인 필요';
 
   @override
@@ -3090,6 +3103,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get onboardingStartAtLoginSemantics => '로그인 시 CopyPaste 시작';
+
+  @override
+  String get onboardingQuickPasteShortcutDescription => '모든 앱에서';
 
   @override
   String get onboardingStartAtLoginEnableFailed =>
@@ -3339,7 +3355,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboardingAndroidVerifyCopy => '실제 복사로 확인';
 
   @override
-  String get onboardingAndroidCopyReached => '새 복사 항목이 로컬 기록에 도착했습니다.';
+  String get onboardingAndroidCopyReached => '새 클립이 로컬 기록에 도착했습니다.';
 
   @override
   String get onboardingAndroidCopyInstruction => '다른 앱에서 복사한 다음 여기로 돌아오십시오.';
@@ -3712,8 +3728,8 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String deviceAuthReasonUnlockSecrets(String platform) {
     String _temp0 = intl.Intl.selectLogic(platform, {
-      'macos': '기밀 항목 잠금 해제',
-      'other': '기밀 항목 잠금 해제',
+      'macos': '비밀 클립 잠금 해제',
+      'other': '비밀 클립 잠금 해제',
     });
     return '$_temp0';
   }
@@ -3721,8 +3737,8 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String deviceAuthReasonCopySecret(String platform) {
     String _temp0 = intl.Intl.selectLogic(platform, {
-      'macos': '기밀 항목 복사',
-      'other': '기밀 항목 복사',
+      'macos': '비밀 클립 복사',
+      'other': '비밀 클립 복사',
     });
     return '$_temp0';
   }
@@ -3929,11 +3945,6 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String storageUsageShort(String used, String quota) {
-    return '$used / $quota';
-  }
-
-  @override
   String storageUsageOfQuota(String used, String quota) {
     return '$quota 중 $used 사용';
   }
@@ -3954,11 +3965,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String storageUsageDetail(String usage, String detail) {
     return '$usage · $detail';
-  }
-
-  @override
-  String storageHeaderSemanticsLabel(String usage) {
-    return '저장 공간: $usage';
   }
 
   @override
@@ -4040,7 +4046,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Paste Queue: $count개 항목',
+      other: 'Paste Queue: 클립 $count개',
     );
     return '$_temp0';
   }
@@ -4050,7 +4056,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '수집 중: $count개 항목',
+      other: '수집 중: 클립 $count개',
     );
     return '$_temp0';
   }
@@ -4298,7 +4304,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get transformsActionPaste => '붙여넣기';
 
   @override
-  String get transformsActionSave => '새 항목으로 저장';
+  String get transformsActionSave => '새 클립으로 저장';
 
   @override
   String get transformsCopiedMessage => '결과가 기록에도 있습니다.';
@@ -4594,16 +4600,16 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get quickAccessCaptureTierSearchDescription =>
-      '다른 앱의 복사 내용이 저장되는 방식을 확인합니다.';
+      '다른 앱의 클립이 저장되는 방식을 확인합니다.';
 
   @override
   String get quickAccessCaptureTierKeywords => '수집 단계 전체 패널 수동 shizuku 모으기';
 
   @override
-  String get quickAccessTierFull => '전체: 모든 복사 내용을 백그라운드에서 저장';
+  String get quickAccessTierFull => '전체: 모든 클립을 백그라운드에서 저장';
 
   @override
-  String get quickAccessTierPanelCollecting => '클립 키보드: 선택된 동안 모든 복사 내용을 저장';
+  String get quickAccessTierPanelCollecting => '클립 키보드: 선택된 동안 모든 클립을 저장';
 
   @override
   String get quickAccessTierPanelCatchUp => '클립 키보드: 열 때 클립보드를 저장';
@@ -4738,7 +4744,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get quickPasteUnlockSecrets => '비밀 항목 잠금 해제';
+  String get quickPasteUnlockSecrets => '비밀 클립 잠금 해제';
 
   @override
   String quickPastePastingWith(String name) {
@@ -4797,7 +4803,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesMyRulesTitle => '내 규칙';
 
   @override
-  String get rulesMyRulesDescription => '새 복사 항목에 순서대로 실행됩니다.';
+  String get rulesMyRulesDescription => '새 클립에 순서대로 실행됩니다.';
 
   @override
   String get rulesMyRulesKeywords => '규칙 자동화 태그 건너뛰기 비밀 만료 삭제 패턴 정규식';
@@ -4843,7 +4849,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesSkipLogTitle => '최근 건너뜀';
 
   @override
-  String get rulesSkipLogDescription => '이 기기에서 규칙 때문에 저장되지 않은 복사 항목입니다.';
+  String get rulesSkipLogDescription => '이 기기에서 규칙 때문에 저장되지 않은 클립입니다.';
 
   @override
   String get rulesSkipLogKeywords => '건너뜀 무시 저장 안 됨 기록';
@@ -4852,13 +4858,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesSkipLogShow => '보기';
 
   @override
-  String get rulesSkipLogEmpty => '건너뛴 복사본이 없습니다.';
+  String get rulesSkipLogEmpty => '건너뛴 클립이 없습니다.';
 
   @override
   String get rulesUnknownApp => '알 수 없는 앱';
 
   @override
-  String get rulesMatchesEverything => '모든 복사본';
+  String get rulesMatchesEverything => '모든 클립';
 
   @override
   String rulesSummary(String conditions, String actions) {
@@ -4962,7 +4968,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get rulesNoConditions => '조건 없음: 이 규칙은 모든 복사본에 적용됩니다.';
+  String get rulesNoConditions => '조건 없음: 이 규칙은 모든 클립에 적용됩니다.';
 
   @override
   String get rulesAddCondition => '조건 추가';
@@ -5130,7 +5136,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesUnknownConditionNotice => '이 조건은 최신 버전의 CopyPaste에서 만들어졌습니다.';
 
   @override
-  String get rulesSourceAppNotice => 'Android에서는 클립 키보드로 복사한 항목만 일치합니다.';
+  String get rulesSourceAppNotice => 'Android에서는 클립 키보드로 복사한 클립만 일치합니다.';
 
   @override
   String get rulesPrivacyMarkerNotice => '모든 시스템이 모든 표시를 제공하지는 않습니다.';
@@ -5174,7 +5180,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesUnknownActionNotice => '이 동작은 최신 버전의 CopyPaste에서 만들어졌습니다.';
 
   @override
-  String get rulesDontSaveWarning => '일치하는 복사본은 저장, 색인, 동기화되지 않습니다.';
+  String get rulesDontSaveWarning => '일치하는 클립은 저장, 색인, 동기화되지 않습니다.';
 
   @override
   String rulesMinutes(int count) {
@@ -5207,7 +5213,7 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
-  String get rulesClearClipboardAtExpiry => '클립보드에 이 복사본이 남아 있으면 함께 지웁니다.';
+  String get rulesClearClipboardAtExpiry => '클립보드에 이 클립이 남아 있으면 함께 지웁니다.';
 
   @override
   String get rulesNoTags => '기록에서 태그를 만들면 여기에서 사용할 수 있습니다.';
@@ -5321,7 +5327,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesTraceStopped => '이후 규칙은 실행되지 않았습니다.';
 
   @override
-  String get rulesTraceUnknownReason => '이 복사 항목에서는 알 수 없으므로 일치하지 않습니다.';
+  String get rulesTraceUnknownReason => '이 클립에서는 알 수 없으므로 일치하지 않습니다.';
 
   @override
   String get rulesTraceRuleError => '이 규칙을 실행하지 못해 일치 항목이 비밀로 저장됩니다.';
@@ -5330,7 +5336,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesTraceOutcomeTitle => '결과';
 
   @override
-  String get rulesTraceNoEffect => '이 복사본을 변경하는 규칙이 없습니다.';
+  String get rulesTraceNoEffect => '이 클립을 변경하는 규칙이 없습니다.';
 
   @override
   String get rulesTraceSkipped => '저장 안 됨';
@@ -5538,7 +5544,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyActionTransform => '변환…';
 
   @override
-  String get historyActionExplain => '이 항목이 여기 있는 이유';
+  String get historyActionExplain => '이 클립이 여기 있는 이유';
 
   @override
   String get historyActionKeep => '유지';
@@ -5640,7 +5646,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(capability, {
       'history_read': '클립보드 기록 읽기',
       'clipboard_write': '클립보드에 복사',
-      'library_write': '스니펫 저장 및 항목 고정',
+      'library_write': '스니펫 저장 및 클립 고정',
       'snippets': '스니펫 읽기',
       'synced_records': '기기 간 데이터 동기화',
       'local_state': '이 기기에 데이터 보관',
@@ -5688,7 +5694,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsSectionDiagnosticsSummary =>
-      '문제 해결을 위한 런타임 로그입니다. 클립보드 내용은 기록되지 않습니다.';
+      '문제 해결용 로그입니다. 클립보드 내용은 기록되지 않습니다.';
 
   @override
   String get diagnosticsSearchPlaceholder => '로그 검색';
@@ -5837,22 +5843,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsStartInBackgroundTitle => '백그라운드에서 시작';
 
   @override
-  String get settingsStartInBackgroundDescription =>
-      '로그인 시 CopyPaste가 시작되면 창을 열지 않습니다.';
+  String get settingsStartInBackgroundDescription => '로그인 시 창을 열지 않습니다.';
 
   @override
   String get settingsWindowGlassTitle => '유리 효과';
 
   @override
   String get settingsWindowGlassDescription =>
-      '창 뒤의 데스크톱을 흐리게 표시합니다. 시스템에서 투명도를 줄이면 꺼집니다.';
+      '시스템이 허용하면 창 뒤의 데스크톱을 흐리게 표시합니다.';
 
   @override
   String get settingsRestoreClipboardTitle => '시작 시 클립보드 복원';
 
   @override
   String get settingsRestoreClipboardDescription =>
-      '시작할 때 비어 있는 클립보드에 최신 클립을 다시 넣습니다. 비밀 클립은 건너뜁니다.';
+      '최신 클립이 비밀이 아니면 비어 있는 클립보드에 다시 넣습니다.';
 
   @override
   String get settingsStorageUsageTitle => '저장 공간 사용량';
@@ -5926,7 +5931,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsUpgradeBackupsDescription =>
-      '데이터 업그레이드 전에 만든 암호화 사본입니다. 최근 5개를 보관합니다.';
+      '데이터 업그레이드 전에 만든 암호화 백업입니다. 최근 5개를 보관합니다.';
 
   @override
   String get settingsUpgradeBackupsEmpty => '아직 업그레이드 백업이 없습니다.';
@@ -5952,7 +5957,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsDownloadUpdatesDescription =>
-      '찾은 업데이트를 미리 받아 검증해 바로 설치할 수 있게 합니다. 데이터 통신 네트워크와 저전력 모드에서는 기다립니다.';
+      '업데이트를 미리 받아 검증해 바로 설치할 수 있게 합니다.';
 
   @override
   String settingsUpdateDownloadedReady(String available) {
@@ -6034,50 +6039,25 @@ class AppLocalizationsKo extends AppLocalizations {
       '내 기기 간에 클립보드를 동기화합니다. 모든 내용은 암호화된 상태로 유지됩니다.';
 
   @override
-  String get onboardingSpaceCreateTitle => '스페이스 만들기';
+  String get onboardingDevicesFirstTitle => '첫 번째 기기입니다';
 
   @override
-  String get onboardingSpaceCreateDescription => 'CopyPaste를 처음 사용하는 기기입니다.';
+  String get onboardingDevicesFirstDescription => '다른 기기는 나중에 기기 화면에서 페어링하세요.';
 
   @override
-  String get onboardingSpaceJoinTitle => '스페이스 참여';
+  String get onboardingDevicesPairTitle => '다른 기기와 페어링';
 
   @override
-  String get onboardingSpaceJoinDescription => '다른 기기에서 이미 CopyPaste를 사용 중입니다.';
+  String get onboardingDevicesPairDescription => '그 기기에 이미 CopyPaste가 있습니다.';
 
   @override
   String get onboardingSpaceLater => '나중에';
-
-  @override
-  String get onboardingReadySpaceCreated => '다른 기기는 지금 또는 나중에 기기 화면에서 추가하세요.';
-
-  @override
-  String get onboardingReadyJoin => '다음으로 다른 기기에 표시된 코드를 확인하세요.';
-
-  @override
-  String get onboardingAddDeviceNow => '기기 추가';
-
-  @override
-  String get onboardingJoinNow => '지금 참여';
-
-  @override
-  String get onboardingBadgeWelcome => '환영합니다';
 
   @override
   String get onboardingBadgeSetup => '설정';
 
   @override
   String get onboardingBadgeDevices => '기기';
-
-  @override
-  String get onboardingBadgeReady => '준비 완료';
-
-  @override
-  String get onboardingPairJoinTitle => '스페이스 참여';
-
-  @override
-  String get onboardingPairAddDeviceSubtitle =>
-      '다른 기기에서 CopyPaste를 열고 이 코드나 QR 코드로 참여하세요.';
 
   @override
   String get onboardingPairSkip => '나중에';
@@ -6088,12 +6068,6 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get onboardingPairInterruptedMessage =>
       '다시 시도하거나, 계속한 뒤 나중에 기기 화면에서 페어링하세요.';
-
-  @override
-  String get onboardingReadyPaired => '이제 기기 간에 클립보드가 동기화됩니다.';
-
-  @override
-  String get onboardingReadyPairLater => '언제든지 기기 화면에서 기기를 페어링할 수 있습니다.';
 
   @override
   String get settingsSectionShortcuts => '단축키';

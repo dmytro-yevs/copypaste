@@ -5,6 +5,7 @@ import '../../../l10n/l10n.dart';
 import '../../../platform/permissions/linux_integration.dart';
 import '../../../shared/setup_setting_row.dart';
 import '../controller/linux_onboarding_setup.dart';
+import 'quick_paste_shortcut_row.dart';
 
 class LinuxSetupStep extends StatelessWidget {
   const LinuxSetupStep({super.key, required this.setup});
@@ -116,6 +117,10 @@ class LinuxSetupStep extends StatelessWidget {
                     ? LucideIcons.circleCheck
                     : LucideIcons.circleAlert,
               ),
+              if (setup.quickPasteShortcut case final shortcut?) ...[
+                const Divider(),
+                QuickPasteShortcutRow(shortcut: shortcut),
+              ],
               const Divider(),
               SetupSettingRow(
                 icon: LucideIcons.power,

@@ -8,13 +8,11 @@ import 'onboarding_setup.dart';
 
 export 'onboarding_pairing.dart';
 
-enum OnboardingStep { welcome, setup, space, ready }
+enum OnboardingStep { setup, space }
 
-/// How this device starts: its own space, joining one, or neither for now.
-enum OnboardingSpaceChoice { create, join, later }
-
-/// Welcome → platform setup → space → ready flow shared by every platform.
-/// The space step is offered only where a sync runtime exists.
+/// Platform setup → space flow shared by every platform. The space step,
+/// where this device pairs with others, is offered only where a sync runtime
+/// exists. Leaving the last step completes onboarding.
 class OnboardingController extends ChangeNotifier {
   OnboardingController({
     required OnboardingSetup setup,
@@ -25,8 +23,7 @@ class OnboardingController extends ChangeNotifier {
 
   final OnboardingSetup _setup;
   final bool offersSpace;
-  OnboardingStep _step = OnboardingStep.welcome;
-  OnboardingSpaceChoice _spaceChoice = OnboardingSpaceChoice.later;
+  OnboardingStep _step = OnboardingStep.setup;
   bool _initialized = false;
   bool _busy = false;
   bool _complete = false;
@@ -36,17 +33,14 @@ class OnboardingController extends ChangeNotifier {
   bool _monitoring = false;
   String? _errorMessage;
   OnboardingPairing? _pairing;
-  OnboardingPairingKind? _pairingKind;
-  OnboardingStep _pairingOrigin = OnboardingStep.space;
+  bool _pairingOpen = false;
   bool _pairingOpening = false;
-  bool _paired = false;
-  String? _pairedDeviceName;
+  bool _handsOffPairing = false;
   bool _pairingInterrupted = false;
   String? _pairingIssue;
 
   OnboardingSetup get setup => _setup;
   OnboardingStep get step => _step;
-  OnboardingSpaceChoice get spaceChoice => _spaceChoice;
   bool get initialized => _initialized;
   bool get complete => _complete;
   bool get busy => _busy || _pairingOpening || _setup.busy;
@@ -57,32 +51,23 @@ class OnboardingController extends ChangeNotifier {
       ? _setup.stepNoticeMessage
       : _setup.noticeMessage;
 
-  /// Whether pairing can run inside the tour instead of in Devices.
-  bool get pairsInline => _pairing != null;
-
-  /// The ceremony shown in the space step, while one is open.
-  OnboardingPairingKind? get pairingKind => _pairingKind;
+  /// Whether the pairing ceremony is shown in the space step.
+  bool get pairingOpen => _pairingOpen;
   OnboardingJoinMethod get joinMethod =>
       _pairing?.joinMethod ?? OnboardingJoinMethod.code;
 
-  /// Whether a device was paired during this tour.
-  bool get paired => _paired;
-  String? get pairedDeviceName => _pairedDeviceName;
+  /// Whether onboarding completed with pairing left for Devices to run,
+  /// because the tour could not pair inline.
+  bool get handsOffPairing => _handsOffPairing;
 
-  /// Set after a ceremony failed or could not start, until the next choice.
+  /// Set after a ceremony failed or could not start, until the next one.
   bool get pairingInterrupted => _pairingInterrupted;
   String? get pairingIssue => _pairingIssue;
 
-  bool get canGoBack =>
-      !busy &&
-      (_step == OnboardingStep.setup ||
-          _step == OnboardingStep.space ||
-          (_step == OnboardingStep.ready && offersSpace));
+  bool get canGoBack => !busy && _step == OnboardingStep.space;
   bool get canContinue => switch (_step) {
     OnboardingStep.setup => _setup.canContinue && !_busy,
-    OnboardingStep.welcome ||
-    OnboardingStep.space ||
-    OnboardingStep.ready => !busy,
+    OnboardingStep.space => !busy,
   };
 
   Future<void> initialize() async {
@@ -90,15 +75,18 @@ class OnboardingController extends ChangeNotifier {
     _busy = true;
     notifyIfActive();
     try {
-      final resume = await _setup.restore();
+      OnboardingResume resume;
+      try {
+        resume = await _setup.restore();
+      } catch (_) {
+        // Unreadable progress starts over at the setup step.
+        resume = OnboardingResume.start;
+        _errorMessage = _stateReadFailure;
+      }
       _complete = resume == OnboardingResume.complete;
-      _step = resume == OnboardingResume.setup
-          ? OnboardingStep.setup
-          : OnboardingStep.welcome;
+      if (resume == OnboardingResume.start && !_disposed) await _setup.enter();
     } catch (_) {
-      _errorMessage = AppStrings.current.onboardingStateReadFailed(
-        _setup.platformLabel,
-      );
+      _errorMessage = _stateReadFailure;
     } finally {
       _initialized = true;
       _busy = false;
@@ -107,36 +95,18 @@ class OnboardingController extends ChangeNotifier {
     }
   }
 
-  Future<bool> showSetup() async {
-    if (busy || _complete || _disposed || _step != OnboardingStep.welcome) {
-      return false;
-    }
-    await _enterSetup();
-    return true;
-  }
+  String get _stateReadFailure =>
+      AppStrings.current.onboardingStateReadFailed(_setup.platformLabel);
 
   void showPreviousStep() {
-    if (busy || _complete || _disposed) return;
-    switch (_step) {
-      case OnboardingStep.welcome:
-        return;
-      case OnboardingStep.setup:
-        _step = OnboardingStep.welcome;
-        _setup.leave();
-        _syncMonitoring();
-        notifyIfActive();
-      case OnboardingStep.space when _pairingKind != null:
-        unawaited(leavePairing());
-      case OnboardingStep.space:
-        unawaited(_enterSetup());
-      case OnboardingStep.ready when offersSpace:
-        _step = OnboardingStep.space;
-        notifyIfActive();
-      case OnboardingStep.ready:
-        unawaited(_enterSetup());
+    if (busy || _complete || _disposed || _step != OnboardingStep.space) {
+      return;
     }
+    unawaited(_pairingOpen ? leavePairing() : _enterSetup());
   }
 
+  /// Applies the setup step, then shows the space step or, where there is
+  /// none, completes onboarding. Returns whether the flow moved on.
   Future<bool> continueFromSetup() async {
     if (busy ||
         _complete ||
@@ -147,31 +117,43 @@ class OnboardingController extends ChangeNotifier {
     }
     final advanced = await _setup.apply();
     if (!advanced || _disposed || _step != OnboardingStep.setup) return false;
-    _step = offersSpace ? OnboardingStep.space : OnboardingStep.ready;
+    if (offersSpace) {
+      _step = OnboardingStep.space;
+    } else if (!await _persistCompletion()) {
+      return false;
+    }
     _setup.leave();
     _syncMonitoring();
     notifyIfActive();
     return true;
   }
 
-  /// Records how this device starts. Joining opens the pairing ceremony in
-  /// the tour when [pairsInline]; otherwise it is handed to Devices.
-  void chooseSpace(OnboardingSpaceChoice choice) {
-    if (busy ||
-        _complete ||
-        _disposed ||
-        _step != OnboardingStep.space ||
-        _pairingKind != null) {
-      return;
-    }
-    if (choice == OnboardingSpaceChoice.join && _pairing != null) {
-      unawaited(startPairing(OnboardingPairingKind.join));
+  /// Completes onboarding from the space step without pairing.
+  Future<bool> finish() async => _choosing && await _persistCompletion();
+
+  /// Pairs with another device: in the tour when a ceremony is attached,
+  /// otherwise by completing onboarding so that Devices takes over.
+  Future<void> pair() async {
+    if (!_choosing) return;
+    final pairing = _pairing;
+    if (pairing == null) {
+      _handsOffPairing = true;
+      if (!await _persistCompletion()) _handsOffPairing = false;
       return;
     }
     _clearPairingIssue();
-    _spaceChoice = choice;
-    _step = OnboardingStep.ready;
+    _pairingOpen = true;
+    _pairingOpening = true;
     notifyIfActive();
+    final opened = await pairing.open();
+    if (_disposed || !_pairingOpen || !identical(_pairing, pairing)) return;
+    _pairingOpening = false;
+    if (opened) {
+      _pairingChanged();
+    } else {
+      _returnFromPairing(interrupted: true, issue: pairing.errorMessage);
+      notifyIfActive();
+    }
   }
 
   /// Connects the Devices pairing ceremony once the sync runtime is ready,
@@ -181,7 +163,7 @@ class OnboardingController extends ChangeNotifier {
     _pairing?.removeListener(_pairingChanged);
     _pairing = pairing;
     pairing?.addListener(_pairingChanged);
-    if (_pairingKind != null) {
+    if (_pairingOpen) {
       // The previous ceremony ended with its owner.
       _pairingOpening = false;
       _returnFromPairing(interrupted: true);
@@ -189,43 +171,11 @@ class OnboardingController extends ChangeNotifier {
     notifyIfActive();
   }
 
-  /// Opens the ceremony in the space step: joining from the space step, or
-  /// adding a device from the ready step.
-  Future<bool> startPairing(OnboardingPairingKind kind) async {
-    final pairing = _pairing;
-    if (pairing == null ||
-        busy ||
-        _complete ||
-        _disposed ||
-        _pairingKind != null ||
-        (_step != OnboardingStep.space && _step != OnboardingStep.ready)) {
-      return false;
-    }
-    _clearPairingIssue();
-    _pairingOrigin = _step;
-    _pairingKind = kind;
-    _pairingOpening = true;
-    _step = OnboardingStep.space;
-    notifyIfActive();
-    final opened = await pairing.open(kind);
-    if (_disposed || _pairingKind != kind || !identical(_pairing, pairing)) {
-      return false;
-    }
-    _pairingOpening = false;
-    if (!opened) {
-      _returnFromPairing(interrupted: true, issue: pairing.errorMessage);
-      notifyIfActive();
-      return false;
-    }
-    _pairingChanged();
-    return _pairingKind == kind;
-  }
-
-  /// Switches between code entry and QR scanning while joining.
+  /// Switches between code entry and QR scanning during the ceremony.
   Future<void> useJoinMethod(OnboardingJoinMethod method) async {
     final pairing = _pairing;
     if (pairing == null ||
-        _pairingKind != OnboardingPairingKind.join ||
+        !_pairingOpen ||
         _pairingOpening ||
         method == joinMethod) {
       return;
@@ -234,47 +184,38 @@ class OnboardingController extends ChangeNotifier {
     if (!_disposed && identical(_pairing, pairing)) _pairingChanged();
   }
 
-  /// Leaves the ceremony for the step it was opened from. A failed ceremony
-  /// leaves a notice there so the next step stays clear.
+  /// Leaves the ceremony for the choices of the space step. A failed
+  /// ceremony leaves a notice there.
   Future<void> leavePairing() async {
     final pairing = _pairing;
-    if (_pairingKind == null || _pairingOpening || pairing == null) return;
+    if (!_pairingOpen || _pairingOpening || pairing == null) return;
     final failed = pairing.phase == OnboardingPairingPhase.failed;
     _returnFromPairing(interrupted: failed);
     notifyIfActive();
     await pairing.close();
   }
 
-  /// Ends the ceremony and moves on to the ready step without pairing.
+  /// Ends the ceremony and completes onboarding without pairing.
   Future<void> skipPairing() async {
     final pairing = _pairing;
-    if (_pairingKind == null || _pairingOpening || pairing == null) return;
-    final origin = _pairingOrigin;
+    if (!_pairingOpen || _pairingOpening || pairing == null) return;
     _returnFromPairing(interrupted: false);
-    if (origin == OnboardingStep.space) {
-      _spaceChoice = OnboardingSpaceChoice.later;
-      _step = OnboardingStep.ready;
-    }
     notifyIfActive();
+    final completed = _persistCompletion();
     await pairing.close();
+    await completed;
   }
 
   void _pairingChanged() {
     final pairing = _pairing;
-    final kind = _pairingKind;
-    if (pairing == null || kind == null || _pairingOpening || _disposed) {
+    if (pairing == null || !_pairingOpen || _pairingOpening || _disposed) {
       return;
     }
     switch (pairing.phase) {
       case OnboardingPairingPhase.paired:
-        _paired = true;
-        _pairedDeviceName = pairing.peerName;
-        _pairingKind = null;
-        if (kind == OnboardingPairingKind.join) {
-          _spaceChoice = OnboardingSpaceChoice.join;
-        }
-        _step = OnboardingStep.ready;
+        _pairingOpen = false;
         notifyIfActive();
+        unawaited(_persistCompletion());
         // Releases the protected surface the ceremony no longer needs.
         unawaited(pairing.close());
       case OnboardingPairingPhase.idle:
@@ -288,8 +229,7 @@ class OnboardingController extends ChangeNotifier {
   }
 
   void _returnFromPairing({required bool interrupted, String? issue}) {
-    _pairingKind = null;
-    _step = _pairingOrigin;
+    _pairingOpen = false;
     _pairingInterrupted = interrupted;
     _pairingIssue = interrupted ? issue : null;
   }
@@ -299,8 +239,16 @@ class OnboardingController extends ChangeNotifier {
     _pairingIssue = null;
   }
 
-  Future<bool> finish() async {
-    if (_disposed || busy || _step != OnboardingStep.ready) return false;
+  /// Whether the space step is waiting for a choice.
+  bool get _choosing =>
+      !busy &&
+      !_complete &&
+      !_disposed &&
+      _step == OnboardingStep.space &&
+      !_pairingOpen;
+
+  Future<bool> _persistCompletion() async {
+    if (_disposed || busy || _complete) return false;
     _busy = true;
     _errorMessage = null;
     notifyIfActive();
@@ -320,21 +268,17 @@ class OnboardingController extends ChangeNotifier {
     }
   }
 
-  /// Shows the whole tour again from the welcome step. Completion stays
+  /// Shows the whole tour again from its first step. Completion stays
   /// stored, so leaving the tour midway does not bring it back at launch.
   bool replay() {
     if (busy || _disposed || !_initialized) return false;
-    if (_pairingKind != null) unawaited(_pairing?.close());
-    _pairingKind = null;
-    _paired = false;
-    _pairedDeviceName = null;
+    if (_pairingOpen) unawaited(_pairing?.close());
+    _pairingOpen = false;
+    _handsOffPairing = false;
     _clearPairingIssue();
-    _spaceChoice = OnboardingSpaceChoice.later;
     _complete = false;
     _errorMessage = null;
-    _step = OnboardingStep.welcome;
-    _syncMonitoring();
-    notifyIfActive();
+    unawaited(_enterSetup());
     return true;
   }
 
@@ -343,6 +287,7 @@ class OnboardingController extends ChangeNotifier {
     if (busy || _disposed || !_setup.reopenable) return false;
     if (!await _setup.reopen() || _disposed) return false;
     _complete = false;
+    _handsOffPairing = false;
     _step = OnboardingStep.setup;
     _syncMonitoring();
     notifyIfActive();
@@ -397,7 +342,7 @@ class OnboardingController extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _pairing?.removeListener(_pairingChanged);
-    if (_pairingKind != null) unawaited(_pairing?.close());
+    if (_pairingOpen) unawaited(_pairing?.close());
     _setup.removeListener(notifyIfActive);
     if (_monitoring) _setup.setMonitoring(false);
     _setup.dispose();

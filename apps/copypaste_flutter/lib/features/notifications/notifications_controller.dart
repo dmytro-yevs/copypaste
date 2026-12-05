@@ -46,6 +46,9 @@ class AppNotification {
   );
 }
 
+/// Why the operating system cannot show connection requests.
+enum NotificationDeliveryFailure { permissionDenied, unavailable }
+
 /// Bounded session inbox. Stores display metadata only, never QR, codes or keys.
 class NotificationsController extends ChangeNotifier {
   NotificationsController({
@@ -74,18 +77,18 @@ class NotificationsController extends ChangeNotifier {
   int get unread => _items.where((item) => !item.read).length;
   bool _disposed = false;
   String? _shownRequest;
-  String? _deliveryError;
-  String? get deliveryError => _deliveryError;
+  NotificationDeliveryFailure? _deliveryFailure;
+  NotificationDeliveryFailure? get deliveryFailure => _deliveryFailure;
   Future<void> enableSystemNotifications() async {
     try {
       final allowed = await _platform.requestPermission();
       if (_disposed) return;
-      _deliveryError = allowed
+      _deliveryFailure = allowed
           ? null
-          : AppStrings.current.notificationsPermissionDenied;
+          : NotificationDeliveryFailure.permissionDenied;
     } catch (_) {
       if (_disposed) return;
-      _deliveryError = AppStrings.current.notificationsSystemUnavailable;
+      _deliveryFailure = NotificationDeliveryFailure.unavailable;
     }
     notifyListeners();
   }
@@ -148,7 +151,7 @@ class NotificationsController extends ChangeNotifier {
       if (_disposed || _shownRequest != item.id) await _platform.dismiss();
     } catch (_) {
       if (_disposed) return;
-      _deliveryError = AppStrings.current.notificationsSystemUnavailable;
+      _deliveryFailure = NotificationDeliveryFailure.unavailable;
       notifyListeners();
     }
   }
@@ -174,10 +177,15 @@ class NotificationsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Whether [clearRead] has anything to remove.
+  bool get canClearRead => _items.any(_clearable);
+
   void clearRead() {
-    _items.removeWhere((item) => item.read && !item.actionable);
+    _items.removeWhere(_clearable);
     notifyListeners();
   }
+
+  static bool _clearable(AppNotification item) => item.read && !item.actionable;
 
   @override
   void dispose() {

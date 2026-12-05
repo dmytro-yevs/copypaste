@@ -47,7 +47,7 @@ class AppShell extends StatefulWidget {
   final Map<AppDestination, List<Widget>> headerActions;
 
   /// Status cells of every destination, shown as one group after the
-  /// commands, in order: capture, sync, storage. A cell carries its secondary
+  /// commands, in order: capture, sync. A cell carries its secondary
   /// text in [HeaderActionContent.detail], which leaves with the others at
   /// [HeaderStage.labeled]; at [HeaderStage.compact] cells keep only their
   /// icons inside the group.

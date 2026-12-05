@@ -402,8 +402,14 @@ class HistoryWindowController {
 
   bool _sameFacets(HistoryFacets a, HistoryFacets b) =>
       listEquals(
-        [for (final f in a.originDevices) (f.id, f.label, f.deviceClass)],
-        [for (final f in b.originDevices) (f.id, f.label, f.deviceClass)],
+        [
+          for (final f in a.originDevices)
+            (f.id, f.label, f.deviceClass, f.local),
+        ],
+        [
+          for (final f in b.originDevices)
+            (f.id, f.label, f.deviceClass, f.local),
+        ],
       ) &&
       listEquals(
         [for (final f in a.sourceApps) (f.id, f.label, f.iconId)],

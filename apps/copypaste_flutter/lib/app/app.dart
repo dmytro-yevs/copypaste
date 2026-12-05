@@ -25,8 +25,6 @@ import 'device_preferences.dart';
 import 'window_material_controller.dart';
 import '../features/settings/view/capture_header_action.dart';
 import '../features/settings/view/sync_header_action.dart';
-import '../features/settings/view/storage_header_action.dart';
-import '../features/settings/controller/settings_navigation_state.dart';
 import '../features/settings/view/settings_screen.dart';
 import '../features/update/controller/app_update_controller.dart';
 import '../platform/desktop/desktop_window_controller.dart';
@@ -185,18 +183,10 @@ class CopyPasteApp extends StatelessWidget {
                     SyncHeaderAction(
                       controller: settingsController!,
                       devices: devicesController,
+                      onOpenDevices: () =>
+                          navigation.selectDestination(AppDestination.devices),
                       onDrawerVisibilityChanged:
                           navigation.handleDrawerVisibilityChanged,
-                    ),
-                    StorageHeaderAction(
-                      usage: settingsController!.storageUsage,
-                      onPressed: () {
-                        // The storage quota and its usage are in Clipboard.
-                        settingsController!.showSection(
-                          SettingsSectionId.clipboard,
-                        );
-                        navigation.selectDestination(AppDestination.settings);
-                      },
                     ),
                   ],
                 ],

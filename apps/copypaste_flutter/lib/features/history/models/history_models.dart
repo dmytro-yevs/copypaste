@@ -207,9 +207,13 @@ class HistoryDeviceFacet extends HistoryFilterFacet {
     required super.id,
     required super.label,
     required this.deviceClass,
+    this.local = false,
   });
 
   final DeviceClass deviceClass;
+
+  /// Whether the facet is this device; false while that is not known.
+  final bool local;
 }
 
 class HistorySourceAppFacet extends HistoryFilterFacet {
@@ -232,6 +236,12 @@ class HistoryFacets {
   final List<HistoryDeviceFacet> originDevices;
   final List<HistorySourceAppFacet> sourceApps;
   final List<HistoryTag> tags;
+
+  /// Whether [origin] names a device other than this one. A name this device
+  /// shares with another device counts: the two cannot be told apart.
+  bool namesOtherDevice(String? origin) =>
+      origin != null &&
+      originDevices.any((device) => !device.local && device.label == origin);
 }
 
 /// How CopyPaste itself created a clip, shown next to its source app.

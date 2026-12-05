@@ -431,6 +431,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Historique privé du presse-papiers sur macOS, Android, Windows et Linux.';
 
   @override
+  String get quickPasteMoreActions => 'Plus d’actions';
+
+  @override
+  String get quickPasteHintPaste => 'Coller';
+
+  @override
+  String get quickPasteHintPlainText => 'Texte brut';
+
+  @override
+  String get quickPasteHintTransform => 'Transformer';
+
+  @override
   String get transfersTitle => 'Transferts';
 
   @override
@@ -588,7 +600,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notificationsEmptyMessage =>
-      'Les demandes de connexion d’appareils et leurs résultats s’affichent ici.';
+      'Les demandes d’association et leurs résultats s’affichent ici.';
 
   @override
   String get notificationsSystemAlertTitle => 'Notifications du système';
@@ -597,26 +609,26 @@ class AppLocalizationsFr extends AppLocalizations {
   String get notificationsReview => 'Examiner';
 
   @override
-  String get notificationsConnectionRequest => 'Demande de connexion';
+  String get notificationsConnectionRequest => 'Demande d’association';
 
   @override
-  String get notificationsConfirmConnection => 'Confirmer la connexion';
+  String get notificationsConfirmConnection => 'Confirmer l’association';
 
   @override
-  String get notificationsDeviceConnected => 'Appareil connecté';
+  String get notificationsDeviceConnected => 'Appareil associé';
 
   @override
-  String get notificationsConnectionRejected => 'Connexion refusée';
+  String get notificationsConnectionRejected => 'Association refusée';
 
   @override
-  String get notificationsConnectionCancelled => 'Connexion annulée';
+  String get notificationsConnectionCancelled => 'Association annulée';
 
   @override
   String get notificationsConnectionRequestExpired =>
-      'Demande de connexion expirée';
+      'Demande d’association expirée';
 
   @override
-  String get notificationsConnectionFailed => 'Échec de la connexion';
+  String get notificationsConnectionFailed => 'Échec de l’association';
 
   @override
   String get notificationsNearbyDevice => 'Appareil à proximité';
@@ -626,8 +638,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Autorisez les notifications dans les paramètres de votre système pour recevoir les demandes en arrière-plan.';
 
   @override
+  String get notificationsAllow => 'Autoriser les notifications';
+
+  @override
   String get notificationsSystemUnavailable =>
-      'Les notifications du système ne sont pas disponibles. Les demandes de connexion restent ici.';
+      'Les notifications du système ne sont pas disponibles. Les demandes d’association restent ici.';
 
   @override
   String get platformCaptureStateUnavailable => 'Indisponible';
@@ -683,20 +698,20 @@ class AppLocalizationsFr extends AppLocalizations {
       'Un nouvel élément a été ajouté à CopyPaste.';
 
   @override
-  String get platformPairingNotificationTitle => 'Demande de connexion';
+  String get platformPairingNotificationTitle => 'Demande d’association';
 
   @override
   String platformPairingNotificationBody(String peerName) {
-    return '$peerName souhaite se connecter. Ouvrez CopyPaste pour comparer le code et confirmer.';
+    return '$peerName souhaite s’associer. Ouvrez CopyPaste pour comparer le code et confirmer.';
   }
 
   @override
   String get platformPairingNotificationChannelName =>
-      'Demandes de connexion d’appareils';
+      'Demandes d’association d’appareils';
 
   @override
   String get platformPairingNotificationChannelDescription =>
-      'Demandes de connexion d’appareils à proximité';
+      'Demandes d’association d’appareils à proximité';
 
   @override
   String get platformNotificationDefaultAction => 'Ouvrir';
@@ -855,7 +870,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pasteQueueSettingsSummary =>
-      'Rassembler plusieurs copies et les coller dans l’ordre.';
+      'Rassembler plusieurs éléments et les coller dans l’ordre.';
 
   @override
   String pasteQueuePasted(int position, int total) {
@@ -944,7 +959,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Aucune app où coller. L’élément a été copié.';
 
   @override
-  String get pasteQueueCollectingStarted => 'Collecte des copies';
+  String get pasteQueueCollectingStarted => 'Collecte des éléments';
 
   @override
   String get pasteQueueCollectingStopped => 'Collecte arrêtée';
@@ -988,14 +1003,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pasteQueueFullMessage =>
-      'Les nouvelles copies ne sont plus ajoutées.';
+      'Les nouveaux éléments ne sont plus ajoutés.';
 
   @override
   String get pasteQueueEmptyTitle => 'Paste Queue est vide';
 
   @override
   String get pasteQueueEmptyMessage =>
-      'Rassemblez des copies ou ajoutez des éléments depuis l’historique.';
+      'Rassemblez des éléments ou ajoutez-en depuis l’historique.';
 
   @override
   String get pasteQueueCollectingEmptyTitle =>
@@ -1252,7 +1267,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pasteQueueIdleStopTitle => 'Arrêter la collecte après';
 
   @override
-  String get pasteQueueIdleStopDescription => 'Durée sans nouvelle copie.';
+  String get pasteQueueIdleStopDescription => 'Durée sans nouvel élément.';
 
   @override
   String pasteQueueIdleMinutes(int minutes) {
@@ -1267,7 +1282,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pasteQueueMaxEntriesDescription =>
-      'Une fois pleine, les nouvelles copies ne sont plus ajoutées.';
+      'Une fois pleine, les nouveaux éléments ne sont plus ajoutés.';
 
   @override
   String get pasteQueueRestoreTitle =>
@@ -1286,7 +1301,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsQuickPasteDescription =>
-      'Ouvrez l’historique du presse-papiers depuis n’importe où sans changer de fenêtre.';
+      'Ouvrez l’historique du presse-papiers depuis n’importe quelle app.';
 
   @override
   String get settingsUnavailableTitle =>
@@ -1372,7 +1387,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsLightweightModeDescription =>
-      'Fermer la fenêtre quitte l\'app ; la capture et la synchronisation continuent. La zone de notification, Quick Paste et les raccourcis reviennent à l\'ouverture.';
+      'Fermer la fenêtre arrête tout sauf la capture et la synchronisation.';
 
   @override
   String get settingsLightweightModeKeywords =>
@@ -1498,7 +1513,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsFileStorageDescription =>
-      'Un lien ne fonctionne que tant que l’original existe ; une copie conserve le fichier.';
+      'Un lien a besoin du fichier d’origine ; une copie garde le sien.';
 
   @override
   String get settingsFileStorageKeywords =>
@@ -1535,7 +1550,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsAutoDownloadDescription =>
-      'Enregistre dans le dossier les fichiers des autres appareils lorsqu’ils sont en ligne.';
+      'Enregistre les fichiers des autres appareils lorsqu’ils sont en ligne.';
 
   @override
   String get settingsAutoDownloadNeedsFolder =>
@@ -1638,7 +1653,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsRelayDescription =>
-      'Synchronisez les appareils associés d’un réseau à l’autre via votre propre relais. Laissez vide pour le désactiver.';
+      'Synchronisez d’un réseau à l’autre via votre propre relais. Vide : désactivé.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1665,7 +1680,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsPortMappingDescription =>
-      'Autorise la synchronisation directe à demander au routeur (UPnP) d’ouvrir un port pendant quelques minutes. Utile quand les deux réseaux bloquent les connexions directes.';
+      'Demande au routeur (UPnP) d’ouvrir brièvement un port pour la synchronisation directe.';
 
   @override
   String get settingsPortMappingKeywords =>
@@ -1692,7 +1707,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
-      'Les exclusions d’apps sont prises en charge sur macOS, Windows, Android et Linux.';
+      'Disponible sur macOS, Windows, Android et Linux.';
 
   @override
   String get settingsExcludedAppsAdd => 'Ajouter';
@@ -1716,7 +1731,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsSkipSecretDescription =>
-      'Ne pas enregistrer les copies marquées secrètes par les apps.';
+      'Ne pas enregistrer les éléments marqués secrets par les apps.';
 
   @override
   String get settingsSkipSecretKeywords =>
@@ -1762,7 +1777,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsSkipTransientDescription =>
-      'Ne pas enregistrer les copies marquées temporaires par les apps.';
+      'Ne pas enregistrer les éléments marqués temporaires par les apps.';
 
   @override
   String get settingsSkipTransientKeywords =>
@@ -2039,7 +2054,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get devicesTrusted => 'Approuvé';
 
   @override
-  String get devicesConnect => 'Connecter';
+  String get devicesConnect => 'Associer';
 
   @override
   String devicesCardPing(String ping) {
@@ -2253,10 +2268,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pairingEnterPairingCode => 'Saisir le code d’association';
 
   @override
-  String get pairingConnectNearbyDevice => 'Connecter un appareil à proximité';
+  String get pairingConnectNearbyDevice => 'Associer un appareil à proximité';
 
   @override
-  String get pairingSendingRequest => 'Envoi de la demande de connexion…';
+  String get pairingSendingRequest => 'Envoi de la demande d’association…';
 
   @override
   String get pairingCreatingInvitation =>
@@ -2283,7 +2298,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pairingActionFailed => 'Échec de l’action d’association';
 
   @override
-  String get pairingConnectingDevice => 'Connexion de l’appareil…';
+  String get pairingConnectingDevice => 'Association de l’appareil…';
 
   @override
   String get pairingCameraPreviewPlaceholder =>
@@ -2372,7 +2387,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get pairingIdleDescription =>
-      'Lancez une tentative d’association pour connecter un appareil.';
+      'Lancez l’association pour ajouter un appareil.';
 
   @override
   String get pairingProtectedUnavailableTitle =>
@@ -2737,7 +2752,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get historyErrorSecrecyUpdate =>
-      'Impossible de modifier le masquage du contenu.';
+      'Impossible de modifier le marquage comme secret.';
 
   @override
   String get historyErrorPinUpdate => 'Impossible de modifier l’épinglage.';
@@ -2863,8 +2878,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'Impossible d’accéder au fichier sélectionné.';
 
   @override
-  String get historySpoilerRevealSemantics =>
-      'Contenu confidentiel. Afficher le contenu masqué';
+  String get historySpoilerRevealSemantics => 'Contenu secret. Afficher';
 
   @override
   String get historyActionFailedTitle => 'Échec de l’action';
@@ -2878,6 +2892,18 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get historyEmptyMessage =>
       'Les éléments capturés et l’historique correspondant s’affichent ici.';
+
+  @override
+  String historySearchNoMatchesTitle(String query) {
+    return 'Aucun élément ne correspond à « $query »';
+  }
+
+  @override
+  String get historyFiltersNoMatchesTitle =>
+      'Aucun élément ne correspond à ces filtres';
+
+  @override
+  String get historyClearSearch => 'Effacer la recherche';
 
   @override
   String get historyAttentionTitle => 'L’historique requiert votre attention';
@@ -2999,10 +3025,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get historyPinnedButton => 'Épinglé';
 
   @override
-  String get historyAddSpoiler => 'Masquer le contenu';
+  String get historyAddSpoiler => 'Marquer comme secret';
 
   @override
-  String get historyRemoveSpoiler => 'Ne plus masquer';
+  String get historyRemoveSpoiler => 'Ne plus marquer comme secret';
 
   @override
   String get historyUpdateFailedTitle => 'Échec de la modification';
@@ -3072,7 +3098,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get historyDownloadFailedRetryTooltip =>
-      'Échec du téléchargement · Cliquez pour réessayer';
+      'Échec du téléchargement. Cliquez pour réessayer.';
 
   @override
   String historyCancelDownloadSemantics(int percent) {
@@ -3080,7 +3106,7 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get historyRetryDownload => 'Relancer le téléchargement';
+  String get historyRetryDownload => 'Réessayer le téléchargement';
 
   @override
   String get historyShowFile => 'Afficher le fichier';
@@ -3089,7 +3115,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get historyMetadataCaptured => 'Date de capture';
 
   @override
-  String get historyMetadataObservedApp => 'App détectée';
+  String get historyMetadataObservedApp => 'App source';
 
   @override
   String get historyMetadataDevice => 'Appareil';
@@ -3300,19 +3326,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get onboardingTitle => 'Configurer CopyPaste';
 
   @override
-  String get onboardingWelcomeTitle => 'Bienvenue dans CopyPaste';
-
-  @override
-  String get onboardingWelcomeSubtitle =>
-      'Votre presse-papiers, prêt quand vous l’êtes.';
-
-  @override
-  String get onboardingReadyTitle => 'CopyPaste est prêt';
-
-  @override
-  String get onboardingGetStarted => 'Commencer';
-
-  @override
   String get onboardingOptionalSetupTitle =>
       'Une configuration facultative requiert votre attention';
 
@@ -3338,6 +3351,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get onboardingStartAtLoginSemantics =>
       'Lancer CopyPaste à l’ouverture de session';
+
+  @override
+  String get onboardingQuickPasteShortcutDescription =>
+      'Depuis n’importe quelle app';
 
   @override
   String get onboardingStartAtLoginEnableFailed =>
@@ -3606,7 +3623,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onboardingAndroidCopyReached =>
-      'Une nouvelle copie est arrivée dans votre Historique local.';
+      'Un nouvel élément est arrivé dans votre Historique local.';
 
   @override
   String get onboardingAndroidCopyInstruction =>
@@ -4248,11 +4265,6 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String storageUsageShort(String used, String quota) {
-    return '$used sur $quota';
-  }
-
-  @override
   String storageUsageOfQuota(String used, String quota) {
     return '$used utilisés sur $quota';
   }
@@ -4273,11 +4285,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String storageUsageDetail(String usage, String detail) {
     return '$usage · $detail';
-  }
-
-  @override
-  String storageHeaderSemanticsLabel(String usage) {
-    return 'Stockage : $usage';
   }
 
   @override
@@ -4315,18 +4322,18 @@ class AppLocalizationsFr extends AppLocalizations {
   String get trayRecentLoading => 'Chargement…';
 
   @override
-  String get trayRecentFailed => 'Impossible de charger les clips';
+  String get trayRecentFailed => 'Impossible de charger les éléments';
 
   @override
-  String get trayRecentEmpty => 'Aucun clip pour l\'instant';
+  String get trayRecentEmpty => 'Aucun élément pour l\'instant';
 
   @override
   String trayRecentHidden(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count clips récents masqués',
-      one: '1 clip récent masqué',
+      other: '$count éléments récents masqués',
+      one: '1 élément récent masqué',
     );
     return '$_temp0';
   }
@@ -4336,7 +4343,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get trayCopyLatestFromOtherDevice =>
-      'Copier le dernier clip d\'un autre appareil';
+      'Copier le dernier élément d\'un autre appareil';
 
   @override
   String get trayCaptureNow => 'Capturer maintenant';
@@ -4397,18 +4404,18 @@ class AppLocalizationsFr extends AppLocalizations {
       'Ce que le menu de la barre des menus ou de la zone de notification affiche sous Récents.';
 
   @override
-  String get trayRecentCountTitle => 'Clips récents';
+  String get trayRecentCountTitle => 'Éléments récents';
 
   @override
   String get trayRecentCountDescription =>
-      'Nombre de clips les plus récents affichés dans le menu.';
+      'Nombre d’éléments les plus récents affichés dans le menu.';
 
   @override
-  String get trayRecentPreviewTitle => 'Aperçu des clips récents';
+  String get trayRecentPreviewTitle => 'Aperçu des éléments récents';
 
   @override
   String get trayRecentPreviewDescription =>
-      'Quantité de texte des clips affichée dans le menu.';
+      'Quantité de texte des éléments affichée dans le menu.';
 
   @override
   String get trayRecentPreviewFull => 'Aperçu complet';
@@ -4954,7 +4961,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get quickAccessCaptureTierSearchDescription =>
-      'Voir comment les copies des autres applis sont enregistrées.';
+      'Voir comment les éléments des autres applis sont enregistrés.';
 
   @override
   String get quickAccessCaptureTierKeywords =>
@@ -4962,11 +4969,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get quickAccessTierFull =>
-      'Complet : chaque copie est enregistrée en arrière-plan';
+      'Complet : chaque élément est enregistré en arrière-plan';
 
   @override
   String get quickAccessTierPanelCollecting =>
-      'Clavier d’éléments : enregistre chaque copie tant qu’il est sélectionné';
+      'Clavier d’éléments : enregistre chaque élément tant qu’il est sélectionné';
 
   @override
   String get quickAccessTierPanelCatchUp =>
@@ -5182,7 +5189,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rulesMyRulesDescription =>
-      'S’exécutent dans l’ordre sur les nouvelles copies.';
+      'S’exécutent dans l’ordre sur les nouveaux éléments.';
 
   @override
   String get rulesMyRulesKeywords =>
@@ -5231,7 +5238,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rulesSkipLogDescription =>
-      'Copies que vos règles n’ont pas enregistrées sur cet appareil.';
+      'Éléments que vos règles n’ont pas enregistrés sur cet appareil.';
 
   @override
   String get rulesSkipLogKeywords => 'ignorés non enregistrés journal';
@@ -5240,13 +5247,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rulesSkipLogShow => 'Afficher';
 
   @override
-  String get rulesSkipLogEmpty => 'Aucune copie n’a été ignorée.';
+  String get rulesSkipLogEmpty => 'Aucun élément n’a été ignoré.';
 
   @override
   String get rulesUnknownApp => 'App inconnue';
 
   @override
-  String get rulesMatchesEverything => 'Toute copie';
+  String get rulesMatchesEverything => 'Tout élément';
 
   @override
   String rulesSummary(String conditions, String actions) {
@@ -5352,7 +5359,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rulesNoConditions =>
-      'Aucune condition : cette règle s’applique à toutes les copies.';
+      'Aucune condition : cette règle s’applique à tous les éléments.';
 
   @override
   String get rulesAddCondition => 'Ajouter une condition';
@@ -5523,7 +5530,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rulesSourceAppNotice =>
-      'Sur Android, seules les copies faites avec le clavier d’éléments correspondent.';
+      'Sur Android, seuls les éléments copiés avec le clavier d’éléments correspondent.';
 
   @override
   String get rulesPrivacyMarkerNotice =>
@@ -5571,7 +5578,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rulesDontSaveWarning =>
-      'Les copies correspondantes ne sont jamais enregistrées, indexées ni synchronisées.';
+      'Les éléments correspondants ne sont jamais enregistrés, indexés ni synchronisés.';
 
   @override
   String rulesMinutes(int count) {
@@ -5608,7 +5615,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rulesClearClipboardAtExpiry =>
-      'Vider aussi le presse-papiers s’il contient encore cette copie.';
+      'Vider aussi le presse-papiers s’il contient encore cet élément.';
 
   @override
   String get rulesNoTags =>
@@ -5735,7 +5742,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get rulesTraceUnknownReason =>
-      'Inconnu pour cette copie, donc pas de correspondance.';
+      'Inconnu pour cet élément, donc pas de correspondance.';
 
   @override
   String get rulesTraceRuleError =>
@@ -5745,27 +5752,27 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rulesTraceOutcomeTitle => 'Résultat';
 
   @override
-  String get rulesTraceNoEffect => 'Aucune règle ne modifie cette copie.';
+  String get rulesTraceNoEffect => 'Aucune règle ne modifie cet élément.';
 
   @override
-  String get rulesTraceSkipped => 'Non enregistrée';
+  String get rulesTraceSkipped => 'Non enregistré';
 
   @override
-  String get rulesTraceSecret => 'Enregistrée comme secrète';
+  String get rulesTraceSecret => 'Enregistré comme secret';
 
   @override
   String rulesTraceExpires(String duration) {
-    return 'Supprimée après $duration';
+    return 'Supprimé après $duration';
   }
 
   @override
   String rulesTraceTags(String tags) {
-    return 'Étiquetée : $tags';
+    return 'Étiqueté : $tags';
   }
 
   @override
   String rulesTraceTransforms(String names) {
-    return 'Transformée avec $names';
+    return 'Transformé avec $names';
   }
 
   @override
@@ -6123,7 +6130,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsSectionDiagnosticsSummary =>
-      'Journaux d’exécution pour le dépannage. Le contenu du presse-papiers n’est jamais journalisé.';
+      'Journaux de dépannage. Le contenu du presse-papiers n’est jamais journalisé.';
 
   @override
   String get diagnosticsSearchPlaceholder => 'Rechercher dans les journaux';
@@ -6282,14 +6289,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsStartInBackgroundDescription =>
-      'Au démarrage de session, CopyPaste garde sa fenêtre fermée.';
+      'Garde la fenêtre fermée au démarrage de session.';
 
   @override
   String get settingsWindowGlassTitle => 'Effet de verre';
 
   @override
   String get settingsWindowGlassDescription =>
-      'Floute le bureau derrière la fenêtre. Désactivé si le système réduit la transparence.';
+      'Floute le bureau derrière la fenêtre si le système le permet.';
 
   @override
   String get settingsRestoreClipboardTitle =>
@@ -6297,7 +6304,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsRestoreClipboardDescription =>
-      'Au démarrage, remet le dernier élément dans un presse-papiers vide. Les éléments secrets sont ignorés.';
+      'Remet le dernier élément dans un presse-papiers vide, sauf s’il est secret.';
 
   @override
   String get settingsStorageUsageTitle => 'Stockage utilisé';
@@ -6376,7 +6383,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsUpgradeBackupsDescription =>
-      'Copies chiffrées faites avant les mises à niveau des données. Les 5 dernières sont gardées.';
+      'Sauvegardes chiffrées faites avant les mises à niveau des données. Les 5 dernières sont gardées.';
 
   @override
   String get settingsUpgradeBackupsEmpty =>
@@ -6405,7 +6412,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsDownloadUpdatesDescription =>
-      'Télécharge et vérifie une mise à jour trouvée pour une installation immédiate. Attend sur les réseaux limités et en mode économie d’énergie.';
+      'Télécharge et vérifie les mises à jour à l’avance pour une installation immédiate.';
 
   @override
   String settingsUpdateDownloadedReady(String available) {
@@ -6491,54 +6498,27 @@ class AppLocalizationsFr extends AppLocalizations {
       'Synchronisez le presse-papiers entre vos propres appareils. Tout reste chiffré.';
 
   @override
-  String get onboardingSpaceCreateTitle => 'Créer un espace';
+  String get onboardingDevicesFirstTitle => 'C’est mon premier appareil';
 
   @override
-  String get onboardingSpaceCreateDescription =>
-      'C\'est mon premier appareil avec CopyPaste.';
+  String get onboardingDevicesFirstDescription =>
+      'Associez les autres plus tard dans Appareils.';
 
   @override
-  String get onboardingSpaceJoinTitle => 'Rejoindre un espace';
+  String get onboardingDevicesPairTitle => 'Associer à un autre appareil';
 
   @override
-  String get onboardingSpaceJoinDescription =>
-      'J\'utilise déjà CopyPaste sur un autre appareil.';
+  String get onboardingDevicesPairDescription =>
+      'CopyPaste y est déjà installé.';
 
   @override
   String get onboardingSpaceLater => 'Plus tard';
-
-  @override
-  String get onboardingReadySpaceCreated =>
-      'Ajoutez vos autres appareils maintenant ou plus tard dans Appareils.';
-
-  @override
-  String get onboardingReadyJoin =>
-      'Confirmez ensuite le code affiché sur votre autre appareil.';
-
-  @override
-  String get onboardingAddDeviceNow => 'Ajouter un appareil';
-
-  @override
-  String get onboardingJoinNow => 'Rejoindre';
-
-  @override
-  String get onboardingBadgeWelcome => 'Bienvenue';
 
   @override
   String get onboardingBadgeSetup => 'Configuration';
 
   @override
   String get onboardingBadgeDevices => 'Appareils';
-
-  @override
-  String get onboardingBadgeReady => 'Prêt';
-
-  @override
-  String get onboardingPairJoinTitle => 'Rejoindre votre espace';
-
-  @override
-  String get onboardingPairAddDeviceSubtitle =>
-      'Sur votre autre appareil, ouvrez CopyPaste et rejoignez avec ce code ou ce code QR.';
 
   @override
   String get onboardingPairSkip => 'Plus tard';
@@ -6549,14 +6529,6 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get onboardingPairInterruptedMessage =>
       'Réessayez, ou continuez et associez plus tard dans Appareils.';
-
-  @override
-  String get onboardingReadyPaired =>
-      'Votre presse-papiers se synchronise désormais entre vos appareils.';
-
-  @override
-  String get onboardingReadyPairLater =>
-      'Vous pouvez associer vos appareils à tout moment dans Appareils.';
 
   @override
   String get settingsSectionShortcuts => 'Raccourcis';

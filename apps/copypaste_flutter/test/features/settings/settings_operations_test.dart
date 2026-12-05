@@ -71,7 +71,7 @@ void main() {
       repository.release();
       expect(await sound, isTrue);
 
-      const failure = 'The requested change could not be completed.';
+      const failure = "Couldn't complete the requested change.";
       expect(controller.errorFor(SettingsOperation.syncEnabled), failure);
       expect(controller.errorFor(SettingsOperation.soundOnCopy), isNull);
       // The later success does not hide the earlier failure.

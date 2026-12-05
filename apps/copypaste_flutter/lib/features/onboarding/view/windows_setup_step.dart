@@ -5,6 +5,7 @@ import '../../../app/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/setup_setting_row.dart';
 import '../controller/windows_onboarding_setup.dart';
+import 'quick_paste_shortcut_row.dart';
 
 class WindowsSetupStep extends StatelessWidget {
   const WindowsSetupStep({super.key, required this.setup});
@@ -52,6 +53,10 @@ class WindowsSetupStep extends StatelessWidget {
             child: Text(context.l10n.onboardingOpenSystemSettings),
           ),
         ),
+      ],
+      if (setup.quickPasteShortcut case final shortcut?) ...[
+        const Gap(AppSpacing.lg),
+        Card(child: QuickPasteShortcutRow(shortcut: shortcut)),
       ],
     ],
   );

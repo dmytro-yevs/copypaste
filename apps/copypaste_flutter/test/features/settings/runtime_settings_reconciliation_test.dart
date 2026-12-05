@@ -124,7 +124,7 @@ void main() {
       );
       await Future<void>.delayed(Duration.zero);
       expect(notifications.notifications, 0);
-      expect(controller.errorMessage, contains('could not be refreshed'));
+      expect(controller.errorMessage, contains("Couldn't refresh"));
       repository.emit(2);
       await Future<void>.delayed(Duration.zero);
       expect(controller.settings!.notifyOnCopy, isFalse);

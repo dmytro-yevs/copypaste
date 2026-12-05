@@ -18,7 +18,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonDone => 'Done';
 
   @override
-  String get commonRetry => 'Retry';
+  String get commonRetry => 'Try again';
 
   @override
   String get commonTryAgain => 'Try again';
@@ -75,15 +75,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRuntimeLaunchAtLoginUpdateFailed =>
-      'Start at login could not be updated. Try again.';
+      'Couldn\'t update Start at login. Try again.';
 
   @override
   String get settingsRuntimeStartupSettingsOpenFailed =>
-      'System startup settings could not be opened.';
+      'Couldn\'t open system startup settings.';
 
   @override
   String get settingsRuntimeRefreshFailed =>
-      'Settings could not be refreshed. Try again.';
+      'Couldn\'t refresh settings. Try again.';
 
   @override
   String get settingsRuntimeAppAlreadyExcluded =>
@@ -91,7 +91,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRuntimeChangeFailed =>
-      'The requested change could not be completed.';
+      'Couldn\'t complete the requested change.';
 
   @override
   String get settingsRuntimeCapturePermissionsIncomplete =>
@@ -107,7 +107,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRuntimeSavedSettingsUnreadable =>
-      'CopyPaste could not read saved settings. Protective values are active; review and save your preferences to repair them.';
+      'Couldn\'t read saved settings. Protective values are active; review and save your preferences to repair them.';
 
   @override
   String get settingsRuntimeSettingsRecovered =>
@@ -123,31 +123,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRuntimeAutoPasteUpdateFailed =>
-      'Auto-paste could not be updated.';
+      'Couldn\'t update auto-paste.';
 
   @override
   String get settingsRuntimeShortcutRegisterFailed =>
-      'That shortcut could not be registered.';
+      'Couldn\'t register that shortcut.';
 
   @override
   String get settingsRuntimeShortcutPauseFailed =>
-      'The current shortcut could not be paused.';
+      'Couldn\'t pause the current shortcut.';
 
   @override
   String get settingsRuntimeShortcutRestoreFailed =>
-      'The shortcut could not be restored.';
+      'Couldn\'t restore the shortcut.';
 
   @override
   String get settingsRuntimeQuickPasteOpenFailed =>
-      'Quick Paste could not be opened.';
+      'Couldn\'t open Quick Paste.';
 
   @override
   String get settingsRuntimeAccessibilityRequestFailed =>
-      'Accessibility permission could not be requested.';
+      'Couldn\'t request Accessibility permission.';
 
   @override
   String get settingsRuntimeLinuxIntegrationRefreshFailed =>
-      'Linux integration status could not be refreshed.';
+      'Couldn\'t refresh Linux integration status.';
 
   @override
   String get settingsRuntimeClipboardInputNotGranted =>
@@ -155,11 +155,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRuntimeClipboardInputRequestFailed =>
-      'Clipboard input permission could not be requested.';
+      'Couldn\'t request clipboard input permission.';
 
   @override
   String get settingsRuntimeDesktopIntegrationSetupOpenFailed =>
-      'Desktop integration setup could not be opened.';
+      'Couldn\'t open desktop integration setup.';
 
   @override
   String get settingsRuntimeTextHistoryFileType => 'CopyPaste text history';
@@ -181,11 +181,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateRestoreInstallationFailed =>
-      'CopyPaste could not restore the update installation.';
+      'Couldn\'t restore the update installation.';
 
   @override
   String get updateLinuxAutomaticUnsupported =>
-      'This Linux installation cannot update automatically.';
+      'This Linux installation can\'t update automatically.';
 
   @override
   String get updateMacosPackageMissing =>
@@ -197,26 +197,26 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateCheckUnreachable =>
-      'CopyPaste could not reach GitHub to check for updates.';
+      'Couldn\'t reach GitHub to check for updates.';
 
   @override
   String get updateCheckTimedOut => 'The update check timed out.';
 
   @override
   String get updateCheckDeviceFailed =>
-      'CopyPaste could not check for updates on this device.';
+      'Couldn\'t check for updates on this device.';
 
   @override
-  String get updateCheckFailed => 'CopyPaste could not check for updates.';
+  String get updateCheckFailed => 'Couldn\'t check for updates.';
 
   @override
-  String get updateDownloadFailed => 'CopyPaste could not download the update.';
+  String get updateDownloadFailed => 'Couldn\'t download the update.';
 
   @override
   String get updateDownloadTimedOut => 'The update download timed out.';
 
   @override
-  String get updateInstallFailed => 'CopyPaste could not install the update.';
+  String get updateInstallFailed => 'Couldn\'t install the update.';
 
   @override
   String get updateContinueInAndroidInstaller =>
@@ -249,11 +249,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get updateRestarting => 'Restarting CopyPaste.';
 
   @override
-  String get updateRestartFailed => 'CopyPaste could not restart. Try again.';
+  String get updateRestartFailed => 'Couldn\'t restart CopyPaste. Try again.';
 
   @override
-  String get updateReleasePageOpenFailed =>
-      'CopyPaste could not open the release page.';
+  String get updateReleasePageOpenFailed => 'Couldn\'t open the release page.';
 
   @override
   String get updatePackageInvalid =>
@@ -309,7 +308,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateInstallerLaunchFailed =>
-      'CopyPaste could not start the system installer.';
+      'Couldn\'t start the system installer.';
 
   @override
   String get updateInstallLocationTranslocated =>
@@ -317,7 +316,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateInstallLocationUnwritable =>
-      'CopyPaste cannot replace itself in its current folder. Use the release page to update.';
+      'CopyPaste can\'t replace itself in its current folder. Use the release page to update.';
 
   @override
   String get updateReplacementBlocked =>
@@ -412,11 +411,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pinned clips will stay in your history.';
 
   @override
-  String get quickPasteClearHistoryFailed => 'History could not be deleted.';
+  String get quickPasteClearHistoryFailed => 'Couldn\'t delete history.';
 
   @override
   String get quickPasteAboutDescription =>
       'Private clipboard history across macOS, Android, Windows, and Linux.';
+
+  @override
+  String get quickPasteMoreActions => 'More actions';
+
+  @override
+  String get quickPasteHintPaste => 'Paste';
+
+  @override
+  String get quickPasteHintPlainText => 'Plain text';
+
+  @override
+  String get quickPasteHintTransform => 'Transform';
 
   @override
   String get transfersTitle => 'Transfers';
@@ -527,23 +538,21 @@ class AppLocalizationsEn extends AppLocalizations {
       'Transfer updates are unavailable. Reopen to refresh.';
 
   @override
-  String get transfersUpdatesLoadFailed =>
-      'Transfer updates could not be loaded.';
+  String get transfersUpdatesLoadFailed => 'Couldn\'t load transfer updates.';
 
   @override
-  String get transfersRetryFailed => 'This file could not be retried.';
+  String get transfersRetryFailed => 'Couldn\'t try this file again.';
 
   @override
-  String get transfersClearHistoryFailed =>
-      'Transfer history could not be cleared.';
+  String get transfersClearHistoryFailed => 'Couldn\'t clear transfer history.';
 
   @override
   String get transfersRemoveRecordFailed =>
-      'This history record could not be removed.';
+      'Couldn\'t remove this history record.';
 
   @override
   String get transfersCancelFailed =>
-      'The transfer could not be cancelled. It may still be running.';
+      'Couldn\'t cancel the transfer. It may still be running.';
 
   @override
   String get transfersSavedFileUnavailable =>
@@ -572,7 +581,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get notificationsEmptyMessage =>
-      'Device connection requests and their results appear here.';
+      'Pairing requests and their results appear here.';
 
   @override
   String get notificationsSystemAlertTitle => 'System notifications';
@@ -581,26 +590,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get notificationsReview => 'Review';
 
   @override
-  String get notificationsConnectionRequest => 'Connection request';
+  String get notificationsConnectionRequest => 'Pairing request';
 
   @override
-  String get notificationsConfirmConnection => 'Confirm connection';
+  String get notificationsConfirmConnection => 'Confirm pairing';
 
   @override
-  String get notificationsDeviceConnected => 'Device connected';
+  String get notificationsDeviceConnected => 'Device paired';
 
   @override
-  String get notificationsConnectionRejected => 'Connection rejected';
+  String get notificationsConnectionRejected => 'Pairing rejected';
 
   @override
-  String get notificationsConnectionCancelled => 'Connection cancelled';
+  String get notificationsConnectionCancelled => 'Pairing cancelled';
 
   @override
-  String get notificationsConnectionRequestExpired =>
-      'Connection request expired';
+  String get notificationsConnectionRequestExpired => 'Pairing request expired';
 
   @override
-  String get notificationsConnectionFailed => 'Connection failed';
+  String get notificationsConnectionFailed => 'Pairing failed';
 
   @override
   String get notificationsNearbyDevice => 'Nearby device';
@@ -610,8 +618,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Allow system notifications in your OS settings to receive requests in the background.';
 
   @override
+  String get notificationsAllow => 'Allow notifications';
+
+  @override
   String get notificationsSystemUnavailable =>
-      'System notifications are unavailable. Connection requests remain here.';
+      'System notifications are unavailable. Pairing requests remain here.';
 
   @override
   String get platformCaptureStateUnavailable => 'Unavailable';
@@ -650,43 +661,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get platformTrayUnavailable =>
-      'The system tray is unavailable. Keep CopyPaste open, then retry or quit.';
+      'The system tray is unavailable. Keep CopyPaste open, then try again or quit.';
 
   @override
-  String get platformQuitFailed => 'CopyPaste could not quit.';
+  String get platformQuitFailed => 'Couldn\'t quit CopyPaste.';
 
   @override
   String get platformVisibilityChangeFailed =>
-      'App visibility could not be changed. Please try again.';
+      'Couldn\'t change app visibility. Try again.';
 
   @override
   String get platformCaptureNotificationTitle => 'Clipboard saved';
 
   @override
   String get platformCaptureNotificationBody =>
-      'A new item was added to CopyPaste.';
+      'A new clip was added to CopyPaste.';
 
   @override
-  String get platformPairingNotificationTitle => 'Connection request';
+  String get platformPairingNotificationTitle => 'Pairing request';
 
   @override
   String platformPairingNotificationBody(String peerName) {
-    return '$peerName wants to connect. Open CopyPaste to compare the code and confirm.';
+    return '$peerName wants to pair. Open CopyPaste to compare the code and confirm.';
   }
 
   @override
   String get platformPairingNotificationChannelName =>
-      'Device connection requests';
+      'Device pairing requests';
 
   @override
   String get platformPairingNotificationChannelDescription =>
-      'Requests to connect nearby devices';
+      'Requests to pair nearby devices';
 
   @override
   String get platformNotificationDefaultAction => 'Open';
 
   @override
-  String get platformFilesSelectionFailed => 'Files could not be selected.';
+  String get platformFilesSelectionFailed => 'Couldn\'t select files.';
 
   @override
   String get platformFilesOnlyRegular => 'Only regular files can be imported.';
@@ -697,11 +708,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get platformSmsAccessConfigureFailed =>
-      'SMS access could not be configured.';
+      'Couldn\'t configure SMS access.';
 
   @override
-  String get platformSmsAccessVerifyFailed =>
-      'SMS access could not be verified.';
+  String get platformSmsAccessVerifyFailed => 'Couldn\'t verify SMS access.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -717,7 +727,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get platformUpdateLinuxUnsupported =>
-      'This Linux installation cannot update automatically.';
+      'This Linux installation can\'t update automatically.';
 
   @override
   String get platformUpdateLinuxArchitectureMismatch =>
@@ -725,11 +735,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get platformUpdateMacosUnsupported =>
-      'This macOS installation cannot update automatically.';
+      'This macOS installation can\'t update automatically.';
 
   @override
-  String get platformUpdateStartFailed =>
-      'CopyPaste could not start the update.';
+  String get platformUpdateStartFailed => 'Couldn\'t start the update.';
 
   @override
   String get platformGlobalShortcutDescription => 'Open Quick Paste';
@@ -837,7 +846,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pasteQueueSettingsSummary =>
-      'Collect several copies and paste them in order.';
+      'Collect several clips and paste them in order.';
 
   @override
   String pasteQueuePasted(int position, int total) {
@@ -846,7 +855,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String pasteQueueCopied(int position, int total) {
-    return 'Item $position of $total is on the clipboard';
+    return 'Clip $position of $total is on the clipboard';
   }
 
   @override
@@ -854,8 +863,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Pasted $count items',
-      one: 'Pasted 1 item',
+      other: 'Pasted $count clips',
+      one: 'Pasted 1 clip',
     );
     return '$_temp0';
   }
@@ -865,8 +874,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count items are on the clipboard',
-      one: '1 item is on the clipboard',
+      other: '$count clips are on the clipboard',
+      one: '1 clip is on the clipboard',
     );
     return '$_temp0';
   }
@@ -900,8 +909,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count items no longer available',
-      one: '1 item no longer available',
+      other: '$count clips no longer available',
+      one: '1 clip no longer available',
     );
     return '$_temp0';
   }
@@ -911,21 +920,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pasteQueueAccessibilityMessage =>
-      'Item copied. Allow Accessibility to paste automatically.';
+      'Clip copied. Allow Accessibility to paste automatically.';
 
   @override
   String get pasteQueuePasteUnsupported =>
-      'Couldn\'t paste automatically. Item copied instead.';
+      'Couldn\'t paste automatically. Clip copied instead.';
 
   @override
   String get pasteQueueTargetElevated =>
-      'Can\'t paste into an admin app. Item copied instead.';
+      'Can\'t paste into an admin app. Clip copied instead.';
 
   @override
-  String get pasteQueueNoTarget => 'No app to paste into. Item copied instead.';
+  String get pasteQueueNoTarget => 'No app to paste into. Clip copied instead.';
 
   @override
-  String get pasteQueueCollectingStarted => 'Collecting copies';
+  String get pasteQueueCollectingStarted => 'Collecting clips';
 
   @override
   String get pasteQueueCollectingStopped => 'Stopped collecting';
@@ -967,17 +976,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get pasteQueueFullMessage => 'New copies are no longer added.';
+  String get pasteQueueFullMessage => 'New clips are no longer added.';
 
   @override
   String get pasteQueueEmptyTitle => 'Paste Queue is empty';
 
   @override
   String get pasteQueueEmptyMessage =>
-      'Collect copies or add items from history.';
+      'Collect clips or add them from history.';
 
   @override
-  String get pasteQueueCollectingEmptyTitle => 'Copy items to add them';
+  String get pasteQueueCollectingEmptyTitle => 'Copy something to add it';
 
   @override
   String get pasteQueueStartCollecting => 'Start collecting';
@@ -1029,7 +1038,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pasteQueueRestartMessage =>
-      'Start fresh removes the pasted items. Append keeps them.';
+      'Start fresh removes the pasted clips. Append keeps them.';
 
   @override
   String pasteQueueStale(String time) {
@@ -1064,7 +1073,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String pasteQueueRowLabel(String position, String content) {
-    return 'Item $position: $content';
+    return 'Clip $position: $content';
   }
 
   @override
@@ -1164,7 +1173,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pasteQueueClipboardOnly => 'Put on the clipboard only';
 
   @override
-  String get pasteQueueInsertTitle => 'New items go to';
+  String get pasteQueueInsertTitle => 'New clips go to';
 
   @override
   String get pasteQueueInsertEnd => 'End (first in, first out)';
@@ -1173,7 +1182,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pasteQueueInsertStart => 'Start (last in, first out)';
 
   @override
-  String get pasteQueueEndBehaviorTitle => 'After the last item';
+  String get pasteQueueEndBehaviorTitle => 'After the last clip';
 
   @override
   String get pasteQueueEndStop => 'Stop';
@@ -1182,14 +1191,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pasteQueueEndLoop => 'Start over';
 
   @override
-  String get pasteQueueEndKeepLast => 'Keep pasting the last item';
+  String get pasteQueueEndKeepLast => 'Keep pasting the last clip';
 
   @override
   String get pasteQueueSeparatorTitle => 'Paste all separator';
 
   @override
   String get pasteQueueSeparatorDescription =>
-      'Placed between items when pasting all at once.';
+      'Placed between clips when pasting all at once.';
 
   @override
   String get pasteQueueSeparatorNewLine => 'New line';
@@ -1226,7 +1235,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pasteQueueIdleStopTitle => 'Stop collecting after';
 
   @override
-  String get pasteQueueIdleStopDescription => 'Time without a new copy.';
+  String get pasteQueueIdleStopDescription => 'Time without a new clip.';
 
   @override
   String pasteQueueIdleMinutes(int minutes) {
@@ -1241,7 +1250,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pasteQueueMaxEntriesDescription =>
-      'When full, new copies aren\'t added.';
+      'When full, new clips aren\'t added.';
 
   @override
   String get pasteQueueRestoreTitle =>
@@ -1259,7 +1268,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsQuickPasteDescription =>
-      'Open clipboard history from anywhere without switching windows.';
+      'Open clipboard history from any app.';
 
   @override
   String get settingsUnavailableTitle => 'Settings are unavailable';
@@ -1342,7 +1351,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsLightweightModeDescription =>
-      'Closing the window quits the app; capture and sync keep running. The tray, Quick Paste and shortcuts return when you open it.';
+      'Closing the window stops everything except capture and sync.';
 
   @override
   String get settingsLightweightModeKeywords =>
@@ -1465,7 +1474,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsFileStorageDescription =>
-      'A link works only while the original exists; a copy keeps the file.';
+      'A link needs the original file; a copy keeps its own.';
 
   @override
   String get settingsFileStorageKeywords =>
@@ -1502,7 +1511,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAutoDownloadDescription =>
-      'Saves files from other devices to the folder while they are online.';
+      'Saves files from other devices while they are online.';
 
   @override
   String get settingsAutoDownloadNeedsFolder =>
@@ -1559,7 +1568,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The backup replaces this device\'s history. Settings are kept.';
 
   @override
-  String get settingsRestoreFailed => 'The backup could not be restored.';
+  String get settingsRestoreFailed => 'Couldn\'t restore the backup.';
 
   @override
   String get settingsSyncSwitchTitle => 'Sync';
@@ -1601,7 +1610,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRelayDescription =>
-      'Sync paired devices across networks through your own relay. Leave empty to turn it off.';
+      'Sync across networks through your own relay. Empty means off.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1627,7 +1636,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPortMappingDescription =>
-      'Let direct sync ask your router (UPnP) to open a port for a few minutes. Helps when both networks block direct connections.';
+      'Ask your router (UPnP) to open a port briefly for direct sync.';
 
   @override
   String get settingsPortMappingKeywords =>
@@ -1654,7 +1663,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
-      'App exclusions are supported on macOS, Windows, Android, and Linux.';
+      'Available on macOS, Windows, Android, and Linux.';
 
   @override
   String get settingsExcludedAppsAdd => 'Add';
@@ -1678,7 +1687,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSkipSecretDescription =>
-      'Don\'t save copies that apps mark as secret.';
+      'Don\'t save clips that apps mark as secret.';
 
   @override
   String get settingsSkipSecretKeywords =>
@@ -1723,7 +1732,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSkipTransientDescription =>
-      'Don\'t save copies that apps mark as temporary.';
+      'Don\'t save clips that apps mark as temporary.';
 
   @override
   String get settingsSkipTransientKeywords => 'transient temporary privacy';
@@ -1857,7 +1866,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsUpdateUnavailableMessage =>
-      'This installation cannot update automatically.';
+      'This installation can\'t update automatically.';
 
   @override
   String get settingsUpdateCheckFailedTitle => 'Update check failed';
@@ -1988,7 +1997,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get devicesTrusted => 'Trusted';
 
   @override
-  String get devicesConnect => 'Connect';
+  String get devicesConnect => 'Pair';
 
   @override
   String devicesCardPing(String ping) {
@@ -2007,11 +2016,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get devicesNamePlaceholder => 'Device name';
 
   @override
-  String get devicesRenameFailed => 'The device name could not be saved.';
+  String get devicesRenameFailed => 'Couldn\'t save the device name.';
 
   @override
   String get devicesActionFailedMessage =>
-      'The device action could not be completed.';
+      'Couldn\'t complete the device action.';
 
   @override
   String get devicesCloseDetails => 'Close device details';
@@ -2200,10 +2209,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingEnterPairingCode => 'Enter pairing code';
 
   @override
-  String get pairingConnectNearbyDevice => 'Connect nearby device';
+  String get pairingConnectNearbyDevice => 'Pair nearby device';
 
   @override
-  String get pairingSendingRequest => 'Sending connection request…';
+  String get pairingSendingRequest => 'Sending pairing request…';
 
   @override
   String get pairingCreatingInvitation => 'Creating a pairing invitation.';
@@ -2228,7 +2237,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingActionFailed => 'Pairing action failed';
 
   @override
-  String get pairingConnectingDevice => 'Connecting device…';
+  String get pairingConnectingDevice => 'Pairing device…';
 
   @override
   String get pairingCameraPreviewPlaceholder =>
@@ -2273,7 +2282,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingAccept => 'Accept';
 
   @override
-  String get pairingJoinDevice => 'Join device';
+  String get pairingJoinDevice => 'Pair device';
 
   @override
   String get pairingStartScanner => 'Start scanner';
@@ -2315,8 +2324,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Start a new pairing attempt to continue.';
 
   @override
-  String get pairingIdleDescription =>
-      'Start a pairing attempt to connect a device.';
+  String get pairingIdleDescription => 'Start pairing to add a device.';
 
   @override
   String get pairingProtectedUnavailableTitle =>
@@ -2336,7 +2344,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingOrEnterCode => 'Or enter a pairing code';
 
   @override
-  String get pairingJoinSecurely => 'Join securely';
+  String get pairingJoinSecurely => 'Pair securely';
 
   @override
   String get pairingProtectedWaitingDescription =>
@@ -2356,7 +2364,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingScannerCouldNotOpen =>
-      'The scanner could not open. Enter the pairing code instead.';
+      'Couldn\'t open the scanner. Enter the pairing code instead.';
 
   @override
   String get pairingSecurePresentationUnavailable =>
@@ -2388,7 +2396,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get syncStatusPartiallySynchronized => 'Partially synced';
 
   @override
-  String get syncStatusRetrying => 'Retrying';
+  String get syncStatusRetrying => 'Trying again';
 
   @override
   String get syncStatusWaitingToSync => 'Waiting to sync';
@@ -2512,7 +2520,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get syncActivityLogUnavailableMessage =>
-      'Sync activity could not be read or saved.';
+      'Couldn\'t read or save sync activity.';
 
   @override
   String get syncDetailsDevicesHeading => 'Devices';
@@ -2604,48 +2612,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyErrorBulkDelete =>
-      'Some selected clips could not be deleted. Try again.';
+      'Couldn\'t delete some selected clips. Try again.';
 
   @override
   String get historyErrorBulkPin =>
-      'Some selected pins could not be updated. Try again.';
+      'Couldn\'t update some selected pins. Try again.';
 
   @override
-  String get historyErrorRefresh =>
-      'History could not be refreshed. Try again.';
+  String get historyErrorRefresh => 'Couldn\'t refresh history. Try again.';
 
   @override
-  String get historyErrorLoadMore => 'More history could not be loaded.';
+  String get historyErrorLoadMore => 'Couldn\'t load more history.';
 
   @override
-  String get historyErrorLoadEarlier => 'Earlier history could not be loaded.';
+  String get historyErrorLoadEarlier => 'Couldn\'t load earlier history.';
 
   @override
-  String get historyErrorOpenClip => 'This clip could not be opened.';
+  String get historyErrorOpenClip => 'Couldn\'t open this clip.';
 
   @override
-  String get historyErrorCopyPlainText => 'Plain text could not be copied.';
+  String get historyErrorCopyPlainText => 'Couldn\'t copy plain text.';
 
   @override
-  String get historyErrorCopyClip => 'This clip could not be copied.';
+  String get historyErrorCopyClip => 'Couldn\'t copy this clip.';
 
   @override
-  String get historyErrorCopyText => 'This text could not be copied.';
+  String get historyErrorCopyText => 'Couldn\'t copy this text.';
 
   @override
   String get historyErrorPrepareFile =>
-      'This file could not be downloaded. Check the source device and try again.';
+      'Couldn\'t download this file. Check the source device and try again.';
 
   @override
-  String get historyErrorDownloadFile => 'This file could not be downloaded.';
+  String get historyErrorDownloadFile => 'Couldn\'t download this file.';
 
   @override
-  String get historyErrorSelectFiles =>
-      'Files could not be selected. Try again.';
+  String get historyErrorSelectFiles => 'Couldn\'t select files. Try again.';
 
   @override
   String get historyErrorReadSelectedFile =>
-      'The selected file could not be read. Check access and available storage.';
+      'Couldn\'t read the selected file. Check access and available storage.';
 
   @override
   String historyErrorImportFiles(
@@ -2657,46 +2663,45 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       total,
       locale: localeName,
-      other:
-          '$failed of $total files could not be imported. First: $name. $reason',
-      one: '$failed of 1 file could not be imported. First: $name. $reason',
+      other: 'Couldn\'t import $failed of $total files. First: $name. $reason',
+      one: 'Couldn\'t import $failed of 1 file. First: $name. $reason',
     );
     return '$_temp0';
   }
 
   @override
-  String get historyErrorSecrecyUpdate => 'The spoiler could not be updated.';
+  String get historyErrorSecrecyUpdate => 'Couldn\'t update the secret mark.';
 
   @override
-  String get historyErrorPinUpdate => 'The pin could not be updated.';
+  String get historyErrorPinUpdate => 'Couldn\'t update the pin.';
 
   @override
   String get historyErrorPinnedOrderSave =>
-      'The pinned order could not be saved. Try again.';
+      'Couldn\'t save the pinned order. Try again.';
 
   @override
   String get historyErrorPinnedOrderRefresh =>
-      'The order was saved, but history could not be refreshed.';
+      'Couldn\'t refresh history. The order was saved.';
 
   @override
-  String get historyErrorDeleteClip => 'This clip could not be deleted.';
+  String get historyErrorDeleteClip => 'Couldn\'t delete this clip.';
 
   @override
-  String get historyErrorDeleteAll => 'History could not be deleted.';
+  String get historyErrorDeleteAll => 'Couldn\'t delete history.';
 
   @override
   String get historyErrorBulkDeleteFallback =>
-      'The selected clips could not be deleted.';
+      'Couldn\'t delete the selected clips.';
 
   @override
   String get historyOcrErrorUnavailable =>
       'OCR is unavailable. Check the module in Settings and try again.';
 
   @override
-  String get historyOcrErrorStart => 'OCR could not be started.';
+  String get historyOcrErrorStart => 'Couldn\'t start OCR.';
 
   @override
-  String get historyOcrErrorRecognize => 'Image text could not be recognized.';
+  String get historyOcrErrorRecognize => 'Couldn\'t recognize image text.';
 
   @override
   String get historyOcrRecognizing => 'Recognizing image text.';
@@ -2711,20 +2716,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyOcrTitle => 'Image text';
 
   @override
-  String get historyOcrCopyError => 'Text could not be copied. Try again.';
+  String get historyOcrCopyError => 'Couldn\'t copy text. Try again.';
 
   @override
-  String get historyTagsErrorLoad => 'Tags could not be loaded. Try again.';
+  String get historyTagsErrorLoad => 'Couldn\'t load tags. Try again.';
 
   @override
   String get historyTagsErrorSave =>
-      'The tag change could not be saved. Use a unique name of up to 64 characters and select pinned clips.';
+      'Couldn\'t save the tag change. Use a unique name of up to 64 characters and select pinned clips.';
 
   @override
   String get historyTags => 'Tags';
 
   @override
-  String get historyTagsUpdateErrorTitle => 'Could not update tags';
+  String get historyTagsUpdateErrorTitle => 'Couldn\'t update tags';
 
   @override
   String get historyTagsEmpty => 'No tags yet';
@@ -2782,12 +2787,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'The download service did not connect. Try again.';
 
   @override
-  String get historyFileErrorAccess =>
-      'The selected file could not be accessed.';
+  String get historyFileErrorAccess => 'Couldn\'t access the selected file.';
 
   @override
-  String get historySpoilerRevealSemantics =>
-      'Confidential content. Reveal spoiler';
+  String get historySpoilerRevealSemantics => 'Secret content. Reveal';
 
   @override
   String get historyActionFailedTitle => 'Action failed';
@@ -2801,6 +2804,17 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get historyEmptyMessage =>
       'Captured clips and matching history appear here.';
+
+  @override
+  String historySearchNoMatchesTitle(String query) {
+    return 'No clips match “$query”';
+  }
+
+  @override
+  String get historyFiltersNoMatchesTitle => 'No clips match these filters';
+
+  @override
+  String get historyClearSearch => 'Clear search';
 
   @override
   String get historyAttentionTitle => 'History needs attention';
@@ -2830,7 +2844,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historySkippedRowsMessage =>
-      'Some clips could not be read and are not shown in this list.';
+      'Couldn\'t read some clips. They are not shown in this list.';
 
   @override
   String get historySearch => 'Search history';
@@ -2921,10 +2935,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyPinnedButton => 'Pinned';
 
   @override
-  String get historyAddSpoiler => 'Add spoiler';
+  String get historyAddSpoiler => 'Mark as secret';
 
   @override
-  String get historyRemoveSpoiler => 'Remove spoiler';
+  String get historyRemoveSpoiler => 'Unmark as secret';
 
   @override
   String get historyUpdateFailedTitle => 'Update failed';
@@ -2948,11 +2962,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyShare => 'Share';
 
   @override
-  String get historyErrorShareClip => 'This clip could not be shared.';
+  String get historyErrorShareClip => 'Couldn\'t share this clip.';
 
   @override
-  String get historyErrorShareClips =>
-      'The selected clips could not be shared.';
+  String get historyErrorShareClips => 'Couldn\'t share the selected clips.';
 
   @override
   String get historyBulkShare => 'Share selected';
@@ -2962,7 +2975,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyBulkShareFilesOnly =>
-      'Text clips were left out because this system cannot share text together with files. Share them separately.';
+      'Couldn\'t share text clips together with files. Share them separately.';
 
   @override
   String get historyDownload => 'Download';
@@ -2993,7 +3006,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyDownloadFailedRetryTooltip =>
-      'Download failed · Click to retry';
+      'Download failed. Click to try again.';
 
   @override
   String historyCancelDownloadSemantics(int percent) {
@@ -3001,7 +3014,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get historyRetryDownload => 'Retry download';
+  String get historyRetryDownload => 'Download again';
 
   @override
   String get historyShowFile => 'Show file';
@@ -3010,7 +3023,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyMetadataCaptured => 'Captured';
 
   @override
-  String get historyMetadataObservedApp => 'Observed app';
+  String get historyMetadataObservedApp => 'Source app';
 
   @override
   String get historyMetadataDevice => 'Device';
@@ -3102,7 +3115,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appRuntimeStartFailed =>
-      'CopyPaste couldn\'t start its background service.';
+      'Couldn\'t start the CopyPaste background service.';
 
   @override
   String get appRuntimeWaiting =>
@@ -3196,11 +3209,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sharedApply => 'Apply';
 
   @override
-  String get sharedSetupCommandsCopyFailed =>
-      'Setup commands could not be copied.';
+  String get sharedSetupCommandsCopyFailed => 'Couldn\'t copy setup commands.';
 
   @override
-  String get sharedShizukuOpenFailed => 'Shizuku could not be opened.';
+  String get sharedShizukuOpenFailed => 'Couldn\'t open Shizuku.';
 
   @override
   String sharedSizeBytes(String size) {
@@ -3209,18 +3221,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingTitle => 'Set up CopyPaste';
-
-  @override
-  String get onboardingWelcomeTitle => 'Welcome to CopyPaste';
-
-  @override
-  String get onboardingWelcomeSubtitle => 'Your clipboard, ready when you are.';
-
-  @override
-  String get onboardingReadyTitle => 'CopyPaste is ready';
-
-  @override
-  String get onboardingGetStarted => 'Get started';
 
   @override
   String get onboardingOptionalSetupTitle => 'Optional setup needs attention';
@@ -3233,12 +3233,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String onboardingStateReadFailed(String platform) {
-    return 'CopyPaste could not read the $platform setup state.';
+    return 'Couldn\'t read the $platform setup state.';
   }
 
   @override
-  String get onboardingSaveProgressFailed =>
-      'CopyPaste could not save setup progress.';
+  String get onboardingSaveProgressFailed => 'Couldn\'t save setup progress.';
 
   @override
   String get onboardingStartAtLogin => 'Start at login';
@@ -3247,12 +3246,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingStartAtLoginSemantics => 'Start CopyPaste at login';
 
   @override
+  String get onboardingQuickPasteShortcutDescription => 'From any app';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
-      'Start at login could not be enabled. You can continue without it.';
+      'Couldn\'t enable Start at login. You can continue without it.';
 
   @override
   String get onboardingStartAtLoginUpdateFailed =>
-      'Start at login could not be updated. You can continue without it.';
+      'Couldn\'t update Start at login. You can continue without it.';
 
   @override
   String get onboardingMacosTitle => 'Set up your Mac';
@@ -3280,23 +3282,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingMacosStateReadFailed =>
-      'CopyPaste could not read the macOS setup state.';
+      'Couldn\'t read the macOS setup state.';
 
   @override
   String get onboardingMacosAccessibilityRequestFailed =>
-      'Accessibility permission could not be requested.';
+      'Couldn\'t request Accessibility permission.';
 
   @override
   String get onboardingMacosStateRefreshFailed =>
-      'CopyPaste could not refresh the macOS setup state.';
+      'Couldn\'t refresh the macOS setup state.';
 
   @override
   String get onboardingMacosAccessibilityRefreshFailed =>
-      'Accessibility status could not be refreshed.';
+      'Couldn\'t refresh Accessibility status.';
 
   @override
   String get onboardingMacosLoginItemsOpenFailed =>
-      'Login Items settings could not be opened.';
+      'Couldn\'t open Login Items settings.';
 
   @override
   String get onboardingMacosStartAtLoginApproval =>
@@ -3304,7 +3306,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingMacosStartAtLoginDisableFailed =>
-      'Start at login could not be disabled.';
+      'Couldn\'t disable Start at login.';
 
   @override
   String get onboardingWindowsTitle => 'Set up your PC';
@@ -3330,15 +3332,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingWindowsStateReadFailed =>
-      'CopyPaste could not read Windows setup state.';
+      'Couldn\'t read the Windows setup state.';
 
   @override
   String get onboardingWindowsStartupSettingsFailed =>
-      'Windows startup settings could not be opened.';
+      'Couldn\'t open Windows startup settings.';
 
   @override
   String get onboardingWindowsStartAtLoginChangeLater =>
-      'Start at login could not be updated. You can change it later in Settings.';
+      'Couldn\'t update Start at login. You can change it later in Settings.';
 
   @override
   String get onboardingLinuxChecking => 'Checking your Linux desktop session.';
@@ -3425,11 +3427,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingLinuxStatusReadFailed =>
-      'CopyPaste could not read Linux integration status.';
+      'Couldn\'t read Linux integration status.';
 
   @override
   String get onboardingLinuxSetupOpenFailed =>
-      'Desktop integration setup could not be opened.';
+      'Couldn\'t open desktop integration setup.';
 
   @override
   String get onboardingLinuxKeyboardDenied =>
@@ -3437,15 +3439,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingLinuxStartAtLoginFailed =>
-      'Start at login could not be updated.';
+      'Couldn\'t update Start at login.';
 
   @override
   String get onboardingLinuxLinksFailed =>
-      'CopyPaste links could not be registered.';
+      'Couldn\'t register CopyPaste links.';
 
   @override
   String get onboardingLinuxStatusRefreshFailed =>
-      'Linux integration status could not be refreshed.';
+      'Couldn\'t refresh Linux integration status.';
 
   @override
   String get onboardingLinuxX11ClipboardUnavailable =>
@@ -3508,7 +3510,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingAndroidCopyReached =>
-      'A new copy reached your local History.';
+      'A new clip reached your local History.';
 
   @override
   String get onboardingAndroidCopyInstruction =>
@@ -3519,11 +3521,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingAndroidStateReadFailed =>
-      'CopyPaste could not read Android setup state.';
+      'Couldn\'t read the Android setup state.';
 
   @override
   String get onboardingAndroidStateRefreshFailed =>
-      'Android capture state could not be refreshed.';
+      'Couldn\'t refresh the Android capture state.';
 
   @override
   String get onboardingAndroidMonitoringUnavailable =>
@@ -3531,19 +3533,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingAndroidIntakeFailed =>
-      'Clipboard capture could not be enabled.';
+      'Couldn\'t enable clipboard capture.';
 
   @override
   String get onboardingAndroidStopCaptureFailed =>
-      'Background capture could not be stopped.';
+      'Couldn\'t stop background capture.';
 
   @override
   String get onboardingAndroidBatterySettingsFailed =>
-      'Battery settings could not be opened.';
+      'Couldn\'t open battery settings.';
 
   @override
   String get onboardingAndroidGrantsFailed =>
-      'CopyPaste is allowed in Shizuku, but capture access could not be applied.';
+      'Couldn\'t apply capture access. CopyPaste is allowed in Shizuku.';
 
   @override
   String get onboardingAndroidAllowInShizuku =>
@@ -3559,15 +3561,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingAndroidStartCaptureFailed =>
-      'Background capture could not be started.';
+      'Couldn\'t start background capture.';
 
   @override
   String get onboardingAndroidSetupOpenFailed =>
-      'Android capture setup could not be opened.';
+      'Couldn\'t open Android capture setup.';
 
   @override
   String get onboardingAndroidChoiceSaveFailed =>
-      'Android setup choice could not be saved.';
+      'Couldn\'t save the Android setup choice.';
 
   @override
   String get modulesMarketplaceTab => 'Marketplace';
@@ -3659,7 +3661,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modulesRemove => 'Remove';
 
   @override
-  String get modulesRemoveFailed => 'The module could not be removed.';
+  String get modulesRemoveFailed => 'Couldn\'t remove the module.';
 
   @override
   String get modulesCloseSettings => 'Close module settings';
@@ -3742,7 +3744,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modulesMarketplaceConnectFailed =>
-      'Could not connect to the module marketplace.';
+      'Couldn\'t connect to the module marketplace.';
 
   @override
   String get modulesMarketplaceTimeout =>
@@ -3804,7 +3806,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modulesAppVersionUnverified =>
-      'The installed CopyPaste version could not be verified.';
+      'Couldn\'t verify the installed CopyPaste version.';
 
   @override
   String modulesAppVersionUnsupported(String version) {
@@ -3822,19 +3824,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modulesSmsMonitoringStillEnabled =>
-      'SMS monitoring could not be started. The module is still enabled; disable it again to retry.';
+      'Couldn\'t start SMS monitoring. The module is still enabled. Disable it, then try again.';
 
   @override
   String get modulesSmsMonitoringDisabled =>
-      'SMS monitoring could not be started. The module was disabled.';
+      'Couldn\'t start SMS monitoring. The module was disabled.';
 
   @override
   String get modulesSmsMonitoringUnconfirmed =>
-      'SMS monitoring could not be started. The module enabled state could not be confirmed.';
+      'Couldn\'t start SMS monitoring or confirm whether the module is enabled.';
 
   @override
-  String get modulesSmsMonitoringFailed =>
-      'SMS monitoring could not be started.';
+  String get modulesSmsMonitoringFailed => 'Couldn\'t start SMS monitoring.';
 
   @override
   String get modulesSmsAndroidOnly =>
@@ -3845,11 +3846,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modulesSmsMonitoringUnavailable =>
-      'SMS monitoring could not be checked.';
+      'Couldn\'t check SMS monitoring.';
 
   @override
   String get modulesOperationIncomplete =>
-      'The module operation could not be completed.';
+      'Couldn\'t complete the module operation.';
 
   @override
   String get modulesUnsupportedEvent => 'The module uses an unsupported event.';
@@ -3873,7 +3874,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get modulesSmsVerifyFailed => 'SMS access could not be verified.';
+  String get modulesSmsVerifyFailed => 'Couldn\'t verify SMS access.';
 
   @override
   String get modulesSmsAllowNotifications =>
@@ -3883,7 +3884,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modulesSmsNotGranted => 'SMS access was not granted.';
 
   @override
-  String get modulesSmsConfigureFailed => 'SMS access could not be configured.';
+  String get modulesSmsConfigureFailed => 'Couldn\'t configure SMS access.';
 
   @override
   String get onboardingLinuxContinueBasic => 'Continue with basic capture';
@@ -3909,8 +3910,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String deviceAuthReasonUnlockSecrets(String platform) {
     String _temp0 = intl.Intl.selectLogic(platform, {
-      'macos': 'unlock secret items',
-      'other': 'Unlock secret items',
+      'macos': 'unlock secret clips',
+      'other': 'Unlock secret clips',
     });
     return '$_temp0';
   }
@@ -3918,8 +3919,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String deviceAuthReasonCopySecret(String platform) {
     String _temp0 = intl.Intl.selectLogic(platform, {
-      'macos': 'copy a secret item',
-      'other': 'Copy a secret item',
+      'macos': 'copy a secret clip',
+      'other': 'Copy a secret clip',
     });
     return '$_temp0';
   }
@@ -3932,7 +3933,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsQuickPasteStartFailed =>
-      'Quick Paste could not start, so its shortcut does not work.';
+      'Couldn\'t start Quick Paste, so its shortcut doesn\'t work.';
 
   @override
   String settingsQuickPasteShortcutInUse(String shortcut) {
@@ -4131,11 +4132,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String storageUsageShort(String used, String quota) {
-    return '$used of $quota';
-  }
-
-  @override
   String storageUsageOfQuota(String used, String quota) {
     return '$used used of $quota';
   }
@@ -4156,11 +4152,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String storageUsageDetail(String usage, String detail) {
     return '$usage · $detail';
-  }
-
-  @override
-  String storageHeaderSemanticsLabel(String usage) {
-    return 'Storage: $usage';
   }
 
   @override
@@ -4244,8 +4235,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Paste Queue: $count items',
-      one: 'Paste Queue: 1 item',
+      other: 'Paste Queue: $count clips',
+      one: 'Paste Queue: 1 clip',
     );
     return '$_temp0';
   }
@@ -4255,8 +4246,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: 'Collecting: $count items',
-      one: 'Collecting: 1 item',
+      other: 'Collecting: $count clips',
+      one: 'Collecting: 1 clip',
     );
     return '$_temp0';
   }
@@ -4386,7 +4377,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transformsSavePipelineTitle => 'Save pipeline';
 
   @override
-  String get transformsSavePipelineFailed => 'The pipeline could not be saved.';
+  String get transformsSavePipelineFailed => 'Couldn\'t save the pipeline.';
 
   @override
   String get transformsPipelineNameLabel => 'Name';
@@ -4435,7 +4426,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transformsNeedsNewerVersion => 'Needs a newer CopyPaste version';
 
   @override
-  String get transformsLoadFailed => 'Transforms could not be loaded.';
+  String get transformsLoadFailed => 'Couldn\'t load transforms.';
 
   @override
   String get transformsNotTextTitle => 'Transforms work on text';
@@ -4712,8 +4703,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Favorites and paste defaults using it are cleared.';
 
   @override
-  String get transformsDeletePipelineFailed =>
-      'The pipeline could not be deleted.';
+  String get transformsDeletePipelineFailed => 'Couldn\'t delete the pipeline.';
 
   @override
   String get transformsAddStep => 'Add a step';
@@ -4822,7 +4812,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickAccessCaptureTierSearchDescription =>
-      'See how copies from other apps are saved.';
+      'See how clips from other apps are saved.';
 
   @override
   String get quickAccessCaptureTierKeywords =>
@@ -4830,11 +4820,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickAccessTierFull =>
-      'Full: every copy is saved in the background';
+      'Full: every clip is saved in the background';
 
   @override
   String get quickAccessTierPanelCollecting =>
-      'Clips keyboard: saves every copy while selected';
+      'Clips keyboard: saves every clip while selected';
 
   @override
   String get quickAccessTierPanelCatchUp =>
@@ -4981,7 +4971,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get quickPasteUnlockSecrets => 'Unlock secret items';
+  String get quickPasteUnlockSecrets => 'Unlock secret clips';
 
   @override
   String quickPastePastingWith(String name) {
@@ -5004,7 +4994,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickPastePasteManually => 'Paste it manually.';
 
   @override
-  String get rulesLoadFailed => 'Content rules could not be loaded.';
+  String get rulesLoadFailed => 'Couldn\'t load content rules.';
 
   @override
   String get rulesNewRule => 'New rule';
@@ -5042,7 +5032,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesMyRulesTitle => 'My rules';
 
   @override
-  String get rulesMyRulesDescription => 'Run in order on new copies.';
+  String get rulesMyRulesDescription => 'Run in order on new clips.';
 
   @override
   String get rulesMyRulesKeywords =>
@@ -5090,7 +5080,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulesSkipLogDescription =>
-      'Copies your rules didn\'t save on this device.';
+      'Clips your rules didn\'t save on this device.';
 
   @override
   String get rulesSkipLogKeywords => 'skipped ignored not saved log';
@@ -5099,13 +5089,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesSkipLogShow => 'Show';
 
   @override
-  String get rulesSkipLogEmpty => 'No copies were skipped.';
+  String get rulesSkipLogEmpty => 'No clips were skipped.';
 
   @override
   String get rulesUnknownApp => 'Unknown app';
 
   @override
-  String get rulesMatchesEverything => 'Any copy';
+  String get rulesMatchesEverything => 'Any clip';
 
   @override
   String rulesSummary(String conditions, String actions) {
@@ -5210,7 +5200,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulesNoConditions =>
-      'No conditions: this rule applies to every copy.';
+      'No conditions: this rule applies to every clip.';
 
   @override
   String get rulesAddCondition => 'Add condition';
@@ -5381,7 +5371,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulesSourceAppNotice =>
-      'On Android, only copies made with the clips keyboard match.';
+      'On Android, only clips copied with the clips keyboard match.';
 
   @override
   String get rulesPrivacyMarkerNotice =>
@@ -5428,7 +5418,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulesDontSaveWarning =>
-      'Matching copies are never stored, indexed or synced.';
+      'Matching clips are never stored, indexed or synced.';
 
   @override
   String rulesMinutes(int count) {
@@ -5465,7 +5455,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulesClearClipboardAtExpiry =>
-      'Also clear the clipboard if it still holds this copy.';
+      'Also clear the clipboard if it still holds this clip.';
 
   @override
   String get rulesNoTags => 'Create tags in History to use them here.';
@@ -5509,13 +5499,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesRunTest => 'Run test';
 
   @override
-  String get rulesTestFailed => 'The test could not run.';
+  String get rulesTestFailed => 'Couldn\'t run the test.';
 
   @override
   String get rulesPreviewHistory => 'Preview against history';
 
   @override
-  String get rulesSaveFailed => 'The rule could not be saved.';
+  String get rulesSaveFailed => 'Couldn\'t save the rule.';
 
   @override
   String get rulesReadOnlyNotice =>
@@ -5524,7 +5514,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String rulesProblem(String code) {
     String _temp0 = intl.Intl.selectLogic(code, {
-      'invalid_definition': 'The rule could not be read.',
+      'invalid_definition': 'Couldn\'t read the rule.',
       'unsupported_schema': 'This rule needs a newer version of CopyPaste.',
       'unknown_condition_type':
           'This condition needs a newer version of CopyPaste.',
@@ -5585,17 +5575,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulesTraceUnknownReason =>
-      'Unknown for this copy, so it doesn\'t match.';
+      'Unknown for this clip, so it doesn\'t match.';
 
   @override
   String get rulesTraceRuleError =>
-      'This rule couldn\'t run, so matches are saved as secret.';
+      'Couldn\'t run this rule, so matches are saved as secret.';
 
   @override
   String get rulesTraceOutcomeTitle => 'Result';
 
   @override
-  String get rulesTraceNoEffect => 'No rule changes this copy.';
+  String get rulesTraceNoEffect => 'No rule changes this clip.';
 
   @override
   String get rulesTraceSkipped => 'Not saved';
@@ -5708,7 +5698,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The preview was stopped. Nothing changed.';
 
   @override
-  String get rulesPreviewFailed => 'The preview could not run.';
+  String get rulesPreviewFailed => 'Couldn\'t run the preview.';
 
   @override
   String rulesApplyDeleteTitle(int count) {
@@ -5760,8 +5750,8 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count clips could not be changed',
-      one: '1 clip could not be changed',
+      other: 'Couldn\'t change $count clips',
+      one: 'Couldn\'t change 1 clip',
     );
     return '$_temp0';
   }
@@ -5804,7 +5794,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String historySendFailed(String device) {
-    return '$device couldn\'t take the clip. Make sure it\'s online and try again.';
+    return 'Couldn\'t send the clip to $device. Make sure it\'s online and try again.';
   }
 
   @override
@@ -5845,10 +5835,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Couldn\'t add to Paste Queue. Check that it is turned on.';
 
   @override
-  String get historyKeepFailed => 'This clip could not be kept.';
+  String get historyKeepFailed => 'Couldn\'t keep this clip.';
 
   @override
-  String get historyExplainFailed => 'The explanation could not be loaded.';
+  String get historyExplainFailed => 'Couldn\'t load the explanation.';
 
   @override
   String get historyDeletesSoon => 'Deletes in less than a minute';
@@ -5943,7 +5933,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modulesUnknownModule => 'Unknown module';
 
   @override
-  String get modulesPromptAnswerFailed => 'Your answer was not sent.';
+  String get modulesPromptAnswerFailed => 'Couldn\'t send your answer.';
 
   @override
   String get modulesPromptNotificationBody => 'Open CopyPaste to answer.';
@@ -5970,7 +5960,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSectionDiagnosticsSummary =>
-      'Runtime logs for troubleshooting. Clipboard content is never logged.';
+      'Troubleshooting logs. Clipboard content is never logged.';
 
   @override
   String get diagnosticsSearchPlaceholder => 'Search logs';
@@ -6018,11 +6008,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get diagnosticsExportFailed => 'Export failed';
 
   @override
-  String get diagnosticsExportFailedMessage =>
-      'The log file could not be saved.';
+  String get diagnosticsExportFailedMessage => 'Couldn\'t save the log file.';
 
   @override
-  String get diagnosticsLoadFailed => 'Logs could not be loaded';
+  String get diagnosticsLoadFailed => 'Couldn\'t load logs';
 
   @override
   String get diagnosticsEmpty => 'No log entries';
@@ -6060,7 +6049,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingAndroidOverlaySettingsFailed =>
-      'Overlay settings could not be opened.';
+      'Couldn\'t open overlay settings.';
 
   @override
   String get settingsBackgroundSyncTitle => 'Background sync';
@@ -6128,21 +6117,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsStartInBackgroundDescription =>
-      'When CopyPaste starts at login, keep the window closed.';
+      'Keep the window closed at login.';
 
   @override
   String get settingsWindowGlassTitle => 'Glass effect';
 
   @override
   String get settingsWindowGlassDescription =>
-      'Blur the desktop behind the window. Turns off when the system reduces transparency.';
+      'Blur the desktop behind the window when the system allows.';
 
   @override
   String get settingsRestoreClipboardTitle => 'Restore clipboard on startup';
 
   @override
   String get settingsRestoreClipboardDescription =>
-      'Put the latest clip back on an empty clipboard at start. Secret clips are skipped.';
+      'Put the latest clip back on an empty clipboard, unless secret.';
 
   @override
   String get settingsStorageUsageTitle => 'Storage usage';
@@ -6152,8 +6141,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Space CopyPaste uses on this device.';
 
   @override
-  String get settingsStorageUsageUnavailable =>
-      'Storage usage could not be read.';
+  String get settingsStorageUsageUnavailable => 'Couldn\'t read storage usage.';
 
   @override
   String get settingsStorageHistory => 'History';
@@ -6191,7 +6179,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Previews are rebuilt when they are needed.';
 
   @override
-  String get settingsClearCacheFailed => 'The cache could not be cleared.';
+  String get settingsClearCacheFailed => 'Couldn\'t clear the cache.';
 
   @override
   String get settingsDataFolderTitle => 'Data folder';
@@ -6207,7 +6195,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsOpenFolderAction => 'Open';
 
   @override
-  String get settingsOpenFolderFailed => 'The folder could not be opened.';
+  String get settingsOpenFolderFailed => 'Couldn\'t open the folder.';
 
   @override
   String get settingsConfirmDeleteTitle => 'Confirm before deleting';
@@ -6221,7 +6209,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsUpgradeBackupsDescription =>
-      'Encrypted copies made before data upgrades. The latest 5 are kept.';
+      'Encrypted backups made before data upgrades. Latest 5 kept.';
 
   @override
   String get settingsUpgradeBackupsEmpty => 'No upgrade backups yet.';
@@ -6247,7 +6235,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDownloadUpdatesDescription =>
-      'Fetch and verify a found update so installing is instant. Waits on metered networks and in low-power mode.';
+      'Download and verify updates ahead so installing is instant.';
 
   @override
   String settingsUpdateDownloadedReady(String available) {
@@ -6332,54 +6320,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Sync your clipboard between your own devices. Everything stays encrypted.';
 
   @override
-  String get onboardingSpaceCreateTitle => 'Create a space';
+  String get onboardingDevicesFirstTitle => 'This is my first device';
 
   @override
-  String get onboardingSpaceCreateDescription =>
-      'This is my first device with CopyPaste.';
+  String get onboardingDevicesFirstDescription =>
+      'Pair others later from Devices.';
 
   @override
-  String get onboardingSpaceJoinTitle => 'Join a space';
+  String get onboardingDevicesPairTitle => 'Pair with another device';
 
   @override
-  String get onboardingSpaceJoinDescription =>
-      'I already use CopyPaste on another device.';
+  String get onboardingDevicesPairDescription => 'CopyPaste is already on it.';
 
   @override
   String get onboardingSpaceLater => 'Later';
-
-  @override
-  String get onboardingReadySpaceCreated =>
-      'Add your other devices now or later in Devices.';
-
-  @override
-  String get onboardingReadyJoin =>
-      'Next, confirm the code shown on your other device.';
-
-  @override
-  String get onboardingAddDeviceNow => 'Add device';
-
-  @override
-  String get onboardingJoinNow => 'Join now';
-
-  @override
-  String get onboardingBadgeWelcome => 'Welcome';
 
   @override
   String get onboardingBadgeSetup => 'Setup';
 
   @override
   String get onboardingBadgeDevices => 'Devices';
-
-  @override
-  String get onboardingBadgeReady => 'Ready';
-
-  @override
-  String get onboardingPairJoinTitle => 'Join your space';
-
-  @override
-  String get onboardingPairAddDeviceSubtitle =>
-      'On your other device, open CopyPaste and join with this code or QR code.';
 
   @override
   String get onboardingPairSkip => 'Later';
@@ -6390,14 +6350,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingPairInterruptedMessage =>
       'Try again, or continue and pair later in Devices.';
-
-  @override
-  String get onboardingReadyPaired =>
-      'Your clipboard now syncs between your devices.';
-
-  @override
-  String get onboardingReadyPairLater =>
-      'You can pair your devices anytime in Devices.';
 
   @override
   String get settingsSectionShortcuts => 'Shortcuts';
@@ -6463,7 +6415,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorRuntimeStartFailed =>
-      'CopyPaste couldn\'t start its background service. Restart the app.';
+      'Couldn\'t start the CopyPaste background service. Restart the app.';
 
   @override
   String get errorRuntimeStarting =>
@@ -6479,7 +6431,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorPeerUnreachable =>
-      'The other device couldn\'t be reached. Check that it\'s online.';
+      'Couldn\'t reach the other device. Check that it\'s online.';
 
   @override
   String get errorPeerVersion =>
@@ -6505,7 +6457,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEraseAllDataDescription =>
-      'Removes history, settings and the encryption key, then closes CopyPaste.';
+      'Removes history, settings and the encryption key, then quits.';
 
   @override
   String get settingsEraseAllDataAction => 'Delete all';
@@ -6515,9 +6467,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEraseAllDataConfirmMessage =>
-      'History, files, settings and the encryption key on this device will be deleted and CopyPaste will close. Paired devices and cloud copies stay. This cannot be undone.';
+      'History, files, settings and the encryption key on this device will be deleted and CopyPaste will close. Paired devices and cloud copies stay. This can\'t be undone.';
 
   @override
   String get settingsEraseAllDataFailed =>
-      'Some CopyPaste data could not be deleted.';
+      'Couldn\'t delete some CopyPaste data.';
 }

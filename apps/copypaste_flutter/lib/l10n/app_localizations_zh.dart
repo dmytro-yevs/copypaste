@@ -21,7 +21,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonRetry => '重试';
 
   @override
-  String get commonTryAgain => '再试一次';
+  String get commonTryAgain => '重试';
 
   @override
   String get commonCopy => '复制';
@@ -367,6 +367,18 @@ class AppLocalizationsZh extends AppLocalizations {
       '跨 macOS、Android、Windows 和 Linux 的私密剪贴板历史记录。';
 
   @override
+  String get quickPasteMoreActions => '更多操作';
+
+  @override
+  String get quickPasteHintPaste => '粘贴';
+
+  @override
+  String get quickPasteHintPlainText => '纯文本';
+
+  @override
+  String get quickPasteHintTransform => '转换';
+
+  @override
   String get transfersTitle => '传输';
 
   @override
@@ -510,7 +522,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notificationsEmptyTitle => '无通知';
 
   @override
-  String get notificationsEmptyMessage => '设备连接请求及其结果将显示在这里。';
+  String get notificationsEmptyMessage => '配对请求及其结果将显示在这里。';
 
   @override
   String get notificationsSystemAlertTitle => '系统通知';
@@ -519,25 +531,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notificationsReview => '查看';
 
   @override
-  String get notificationsConnectionRequest => '连接请求';
+  String get notificationsConnectionRequest => '配对请求';
 
   @override
-  String get notificationsConfirmConnection => '确认连接';
+  String get notificationsConfirmConnection => '确认配对';
 
   @override
-  String get notificationsDeviceConnected => '设备已连接';
+  String get notificationsDeviceConnected => '设备已配对';
 
   @override
-  String get notificationsConnectionRejected => '连接已拒绝';
+  String get notificationsConnectionRejected => '配对已拒绝';
 
   @override
-  String get notificationsConnectionCancelled => '连接已取消';
+  String get notificationsConnectionCancelled => '配对已取消';
 
   @override
-  String get notificationsConnectionRequestExpired => '连接请求已过期';
+  String get notificationsConnectionRequestExpired => '配对请求已过期';
 
   @override
-  String get notificationsConnectionFailed => '连接失败';
+  String get notificationsConnectionFailed => '配对失败';
 
   @override
   String get notificationsNearbyDevice => '附近的设备';
@@ -546,7 +558,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get notificationsPermissionDenied => '请在系统设置中允许系统通知，以便在后台接收请求。';
 
   @override
-  String get notificationsSystemUnavailable => '系统通知不可用。连接请求会保留在此处。';
+  String get notificationsAllow => '允许通知';
+
+  @override
+  String get notificationsSystemUnavailable => '系统通知不可用。配对请求会保留在此处。';
 
   @override
   String get platformCaptureStateUnavailable => '不可用';
@@ -597,18 +612,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get platformCaptureNotificationBody => '新的剪贴项已添加到 CopyPaste。';
 
   @override
-  String get platformPairingNotificationTitle => '连接请求';
+  String get platformPairingNotificationTitle => '配对请求';
 
   @override
   String platformPairingNotificationBody(String peerName) {
-    return '$peerName 请求连接。请打开 CopyPaste 比对代码并确认。';
+    return '$peerName 请求配对。请打开 CopyPaste 比对代码并确认。';
   }
 
   @override
-  String get platformPairingNotificationChannelName => '设备连接请求';
+  String get platformPairingNotificationChannelName => '设备配对请求';
 
   @override
-  String get platformPairingNotificationChannelDescription => '连接附近设备的请求';
+  String get platformPairingNotificationChannelDescription => '配对附近设备的请求';
 
   @override
   String get platformNotificationDefaultAction => '打开';
@@ -753,7 +768,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pasteQueueSettingsTitle => 'Paste Queue';
 
   @override
-  String get pasteQueueSettingsSummary => '收集多次复制的内容并按顺序粘贴。';
+  String get pasteQueueSettingsSummary => '收集多个剪贴项并按顺序粘贴。';
 
   @override
   String pasteQueuePasted(int position, int total) {
@@ -821,19 +836,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pasteQueueCopyOnlyTitle => '“粘贴下一项”仅复制';
 
   @override
-  String get pasteQueueAccessibilityMessage => '已复制项目。允许“辅助功能”即可自动粘贴。';
+  String get pasteQueueAccessibilityMessage => '已复制剪贴项。允许“辅助功能”即可自动粘贴。';
 
   @override
-  String get pasteQueuePasteUnsupported => '无法自动粘贴，已改为复制项目。';
+  String get pasteQueuePasteUnsupported => '无法自动粘贴，已改为复制剪贴项。';
 
   @override
-  String get pasteQueueTargetElevated => '无法粘贴到管理员应用，已改为复制项目。';
+  String get pasteQueueTargetElevated => '无法粘贴到管理员应用，已改为复制剪贴项。';
 
   @override
-  String get pasteQueueNoTarget => '没有可粘贴的应用，已改为复制项目。';
+  String get pasteQueueNoTarget => '没有可粘贴的应用，已改为复制剪贴项。';
 
   @override
-  String get pasteQueueCollectingStarted => '正在收集复制内容';
+  String get pasteQueueCollectingStarted => '正在收集剪贴项';
 
   @override
   String get pasteQueueCollectingStopped => '已停止收集';
@@ -873,13 +888,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get pasteQueueFullMessage => '不再添加新的复制内容。';
+  String get pasteQueueFullMessage => '不再添加新的剪贴项。';
 
   @override
   String get pasteQueueEmptyTitle => 'Paste Queue 为空';
 
   @override
-  String get pasteQueueEmptyMessage => '收集复制内容，或从历史记录添加项目。';
+  String get pasteQueueEmptyMessage => '收集剪贴项，或从历史记录添加。';
 
   @override
   String get pasteQueueCollectingEmptyTitle => '复制内容即可添加';
@@ -1062,7 +1077,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pasteQueueClipboardOnly => '仅放入剪贴板';
 
   @override
-  String get pasteQueueInsertTitle => '新项目添加到';
+  String get pasteQueueInsertTitle => '新剪贴项添加到';
 
   @override
   String get pasteQueueInsertEnd => '末尾（先进先出）';
@@ -1122,7 +1137,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pasteQueueIdleStopTitle => '停止收集的时间';
 
   @override
-  String get pasteQueueIdleStopDescription => '没有新复制的时长。';
+  String get pasteQueueIdleStopDescription => '没有新剪贴项的时长。';
 
   @override
   String pasteQueueIdleMinutes(int minutes) {
@@ -1136,7 +1151,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pasteQueueMaxEntriesTitle => '队列大小上限';
 
   @override
-  String get pasteQueueMaxEntriesDescription => '队列已满时不再添加新的复制内容。';
+  String get pasteQueueMaxEntriesDescription => '队列已满时不再添加新的剪贴项。';
 
   @override
   String get pasteQueueRestoreTitle => '完成后恢复之前的剪贴板';
@@ -1151,7 +1166,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsModulesDescription => 'CopyPaste 的可选功能。';
 
   @override
-  String get settingsQuickPasteDescription => '无需切换窗口，随时打开剪贴板历史记录。';
+  String get settingsQuickPasteDescription => '从任何应用打开剪贴板历史记录。';
 
   @override
   String get settingsUnavailableTitle => '设置不可用';
@@ -1227,8 +1242,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsLightweightModeTitle => '轻量模式';
 
   @override
-  String get settingsLightweightModeDescription =>
-      '关闭窗口会退出应用，捕获和同步继续运行。托盘、Quick Paste 和快捷键会在重新打开应用后恢复。';
+  String get settingsLightweightModeDescription => '关闭窗口会停止除捕获和同步以外的一切。';
 
   @override
   String get settingsLightweightModeKeywords =>
@@ -1340,7 +1354,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsFileStorageTitle => '文件存储';
 
   @override
-  String get settingsFileStorageDescription => '链接仅在原文件存在时有效；副本会保留文件。';
+  String get settingsFileStorageDescription => '链接需要原文件；副本会保留自己的文件。';
 
   @override
   String get settingsFileStorageKeywords =>
@@ -1375,7 +1389,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAutoDownloadTitle => '下载收到的文件';
 
   @override
-  String get settingsAutoDownloadDescription => '其他设备在线时，将其文件保存到该文件夹。';
+  String get settingsAutoDownloadDescription => '其他设备在线时保存其文件。';
 
   @override
   String get settingsAutoDownloadNeedsFolder => '请先选择保存文件的文件夹。';
@@ -1466,7 +1480,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsRelayTitle => '中继服务器';
 
   @override
-  String get settingsRelayDescription => '通过你自己的中继在不同网络间同步已配对的设备。留空即可关闭。';
+  String get settingsRelayDescription => '通过你自己的中继跨网络同步。留空即关闭。';
 
   @override
   String get settingsRelayKeywords =>
@@ -1491,8 +1505,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsPortMappingTitle => '路由器端口映射';
 
   @override
-  String get settingsPortMappingDescription =>
-      '允许直连同步请求路由器（UPnP）开放端口几分钟。当两个网络都阻止直接连接时会有帮助。';
+  String get settingsPortMappingDescription => '请求路由器（UPnP）为直连同步短暂开放端口。';
 
   @override
   String get settingsPortMappingKeywords =>
@@ -1516,7 +1529,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
-      'macOS、Windows、Android 和 Linux 支持应用排除。';
+      '适用于 macOS、Windows、Android 和 Linux。';
 
   @override
   String get settingsExcludedAppsAdd => '添加';
@@ -1539,7 +1552,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSkipSecretTitle => '跳过机密剪贴板内容';
 
   @override
-  String get settingsSkipSecretDescription => '不保存应用标记为机密的复制内容。';
+  String get settingsSkipSecretDescription => '不保存应用标记为机密的剪贴项。';
 
   @override
   String get settingsSkipSecretKeywords =>
@@ -1549,7 +1562,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSecretUnlockTitle => '查看机密内容需验证';
 
   @override
-  String get settingsSecretUnlockDescription => '机密项目何时要求指纹或密码。';
+  String get settingsSecretUnlockDescription => '机密剪贴项何时要求指纹或密码。';
 
   @override
   String get settingsSecretUnlockKeywords =>
@@ -1581,7 +1594,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSkipTransientTitle => '跳过临时剪贴板内容';
 
   @override
-  String get settingsSkipTransientDescription => '不保存应用标记为临时的复制内容。';
+  String get settingsSkipTransientDescription => '不保存应用标记为临时的剪贴项。';
 
   @override
   String get settingsSkipTransientKeywords =>
@@ -1831,7 +1844,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get devicesTrusted => '受信任';
 
   @override
-  String get devicesConnect => '连接';
+  String get devicesConnect => '配对';
 
   @override
   String devicesCardPing(String ping) {
@@ -2039,10 +2052,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingEnterPairingCode => '输入配对代码';
 
   @override
-  String get pairingConnectNearbyDevice => '连接附近的设备';
+  String get pairingConnectNearbyDevice => '配对附近的设备';
 
   @override
-  String get pairingSendingRequest => '正在发送连接请求…';
+  String get pairingSendingRequest => '正在发送配对请求…';
 
   @override
   String get pairingCreatingInvitation => '正在创建配对邀请。';
@@ -2066,7 +2079,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingActionFailed => '配对操作失败';
 
   @override
-  String get pairingConnectingDevice => '正在连接设备…';
+  String get pairingConnectingDevice => '正在配对设备…';
 
   @override
   String get pairingCameraPreviewPlaceholder => '相机预览将显示在这里。';
@@ -2105,7 +2118,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingAccept => '接受';
 
   @override
-  String get pairingJoinDevice => '加入设备';
+  String get pairingJoinDevice => '配对设备';
 
   @override
   String get pairingStartScanner => '启动扫描器';
@@ -2144,7 +2157,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingTimedOutDescription => '请重新开始配对以继续。';
 
   @override
-  String get pairingIdleDescription => '开始配对以连接设备。';
+  String get pairingIdleDescription => '开始配对以添加设备。';
 
   @override
   String get pairingProtectedUnavailableTitle => '受保护的配对不可用';
@@ -2162,7 +2175,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingOrEnterCode => '或输入配对代码';
 
   @override
-  String get pairingJoinSecurely => '安全加入';
+  String get pairingJoinSecurely => '安全配对';
 
   @override
   String get pairingProtectedWaitingDescription =>
@@ -2470,7 +2483,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get historyErrorSecrecyUpdate => '无法更新遮罩。';
+  String get historyErrorSecrecyUpdate => '无法更新机密标记。';
 
   @override
   String get historyErrorPinUpdate => '无法更新置顶状态。';
@@ -2582,7 +2595,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyFileErrorAccess => '无法访问所选文件。';
 
   @override
-  String get historySpoilerRevealSemantics => '机密内容。显示遮罩下的内容';
+  String get historySpoilerRevealSemantics => '机密内容。显示';
 
   @override
   String get historyActionFailedTitle => '操作失败';
@@ -2595,6 +2608,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get historyEmptyMessage => '捕获的剪贴项和匹配的历史记录将显示在这里。';
+
+  @override
+  String historySearchNoMatchesTitle(String query) {
+    return '没有与“$query”匹配的剪贴项';
+  }
+
+  @override
+  String get historyFiltersNoMatchesTitle => '没有符合这些筛选条件的剪贴项';
+
+  @override
+  String get historyClearSearch => '清除搜索';
 
   @override
   String get historyAttentionTitle => '历史记录需要处理';
@@ -2711,10 +2735,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyPinnedButton => '已置顶';
 
   @override
-  String get historyAddSpoiler => '添加遮罩';
+  String get historyAddSpoiler => '标记为机密';
 
   @override
-  String get historyRemoveSpoiler => '移除遮罩';
+  String get historyRemoveSpoiler => '取消机密标记';
 
   @override
   String get historyUpdateFailedTitle => '更新失败';
@@ -2780,7 +2804,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get historyDownloadFailedRetryTooltip => '下载失败 · 点击以重试';
+  String get historyDownloadFailedRetryTooltip => '下载失败。点击重试。';
 
   @override
   String historyCancelDownloadSemantics(int percent) {
@@ -2991,18 +3015,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingTitle => '设置 CopyPaste';
 
   @override
-  String get onboardingWelcomeTitle => '欢迎使用 CopyPaste';
-
-  @override
-  String get onboardingWelcomeSubtitle => '你的剪贴板，随时待命。';
-
-  @override
-  String get onboardingReadyTitle => 'CopyPaste 已准备就绪';
-
-  @override
-  String get onboardingGetStarted => '开始使用';
-
-  @override
   String get onboardingOptionalSetupTitle => '可选设置需要处理';
 
   @override
@@ -3024,6 +3036,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboardingStartAtLoginSemantics => '登录时启动 CopyPaste';
+
+  @override
+  String get onboardingQuickPasteShortcutDescription => '在任何应用中';
 
   @override
   String get onboardingStartAtLoginEnableFailed => '无法启用“登录时启动”。你可以跳过此项继续。';
@@ -3256,7 +3271,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingAndroidVerifyCopy => '验证真实复制';
 
   @override
-  String get onboardingAndroidCopyReached => '新复制的内容已进入本地历史记录。';
+  String get onboardingAndroidCopyReached => '新的剪贴项已进入本地历史记录。';
 
   @override
   String get onboardingAndroidCopyInstruction => '在其他应用中复制内容，然后返回此处。';
@@ -3618,8 +3633,8 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String deviceAuthReasonUnlockSecrets(String platform) {
     String _temp0 = intl.Intl.selectLogic(platform, {
-      'macos': '解锁机密项目',
-      'other': '解锁机密项目',
+      'macos': '解锁机密剪贴项',
+      'other': '解锁机密剪贴项',
     });
     return '$_temp0';
   }
@@ -3627,8 +3642,8 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String deviceAuthReasonCopySecret(String platform) {
     String _temp0 = intl.Intl.selectLogic(platform, {
-      'macos': '复制机密项目',
-      'other': '复制机密项目',
+      'macos': '复制机密剪贴项',
+      'other': '复制机密剪贴项',
     });
     return '$_temp0';
   }
@@ -3834,11 +3849,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String storageUsageShort(String used, String quota) {
-    return '$used / $quota';
-  }
-
-  @override
   String storageUsageOfQuota(String used, String quota) {
     return '已用 $used，共 $quota';
   }
@@ -3859,11 +3869,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String storageUsageDetail(String usage, String detail) {
     return '$usage · $detail';
-  }
-
-  @override
-  String storageHeaderSemanticsLabel(String usage) {
-    return '存储：$usage';
   }
 
   @override
@@ -4201,7 +4206,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transformsActionPaste => '粘贴';
 
   @override
-  String get transformsActionSave => '另存为新项目';
+  String get transformsActionSave => '另存为新剪贴项';
 
   @override
   String get transformsCopiedMessage => '结果也在历史记录中。';
@@ -4494,16 +4499,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickAccessCaptureTierTitle => '捕获模式';
 
   @override
-  String get quickAccessCaptureTierSearchDescription => '查看如何保存来自其他应用的复制内容。';
+  String get quickAccessCaptureTierSearchDescription => '查看如何保存来自其他应用的剪贴项。';
 
   @override
   String get quickAccessCaptureTierKeywords => '捕获 级别 完整 面板 手动 shizuku 收集';
 
   @override
-  String get quickAccessTierFull => '完整：在后台保存每次复制';
+  String get quickAccessTierFull => '完整：在后台保存每个剪贴项';
 
   @override
-  String get quickAccessTierPanelCollecting => '剪贴项键盘：选中期间保存每次复制';
+  String get quickAccessTierPanelCollecting => '剪贴项键盘：选中期间保存每个剪贴项';
 
   @override
   String get quickAccessTierPanelCatchUp => '剪贴项键盘：打开时保存剪贴板';
@@ -4633,7 +4638,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get quickPasteUnlockSecrets => '解锁机密项目';
+  String get quickPasteUnlockSecrets => '解锁机密剪贴项';
 
   @override
   String quickPastePastingWith(String name) {
@@ -4691,7 +4696,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulesMyRulesTitle => '我的规则';
 
   @override
-  String get rulesMyRulesDescription => '按顺序作用于新的复制内容。';
+  String get rulesMyRulesDescription => '按顺序作用于新的剪贴项。';
 
   @override
   String get rulesMyRulesKeywords => '规则 自动化 标签 跳过 机密 过期 删除 模式 正则';
@@ -4737,7 +4742,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulesSkipLogTitle => '最近跳过';
 
   @override
-  String get rulesSkipLogDescription => '你的规则在此设备上未保存的复制内容。';
+  String get rulesSkipLogDescription => '你的规则在此设备上未保存的剪贴项。';
 
   @override
   String get rulesSkipLogKeywords => '跳过 忽略 未保存 日志';
@@ -4746,13 +4751,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulesSkipLogShow => '显示';
 
   @override
-  String get rulesSkipLogEmpty => '没有跳过任何复制内容。';
+  String get rulesSkipLogEmpty => '没有跳过任何剪贴项。';
 
   @override
   String get rulesUnknownApp => '未知应用';
 
   @override
-  String get rulesMatchesEverything => '任何复制内容';
+  String get rulesMatchesEverything => '任何剪贴项';
 
   @override
   String rulesSummary(String conditions, String actions) {
@@ -4853,7 +4858,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get rulesNoConditions => '无条件：此规则适用于所有复制内容。';
+  String get rulesNoConditions => '无条件：此规则适用于所有剪贴项。';
 
   @override
   String get rulesAddCondition => '添加条件';
@@ -5018,7 +5023,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulesUnknownConditionNotice => '此条件来自较新版本的 CopyPaste。';
 
   @override
-  String get rulesSourceAppNotice => '在 Android 上，仅匹配通过剪贴项键盘复制的内容。';
+  String get rulesSourceAppNotice => '在 Android 上，仅匹配通过剪贴项键盘复制的剪贴项。';
 
   @override
   String get rulesPrivacyMarkerNotice => '并非所有系统都会报告所有标记。';
@@ -5062,7 +5067,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulesUnknownActionNotice => '此操作来自较新版本的 CopyPaste。';
 
   @override
-  String get rulesDontSaveWarning => '匹配的复制内容永远不会被存储、索引或同步。';
+  String get rulesDontSaveWarning => '匹配的剪贴项永远不会被存储、索引或同步。';
 
   @override
   String rulesMinutes(int count) {
@@ -5095,7 +5100,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get rulesClearClipboardAtExpiry => '如果剪贴板仍是此内容，也一并清除。';
+  String get rulesClearClipboardAtExpiry => '如果剪贴板仍是此剪贴项，也一并清除。';
 
   @override
   String get rulesNoTags => '在历史记录中创建标签后即可在此使用。';
@@ -5207,7 +5212,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulesTraceStopped => '后续规则未运行。';
 
   @override
-  String get rulesTraceUnknownReason => '此复制内容的该项未知，因此不匹配。';
+  String get rulesTraceUnknownReason => '此剪贴项的该项未知，因此不匹配。';
 
   @override
   String get rulesTraceRuleError => '此规则无法运行，因此匹配内容会保存为机密。';
@@ -5216,7 +5221,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulesTraceOutcomeTitle => '结果';
 
   @override
-  String get rulesTraceNoEffect => '没有规则会更改此复制内容。';
+  String get rulesTraceNoEffect => '没有规则会更改此剪贴项。';
 
   @override
   String get rulesTraceSkipped => '不保存';
@@ -5525,7 +5530,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(capability, {
       'history_read': '读取剪贴板历史',
       'clipboard_write': '复制到剪贴板',
-      'library_write': '保存片段并置顶条目',
+      'library_write': '保存片段并置顶剪贴项',
       'snippets': '读取你的片段',
       'synced_records': '在你的设备间同步其数据',
       'local_state': '在此设备上保存其数据',
@@ -5572,7 +5577,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSectionDiagnostics => '诊断';
 
   @override
-  String get settingsSectionDiagnosticsSummary => '用于排查问题的运行日志。剪贴板内容从不记录。';
+  String get settingsSectionDiagnosticsSummary => '用于排查问题的日志。剪贴板内容从不记录。';
 
   @override
   String get diagnosticsSearchPlaceholder => '搜索日志';
@@ -5717,20 +5722,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsStartInBackgroundTitle => '在后台启动';
 
   @override
-  String get settingsStartInBackgroundDescription => 'CopyPaste 随登录启动时不打开窗口。';
+  String get settingsStartInBackgroundDescription => '登录时不打开窗口。';
 
   @override
   String get settingsWindowGlassTitle => '玻璃效果';
 
   @override
-  String get settingsWindowGlassDescription => '模糊窗口后方的桌面。系统降低透明度时自动关闭。';
+  String get settingsWindowGlassDescription => '在系统允许时模糊窗口后方的桌面。';
 
   @override
   String get settingsRestoreClipboardTitle => '启动时恢复剪贴板';
 
   @override
-  String get settingsRestoreClipboardDescription =>
-      '启动时将最新的剪贴内容放回空剪贴板。机密内容会被跳过。';
+  String get settingsRestoreClipboardDescription => '若最新的剪贴项不是机密，则将其放回空剪贴板。';
 
   @override
   String get settingsStorageUsageTitle => '存储空间占用';
@@ -5802,7 +5806,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsUpgradeBackupsTitle => '升级备份';
 
   @override
-  String get settingsUpgradeBackupsDescription => '数据升级前生成的加密副本，保留最近 5 份。';
+  String get settingsUpgradeBackupsDescription => '数据升级前生成的加密备份，保留最近 5 份。';
 
   @override
   String get settingsUpgradeBackupsEmpty => '暂无升级备份。';
@@ -5827,8 +5831,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDownloadUpdatesTitle => '在后台下载更新';
 
   @override
-  String get settingsDownloadUpdatesDescription =>
-      '预先下载并验证找到的更新，以便立即安装。在按流量计费的网络和低电量模式下等待。';
+  String get settingsDownloadUpdatesDescription => '预先下载并验证更新，以便立即安装。';
 
   @override
   String settingsUpdateDownloadedReady(String available) {
@@ -5906,50 +5909,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingSpaceSubtitle => '在你自己的设备之间同步剪贴板。所有内容始终加密。';
 
   @override
-  String get onboardingSpaceCreateTitle => '创建空间';
+  String get onboardingDevicesFirstTitle => '这是我的第一台设备';
 
   @override
-  String get onboardingSpaceCreateDescription => '这是我第一台使用 CopyPaste 的设备。';
+  String get onboardingDevicesFirstDescription => '稍后可在“设备”中配对其他设备。';
 
   @override
-  String get onboardingSpaceJoinTitle => '加入空间';
+  String get onboardingDevicesPairTitle => '与另一台设备配对';
 
   @override
-  String get onboardingSpaceJoinDescription => '我已在另一台设备上使用 CopyPaste。';
+  String get onboardingDevicesPairDescription => '那台设备上已有 CopyPaste。';
 
   @override
   String get onboardingSpaceLater => '稍后';
-
-  @override
-  String get onboardingReadySpaceCreated => '现在或稍后在“设备”中添加其他设备。';
-
-  @override
-  String get onboardingReadyJoin => '接下来，确认另一台设备上显示的代码。';
-
-  @override
-  String get onboardingAddDeviceNow => '添加设备';
-
-  @override
-  String get onboardingJoinNow => '立即加入';
-
-  @override
-  String get onboardingBadgeWelcome => '欢迎';
 
   @override
   String get onboardingBadgeSetup => '设置';
 
   @override
   String get onboardingBadgeDevices => '设备';
-
-  @override
-  String get onboardingBadgeReady => '就绪';
-
-  @override
-  String get onboardingPairJoinTitle => '加入你的空间';
-
-  @override
-  String get onboardingPairAddDeviceSubtitle =>
-      '在另一台设备上打开 CopyPaste，并使用此代码或二维码加入。';
 
   @override
   String get onboardingPairSkip => '稍后';
@@ -5959,12 +5937,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboardingPairInterruptedMessage => '请重试，或继续并稍后在“设备”中配对。';
-
-  @override
-  String get onboardingReadyPaired => '剪贴板现在会在你的设备之间同步。';
-
-  @override
-  String get onboardingReadyPairLater => '你可以随时在“设备”中配对设备。';
 
   @override
   String get settingsSectionShortcuts => '快捷键';

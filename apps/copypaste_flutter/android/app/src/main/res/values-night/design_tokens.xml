@@ -15,7 +15,7 @@
     <color name="app_color_muted_foreground">#FFAFAFAF</color>
     <color name="app_color_accent">#FF282828</color>
     <color name="app_color_accent_foreground">#FFFFFFFF</color>
-    <color name="app_color_destructive">#FFE02E2A</color>
+    <color name="app_color_destructive">#FFE96A68</color>
     <color name="app_color_border">#14DFDFDF</color>
     <color name="app_color_input">#FF212121</color>
     <color name="app_color_status_warning">#FFFBBF24</color>

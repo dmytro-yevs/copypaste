@@ -18,7 +18,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get commonDone => '完了';
 
   @override
-  String get commonRetry => '再試行';
+  String get commonRetry => 'もう一度試す';
 
   @override
   String get commonTryAgain => 'もう一度試す';
@@ -389,6 +389,18 @@ class AppLocalizationsJa extends AppLocalizations {
       'macOS、Android、Windows、Linux で使えるプライベートなクリップボード履歴。';
 
   @override
+  String get quickPasteMoreActions => 'その他の操作';
+
+  @override
+  String get quickPasteHintPaste => '貼り付け';
+
+  @override
+  String get quickPasteHintPlainText => 'プレーンテキスト';
+
+  @override
+  String get quickPasteHintTransform => '変換';
+
+  @override
   String get transfersTitle => '転送';
 
   @override
@@ -533,7 +545,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get notificationsEmptyTitle => '通知はありません';
 
   @override
-  String get notificationsEmptyMessage => 'デバイスの接続リクエストとその結果がここに表示されます。';
+  String get notificationsEmptyMessage => 'ペアリングリクエストとその結果がここに表示されます。';
 
   @override
   String get notificationsSystemAlertTitle => 'システム通知';
@@ -542,25 +554,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get notificationsReview => '確認';
 
   @override
-  String get notificationsConnectionRequest => '接続リクエスト';
+  String get notificationsConnectionRequest => 'ペアリングリクエスト';
 
   @override
-  String get notificationsConfirmConnection => '接続を確認';
+  String get notificationsConfirmConnection => 'ペアリングを確認';
 
   @override
-  String get notificationsDeviceConnected => 'デバイスが接続されました';
+  String get notificationsDeviceConnected => 'デバイスをペアリングしました';
 
   @override
-  String get notificationsConnectionRejected => '接続が拒否されました';
+  String get notificationsConnectionRejected => 'ペアリングが拒否されました';
 
   @override
-  String get notificationsConnectionCancelled => '接続がキャンセルされました';
+  String get notificationsConnectionCancelled => 'ペアリングがキャンセルされました';
 
   @override
-  String get notificationsConnectionRequestExpired => '接続リクエストの期限が切れました';
+  String get notificationsConnectionRequestExpired => 'ペアリングリクエストの期限が切れました';
 
   @override
-  String get notificationsConnectionFailed => '接続に失敗しました';
+  String get notificationsConnectionFailed => 'ペアリングに失敗しました';
 
   @override
   String get notificationsNearbyDevice => '近くのデバイス';
@@ -570,8 +582,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'バックグラウンドでリクエストを受け取るには、OS の設定でシステム通知を許可してください。';
 
   @override
+  String get notificationsAllow => '通知を許可';
+
+  @override
   String get notificationsSystemUnavailable =>
-      'システム通知を利用できません。接続リクエストは引き続きここに表示されます。';
+      'システム通知を利用できません。ペアリングリクエストは引き続きここに表示されます。';
 
   @override
   String get platformCaptureStateUnavailable => '利用不可';
@@ -609,7 +624,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get platformTrayUnavailable =>
-      'システムトレイを利用できません。CopyPaste を開いたままにして、再試行するか終了してください。';
+      'システムトレイを利用できません。CopyPaste を開いたままにして、もう一度試すか終了してください。';
 
   @override
   String get platformQuitFailed => 'CopyPaste を終了できませんでした。';
@@ -622,22 +637,22 @@ class AppLocalizationsJa extends AppLocalizations {
   String get platformCaptureNotificationTitle => 'クリップボードを保存しました';
 
   @override
-  String get platformCaptureNotificationBody => '新しい項目が CopyPaste に追加されました。';
+  String get platformCaptureNotificationBody => '新しいクリップが CopyPaste に追加されました。';
 
   @override
-  String get platformPairingNotificationTitle => '接続リクエスト';
+  String get platformPairingNotificationTitle => 'ペアリングリクエスト';
 
   @override
   String platformPairingNotificationBody(String peerName) {
-    return '$peerName が接続を求めています。CopyPaste を開いてコードを照合し、確認してください。';
+    return '$peerName がペアリングを求めています。CopyPaste を開いてコードを照合し、確認してください。';
   }
 
   @override
-  String get platformPairingNotificationChannelName => 'デバイスの接続リクエスト';
+  String get platformPairingNotificationChannelName => 'デバイスのペアリングリクエスト';
 
   @override
   String get platformPairingNotificationChannelDescription =>
-      '近くのデバイスからの接続リクエスト';
+      '近くのデバイスからのペアリングリクエスト';
 
   @override
   String get platformNotificationDefaultAction => '開く';
@@ -783,7 +798,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pasteQueueSettingsTitle => 'Paste Queue';
 
   @override
-  String get pasteQueueSettingsSummary => '複数のコピーを集めて順番に貼り付けます。';
+  String get pasteQueueSettingsSummary => '複数のクリップを集めて順番に貼り付けます。';
 
   @override
   String pasteQueuePasted(int position, int total) {
@@ -852,20 +867,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pasteQueueAccessibilityMessage =>
-      '項目をコピーしました。自動で貼り付けるにはアクセシビリティを許可してください。';
+      'クリップをコピーしました。自動で貼り付けるにはアクセシビリティを許可してください。';
 
   @override
-  String get pasteQueuePasteUnsupported => '自動で貼り付けできませんでした。代わりに項目をコピーしました。';
+  String get pasteQueuePasteUnsupported => '自動で貼り付けできませんでした。代わりにクリップをコピーしました。';
 
   @override
   String get pasteQueueTargetElevated =>
-      '管理者として実行中のアプリには貼り付けできません。代わりに項目をコピーしました。';
+      '管理者として実行中のアプリには貼り付けできません。代わりにクリップをコピーしました。';
 
   @override
-  String get pasteQueueNoTarget => '貼り付け先のアプリがありません。代わりに項目をコピーしました。';
+  String get pasteQueueNoTarget => '貼り付け先のアプリがありません。代わりにクリップをコピーしました。';
 
   @override
-  String get pasteQueueCollectingStarted => 'コピーを収集中';
+  String get pasteQueueCollectingStarted => 'クリップを収集中';
 
   @override
   String get pasteQueueCollectingStopped => '収集を停止しました';
@@ -905,13 +920,13 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get pasteQueueFullMessage => '新しいコピーは追加されなくなりました。';
+  String get pasteQueueFullMessage => '新しいクリップは追加されなくなりました。';
 
   @override
   String get pasteQueueEmptyTitle => 'Paste Queue は空です';
 
   @override
-  String get pasteQueueEmptyMessage => 'コピーを収集するか、履歴から項目を追加します。';
+  String get pasteQueueEmptyMessage => 'クリップを収集するか、履歴から追加します。';
 
   @override
   String get pasteQueueCollectingEmptyTitle => 'コピーすると追加されます';
@@ -966,7 +981,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pasteQueueRestartMessage =>
-      '「新しく始める」は貼り付け済みの項目を削除します。「追加する」は残します。';
+      '「新しく始める」は貼り付け済みのクリップを削除します。「追加する」は残します。';
 
   @override
   String pasteQueueStale(String time) {
@@ -1001,7 +1016,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String pasteQueueRowLabel(String position, String content) {
-    return '項目 $position: $content';
+    return 'クリップ $position: $content';
   }
 
   @override
@@ -1096,7 +1111,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pasteQueueClipboardOnly => 'クリップボードのみ';
 
   @override
-  String get pasteQueueInsertTitle => '新しい項目の追加先';
+  String get pasteQueueInsertTitle => '新しいクリップの追加先';
 
   @override
   String get pasteQueueInsertEnd => '末尾（先入れ先出し）';
@@ -1105,7 +1120,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pasteQueueInsertStart => '先頭（後入れ先出し）';
 
   @override
-  String get pasteQueueEndBehaviorTitle => '最後の項目の後';
+  String get pasteQueueEndBehaviorTitle => '最後のクリップの後';
 
   @override
   String get pasteQueueEndStop => '停止';
@@ -1114,13 +1129,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pasteQueueEndLoop => '最初から繰り返す';
 
   @override
-  String get pasteQueueEndKeepLast => '最後の項目を貼り付け続ける';
+  String get pasteQueueEndKeepLast => '最後のクリップを貼り付け続ける';
 
   @override
   String get pasteQueueSeparatorTitle => '「すべて貼り付け」の区切り';
 
   @override
-  String get pasteQueueSeparatorDescription => 'まとめて貼り付けるときに項目の間に入れます。';
+  String get pasteQueueSeparatorDescription => 'まとめて貼り付けるときにクリップの間に入れます。';
 
   @override
   String get pasteQueueSeparatorNewLine => '改行';
@@ -1156,7 +1171,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pasteQueueIdleStopTitle => '収集を自動停止するまでの時間';
 
   @override
-  String get pasteQueueIdleStopDescription => '新しいコピーがない時間です。';
+  String get pasteQueueIdleStopDescription => '新しいクリップがない時間です。';
 
   @override
   String pasteQueueIdleMinutes(int minutes) {
@@ -1170,7 +1185,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pasteQueueMaxEntriesTitle => 'キューの上限';
 
   @override
-  String get pasteQueueMaxEntriesDescription => 'いっぱいになると新しいコピーは追加されません。';
+  String get pasteQueueMaxEntriesDescription => 'いっぱいになると新しいクリップは追加されません。';
 
   @override
   String get pasteQueueRestoreTitle => '完了時に以前のクリップボードを復元';
@@ -1185,8 +1200,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsModulesDescription => 'CopyPaste のオプション機能。';
 
   @override
-  String get settingsQuickPasteDescription =>
-      'ウインドウを切り替えずに、どこからでもクリップボード履歴を開けます。';
+  String get settingsQuickPasteDescription => 'どのアプリからでもクリップボード履歴を開けます。';
 
   @override
   String get settingsUnavailableTitle => '設定を利用できません';
@@ -1266,7 +1280,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsLightweightModeDescription =>
-      'ウィンドウを閉じるとアプリは終了し、記録と同期は続きます。トレイ、Quick Paste、ショートカットはアプリを開くと戻ります。';
+      'ウィンドウを閉じると、記録と同期以外はすべて停止します。';
 
   @override
   String get settingsLightweightModeKeywords =>
@@ -1386,7 +1400,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsFileStorageDescription =>
-      'リンクは元のファイルがある間だけ使えます。コピーはファイルを保持します。';
+      'リンクには元のファイルが必要です。コピーは自身のファイルを保持します。';
 
   @override
   String get settingsFileStorageKeywords =>
@@ -1421,8 +1435,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsAutoDownloadTitle => '受信したファイルをダウンロード';
 
   @override
-  String get settingsAutoDownloadDescription =>
-      '他のデバイスがオンラインの間、そのファイルをフォルダに保存します。';
+  String get settingsAutoDownloadDescription => '他のデバイスがオンラインの間、そのファイルを保存します。';
 
   @override
   String get settingsAutoDownloadNeedsFolder => '先にファイルの保存先フォルダを選択してください。';
@@ -1518,7 +1531,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsRelayDescription =>
-      '自分のリレーを経由して、異なるネットワークにあるペアリング済みデバイスを同期します。空欄にするとオフになります。';
+      '自分のリレーを経由して別のネットワーク間で同期します。空欄でオフになります。';
 
   @override
   String get settingsRelayKeywords =>
@@ -1544,7 +1557,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsPortMappingDescription =>
-      '直接同期のために、ルーター（UPnP）に数分間ポートを開くよう要求できるようにします。両方のネットワークが直接接続をブロックする場合に役立ちます。';
+      '直接同期のために、ルーター（UPnP）に短時間ポートを開くよう要求します。';
 
   @override
   String get settingsPortMappingKeywords =>
@@ -1569,7 +1582,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
-      'アプリの除外は macOS、Windows、Android、Linux で利用できます。';
+      'macOS、Windows、Android、Linux で利用できます。';
 
   @override
   String get settingsExcludedAppsAdd => '追加';
@@ -1592,7 +1605,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSkipSecretTitle => 'シークレットのクリップボードをスキップ';
 
   @override
-  String get settingsSkipSecretDescription => 'アプリがシークレットと指定したコピーを保存しません。';
+  String get settingsSkipSecretDescription => 'アプリがシークレットと指定したクリップを保存しません。';
 
   @override
   String get settingsSkipSecretKeywords =>
@@ -1602,7 +1615,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSecretUnlockTitle => 'シークレットの表示に認証';
 
   @override
-  String get settingsSecretUnlockDescription => 'シークレット項目で指紋またはパスワードを求めるタイミング。';
+  String get settingsSecretUnlockDescription =>
+      'シークレットクリップで指紋またはパスワードを求めるタイミング。';
 
   @override
   String get settingsSecretUnlockKeywords =>
@@ -1634,7 +1648,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSkipTransientTitle => '一時的なクリップボードをスキップ';
 
   @override
-  String get settingsSkipTransientDescription => 'アプリが一時的と指定したコピーを保存しません。';
+  String get settingsSkipTransientDescription => 'アプリが一時的と指定したクリップを保存しません。';
 
   @override
   String get settingsSkipTransientKeywords =>
@@ -1895,7 +1909,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get devicesTrusted => '信頼済み';
 
   @override
-  String get devicesConnect => '接続';
+  String get devicesConnect => 'ペアリング';
 
   @override
   String devicesCardPing(String ping) {
@@ -2103,10 +2117,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingEnterPairingCode => 'ペアリングコードを入力';
 
   @override
-  String get pairingConnectNearbyDevice => '近くのデバイスを接続';
+  String get pairingConnectNearbyDevice => '近くのデバイスをペアリング';
 
   @override
-  String get pairingSendingRequest => '接続リクエストを送信しています…';
+  String get pairingSendingRequest => 'ペアリングリクエストを送信しています…';
 
   @override
   String get pairingCreatingInvitation => 'ペアリングの招待を作成しています。';
@@ -2131,7 +2145,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingActionFailed => 'ペアリング操作に失敗しました';
 
   @override
-  String get pairingConnectingDevice => 'デバイスを接続しています…';
+  String get pairingConnectingDevice => 'デバイスをペアリングしています…';
 
   @override
   String get pairingCameraPreviewPlaceholder => 'カメラのプレビューがここに表示されます。';
@@ -2172,7 +2186,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingAccept => '承認';
 
   @override
-  String get pairingJoinDevice => 'デバイスに参加';
+  String get pairingJoinDevice => 'デバイスをペアリング';
 
   @override
   String get pairingStartScanner => 'スキャナを起動';
@@ -2211,7 +2225,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingTimedOutDescription => '続けるには、新しくペアリングを開始してください。';
 
   @override
-  String get pairingIdleDescription => 'デバイスを接続するには、ペアリングを開始してください。';
+  String get pairingIdleDescription => 'デバイスを追加するには、ペアリングを開始してください。';
 
   @override
   String get pairingProtectedUnavailableTitle => '保護されたペアリングを利用できません';
@@ -2230,7 +2244,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingOrEnterCode => 'またはペアリングコードを入力';
 
   @override
-  String get pairingJoinSecurely => '安全に参加';
+  String get pairingJoinSecurely => '安全にペアリング';
 
   @override
   String get pairingProtectedWaitingDescription =>
@@ -2280,7 +2294,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get syncStatusPartiallySynchronized => '一部のみ同期済み';
 
   @override
-  String get syncStatusRetrying => '再試行中';
+  String get syncStatusRetrying => 'もう一度試しています';
 
   @override
   String get syncStatusWaitingToSync => '同期待ち';
@@ -2543,7 +2557,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get historyErrorSecrecyUpdate => 'マスクを更新できませんでした。';
+  String get historyErrorSecrecyUpdate => 'シークレットの設定を更新できませんでした。';
 
   @override
   String get historyErrorPinUpdate => 'ピン留めを更新できませんでした。';
@@ -2658,7 +2672,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get historyFileErrorAccess => '選択したファイルにアクセスできませんでした。';
 
   @override
-  String get historySpoilerRevealSemantics => '機密コンテンツ。マスクを外して表示';
+  String get historySpoilerRevealSemantics => 'シークレットのコンテンツ。表示';
 
   @override
   String get historyActionFailedTitle => '操作に失敗しました';
@@ -2671,6 +2685,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get historyEmptyMessage => '記録したクリップや検索に一致する履歴がここに表示されます。';
+
+  @override
+  String historySearchNoMatchesTitle(String query) {
+    return '「$query」に一致するクリップはありません';
+  }
+
+  @override
+  String get historyFiltersNoMatchesTitle => 'これらのフィルタに一致するクリップはありません';
+
+  @override
+  String get historyClearSearch => '検索を消去';
 
   @override
   String get historyAttentionTitle => '履歴の確認が必要です';
@@ -2788,10 +2813,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get historyPinnedButton => 'ピン留め済み';
 
   @override
-  String get historyAddSpoiler => 'マスクを追加';
+  String get historyAddSpoiler => 'シークレットにする';
 
   @override
-  String get historyRemoveSpoiler => 'マスクを解除';
+  String get historyRemoveSpoiler => 'シークレットを解除';
 
   @override
   String get historyUpdateFailedTitle => '更新に失敗しました';
@@ -2858,7 +2883,8 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get historyDownloadFailedRetryTooltip => 'ダウンロードに失敗しました · クリックして再試行';
+  String get historyDownloadFailedRetryTooltip =>
+      'ダウンロードに失敗しました。クリックでもう一度試します。';
 
   @override
   String historyCancelDownloadSemantics(int percent) {
@@ -2866,7 +2892,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get historyRetryDownload => 'ダウンロードを再試行';
+  String get historyRetryDownload => 'ダウンロードをもう一度試す';
 
   @override
   String get historyShowFile => 'ファイルを表示';
@@ -3070,18 +3096,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboardingTitle => 'CopyPaste のセットアップ';
 
   @override
-  String get onboardingWelcomeTitle => 'CopyPaste へようこそ';
-
-  @override
-  String get onboardingWelcomeSubtitle => 'いつでも使える、あなたのクリップボード。';
-
-  @override
-  String get onboardingReadyTitle => 'CopyPaste の準備ができました';
-
-  @override
-  String get onboardingGetStarted => 'はじめる';
-
-  @override
   String get onboardingOptionalSetupTitle => 'オプションのセットアップに確認が必要です';
 
   @override
@@ -3104,6 +3118,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get onboardingStartAtLoginSemantics => 'ログイン時に CopyPaste を起動';
+
+  @override
+  String get onboardingQuickPasteShortcutDescription => 'どのアプリからでも';
 
   @override
   String get onboardingStartAtLoginEnableFailed =>
@@ -3356,7 +3373,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboardingAndroidVerifyCopy => '実際のコピーで確認';
 
   @override
-  String get onboardingAndroidCopyReached => '新しいコピーがローカルの履歴に届きました。';
+  String get onboardingAndroidCopyReached => '新しいクリップがローカルの履歴に届きました。';
 
   @override
   String get onboardingAndroidCopyInstruction => '別のアプリでコピーしてから、ここに戻ってください。';
@@ -3731,8 +3748,8 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String deviceAuthReasonUnlockSecrets(String platform) {
     String _temp0 = intl.Intl.selectLogic(platform, {
-      'macos': '機密項目のロック解除',
-      'other': '機密項目のロックを解除',
+      'macos': 'シークレットクリップのロック解除',
+      'other': 'シークレットクリップのロックを解除',
     });
     return '$_temp0';
   }
@@ -3740,8 +3757,8 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String deviceAuthReasonCopySecret(String platform) {
     String _temp0 = intl.Intl.selectLogic(platform, {
-      'macos': '機密項目のコピー',
-      'other': '機密項目をコピー',
+      'macos': 'シークレットクリップのコピー',
+      'other': 'シークレットクリップをコピー',
     });
     return '$_temp0';
   }
@@ -3948,11 +3965,6 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String storageUsageShort(String used, String quota) {
-    return '$used / $quota';
-  }
-
-  @override
   String storageUsageOfQuota(String used, String quota) {
     return '$quota 中 $used を使用';
   }
@@ -3973,11 +3985,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String storageUsageDetail(String usage, String detail) {
     return '$usage · $detail';
-  }
-
-  @override
-  String storageHeaderSemanticsLabel(String usage) {
-    return 'ストレージ：$usage';
   }
 
   @override
@@ -4317,7 +4324,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get transformsActionPaste => '貼り付け';
 
   @override
-  String get transformsActionSave => '新しい項目として保存';
+  String get transformsActionSave => '新しいクリップとして保存';
 
   @override
   String get transformsCopiedMessage => '結果は履歴にもあります。';
@@ -4615,16 +4622,16 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get quickAccessCaptureTierSearchDescription =>
-      '他のアプリのコピーがどのように保存されるかを確認します。';
+      '他のアプリのクリップがどのように保存されるかを確認します。';
 
   @override
   String get quickAccessCaptureTierKeywords => '記録 段階 フル パネル 手動 shizuku 収集';
 
   @override
-  String get quickAccessTierFull => 'フル: すべてのコピーをバックグラウンドで保存';
+  String get quickAccessTierFull => 'フル: すべてのクリップをバックグラウンドで保存';
 
   @override
-  String get quickAccessTierPanelCollecting => 'クリップキーボード: 選択中はすべてのコピーを保存';
+  String get quickAccessTierPanelCollecting => 'クリップキーボード: 選択中はすべてのクリップを保存';
 
   @override
   String get quickAccessTierPanelCatchUp => 'クリップキーボード: 開いたときにクリップボードを保存';
@@ -4758,7 +4765,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get quickPasteUnlockSecrets => 'シークレット項目のロックを解除';
+  String get quickPasteUnlockSecrets => 'シークレットクリップのロックを解除';
 
   @override
   String quickPastePastingWith(String name) {
@@ -4817,7 +4824,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulesMyRulesTitle => 'マイルール';
 
   @override
-  String get rulesMyRulesDescription => '新しいコピーに対して順に実行されます。';
+  String get rulesMyRulesDescription => '新しいクリップに対して順に実行されます。';
 
   @override
   String get rulesMyRulesKeywords => 'ルール 自動化 タグ スキップ シークレット 期限 削除 パターン 正規表現';
@@ -4863,7 +4870,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulesSkipLogTitle => '最近スキップ';
 
   @override
-  String get rulesSkipLogDescription => 'このデバイスでルールにより保存されなかったコピーです。';
+  String get rulesSkipLogDescription => 'このデバイスでルールにより保存されなかったクリップです。';
 
   @override
   String get rulesSkipLogKeywords => 'スキップ 無視 保存されない ログ';
@@ -4872,13 +4879,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulesSkipLogShow => '表示';
 
   @override
-  String get rulesSkipLogEmpty => 'スキップされたコピーはありません。';
+  String get rulesSkipLogEmpty => 'スキップされたクリップはありません。';
 
   @override
   String get rulesUnknownApp => '不明なアプリ';
 
   @override
-  String get rulesMatchesEverything => '任意のコピー';
+  String get rulesMatchesEverything => '任意のクリップ';
 
   @override
   String rulesSummary(String conditions, String actions) {
@@ -4982,7 +4989,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get rulesNoConditions => '条件なし: このルールはすべてのコピーに適用されます。';
+  String get rulesNoConditions => '条件なし: このルールはすべてのクリップに適用されます。';
 
   @override
   String get rulesAddCondition => '条件を追加';
@@ -5151,7 +5158,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'この条件は新しいバージョンの CopyPaste で作成されました。';
 
   @override
-  String get rulesSourceAppNotice => 'Android では、クリップキーボードでのコピーのみ一致します。';
+  String get rulesSourceAppNotice => 'Android では、クリップキーボードでコピーしたクリップのみ一致します。';
 
   @override
   String get rulesPrivacyMarkerNotice => 'すべてのシステムがすべてのマーカーを報告するわけではありません。';
@@ -5196,7 +5203,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'このアクションは新しいバージョンの CopyPaste で作成されました。';
 
   @override
-  String get rulesDontSaveWarning => '一致したコピーは保存、インデックス作成、同期されません。';
+  String get rulesDontSaveWarning => '一致したクリップは保存、インデックス作成、同期されません。';
 
   @override
   String rulesMinutes(int count) {
@@ -5229,7 +5236,7 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
-  String get rulesClearClipboardAtExpiry => 'クリップボードにこのコピーが残っていれば、それも消去します。';
+  String get rulesClearClipboardAtExpiry => 'クリップボードにこのクリップが残っていれば、それも消去します。';
 
   @override
   String get rulesNoTags => '履歴でタグを作成すると、ここで使用できます。';
@@ -5343,7 +5350,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulesTraceStopped => '以降のルールは実行されませんでした。';
 
   @override
-  String get rulesTraceUnknownReason => 'このコピーでは不明なため、一致しません。';
+  String get rulesTraceUnknownReason => 'このクリップでは不明なため、一致しません。';
 
   @override
   String get rulesTraceRuleError => 'このルールを実行できなかったため、一致したコピーはシークレットとして保存されます。';
@@ -5352,7 +5359,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulesTraceOutcomeTitle => '結果';
 
   @override
-  String get rulesTraceNoEffect => 'このコピーを変更するルールはありません。';
+  String get rulesTraceNoEffect => 'このクリップを変更するルールはありません。';
 
   @override
   String get rulesTraceSkipped => '保存されない';
@@ -5662,7 +5669,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(capability, {
       'history_read': 'クリップボード履歴を読む',
       'clipboard_write': 'クリップボードにコピーする',
-      'library_write': 'スニペットを保存し項目をピン留めする',
+      'library_write': 'スニペットを保存しクリップをピン留めする',
       'snippets': 'スニペットを読む',
       'synced_records': 'デバイス間でデータを同期する',
       'local_state': 'このデバイスにデータを保存する',
@@ -5710,7 +5717,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsSectionDiagnosticsSummary =>
-      'トラブルシューティング用のランタイムログ。クリップボードの内容は記録されません。';
+      'トラブルシューティング用のログ。クリップボードの内容は記録されません。';
 
   @override
   String get diagnosticsSearchPlaceholder => 'ログを検索';
@@ -5859,22 +5866,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsStartInBackgroundTitle => 'バックグラウンドで起動';
 
   @override
-  String get settingsStartInBackgroundDescription =>
-      'ログイン時に CopyPaste が起動したときはウィンドウを開きません。';
+  String get settingsStartInBackgroundDescription => 'ログイン時はウィンドウを開きません。';
 
   @override
   String get settingsWindowGlassTitle => 'ガラス効果';
 
   @override
   String get settingsWindowGlassDescription =>
-      'ウィンドウの背後のデスクトップをぼかします。システムで透明度を下げている場合はオフになります。';
+      'システムが許可している場合、ウィンドウの背後のデスクトップをぼかします。';
 
   @override
   String get settingsRestoreClipboardTitle => '起動時にクリップボードを復元';
 
   @override
   String get settingsRestoreClipboardDescription =>
-      '起動時、空のクリップボードに最新のクリップを戻します。シークレットのクリップは除外されます。';
+      '空のクリップボードに最新のクリップを戻します。シークレットの場合は戻しません。';
 
   @override
   String get settingsStorageUsageTitle => 'ストレージ使用量';
@@ -5949,7 +5955,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsUpgradeBackupsDescription =>
-      'データのアップグレード前に作成される暗号化コピーです。最新の 5 件を保持します。';
+      'データのアップグレード前に作成される暗号化バックアップです。最新の 5 件を保持します。';
 
   @override
   String get settingsUpgradeBackupsEmpty => 'アップグレード前のバックアップはまだありません。';
@@ -5975,7 +5981,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsDownloadUpdatesDescription =>
-      '見つかったアップデートを事前にダウンロード・検証し、すぐにインストールできるようにします。従量制ネットワークや低電力モードでは待機します。';
+      'アップデートを事前にダウンロード・検証し、すぐにインストールできるようにします。';
 
   @override
   String settingsUpdateDownloadedReady(String available) {
@@ -6054,50 +6060,26 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboardingSpaceSubtitle => '自分のデバイス間でクリップボードを同期します。すべて暗号化されたままです。';
 
   @override
-  String get onboardingSpaceCreateTitle => 'スペースを作成';
+  String get onboardingDevicesFirstTitle => 'これが最初のデバイスです';
 
   @override
-  String get onboardingSpaceCreateDescription => 'CopyPaste を使う最初のデバイスです。';
+  String get onboardingDevicesFirstDescription =>
+      'ほかのデバイスは後で「デバイス」からペアリングできます。';
 
   @override
-  String get onboardingSpaceJoinTitle => 'スペースに参加';
+  String get onboardingDevicesPairTitle => '別のデバイスとペアリング';
 
   @override
-  String get onboardingSpaceJoinDescription => '別のデバイスで CopyPaste を使っています。';
+  String get onboardingDevicesPairDescription => 'そのデバイスには CopyPaste が入っています。';
 
   @override
   String get onboardingSpaceLater => '後で';
-
-  @override
-  String get onboardingReadySpaceCreated => '他のデバイスは今すぐ、または後で「デバイス」から追加できます。';
-
-  @override
-  String get onboardingReadyJoin => '次に、もう一方のデバイスに表示されたコードを確認してください。';
-
-  @override
-  String get onboardingAddDeviceNow => 'デバイスを追加';
-
-  @override
-  String get onboardingJoinNow => '今すぐ参加';
-
-  @override
-  String get onboardingBadgeWelcome => 'ようこそ';
 
   @override
   String get onboardingBadgeSetup => 'セットアップ';
 
   @override
   String get onboardingBadgeDevices => 'デバイス';
-
-  @override
-  String get onboardingBadgeReady => '完了';
-
-  @override
-  String get onboardingPairJoinTitle => 'スペースに参加';
-
-  @override
-  String get onboardingPairAddDeviceSubtitle =>
-      'もう一方のデバイスで CopyPaste を開き、このコードまたは QR コードで参加してください。';
 
   @override
   String get onboardingPairSkip => '後で';
@@ -6108,12 +6090,6 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get onboardingPairInterruptedMessage =>
       'もう一度試すか、続行して後で「デバイス」からペアリングしてください。';
-
-  @override
-  String get onboardingReadyPaired => 'クリップボードがデバイス間で同期されます。';
-
-  @override
-  String get onboardingReadyPairLater => 'デバイスはいつでも「デバイス」からペアリングできます。';
 
   @override
   String get settingsSectionShortcuts => 'ショートカット';

@@ -24,6 +24,10 @@ abstract final class AppMotion {
   /// How long a pointer rests on a control before its tooltip opens.
   static const Duration tooltipDelay = Duration(milliseconds: 500);
   static const Duration toastHold = Duration(seconds: 5);
+
+  /// A failure is reported nowhere else, so its toast stays long enough to
+  /// read.
+  static const Duration toastFailureHold = Duration(seconds: 10);
   static const Duration toastActionHoldAccessible = Duration(seconds: 10);
   static const Duration navigation = Duration(milliseconds: 320);
   static const Duration navigationHold = Duration(milliseconds: 375);

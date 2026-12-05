@@ -1,3 +1,4 @@
+import '../../../platform/desktop/global_shortcut.dart';
 import '../../../platform/permissions/linux_integration.dart';
 import '../../../platform/startup/launch_at_login.dart';
 import '../../../l10n/l10n.dart';
@@ -10,6 +11,7 @@ class LinuxOnboardingSetup extends OnboardingSetup {
     required OnboardingStore store,
     required LinuxIntegrationPort integration,
     required LaunchAtLoginGateway startup,
+    super.quickPasteShortcut,
   }) : _store = store,
        _integration = integration,
        _startup = startup;
@@ -40,6 +42,11 @@ class LinuxOnboardingSetup extends OnboardingSetup {
   /// Whether optional Quick Paste input is also ready.
   bool get quickPasteReady => captureReady && _status!.quickPaste;
 
+  /// Taught only once Quick Paste works on this desktop.
+  @override
+  DesktopShortcut? get quickPasteShortcut =>
+      quickPasteReady ? super.quickPasteShortcut : null;
+
   @override
   String? get continueLabel => captureReady && !quickPasteReady
       ? AppStrings.current.onboardingLinuxContinueBasic
@@ -57,7 +64,7 @@ class LinuxOnboardingSetup extends OnboardingSetup {
       } catch (_) {
         errorMessage = AppStrings.current.onboardingLinuxStatusReadFailed;
       }
-      return complete ? OnboardingResume.complete : OnboardingResume.welcome;
+      return complete ? OnboardingResume.complete : OnboardingResume.start;
     } finally {
       busy = false;
       notifyIfActive();
@@ -65,7 +72,10 @@ class LinuxOnboardingSetup extends OnboardingSetup {
   }
 
   @override
-  Future<void> enter() => _run(_refresh);
+  Future<void> enter() async {
+    await super.enter();
+    await _run(_refresh);
+  }
 
   @override
   Future<void> refresh() => _run(_refresh);

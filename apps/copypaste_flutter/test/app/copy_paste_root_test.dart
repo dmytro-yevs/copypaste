@@ -175,18 +175,12 @@ void main() {
       CopyPasteRoot(runtimeEnabled: false, onboardingController: windows),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to CopyPaste'), findsOneWidget);
-    await tester.tap(find.widgetWithText(Button, 'Continue'));
-    await tester.pumpAndSettle();
     expect(find.text('Set up your PC'), findsOneWidget);
     await tester.tap(find.widgetWithText(Button, 'Continue'));
     await tester.pumpAndSettle();
-    expect(find.text('CopyPaste is ready'), findsOneWidget);
-    await tester.tap(find.widgetWithText(Button, 'Get started'));
-    await tester.pumpAndSettle();
     expect(windows.complete, isTrue);
     expect(find.text('History is unavailable'), findsOneWidget);
-    expect(find.text('CopyPaste is ready'), findsNothing);
+    expect(find.text('Set up your PC'), findsNothing);
   });
   testWidgets(
     'macOS leaves destructive cleanup out of the native Quit request',
@@ -220,7 +214,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Welcome to CopyPaste'), findsOneWidget);
+    expect(find.text('Set up your Mac'), findsOneWidget);
     expect(find.text('History is unavailable'), findsNothing);
   });
 
@@ -238,7 +232,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Welcome to CopyPaste'), findsOneWidget);
+    expect(find.text('Background capture'), findsOneWidget);
     expect(find.text('History is unavailable'), findsNothing);
   });
 
@@ -362,7 +356,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Welcome to CopyPaste'), findsOneWidget);
+    expect(find.text('Set up your Mac'), findsOneWidget);
     expect(find.byType(MacosWindowHeader), findsNothing);
     expect(find.byType(DragToMoveArea), findsNothing);
 

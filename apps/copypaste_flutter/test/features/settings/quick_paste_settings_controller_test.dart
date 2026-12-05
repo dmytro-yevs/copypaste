@@ -245,7 +245,7 @@ void main() {
       expect(controller.shortcutRefusal, isNull);
       expect(
         controller.errorMessage,
-        'Quick Paste could not start, so its shortcut does not work.',
+        "Couldn't start Quick Paste, so its shortcut doesn't work.",
       );
       expect(logs.single, contains('osStatus: -50'));
 

@@ -17,11 +17,7 @@ class DevicePreferences {
            startInBackground ??
            PreferenceToggle(startInBackgroundKey, defaultValue: false),
        confirmSingleDelete =
-           confirmSingleDelete ??
-           PreferenceToggle(
-             'history.confirm_single_delete',
-             defaultValue: true,
-           ),
+           confirmSingleDelete ?? confirmSingleDeletePreference(),
        downloadUpdatesInBackground =
            downloadUpdatesInBackground ??
            PreferenceToggle(
@@ -47,6 +43,9 @@ class DevicePreferences {
     values: ThemeMode.values,
     defaultValue: ThemeMode.system,
   );
+
+  static PreferenceToggle confirmSingleDeletePreference() =>
+      PreferenceToggle('history.confirm_single_delete', defaultValue: true);
 
   /// Read before the window exists, so it is shared with startup.
   static const startInBackgroundKey = 'startup.start_in_background';

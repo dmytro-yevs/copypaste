@@ -75,7 +75,7 @@ void main() {
       expect(store.writes, 0);
       host.failOpen = true;
       await registrar.callback!();
-      expect(controller.errorMessage, 'Quick Paste could not be opened.');
+      expect(controller.errorMessage, "Couldn't open Quick Paste.");
     },
   );
 
@@ -87,7 +87,7 @@ void main() {
 
     expect(registrar.callback, isNull);
     expect(store.writes, 0);
-    expect(controller.errorMessage, 'The shortcut could not be restored.');
+    expect(controller.errorMessage, "Couldn't restore the shortcut.");
   });
 
   test(
@@ -101,7 +101,7 @@ void main() {
       expect(registrar.registered, replacement);
       host.failOpen = true;
       await registrar.callback!();
-      expect(controller.errorMessage, 'Quick Paste could not be opened.');
+      expect(controller.errorMessage, "Couldn't open Quick Paste.");
     },
   );
 
@@ -117,10 +117,10 @@ void main() {
       expect(store.writes, 0);
       expect(controller.shortcut, saved);
       expect(registrar.registered, saved);
-      expect(controller.errorMessage, 'That shortcut could not be registered.');
+      expect(controller.errorMessage, "Couldn't register that shortcut.");
       host.failOpen = true;
       await registrar.callback!();
-      expect(controller.errorMessage, 'Quick Paste could not be opened.');
+      expect(controller.errorMessage, "Couldn't open Quick Paste.");
     },
   );
 
@@ -135,7 +135,7 @@ void main() {
       expect(store.value.shortcut, saved);
       expect(controller.shortcut, saved);
       expect(registrar.registered, saved);
-      expect(controller.errorMessage, 'That shortcut could not be registered.');
+      expect(controller.errorMessage, "Couldn't register that shortcut.");
     },
   );
 
@@ -148,7 +148,7 @@ void main() {
     expect(store.writes, 0);
     expect(controller.shortcut, saved);
     expect(registrar.callback, isNull);
-    expect(controller.errorMessage, 'That shortcut could not be registered.');
+    expect(controller.errorMessage, "Couldn't register that shortcut.");
   });
 
   test(
@@ -160,7 +160,7 @@ void main() {
 
       await registrar.callback!();
 
-      expect(controller.errorMessage, 'Quick Paste could not be opened.');
+      expect(controller.errorMessage, "Couldn't open Quick Paste.");
       expect(notifications, 1);
       host.failOpen = false;
       await registrar.callback!();

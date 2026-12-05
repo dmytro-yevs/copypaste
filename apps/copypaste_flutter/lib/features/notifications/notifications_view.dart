@@ -127,10 +127,7 @@ class _NotificationsDrawer extends StatelessWidget {
             runSpacing: AppSpacing.sm,
             children: [
               Button.outline(
-                onPressed:
-                    controller.items.any(
-                      (item) => item.read && !item.actionable,
-                    )
+                onPressed: controller.canClearRead
                     ? controller.clearRead
                     : null,
                 leading: const AppIconFrame(child: Icon(LucideIcons.trash2)),
@@ -144,10 +141,10 @@ class _NotificationsDrawer extends StatelessWidget {
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (controller.deliveryError != null)
+                if (controller.deliveryFailure case final failure?)
                   Padding(
                     padding: const EdgeInsets.all(AppSpacing.lg),
-                    child: _deliveryAlert(context),
+                    child: _deliveryAlert(context, failure),
                   ),
                 Expanded(
                   child: StateView.empty(
@@ -161,8 +158,8 @@ class _NotificationsDrawer extends StatelessWidget {
           : ListView(
               padding: const EdgeInsets.all(AppSpacing.lg),
               children: [
-                if (controller.deliveryError != null) ...[
-                  _deliveryAlert(context),
+                if (controller.deliveryFailure case final failure?) ...[
+                  _deliveryAlert(context, failure),
                   const Gap(AppSpacing.lg),
                 ],
                 for (final item in controller.items) ...[
@@ -196,22 +193,38 @@ class _NotificationsDrawer extends StatelessWidget {
   );
 
   /// System notifications are off or failed: the user can allow them again.
-  Widget _deliveryAlert(BuildContext context) => Alert(
-    leading: AppTheme.attentionAlertIcon(context),
-    title: Text(context.l10n.notificationsSystemAlertTitle),
-    content: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(controller.deliveryError!),
-        const Gap(AppSpacing.sm),
-        Align(
-          alignment: Alignment.centerRight,
-          child: Button.secondary(
-            onPressed: controller.enableSystemNotifications,
-            child: Text(context.l10n.commonTryAgain),
+  Widget _deliveryAlert(
+    BuildContext context,
+    NotificationDeliveryFailure failure,
+  ) {
+    final l10n = context.l10n;
+    final (message, action) = switch (failure) {
+      NotificationDeliveryFailure.permissionDenied => (
+        l10n.notificationsPermissionDenied,
+        l10n.notificationsAllow,
+      ),
+      NotificationDeliveryFailure.unavailable => (
+        l10n.notificationsSystemUnavailable,
+        l10n.commonTryAgain,
+      ),
+    };
+    return Alert(
+      leading: AppTheme.attentionAlertIcon(context),
+      title: Text(l10n.notificationsSystemAlertTitle),
+      content: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(message),
+          const Gap(AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerRight,
+            child: Button.secondary(
+              onPressed: controller.enableSystemNotifications,
+              child: Text(action),
+            ),
           ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 }

@@ -1017,13 +1017,13 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
                 }) + "\n").encode(),
             )
             result = subprocess.CompletedProcess(["python3", str(actor)], 0, stdout=b"")
-            with mock.patch.object(driver, "run", side_effect=[probe, *([result] * 10)]) as run:
+            with mock.patch.object(driver, "run", side_effect=[probe, *([result] * 6)]) as run:
                 driver.require_linux_onboarding(args, gui_pid=4321, environment={})
             commands = [call.args[0] for call in run.call_args_list[1:]]
-            self.assertEqual([command[2] for command in commands], ["observe", "click", "observe", "observe", "click", "observe", "click", "observe", "click", "observe"])
+            self.assertEqual([command[2] for command in commands], ["observe", "observe", "click", "observe", "click", "observe"])
             self.assertEqual(
                 [command[command.index("--target") + 1] for command in commands],
-                ["Continue", "Continue", "Set up your Linux desktop", "Ready.", "Continue", "Your devices", "Later", "Get started", "Get started", "History"],
+                ["Set up your Linux desktop", "Ready.", "Continue", "Your devices", "Later", "History"],
             )
             self.assertFalse(any("--count" in command for command in commands))
 
@@ -1092,7 +1092,7 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
             commands = [call.args[0] for call in run.call_args_list[1:]]
             self.assertEqual(
                 [command[command.index("--target") + 1] for command in commands],
-                ["Settings", "Quick Paste", "Quick Paste", "Open clipboard history from anywhere without switching windows.", "Allow keyboard control", "History", "History"],
+                ["Settings", "Quick Paste", "Quick Paste", "Open clipboard history from any app.", "Allow keyboard control", "History", "History"],
             )
 
     def test_discovers_only_the_gui_owned_explicit_data_directory_under_xdg_data(self):

@@ -1,6 +1,5 @@
 import 'dart:ui' show SemanticsRole;
 
-import 'package:flutter/foundation.dart' show listEquals;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -296,60 +295,15 @@ class _HeaderNavigationLabel extends StatelessWidget {
   );
 }
 
-/// A status cell the header can leave out, together with its gap and
-/// divider: while [present] is false, and from stage [until] on.
-abstract interface class OptionalHeaderStatus {
-  /// Notifies when [present] may have changed.
-  Listenable get presence;
-  bool get present;
-  HeaderStage? get until;
-}
-
 /// The status cells as one object: one surface, cells divided by thin rules,
 /// in every stage. Each cell is its own control without a surface of its own.
-class _HeaderStatusGroup extends StatefulWidget {
+class _HeaderStatusGroup extends StatelessWidget {
   const _HeaderStatusGroup({required this.cells});
 
   final List<Widget> cells;
 
   @override
-  State<_HeaderStatusGroup> createState() => _HeaderStatusGroupState();
-}
-
-class _HeaderStatusGroupState extends State<_HeaderStatusGroup> {
-  List<Listenable> _watched = const [];
-  Listenable _presence = Listenable.merge(const []);
-
-  @override
   Widget build(BuildContext context) {
-    final cells = widget.cells;
-    // A cell the stage leaves out is measured as it is, not watched.
-    final stage = HeaderFit.stageOf(context);
-    final optional = [
-      for (final cell in cells)
-        if (cell case final OptionalHeaderStatus optional
-            when optional.until == null || stage.index < optional.until!.index)
-          optional.presence,
-    ];
-    // A new merge on every rebuild would drop and re-add each listener, and
-    // a readout that loses its last listener stops observing.
-    if (!listEquals(optional, _watched)) {
-      _watched = optional;
-      _presence = Listenable.merge(optional);
-    }
-    // One element tree in every stage keeps the cells' state.
-    return ListenableBuilder(
-      listenable: _presence,
-      builder: (context, _) => _group(context, [
-        for (final cell in cells)
-          if (cell is! OptionalHeaderStatus ||
-              (cell as OptionalHeaderStatus).present)
-            cell,
-      ]),
-    );
-  }
-
-  Widget _group(BuildContext context, List<Widget> cells) {
     final surface = AppTheme.headerStatusGroupDecoration(context);
     // The group clips its rounded corners; cells outline themselves on focus.
     return DecoratedBox(
@@ -363,15 +317,12 @@ class _HeaderStatusGroupState extends State<_HeaderStatusGroup> {
             mainAxisSize: MainAxisSize.min,
             children: [
               for (final (index, cell) in cells.indexed)
-                _part(
-                  cell,
-                  DecoratedBox(
-                    position: DecorationPosition.foreground,
-                    decoration: index > 0
-                        ? AppTheme.headerStatusDividerDecoration(context)
-                        : const BoxDecoration(),
-                    child: cell,
-                  ),
+                DecoratedBox(
+                  position: DecorationPosition.foreground,
+                  decoration: index > 0
+                      ? AppTheme.headerStatusDividerDecoration(context)
+                      : const BoxDecoration(),
+                  child: cell,
                 ),
             ],
           ),
@@ -379,13 +330,4 @@ class _HeaderStatusGroupState extends State<_HeaderStatusGroup> {
       ),
     );
   }
-
-  /// A cell the header leaves out from some stage on takes its divider along.
-  Widget _part(Widget cell, Widget part) => switch (cell) {
-    OptionalHeaderStatus(:final until?) => HeaderCollapsible(
-      until: until,
-      child: part,
-    ),
-    _ => part,
-  };
 }

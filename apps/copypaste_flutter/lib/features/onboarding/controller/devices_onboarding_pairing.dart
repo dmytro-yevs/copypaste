@@ -35,19 +35,11 @@ class DevicesOnboardingPairing implements OnboardingPairing {
   };
 
   @override
-  String? get peerName => devices.pairing?.peerName;
-
-  @override
   String? get errorMessage => devices.errorMessage;
 
   @override
-  Future<bool> open(OnboardingPairingKind kind) async {
-    switch (kind) {
-      case OnboardingPairingKind.addDevice:
-        await devices.openInvitation();
-      case OnboardingPairingKind.join:
-        await devices.openCodeEntry();
-    }
+  Future<bool> open() async {
+    await devices.openCodeEntry();
     return devices.pairingEntryMode != null;
   }
 

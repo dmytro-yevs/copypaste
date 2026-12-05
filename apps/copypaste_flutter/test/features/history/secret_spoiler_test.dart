@@ -130,7 +130,7 @@ void main() {
             isNot(contains('SYNTHETIC SECRET FIXTURE')),
           );
           expect(
-            find.bySemanticsLabel('Confidential content. Reveal spoiler'),
+            find.bySemanticsLabel('Secret content. Reveal'),
             findsNWidgets(2),
           );
           await tester.runAsync(
