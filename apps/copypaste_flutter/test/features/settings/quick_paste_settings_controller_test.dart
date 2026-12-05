@@ -32,7 +32,7 @@ void main() {
     },
   );
 
-  test('hiding the queue tab is saved and announced', () async {
+  test('showing the queue tab is saved and announced', () async {
     final store = MemoryQuickPastePreferencesStore();
     final controller = QuickPasteSettingsController(
       store: store,
@@ -44,10 +44,12 @@ void main() {
     var notified = 0;
     controller.addListener(() => notified += 1);
 
-    expect(await controller.setQueueTab(false), isTrue);
-
     expect(controller.queueTab, isFalse);
-    expect((await store.read()).queueTab, isFalse);
+
+    expect(await controller.setQueueTab(true), isTrue);
+
+    expect(controller.queueTab, isTrue);
+    expect((await store.read()).queueTab, isTrue);
     expect(notified, greaterThan(0));
   });
 

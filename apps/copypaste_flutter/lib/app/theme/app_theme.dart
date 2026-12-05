@@ -735,7 +735,6 @@ abstract final class AppTheme {
       );
 
   static const clipboardSearchFieldTheme = TextFieldTheme(
-    filled: true,
     border: Border.fromBorderSide(BorderSide.none),
     borderRadius: BorderRadius.all(Radius.circular(AppRadius.sm)),
     padding: EdgeInsets.symmetric(
@@ -751,6 +750,24 @@ abstract final class AppTheme {
       vertical: AppSpacing.sm,
     ),
     borderRadius: BorderRadius.all(Radius.circular(AppRadius.md)),
+  );
+
+  /// Tabs of the clipboard menu are as compact as its rows.
+  static final clipboardTabButtonTheme = _fixedButtonTheme.copyWith(
+    padding: () =>
+        (context, states, value) => const EdgeInsets.fromLTRB(
+          AppSpacing.sm,
+          AppSpacing.xs,
+          AppSpacing.sm,
+          AppSpacing.sm,
+        ),
+  );
+
+  static TextStyle clipboardTabTextStyle(
+    BuildContext context, {
+    required bool selected,
+  }) => clipboardMenuTextStyle(context).copyWith(
+    color: selected ? null : Theme.of(context).colorScheme.mutedForeground,
   );
 
   static const clipboardInspectorCardTheme = CardTheme(
@@ -784,13 +801,13 @@ abstract final class AppTheme {
     );
   }
 
-  /// The field keeps typing focus while the list selection is the focus cue,
-  /// so it draws no ring of its own.
+  /// The field sits bare on the menu surface and keeps typing focus while the
+  /// list selection is the focus cue, so it draws no fill and no ring.
   static ThemeData clipboardSearchTheme(BuildContext context) {
     final theme = Theme.of(context);
     return theme.copyWith(
       colorScheme: () => theme.colorScheme.copyWith(
-        input: () => theme.colorScheme.accent,
+        input: () => Colors.transparent,
         ring: () => Colors.transparent,
       ),
     );

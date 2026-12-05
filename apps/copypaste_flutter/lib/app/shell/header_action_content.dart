@@ -18,8 +18,8 @@ class HeaderActionContent extends StatelessWidget {
   final Widget icon;
   final String? label;
 
-  /// The first stage that hides [label].
-  final HeaderStage labelUntil;
+  /// The first stage that hides [label]; null keeps it in every stage.
+  final HeaderStage? labelUntil;
 
   /// Secondary status text, which leaves at [HeaderStage.labeled]; a status
   /// cell's icon stays in every stage.

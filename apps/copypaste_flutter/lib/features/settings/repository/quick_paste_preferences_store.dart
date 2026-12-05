@@ -9,7 +9,7 @@ class QuickPastePreferences {
     required this.shortcut,
     this.shortcutEnabled = true,
     this.maskPasswordFields = true,
-    this.queueTab = true,
+    this.queueTab = false,
   });
 
   factory QuickPastePreferences.defaults() => QuickPastePreferences(
@@ -91,7 +91,7 @@ class SharedPreferencesQuickPastePreferencesStore
         shortcut: shortcut,
         shortcutEnabled: json['shortcutEnabled'] as bool? ?? true,
         maskPasswordFields: json['maskPasswordFields'] as bool? ?? true,
-        queueTab: json['queueTab'] as bool? ?? true,
+        queueTab: json['queueTab'] as bool? ?? false,
       );
     } catch (_) {
       return QuickPastePreferences.defaults();
