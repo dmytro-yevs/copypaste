@@ -329,7 +329,13 @@ mod tests {
         let source = fixture_named("alpha");
         source.add("first");
         source.add("second");
-        let exported = export(&source.store, &source.keyring, 0).unwrap();
+        let exported = export(
+            &source.store,
+            &source.keyring,
+            0,
+            crate::transfer::SecretRows::Include,
+        )
+        .unwrap();
 
         let target = fixture_named("beta");
         let result = import_into(&target, exported.items).unwrap();
@@ -372,7 +378,13 @@ mod tests {
         let created_at = source.store.get(&id).unwrap().unwrap().created_at;
 
         let target = fixture_named("beta");
-        let exported = export(&source.store, &source.keyring, 0).unwrap();
+        let exported = export(
+            &source.store,
+            &source.keyring,
+            0,
+            crate::transfer::SecretRows::Include,
+        )
+        .unwrap();
         import_into(&target, exported.items).unwrap();
 
         let row = target.store.list(10, 0).unwrap().remove(0);
@@ -448,7 +460,13 @@ mod tests {
             source.add_typed(content, content_type);
         }
 
-        let exported = export(&source.store, &source.keyring, 0).unwrap();
+        let exported = export(
+            &source.store,
+            &source.keyring,
+            0,
+            crate::transfer::SecretRows::Include,
+        )
+        .unwrap();
         assert_eq!(exported.items.len(), 6);
         let target = fixture_named("text-subtypes-target");
         assert_eq!(import_into(&target, exported.items).unwrap().inserted, 6);

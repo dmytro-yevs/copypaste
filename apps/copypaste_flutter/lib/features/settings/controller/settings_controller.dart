@@ -559,7 +559,16 @@ class SettingsController extends ChangeNotifier {
         _blockScreenshots = await _screenshotProtection.blocked();
       });
 
-  Future<TextExportResult?> exportTextHistory() async {
+  /// The export holds secret clips in plain text, so while secrets are locked
+  /// it asks the device owner first. Null when that or the chooser is
+  /// cancelled, or the export failed.
+  Future<TextExportResult?> exportTextHistory({
+    Future<bool> Function()? confirmInApp,
+  }) async {
+    final access = _secretAccess;
+    if (access != null && !await access.request(confirmInApp: confirmInApp)) {
+      return null;
+    }
     final path = await _filePicker.chooseTextExportPath();
     if (path == null) return null;
     TextExportResult? result;

@@ -30,18 +30,32 @@ pub enum ExportError {
     Abandoned,
 }
 
+/// Whether an export carries the plaintext of secret items.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SecretRows {
+    Include,
+    /// Counted in [`ExportData::skipped_secret`] instead.
+    Omit,
+}
+
 /// Read text history out as plaintext, counting everything it declines to include.
-pub fn export(store: &Store, keyring: &Keyring, limit: u32) -> Result<ExportData, ExportError> {
+pub fn export(
+    store: &Store,
+    keyring: &Keyring,
+    limit: u32,
+    secrets: SecretRows,
+) -> Result<ExportData, ExportError> {
     let key = keyring.item_key();
     let mut budget = ExportFrameBudget::new();
     let mut data = ExportData {
         items: Vec::new(),
         skipped_non_text: 0,
         skipped_undecryptable: 0,
+        skipped_secret: 0,
     };
 
     store.visit_live_items(|row| -> Result<_, ExportError> {
-        let Some(item) = export_item(row, &key, &mut data)? else {
+        let Some(item) = export_item(row, &key, secrets, &mut data)? else {
             return Ok(ControlFlow::Continue(()));
         };
         budget
@@ -68,6 +82,7 @@ pub fn export(store: &Store, keyring: &Keyring, limit: u32) -> Result<ExportData
 pub fn export_chunks(
     store: &Store,
     keyring: &Keyring,
+    secrets: SecretRows,
     mut sink: impl FnMut(ExportChunk) -> bool,
 ) -> Result<ExportData, ExportError> {
     let key = keyring.item_key();
@@ -75,6 +90,7 @@ pub fn export_chunks(
         items: Vec::new(),
         skipped_non_text: 0,
         skipped_undecryptable: 0,
+        skipped_secret: 0,
     };
     let mut progress = TransferProgress {
         processed: 0,
@@ -101,7 +117,7 @@ pub fn export_chunks(
         |row| -> Result<_, ExportError> {
             progress.processed += 1;
             progress.total = total.get().max(progress.processed);
-            if let Some(item) = export_item(row, &key, &mut summary)? {
+            if let Some(item) = export_item(row, &key, secrets, &mut summary)? {
                 chunk_bytes += serialized_len(&item);
                 chunk.push(item);
                 exported += 1;
@@ -125,10 +141,15 @@ pub fn export_chunks(
 fn export_item(
     row: StoredItem,
     key: &ItemKey,
+    secrets: SecretRows,
     counts: &mut ExportData,
 ) -> Result<Option<ExportItem>, ExportError> {
     if !copypaste_ipc::content_type::is_text(&row.content_type) {
         counts.skipped_non_text = counts.skipped_non_text.saturating_add(1);
+        return Ok(None);
+    }
+    if secrets == SecretRows::Omit && row.clipboard_privacy().secret {
+        counts.skipped_secret = counts.skipped_secret.saturating_add(1);
         return Ok(None);
     }
     let plaintext = match crate::decrypt(&row.content_ciphertext, &row.nonce, key, &row.id) {
@@ -174,6 +195,7 @@ fn log_export(exported: usize, counts: &ExportData) {
         items = exported,
         skipped_non_text = counts.skipped_non_text,
         skipped_undecryptable = counts.skipped_undecryptable,
+        skipped_secret = counts.skipped_secret,
         "exported history"
     );
 }
@@ -204,7 +226,7 @@ mod tests {
     }
 
     fn export_of(f: &Fixture) -> ExportData {
-        export(&f.store, &f.keyring, 0).expect("the store must read")
+        export(&f.store, &f.keyring, 0, SecretRows::Include).expect("the store must read")
     }
 
     #[test]
@@ -272,7 +294,8 @@ mod tests {
         f.add("readable");
         let stranger = crate::Keyring::from_secret(&[9u8; 32]);
 
-        let data = export(&f.store, &stranger, 0).expect("the store still reads");
+        let data =
+            export(&f.store, &stranger, 0, SecretRows::Include).expect("the store still reads");
         assert!(data.items.is_empty());
         assert_eq!(data.skipped_undecryptable, 1);
     }
@@ -285,8 +308,20 @@ mod tests {
         for n in 0..5 {
             f.add(&format!("item-{n}"));
         }
-        assert_eq!(export(&f.store, &f.keyring, 2).unwrap().items.len(), 2);
-        assert_eq!(export(&f.store, &f.keyring, 0).unwrap().items.len(), 5);
+        assert_eq!(
+            export(&f.store, &f.keyring, 2, SecretRows::Include)
+                .unwrap()
+                .items
+                .len(),
+            2
+        );
+        assert_eq!(
+            export(&f.store, &f.keyring, 0, SecretRows::Include)
+                .unwrap()
+                .items
+                .len(),
+            5
+        );
     }
 
     #[test]
@@ -302,7 +337,7 @@ mod tests {
         let first = f.add("first");
         f.store.set_pinned(&first, true).unwrap();
 
-        let data = export(&f.store, &f.keyring, 1).unwrap();
+        let data = export(&f.store, &f.keyring, 1, SecretRows::Include).unwrap();
         assert_eq!(data.items.len(), 1);
         assert_eq!(data.items[0].content, "first");
     }
@@ -329,7 +364,7 @@ mod tests {
             .content_ciphertext;
 
         assert!(matches!(
-            export(&f.store, &f.keyring, 0),
+            export(&f.store, &f.keyring, 0, SecretRows::Include),
             Err(ExportError::ContentTooLarge)
         ));
         assert_eq!(
@@ -355,7 +390,8 @@ mod tests {
             copypaste_ipc::content_type::TEXT,
         );
         let stranger = crate::Keyring::from_secret(&[9u8; 32]);
-        let data = export(&f.store, &stranger, 0).expect("unreadable rows are skipped");
+        let data = export(&f.store, &stranger, 0, SecretRows::Include)
+            .expect("unreadable rows are skipped");
         assert!(data.items.is_empty());
         assert_eq!(data.skipped_undecryptable, 1);
     }
@@ -398,7 +434,7 @@ mod tests {
             .collect();
 
         assert!(matches!(
-            export(&f.store, &f.keyring, 0),
+            export(&f.store, &f.keyring, 0, SecretRows::Include),
             Err(ExportError::ContentTooLarge)
         ));
         let after: Vec<_> = f
@@ -413,7 +449,7 @@ mod tests {
 
     fn streamed(f: &Fixture) -> (Vec<ExportChunk>, ExportData) {
         let mut chunks = Vec::new();
-        let summary = export_chunks(&f.store, &f.keyring, |chunk| {
+        let summary = export_chunks(&f.store, &f.keyring, SecretRows::Include, |chunk| {
             chunks.push(chunk);
             true
         })
@@ -485,7 +521,7 @@ mod tests {
         seed_legacy_text(&f, body.as_bytes(), copypaste_ipc::content_type::TEXT);
         f.add(&"\u{1}".repeat(copypaste_ipc::MAX_CONTENT_BYTES - 1));
         assert!(matches!(
-            export(&f.store, &f.keyring, 0),
+            export(&f.store, &f.keyring, 0, SecretRows::Include),
             Err(ExportError::ContentTooLarge)
         ));
 
@@ -522,7 +558,7 @@ mod tests {
     fn a_reader_that_stops_abandons_the_export() {
         let f = fixture();
         f.add("only");
-        let result = export_chunks(&f.store, &f.keyring, |_| false);
+        let result = export_chunks(&f.store, &f.keyring, SecretRows::Include, |_| false);
         assert!(matches!(result, Err(ExportError::Abandoned)));
     }
 }

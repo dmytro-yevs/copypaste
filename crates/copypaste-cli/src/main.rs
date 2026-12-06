@@ -491,6 +491,7 @@ mod tests {
             }],
             skipped_non_text: 0,
             skipped_undecryptable: 0,
+            skipped_secret: 0,
         }
     }
 

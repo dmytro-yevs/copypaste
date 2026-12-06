@@ -52,6 +52,15 @@ impl PeerIdentity {
         }
     }
 
+    /// A peer nothing is known about yet, which is not the app.
+    #[cfg(test)]
+    pub(super) fn unknown() -> Self {
+        Self {
+            handle: None,
+            verdict: None,
+        }
+    }
+
     /// The identity to gate `method` with.
     pub(super) async fn caller(&mut self, method: &Method) -> CallerIdentity {
         self.caller_with(method, |handle| handle.is_some_and(platform::is_app))
@@ -71,9 +80,38 @@ impl PeerIdentity {
             debug!(is_app, "ipc peer identity settled");
             self.verdict = Some(is_app);
         }
+        self.settled_caller()
+    }
+
+    /// The identity as far as it is settled; unsettled is not the app.
+    pub(super) fn settled_caller(&self) -> CallerIdentity {
         CallerIdentity {
             is_app: self.verdict == Some(true),
         }
+    }
+
+    /// The unsettled check, for blocking work that settles it only if a
+    /// request turns out to need it. [`Self::take_back`] returns it.
+    pub(super) fn lend(&mut self) -> Self {
+        Self {
+            handle: self.handle.take(),
+            verdict: self.verdict,
+        }
+    }
+
+    pub(super) fn take_back(&mut self, lent: Self) {
+        *self = lent;
+    }
+
+    /// Whether the peer is the app, settled on this blocking thread if no
+    /// earlier request settled it.
+    pub(super) fn settle_blocking(&mut self) -> bool {
+        if self.verdict.is_none() {
+            let is_app = self.handle.take().is_some_and(platform::is_app);
+            debug!(is_app, "ipc peer identity settled");
+            self.verdict = Some(is_app);
+        }
+        self.verdict == Some(true)
     }
 }
 

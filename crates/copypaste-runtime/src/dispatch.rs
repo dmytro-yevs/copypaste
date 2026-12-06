@@ -91,13 +91,15 @@ impl Runtime {
             // A settings change waits for admitted native writes; keep that
             // wait off the reactor.
             let runtime = Arc::clone(self);
-            return tokio::task::spawn_blocking(move || runtime.request_blocking(id, method))
-                .await
-                .unwrap_or_else(|_| {
-                    Response::err(id, ErrorCode::Internal, SettingsError::Store.to_string())
-                });
+            return tokio::task::spawn_blocking(move || {
+                runtime.request_blocking_as(id, method, &mut || caller == ModuleCaller::App)
+            })
+            .await
+            .unwrap_or_else(|_| {
+                Response::err(id, ErrorCode::Internal, SettingsError::Store.to_string())
+            });
         }
-        let response = self.request_blocking(id, method);
+        let response = self.request_blocking_as(id, method, &mut || caller == ModuleCaller::App);
         drop(admission);
         response
     }
@@ -257,14 +259,29 @@ impl Runtime {
             | Method::CloudSignOutOthers
             | Method::CloudStatus
             | Method::CloudSyncNow) => self.modules.cloud_request(id, method, caller).await,
-            method => self.request_blocking(id, method),
+            method => self.request_blocking_as(id, method, &mut || caller == ModuleCaller::App),
         }
     }
 
-    /// The blocking half of the dispatch: SQLite, AEAD and the native
-    /// clipboard. Exhaustive over `Method` by design.
+    /// The blocking half of the dispatch for the app: SQLite, AEAD and the
+    /// native clipboard.
     pub fn request_blocking(&self, id: u64, method: Method) -> Response {
+        self.request_blocking_as(id, method, &mut || true)
+    }
+
+    /// [`Self::request_blocking`] for a sender that may not be the app.
+    /// `is_app` settles that, and runs only when a secret or a protected
+    /// setting is at stake. Exhaustive over `Method` by design.
+    pub fn request_blocking_as(
+        &self,
+        id: u64,
+        method: Method,
+        is_app: &mut dyn FnMut() -> bool,
+    ) -> Response {
         self.note_activity();
+        if let Some(refused) = self.client_gate(id, &method, is_app) {
+            return refused;
+        }
         match method {
             Method::Status => Response::ok(id, ResponseData::Status(self.status_data())),
             Method::SetDeviceName { name } => self.set_device_name(id, &name),
@@ -456,7 +473,12 @@ impl Runtime {
             Method::ReorderPinned { ids } => self.reorder_pinned(id, &ids),
             Method::Export { limit } => export_reply(
                 id,
-                copypaste_core::transfer::export(&self.store, &self.keyring, limit),
+                copypaste_core::transfer::export(
+                    &self.store,
+                    &self.keyring,
+                    limit,
+                    self.export_secrets(is_app),
+                ),
             ),
             Method::Import { items } => self.import(id, items),
             Method::Backup { dest_path } => self.backup(id, &dest_path, |_| true),
@@ -543,26 +565,40 @@ impl Runtime {
         }
     }
 
-    /// Answer a streamed method, handing each interim frame to `emit`, which
-    /// returns `false` to abandon the operation. Blocking, like
-    /// [`Self::request_blocking`], which answers every other method.
+    /// [`Self::request_stream_as`] for the app.
     pub fn request_stream(
         &self,
         id: u64,
         method: Method,
         emit: &mut dyn FnMut(Response) -> bool,
     ) -> Response {
+        self.request_stream_as(id, method, emit, &mut || true)
+    }
+
+    /// Answer a streamed method, handing each interim frame to `emit`, which
+    /// returns `false` to abandon the operation. Blocking, like
+    /// [`Self::request_blocking_as`], which answers every other method.
+    pub fn request_stream_as(
+        &self,
+        id: u64,
+        method: Method,
+        emit: &mut dyn FnMut(Response) -> bool,
+        is_app: &mut dyn FnMut() -> bool,
+    ) -> Response {
         match method {
             Method::ExportStream => export_reply(
                 id,
-                copypaste_core::transfer::export_chunks(&self.store, &self.keyring, |chunk| {
-                    emit(Response::ok(id, ResponseData::ExportChunk(chunk)))
-                }),
+                copypaste_core::transfer::export_chunks(
+                    &self.store,
+                    &self.keyring,
+                    self.export_secrets(is_app),
+                    |chunk| emit(Response::ok(id, ResponseData::ExportChunk(chunk))),
+                ),
             ),
             Method::BackupStream { dest_path } => self.backup(id, &dest_path, |progress| {
                 emit(Response::ok(id, ResponseData::Progress(progress)))
             }),
-            method => self.request_blocking(id, method),
+            method => self.request_blocking_as(id, method, is_app),
         }
     }
 

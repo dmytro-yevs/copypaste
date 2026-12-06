@@ -490,7 +490,7 @@ async fn handle_connection(
 
         if request.method.streams_progress() {
             let (frames, mut queued) = tokio::sync::mpsc::channel(1);
-            let work = dispatch_stream(&state, request, wire_lease, frames);
+            let work = dispatch_stream(&state, request, &mut peer, wire_lease, frames);
             // A failed write drops `queued`, which abandons the operation; the
             // join still waits for it to clean up before the connection closes.
             let forward = async move {
@@ -510,7 +510,7 @@ async fn handle_connection(
         }
 
         let is_interactive = request.method.policy().interactive;
-        let response = dispatch_request(&state, request, caller, wire_lease).await;
+        let response = dispatch_request(&state, request, &mut peer, wire_lease).await;
 
         if send_in(&mut writer, &*response, is_interactive, wire_budget())
             .await

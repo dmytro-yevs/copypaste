@@ -120,6 +120,12 @@ impl CliError {
                 ..
             } => app_only("do this", "Open CopyPaste and do it there."),
             CliError::Daemon {
+                code: Some(ErrorCode::SecretLocked),
+                ..
+            } => "this clip is secret and secrets are locked. Unlock them in CopyPaste, \
+                  then run this command again."
+                .to_string(),
+            CliError::Daemon {
                 code: Some(ErrorCode::NotFound),
                 message,
                 ..
