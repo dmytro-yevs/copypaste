@@ -3,6 +3,11 @@
     "structure.json_format": {
       "name": "Formatar JSON",
       "description": "Aplica recuo ao JSON e mantém números, escapes e ordem das chaves exatamente como escritos.",
+      "keywords": [
+        "formatar",
+        "indentar",
+        "embelezar"
+      ],
       "params": {
         "indent": {
           "label": "Recuo",
@@ -27,6 +32,11 @@
     "structure.json_validate": {
       "name": "Validar JSON",
       "description": "Verifica se o texto é JSON válido e mostra onde não é, sem alterá-lo.",
+      "keywords": [
+        "verificar",
+        "sintaxe",
+        "validar"
+      ],
       "params": {
         "lenient": {
           "label": "Permitir comentários e vírgulas finais"
@@ -36,6 +46,11 @@
     "structure.json_sort_keys": {
       "name": "Ordenar chaves JSON",
       "description": "Ordena as chaves dos objetos por ponto de código; os arrays mantêm a ordem.",
+      "keywords": [
+        "ordenar",
+        "ordem alfabética",
+        "chaves"
+      ],
       "params": {
         "recursive": {
           "label": "Incluir objetos aninhados"
@@ -44,15 +59,29 @@
     },
     "structure.json_quote": {
       "name": "Citar como string JSON",
-      "description": "Envolve o texto num literal de string JSON, escapando aspas e quebras de linha."
+      "description": "Envolve o texto num literal de string JSON, escapando aspas e quebras de linha.",
+      "keywords": [
+        "escapar",
+        "string",
+        "aspas"
+      ]
     },
     "structure.json_unquote": {
       "name": "Remover aspas de string JSON",
-      "description": "Decodifica um literal de string JSON para texto simples, incluindo JSON duplamente codificado."
+      "description": "Decodifica um literal de string JSON para texto simples, incluindo JSON duplamente codificado.",
+      "keywords": [
+        "remover escape",
+        "string",
+        "remover aspas"
+      ]
     },
     "structure.yaml_to_json": {
       "name": "YAML para JSON",
       "description": "Converte um único documento YAML em JSON.",
+      "keywords": [
+        "converter",
+        "transformar"
+      ],
       "params": {
         "indent": {
           "label": "Recuo",
@@ -74,6 +103,11 @@
     "structure.csv_to_json": {
       "name": "CSV para JSON",
       "description": "Converte linhas CSV ou TSV em JSON; os valores continuam texto.",
+      "keywords": [
+        "planilha",
+        "tabela",
+        "converter"
+      ],
       "params": {
         "header": {
           "label": "A primeira linha é o cabeçalho"
@@ -92,6 +126,11 @@
     "structure.xml_format": {
       "name": "Formatar XML",
       "description": "Aplica recuo aos elementos XML sem alterar o texto; entidades externas nunca são carregadas.",
+      "keywords": [
+        "formatar",
+        "indentar",
+        "embelezar"
+      ],
       "params": {
         "indent": {
           "label": "Recuo",
@@ -115,6 +154,9 @@
     "encode.base64_encode": {
       "name": "Codificar em Base64",
       "description": "",
+      "keywords": [
+        "codificar"
+      ],
       "params": {
         "variant": {
           "label": "Alfabeto",
@@ -134,6 +176,9 @@
     "encode.base64_decode": {
       "name": "Decodificar Base64",
       "description": "Decodifica Base64 padrão ou seguro para URL, ignorando quebras de linha, preenchimento ausente e um prefixo data: URI.",
+      "keywords": [
+        "decodificar"
+      ],
       "params": {
         "output": {
           "label": "Saída",
@@ -147,6 +192,11 @@
     "encode.url_encode": {
       "name": "Codificar componente de URL",
       "description": "Codifica com porcentagem tudo exceto letras, dígitos e - . _ ~, para valores de consulta ou segmentos de caminho.",
+      "keywords": [
+        "codificação percentual",
+        "codificar",
+        "consulta"
+      ],
       "params": {
         "space": {
           "label": "Codificar espaços como",
@@ -159,11 +209,21 @@
     },
     "encode.url_encode_full": {
       "name": "Codificar URL completa",
-      "description": "Codifica apenas caracteres não permitidos numa URL e mantém a estrutura e as sequências %XX existentes."
+      "description": "Codifica apenas caracteres não permitidos numa URL e mantém a estrutura e as sequências %XX existentes.",
+      "keywords": [
+        "link",
+        "codificação percentual",
+        "endereço"
+      ]
     },
     "encode.url_decode": {
       "name": "Decodificar URL",
       "description": "Decodifica sequências %XX e indica a posição de uma sequência malformada.",
+      "keywords": [
+        "decodificar",
+        "codificação percentual",
+        "link"
+      ],
       "params": {
         "plus_as_space": {
           "label": "Tratar + como espaço"
@@ -173,6 +233,11 @@
     "encode.hex_encode": {
       "name": "Codificar em hex",
       "description": "",
+      "keywords": [
+        "hexadecimal",
+        "bytes",
+        "codificar"
+      ],
       "params": {
         "separator": {
           "label": "Separador",
@@ -192,11 +257,21 @@
     },
     "encode.hex_decode": {
       "name": "Decodificar hex",
-      "description": "Converte dígitos hexadecimais de volta em texto, ignorando espaços e prefixos 0x."
+      "description": "Converte dígitos hexadecimais de volta em texto, ignorando espaços e prefixos 0x.",
+      "keywords": [
+        "hexadecimal",
+        "bytes",
+        "decodificar"
+      ]
     },
     "encode.html_encode": {
       "name": "Codificar entidades HTML",
       "description": "Substitui & < > \" e ' por entidades HTML e, opcionalmente, cada caractere não ASCII por uma referência numérica.",
+      "keywords": [
+        "entidades",
+        "escapar",
+        "caracteres especiais"
+      ],
       "params": {
         "scope": {
           "label": "Caracteres a codificar",
@@ -209,19 +284,39 @@
     },
     "encode.html_decode": {
       "name": "Decodificar entidades HTML",
-      "description": "Decodifica todas as entidades HTML5 nomeadas e referências numéricas; entidades desconhecidas ficam como estão."
+      "description": "Decodifica todas as entidades HTML5 nomeadas e referências numéricas; entidades desconhecidas ficam como estão.",
+      "keywords": [
+        "entidades",
+        "remover escape",
+        "decodificar"
+      ]
     },
     "encode.backslash_escape": {
       "name": "Escapar com barra invertida",
-      "description": "Escapa barras invertidas, aspas duplas, quebras de linha, tabulações e caracteres de controle no estilo C e JSON."
+      "description": "Escapa barras invertidas, aspas duplas, quebras de linha, tabulações e caracteres de controle no estilo C e JSON.",
+      "keywords": [
+        "escapar",
+        "barra invertida",
+        "string"
+      ]
     },
     "encode.backslash_unescape": {
       "name": "Remover escapes de barra invertida",
-      "description": "Converte \\n, \\t, \\\", \\uXXXX, \\xXX e escapes semelhantes em caracteres; os desconhecidos ficam com um aviso."
+      "description": "Converte \\n, \\t, \\\", \\uXXXX, \\xXX e escapes semelhantes em caracteres; os desconhecidos ficam com um aviso.",
+      "keywords": [
+        "remover escape",
+        "barra invertida",
+        "string"
+      ]
     },
     "encode.unicode_escape": {
       "name": "Escapar Unicode",
       "description": "Escreve cada caractere não ASCII como um escape \\uXXXX.",
+      "keywords": [
+        "escapar",
+        "ponto de código",
+        "caracteres especiais"
+      ],
       "params": {
         "astral": {
           "label": "Caracteres acima de U+FFFF",
@@ -234,7 +329,12 @@
     },
     "encode.unicode_unescape": {
       "name": "Remover escapes Unicode",
-      "description": "Converte escapes \\uXXXX e \\u{...} em caracteres e deixa o restante do texto inalterado."
+      "description": "Converte escapes \\uXXXX e \\u{...} em caracteres e deixa o restante do texto inalterado.",
+      "keywords": [
+        "remover escape",
+        "ponto de código",
+        "caracteres especiais"
+      ]
     }
   },
   "case": {
@@ -273,6 +373,11 @@
     "case.title": {
       "name": "Estilo Título",
       "description": "Coloca as palavras com inicial maiúscula; o estilo título mantém palavras curtas em minúsculas.",
+      "keywords": [
+        "maiúscula inicial",
+        "título",
+        "cabeçalho"
+      ],
       "params": {
         "style": {
           "label": "Estilo",
@@ -289,6 +394,10 @@
     "case.sentence": {
       "name": "Estilo frase",
       "description": "",
+      "keywords": [
+        "frase",
+        "maiúscula inicial"
+      ],
       "params": {
         "keep_acronyms": {
           "label": "Manter siglas"
@@ -363,7 +472,12 @@
     },
     "case.swap": {
       "name": "Inverter maiúsculas",
-      "description": ""
+      "description": "",
+      "keywords": [
+        "inverter",
+        "alternar",
+        "maiúsculas e minúsculas"
+      ]
     }
   },
   "hash": {
@@ -438,6 +552,9 @@
     "hash.crc32": {
       "name": "Soma de verificação CRC-32",
       "description": "Com o polinômio IEEE usado por ZIP e PNG. Calcula o hash do texto em UTF-8 exatamente como exibido, sem adicionar quebra de linha.",
+      "keywords": [
+        "soma de verificação"
+      ],
       "params": {
         "output": {
           "label": "Saída",
@@ -452,11 +569,21 @@
   "lines": {
     "lines.trim": {
       "name": "Aparar",
-      "description": "Remove espaços e quebras de linha do início e do fim do texto."
+      "description": "Remove espaços e quebras de linha do início e do fim do texto.",
+      "keywords": [
+        "espaços",
+        "aparar",
+        "remover espaços"
+      ]
     },
     "lines.trim_each": {
       "name": "Aparar cada linha",
       "description": "Remove espaços no início, no fim ou dos dois lados de cada linha.",
+      "keywords": [
+        "espaços finais",
+        "aparar",
+        "cada linha"
+      ],
       "params": {
         "sides": {
           "label": "Lados",
@@ -471,6 +598,11 @@
     "lines.collapse_whitespace": {
       "name": "Reduzir espaços",
       "description": "Transforma sequências de espaços e tabulações num único espaço.",
+      "keywords": [
+        "espaços",
+        "tabulações",
+        "normalizar"
+      ],
       "params": {
         "keep_line_breaks": {
           "label": "Manter quebras de linha"
@@ -492,6 +624,11 @@
     "lines.sort": {
       "name": "Ordenar linhas",
       "description": "Ordena as linhas alfabética, natural ou numericamente, ou por comprimento.",
+      "keywords": [
+        "ordenar",
+        "ordem alfabética",
+        "ordem"
+      ],
       "params": {
         "order": {
           "label": "Ordem",
@@ -515,6 +652,11 @@
     "lines.dedupe": {
       "name": "Remover linhas duplicadas",
       "description": "Mantém a primeira ocorrência de cada linha na ordem original.",
+      "keywords": [
+        "duplicados",
+        "repetidos",
+        "únicos"
+      ],
       "params": {
         "case_sensitive": {
           "label": "Diferenciar maiúsculas"
@@ -559,6 +701,11 @@
     "lines.unwrap": {
       "name": "Desfazer quebras de parágrafo",
       "description": "Junta linhas quebradas dentro dos parágrafos, como em texto copiado de PDF.",
+      "keywords": [
+        "quebras de linha",
+        "parágrafo",
+        "hifenização"
+      ],
       "params": {
         "dehyphenate": {
           "label": "Unir palavras hifenizadas"
@@ -568,6 +715,12 @@
     "lines.prefix": {
       "name": "Prefixar linhas",
       "description": "Adiciona um marcador, número, sinal de citação ou texto próprio a cada linha.",
+      "keywords": [
+        "marcador",
+        "lista",
+        "numerar",
+        "citação"
+      ],
       "params": {
         "style": {
           "label": "Estilo",
@@ -591,11 +744,23 @@
   "clean": {
     "clean.invisible": {
       "name": "Remover caracteres invisíveis",
-      "description": "Apaga caracteres de largura zero, bidi e hífens suaves e troca espaços rígidos por espaços."
+      "description": "Apaga caracteres de largura zero, bidi e hífens suaves e troca espaços rígidos por espaços.",
+      "keywords": [
+        "invisíveis",
+        "largura zero",
+        "ocultos",
+        "espaço inseparável"
+      ]
     },
     "clean.quotes": {
       "name": "Endireitar aspas",
       "description": "Substitui aspas tipográficas por retas e, opcionalmente, travessões por hífens.",
+      "keywords": [
+        "aspas",
+        "tipográficas",
+        "retas",
+        "travessões"
+      ],
       "params": {
         "dashes": {
           "label": "Endireitar também travessões"
