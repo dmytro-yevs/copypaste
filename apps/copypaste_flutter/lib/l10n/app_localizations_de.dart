@@ -7138,6 +7138,16 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return 'Die Einträge aus dem Backup $file zum Verlauf hinzufügen.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return 'Den Zwischenablageverlauf von $app importieren.';
+  }
+
+  @override
   String get clientApprovalHint =>
       'Nur erlauben, wenn Sie das selbst gestartet haben, z. B. im Terminal.';
 

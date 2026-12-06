@@ -6978,6 +6978,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return 'Add the clips in the backup $file to History.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return 'Import the clipboard history of $app.';
+  }
+
+  @override
   String get clientApprovalHint =>
       'Allow only if you started this, e.g. in a terminal.';
 

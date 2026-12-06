@@ -29,6 +29,8 @@ class ModulePrompt {
       'delete_all' => strings.clientApprovalDeleteAll,
       'backup' => strings.clientApprovalBackup(detail),
       'restore' => strings.clientApprovalRestore(detail),
+      'restore_add' => strings.clientApprovalRestoreAdd(detail),
+      'import_history' => strings.clientApprovalImportHistory(detail),
       'send_clips' => strings.clientApprovalSendClips(
         int.tryParse(detail) ?? 0,
       ),

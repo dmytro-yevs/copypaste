@@ -1817,6 +1817,8 @@
   "clientApprovalBackup": "履歴のバックアップを {file} として保存します。",
   "clientApprovalRestore": "履歴をバックアップ {file} で置き換えます。",
   "clientApprovalSendClips": "{count, plural, other{{count} 件のクリップをペアリングしたデバイスに送信します。}}",
+  "clientApprovalRestoreAdd": "バックアップ {file} の項目を履歴に追加します。",
+  "clientApprovalImportHistory": "{app} のクリップボード履歴を読み込みます。",
   "clientApprovalHint": "ターミナルなどで自分で開始した場合のみ許可してください。",
   "clientApprovalAllow": "許可",
   "clientApprovalDeny": "許可しない",

@@ -7166,6 +7166,16 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return 'Añadir al historial los recortes de la copia de seguridad $file.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return 'Importar el historial del portapapeles de $app.';
+  }
+
+  @override
   String get clientApprovalHint =>
       'Permítelo solo si lo iniciaste tú, por ejemplo en una terminal.';
 

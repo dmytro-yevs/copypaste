@@ -7002,6 +7002,16 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return '$file yedeğindeki öğeler geçmişe eklenir.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return '$app pano geçmişi içe aktarılır.';
+  }
+
+  @override
   String get clientApprovalHint =>
       'Yalnızca bunu kendiniz başlattıysanız izin verin, örneğin bir terminalde.';
 

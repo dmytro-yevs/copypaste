@@ -7191,6 +7191,16 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return 'Ajouter à l’historique les éléments de la sauvegarde $file.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return 'Importer l’historique du presse-papiers de $app.';
+  }
+
+  @override
   String get clientApprovalHint =>
       'N’autorisez que si vous l’avez lancé, par exemple dans un terminal.';
 

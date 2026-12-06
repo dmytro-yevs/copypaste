@@ -1817,6 +1817,8 @@
   "clientApprovalBackup": "Salva un backup della cronologia come {file}.",
   "clientApprovalRestore": "Sostituisci la cronologia con il backup {file}.",
   "clientApprovalSendClips": "{count, plural, =1{Invia 1 elemento ai dispositivi abbinati.} other{Invia {count} elementi ai dispositivi abbinati.}}",
+  "clientApprovalRestoreAdd": "Aggiungi alla cronologia gli elementi del backup {file}.",
+  "clientApprovalImportHistory": "Importa la cronologia degli appunti di {app}.",
   "clientApprovalHint": "Consenti solo se l’hai avviato tu, ad esempio da un terminale.",
   "clientApprovalAllow": "Consenti",
   "clientApprovalDeny": "Non consentire",

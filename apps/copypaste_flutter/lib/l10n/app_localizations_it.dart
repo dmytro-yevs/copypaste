@@ -7175,6 +7175,16 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return 'Aggiungi alla cronologia gli elementi del backup $file.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return 'Importa la cronologia degli appunti di $app.';
+  }
+
+  @override
   String get clientApprovalHint =>
       'Consenti solo se l’hai avviato tu, ad esempio da un terminale.';
 

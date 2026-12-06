@@ -6495,6 +6495,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return '将备份 $file 中的条目添加到历史记录。';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return '导入 $app 的剪贴板历史记录。';
+  }
+
+  @override
   String get clientApprovalHint => '仅当这是你自己发起的操作（例如在终端中）时才允许。';
 
   @override

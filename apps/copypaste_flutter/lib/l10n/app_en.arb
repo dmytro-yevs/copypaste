@@ -8522,6 +8522,24 @@
       }
     }
   },
+  "clientApprovalRestoreAdd": "Add the clips in the backup {file} to History.",
+  "@clientApprovalRestoreAdd": {
+    "description": "Second line of that question: another program wants to add the clips of a portable backup to History. {file} is the backup file name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "clientApprovalImportHistory": "Import the clipboard history of {app}.",
+  "@clientApprovalImportHistory": {
+    "description": "Second line of that question: another program wants to import the history another clipboard manager keeps. {app} is that app's product name, such as Maccy.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
   "clientApprovalHint": "Allow only if you started this, e.g. in a terminal.",
   "@clientApprovalHint": {
     "description": "Last line of that question, telling the user to allow only a request they started themselves."

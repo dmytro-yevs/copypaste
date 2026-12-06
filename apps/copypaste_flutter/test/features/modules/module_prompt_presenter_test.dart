@@ -191,6 +191,18 @@ void main() {
     final shown = ModulePrompt.forClientApproval(asked, strings);
     expect(shown.title, strings.clientApprovalTitle);
     expect(shown.body, contains(strings.clientApprovalBackup('history.db')));
+    final import = ModulePrompt.forClientApproval(
+      ModulePrompt(
+        id: 'prompt-2',
+        moduleId: clientApprovalSource,
+        title: 'import_history',
+        body: 'Maccy',
+        choices: const [],
+        expiresAt: DateTime(2030),
+      ),
+      strings,
+    );
+    expect(import.body, contains(strings.clientApprovalImportHistory('Maccy')));
     expect(shown.choices.map((choice) => choice.title), [
       strings.clientApprovalDeny,
       strings.clientApprovalAllow,

@@ -228,9 +228,10 @@ fn caller(method: &Method) -> Caller {
         Method::Modules { .. } => PerOperation,
         Method::Status => Anyone,
         Method::FileOperations { .. } => Anyone,
-        Method::ImportFileReference { .. } => Anyone,
+        // These use this app's file access on a path the caller names.
+        Method::ImportFileReference { .. } => App,
         Method::DownloadedFile { .. } => Anyone,
-        Method::StartFileDownload { .. } => Anyone,
+        Method::StartFileDownload { .. } => App,
         Method::SetDeviceName { .. } => Anyone,
         Method::List { .. } => Anyone,
         Method::Search { .. } => Anyone,
@@ -245,7 +246,7 @@ fn caller(method: &Method) -> Caller {
         Method::Get { .. } => Anyone,
         Method::ImagePreview { .. } => Anyone,
         Method::SourceAppIcon { .. } => Anyone,
-        Method::SaveFile { .. } => Anyone,
+        Method::SaveFile { .. } => App,
         Method::CancelFileDownload { .. } => Anyone,
         Method::Add { .. } => Anyone,
         Method::ImportFile { .. } => Anyone,
@@ -261,11 +262,12 @@ fn caller(method: &Method) -> Caller {
         // Only the app verifies the device owner, so only it may say so.
         Method::AppLock { .. } => App,
         Method::ReorderPinned { .. } => Anyone,
-        Method::PairCreateInvite => Anyone,
-        Method::PairJoin { .. } => Anyone,
-        Method::PairNearby { .. } => Anyone,
+        // Pairing decides which devices receive this device's history.
+        Method::PairCreateInvite => App,
+        Method::PairJoin { .. } => App,
+        Method::PairNearby { .. } => App,
         Method::PairProgress => Anyone,
-        Method::PairConfirm { .. } => Anyone,
+        Method::PairConfirm { .. } => App,
         Method::PairCancel => Anyone,
         Method::Unpair { .. } => Anyone,
         Method::Revoke { .. } => Anyone,
@@ -280,11 +282,11 @@ fn caller(method: &Method) -> Caller {
         Method::ExportStream => Anyone,
         Method::Import { .. } => Anyone,
         Method::Backup { .. } => Anyone,
-        Method::BackupStream { .. } => Anyone,
+        Method::BackupStream { .. } => App,
         Method::Restore { .. } => Anyone,
         Method::PortableBackupStream { .. } => Anyone,
         Method::PortableRestoreStream { .. } => Anyone,
-        Method::BackupSchedule { .. } => Anyone,
+        Method::BackupSchedule { .. } => App,
         // These choose the backend, account or key that receives this
         // device's history.
         Method::CloudSignIn { .. } => App,
@@ -306,7 +308,7 @@ fn caller(method: &Method) -> Caller {
         Method::Transforms { .. } => Anyone,
         Method::Rules { .. } => Anyone,
         Method::Storage { .. } => PerOperation,
-        Method::ImportSources { .. } => Anyone,
+        Method::ImportSources { .. } => PerOperation,
         Method::Shutdown => Anyone,
     }
 }
@@ -417,6 +419,33 @@ fn per_operation_privilege_is_reviewed() {
         (StorageOp::UpgradeBackups, false),
     ] {
         assert_eq!(Method::Storage { op }.privileged(), app_only);
+    }
+    // Reading another app's store uses this app's file access: a client may
+    // list the stores found, and runs an import only after the user approves.
+    use copypaste_ipc::import_sources::{ImportSource, ImportSourceOp};
+    let path = || Some("/elsewhere/history.db".to_string());
+    for (op, app_only, approved) in [
+        (ImportSourceOp::Detect, false, false),
+        (
+            ImportSourceOp::Preview {
+                source: None,
+                path: path(),
+            },
+            true,
+            false,
+        ),
+        (
+            ImportSourceOp::Run {
+                source: ImportSource::Maccy,
+                path: path(),
+            },
+            false,
+            true,
+        ),
+    ] {
+        let method = Method::ImportSources { op };
+        assert_eq!(method.privileged(), app_only, "{method:?}");
+        assert_eq!(method.policy().app_confirms, approved, "{method:?}");
     }
 }
 

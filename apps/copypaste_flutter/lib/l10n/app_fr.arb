@@ -1817,6 +1817,8 @@
   "clientApprovalBackup": "Enregistrer une sauvegarde de l’historique sous {file}.",
   "clientApprovalRestore": "Remplacer l’historique par la sauvegarde {file}.",
   "clientApprovalSendClips": "{count, plural, =1{Envoyer 1 élément à vos appareils associés.} other{Envoyer {count} éléments à vos appareils associés.}}",
+  "clientApprovalRestoreAdd": "Ajouter à l’historique les éléments de la sauvegarde {file}.",
+  "clientApprovalImportHistory": "Importer l’historique du presse-papiers de {app}.",
   "clientApprovalHint": "N’autorisez que si vous l’avez lancé, par exemple dans un terminal.",
   "clientApprovalAllow": "Autoriser",
   "clientApprovalDeny": "Ne pas autoriser",

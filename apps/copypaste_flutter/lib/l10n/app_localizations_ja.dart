@@ -6665,6 +6665,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return 'バックアップ $file の項目を履歴に追加します。';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return '$app のクリップボード履歴を読み込みます。';
+  }
+
+  @override
   String get clientApprovalHint => 'ターミナルなどで自分で開始した場合のみ許可してください。';
 
   @override

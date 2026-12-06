@@ -7210,6 +7210,16 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return 'Dodaj do historii wpisy z kopii zapasowej $file.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return 'Zaimportuj historię schowka z $app.';
+  }
+
+  @override
   String get clientApprovalHint =>
       'Zezwól tylko, jeśli to Twoje polecenie, np. z terminala.';
 

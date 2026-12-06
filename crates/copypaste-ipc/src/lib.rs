@@ -808,6 +808,27 @@ mod tests {
             Some((ClientApproval::Backup, "backup.db".into()))
         );
         assert!(Method::DeleteAll { through: None }.policy().app_confirms);
+        let restore = Method::PortableRestoreStream {
+            src_path: "/Users/someone/history.copypaste-history".into(),
+            passphrase: "phrase".into(),
+        };
+        assert_eq!(
+            restore.client_approval(),
+            Some((
+                ClientApproval::RestoreAdd,
+                "history.copypaste-history".into()
+            ))
+        );
+        let import = Method::ImportSources {
+            op: import_sources::ImportSourceOp::Run {
+                source: import_sources::ImportSource::Maccy,
+                path: None,
+            },
+        };
+        assert_eq!(
+            import.client_approval(),
+            Some((ClientApproval::ImportHistory, "Maccy".into()))
+        );
         let list = Method::List {
             limit: 1,
             cursor: None,

@@ -11036,6 +11036,18 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{Send 1 clip to your paired devices.} other{Send {count} clips to your paired devices.}}'**
   String clientApprovalSendClips(int count);
 
+  /// Second line of that question: another program wants to add the clips of a portable backup to History. {file} is the backup file name.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the clips in the backup {file} to History.'**
+  String clientApprovalRestoreAdd(String file);
+
+  /// Second line of that question: another program wants to import the history another clipboard manager keeps. {app} is that app's product name, such as Maccy.
+  ///
+  /// In en, this message translates to:
+  /// **'Import the clipboard history of {app}.'**
+  String clientApprovalImportHistory(String app);
+
   /// Last line of that question, telling the user to allow only a request they started themselves.
   ///
   /// In en, this message translates to:

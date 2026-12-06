@@ -1817,6 +1817,8 @@
   "clientApprovalBackup": "Зберегти резервну копію історії як {file}.",
   "clientApprovalRestore": "Замінити історію резервною копією {file}.",
   "clientApprovalSendClips": "{count, plural, =1{Надіслати 1 кліп на сполучені пристрої.} few{Надіслати {count} кліпи на сполучені пристрої.} many{Надіслати {count} кліпів на сполучені пристрої.} other{Надіслати {count} кліпа на сполучені пристрої.}}",
+  "clientApprovalRestoreAdd": "Додати до історії кліпи з резервної копії {file}.",
+  "clientApprovalImportHistory": "Імпортувати історію буфера обміну з {app}.",
   "clientApprovalHint": "Дозволяйте, лише якщо запустили це самі, наприклад у терміналі.",
   "clientApprovalAllow": "Дозволити",
   "clientApprovalDeny": "Не дозволяти",

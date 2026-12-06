@@ -6642,6 +6642,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return '백업 $file의 항목을 기록에 추가합니다.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return '$app의 클립보드 기록을 가져옵니다.';
+  }
+
+  @override
   String get clientApprovalHint => '터미널 등에서 직접 시작한 경우에만 허용하세요.';
 
   @override

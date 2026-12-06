@@ -1817,6 +1817,8 @@
   "clientApprovalBackup": "Salvar um backup do histórico como {file}.",
   "clientApprovalRestore": "Substituir o histórico pelo backup {file}.",
   "clientApprovalSendClips": "{count, plural, =1{Enviar 1 clipe para seus dispositivos pareados.} other{Enviar {count} clipes para seus dispositivos pareados.}}",
+  "clientApprovalRestoreAdd": "Adicionar ao histórico os clipes do backup {file}.",
+  "clientApprovalImportHistory": "Importar o histórico da área de transferência do {app}.",
   "clientApprovalHint": "Permita só se você iniciou isso, por exemplo em um terminal.",
   "clientApprovalAllow": "Permitir",
   "clientApprovalDeny": "Não permitir",

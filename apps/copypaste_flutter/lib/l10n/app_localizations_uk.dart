@@ -7203,6 +7203,16 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return 'Додати до історії кліпи з резервної копії $file.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return 'Імпортувати історію буфера обміну з $app.';
+  }
+
+  @override
   String get clientApprovalHint =>
       'Дозволяйте, лише якщо запустили це самі, наприклад у терміналі.';
 

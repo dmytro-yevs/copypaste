@@ -1817,6 +1817,8 @@
   "clientApprovalBackup": "Zapisz kopię zapasową historii jako {file}.",
   "clientApprovalRestore": "Zastąp historię kopią zapasową {file}.",
   "clientApprovalSendClips": "{count, plural, =1{Wyślij 1 wpis do sparowanych urządzeń.} few{Wyślij {count} wpisy do sparowanych urządzeń.} many{Wyślij {count} wpisów do sparowanych urządzeń.} other{Wyślij {count} wpisu do sparowanych urządzeń.}}",
+  "clientApprovalRestoreAdd": "Dodaj do historii wpisy z kopii zapasowej {file}.",
+  "clientApprovalImportHistory": "Zaimportuj historię schowka z {app}.",
   "clientApprovalHint": "Zezwól tylko, jeśli to Twoje polecenie, np. z terminala.",
   "clientApprovalAllow": "Zezwól",
   "clientApprovalDeny": "Nie zezwalaj",

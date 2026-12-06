@@ -1817,6 +1817,8 @@
   "clientApprovalBackup": "将历史记录备份保存为 {file}。",
   "clientApprovalRestore": "用备份 {file} 替换历史记录。",
   "clientApprovalSendClips": "{count, plural, other{将 {count} 个剪贴项发送到已配对设备。}}",
+  "clientApprovalRestoreAdd": "将备份 {file} 中的条目添加到历史记录。",
+  "clientApprovalImportHistory": "导入 {app} 的剪贴板历史记录。",
   "clientApprovalHint": "仅当这是你自己发起的操作（例如在终端中）时才允许。",
   "clientApprovalAllow": "允许",
   "clientApprovalDeny": "不允许",

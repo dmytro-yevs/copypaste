@@ -1817,6 +1817,8 @@
   "clientApprovalBackup": "Ein Backup des Verlaufs als {file} speichern.",
   "clientApprovalRestore": "Den Verlauf durch das Backup {file} ersetzen.",
   "clientApprovalSendClips": "{count, plural, =1{1 Eintrag an gekoppelte Geräte senden.} other{{count} Einträge an gekoppelte Geräte senden.}}",
+  "clientApprovalRestoreAdd": "Die Einträge aus dem Backup {file} zum Verlauf hinzufügen.",
+  "clientApprovalImportHistory": "Den Zwischenablageverlauf von {app} importieren.",
   "clientApprovalHint": "Nur erlauben, wenn Sie das selbst gestartet haben, z. B. im Terminal.",
   "clientApprovalAllow": "Erlauben",
   "clientApprovalDeny": "Nicht erlauben",

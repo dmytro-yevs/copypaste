@@ -1817,6 +1817,8 @@
   "clientApprovalBackup": "기록 백업을 {file}(으)로 저장합니다.",
   "clientApprovalRestore": "기록을 백업 {file}(으)로 바꿉니다.",
   "clientApprovalSendClips": "{count, plural, other{클립 {count}개를 페어링된 기기로 보냅니다.}}",
+  "clientApprovalRestoreAdd": "백업 {file}의 항목을 기록에 추가합니다.",
+  "clientApprovalImportHistory": "{app}의 클립보드 기록을 가져옵니다.",
   "clientApprovalHint": "터미널 등에서 직접 시작한 경우에만 허용하세요.",
   "clientApprovalAllow": "허용",
   "clientApprovalDeny": "허용 안 함",

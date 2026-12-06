@@ -7165,6 +7165,16 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String clientApprovalRestoreAdd(String file) {
+    return 'Adicionar ao histórico os clipes do backup $file.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return 'Importar o histórico da área de transferência do $app.';
+  }
+
+  @override
   String get clientApprovalHint =>
       'Permita só se você iniciou isso, por exemplo em um terminal.';
 
