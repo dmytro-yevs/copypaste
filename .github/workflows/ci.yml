@@ -326,6 +326,38 @@ jobs:
         env:
           TARGET_PLATFORM: ${{ matrix.abi }}
         run: ./gradlew :app:testDebugUnitTest -Ptarget-platform="$TARGET_PLATFORM"
+      # The Swift host tests reuse the debug build's derived data; some of
+      # them need a Keychain that is not the runner's login Keychain.
+      - name: Create disposable test keychain
+        id: keychain
+        if: matrix.platform == 'macos'
+        run: bash scripts/ci/macos-test-keychain.sh create
+      - name: Native macOS runner tests
+        if: matrix.platform == 'macos'
+        working-directory: apps/copypaste_flutter
+        run: |
+          set -euo pipefail
+          build="$PWD/build/macos"
+          xcodebuild test -workspace macos/Runner.xcworkspace -scheme Runner -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath "$build" \
+            "OBJROOT=$build/Build/Intermediates.noindex" "SYMROOT=$build/Build/Products" \
+            -resultBundlePath "$RUNNER_TEMP/runner-tests.xcresult"
+      - name: Restore test keychain
+        if: always() && matrix.platform == 'macos' && steps.keychain.outcome != 'skipped'
+        run: bash scripts/ci/macos-test-keychain.sh restore
+      # Re-configures the debug build tree with the opt-in GoogleTest target.
+      - name: Native Windows runner tests
+        if: matrix.platform == 'windows'
+        run: |
+          set -euo pipefail
+          build=apps/copypaste_flutter/build/windows/x64
+          cache_value() { sed -n "s/^$1:INTERNAL=//p" "$build/CMakeCache.txt" | tr -d '\r'; }
+          cmake_command="$(cache_value CMAKE_COMMAND)"
+          ctest_command="$(cache_value CMAKE_CTEST_COMMAND)"
+          [[ -n "$cmake_command" && -n "$ctest_command" ]]
+          "$cmake_command" -DCOPYPASTE_RUNNER_TESTS=ON "$build"
+          "$cmake_command" --build "$build" --config Debug --target runner_tests
+          "$ctest_command" --test-dir "$build" -C Debug --output-on-failure --no-tests=error
 
   linux-native-fixtures:
     if: needs.changes.outputs.native == 'true'
