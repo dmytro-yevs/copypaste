@@ -4917,6 +4917,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickAccessWidgetKeywords => 'home screen widget launcher recent';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue in Share menu';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Shows Add to Paste Queue when you share text or images.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'share sheet menu send paste queue add';
+
+  @override
   String get snippetsClipTooLarge =>
       'Too large to edit. This clip opens read-only.';
 

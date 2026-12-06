@@ -5043,6 +5043,17 @@ class AppLocalizationsDe extends AppLocalizations {
       'startbildschirm widget launcher letzte';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue im Teilen-Menü';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Zeigt „Zur Einfügewarteschlange hinzufügen“ beim Teilen von Text oder Bildern.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'teilen menü senden warteschlange einfügen paste queue hinzufügen';
+
+  @override
   String get snippetsClipTooLarge =>
       'Zu groß zum Bearbeiten. Dieser Clip wird schreibgeschützt geöffnet.';
 

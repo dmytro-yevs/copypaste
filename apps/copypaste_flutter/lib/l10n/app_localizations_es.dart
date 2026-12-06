@@ -5060,6 +5060,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'pantalla de inicio widget launcher recientes';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue en el menú Compartir';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Muestra «Añadir a la cola de pegado» al compartir texto o imágenes.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'compartir menú enviar cola pegado paste queue añadir';
+
+  @override
   String get snippetsClipTooLarge =>
       'Demasiado grande para editar. Este recorte se abre en modo de solo lectura.';
 

@@ -5057,6 +5057,17 @@ class AppLocalizationsPt extends AppLocalizations {
       'tela inicial widget launcher recentes';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue no menu Compartilhar';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Mostra “Adicionar à fila de colagem” ao compartilhar texto ou imagens.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'compartilhar menu enviar fila colagem paste queue adicionar';
+
+  @override
   String get snippetsClipTooLarge =>
       'Grande demais para editar. Este clipe abre somente para leitura.';
 

@@ -22,6 +22,7 @@ void main() {
         'widgetPinSupported': true,
         'widgetCount': 2,
         'panelOptions': {'autoReturn': false},
+        'shareTargetEnabled': false,
       };
     });
     const gateway = MethodChannelAndroidQuickAccessGateway(channel: channel);
@@ -37,6 +38,7 @@ void main() {
     expect(state.widgetCount, 2);
     expect(state.option(AndroidPanelOption.autoReturn), isFalse);
     expect(state.option(AndroidPanelOption.focusSearchOnOpen), isFalse);
+    expect(state.shareTargetEnabled, isFalse);
   });
 
   test('maps tile request answers and unknown codes', () async {

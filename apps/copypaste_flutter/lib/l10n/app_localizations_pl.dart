@@ -5065,6 +5065,17 @@ class AppLocalizationsPl extends AppLocalizations {
       'ekran główny widżet launcher ostatnie';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue w menu Udostępnij';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Pokazuje „Dodaj do kolejki wklejania” przy udostępnianiu tekstu lub obrazów.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'udostępnij menu wyślij kolejka wklejanie paste queue dodaj';
+
+  @override
   String get snippetsClipTooLarge =>
       'Za duży do edycji. Ten wpis otwiera się tylko do odczytu.';
 
