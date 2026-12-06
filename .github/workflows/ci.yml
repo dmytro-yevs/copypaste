@@ -279,8 +279,9 @@ jobs:
       matrix:
         include:
           - { name: macos, platform: macos, runner: macos-15, target: macos, tests: host-io, static: "0" }
-          # One ABI proves the Android toolchain; release builds every ABI.
-          - { name: android, platform: android, runner: ubuntu-24.04, target: apk, tests: none, static: "0", abi: android-arm64 }
+          # arm64 proves the shipping toolchain and hosts the Kotlin tests;
+          # x86_64 runs on the emulator. Release builds every ABI.
+          - { name: android, platform: android, runner: ubuntu-24.04, target: apk, tests: none, static: "0", abi: android-arm64, build_abis: "android-arm64,android-x64" }
           - { name: windows, platform: windows, runner: windows-2022, target: windows, tests: host-io, static: "0" }
           - { name: Linux x86_64, platform: linux, runner: ubuntu-24.04, target: linux, tests: all, static: "1" }
     steps:
@@ -315,7 +316,7 @@ jobs:
       - run: ./scripts/ci/verify-flutter-foundation.sh
         env:
           COPYPASTE_FLUTTER_BUILD_TARGET: ${{ matrix.target }}
-          COPYPASTE_FLUTTER_BUILD_ARGUMENTS: ${{ matrix.abi && format('--target-platform {0}', matrix.abi) || '' }}
+          COPYPASTE_FLUTTER_BUILD_ARGUMENTS: ${{ matrix.build_abis && format('--target-platform {0}', matrix.build_abis) || '' }}
           COPYPASTE_FLUTTER_STATIC_CHECKS: ${{ matrix.static }}
           COPYPASTE_FLUTTER_TESTS: ${{ matrix.tests == 'host-io' && github.event_name == 'push' && 'all' || matrix.tests }}
       # The debug build above generated the Gradle wrapper and compiled the
@@ -326,6 +327,19 @@ jobs:
         env:
           TARGET_PLATFORM: ${{ matrix.abi }}
         run: ./gradlew :app:testDebugUnitTest -Ptarget-platform="$TARGET_PLATFORM"
+      # The same emulator setup the module workflow qualifies modules on.
+      - name: Enable emulator acceleration
+        if: matrix.platform == 'android'
+        run: sudo chmod 666 /dev/kvm
+      - name: Start the debug application on an emulator
+        if: matrix.platform == 'android'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: python3 scripts/ci/android-app-smoke.py --apk apps/copypaste_flutter/build/app/outputs/flutter-apk/app-debug.apk
       # The Swift host tests reuse the debug build's derived data; some of
       # them need a Keychain that is not the runner's login Keychain.
       - name: Create disposable test keychain

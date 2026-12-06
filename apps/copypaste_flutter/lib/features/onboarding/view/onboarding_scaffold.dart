@@ -4,6 +4,7 @@ import '../../../app/shell/macos_window_header.dart';
 import '../../../app/theme/app_brand_logo.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/semantic_identifiers.dart';
 import '../../../shared/step_progress.dart';
 
 /// Shared Focus layout and adaptive navigation for every onboarding platform.
@@ -29,7 +30,15 @@ class OnboardingScaffold extends StatelessWidget {
   final bool unifiedTitleBar;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => Semantics(
+    // Label-less, so descendants keep their own semantics nodes.
+    container: true,
+    explicitChildNodes: true,
+    identifier: SemanticIdentifiers.onboarding,
+    child: _buildScaffold(context),
+  );
+
+  Widget _buildScaffold(BuildContext context) => Scaffold(
     headers: [
       if (unifiedTitleBar)
         const MacosWindowHeader(title: _OnboardingTitle())

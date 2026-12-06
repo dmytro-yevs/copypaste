@@ -16,6 +16,7 @@ import 'header_action_content.dart';
 import 'header_fit.dart';
 import '../navigation/app_destination_viewport.dart';
 import '../../platform/desktop/desktop_shortcuts.dart';
+import '../../shared/semantic_identifiers.dart';
 
 /// Hosts persistent primary destinations under the application header, which
 /// carries their navigation while it fits and hands it to the bottom bar
@@ -138,6 +139,7 @@ class _AppShellState extends State<AppShell> {
                   child: Semantics(
                     container: true,
                     explicitChildNodes: true,
+                    identifier: SemanticIdentifiers.appShell,
                     child: AppNavigationHost(
                       controller: widget.controller,
                       child: AppDestinationViewport(

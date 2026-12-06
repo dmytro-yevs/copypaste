@@ -16,6 +16,7 @@ import java.io.File
 import android.content.Intent
 import android.os.Bundle
 import android.os.Build
+import android.util.Log
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -92,6 +93,7 @@ class MainActivity : FlutterActivity() {
         @Volatile
         private var applicationContextForSources: Context? = null
 
+        /** Returns whether the process-global runtime is open. */
         @JvmStatic
         private external fun initializeRuntime(
             dataDir: String,
@@ -99,7 +101,10 @@ class MainActivity : FlutterActivity() {
             model: String,
             osVersion: String,
             deviceClass: String,
-        )
+        ): Boolean
+
+        private const val runtimeLogTag = "CopyPasteRuntime"
+        private var runtimeReadyLogged = false
 
         /** True only when focused, where Android answers truthfully, and empty. */
         @Keep
@@ -245,13 +250,20 @@ class MainActivity : FlutterActivity() {
             InferenceWorkerHost.initialize(context)
             applicationContextForSources = context.applicationContext
             initializeNdkContext(context.applicationContext)
-            initializeRuntime(context.filesDir.resolve("runtime").absolutePath,
+            val runtimeOpen = initializeRuntime(context.filesDir.resolve("runtime").absolutePath,
                 Build.MODEL, Build.MODEL, Build.VERSION.RELEASE,
                 when (context.resources.configuration.smallestScreenWidthDp) {
                     in 1 until 600 -> "phone"
                     in 600..Int.MAX_VALUE -> "tablet"
                     else -> "unknown"
                 })
+            // Readiness is logged once per process; the runtime log holds a failure's reason.
+            if (!runtimeOpen) {
+                Log.e(runtimeLogTag, "Runtime unavailable")
+            } else if (!runtimeReadyLogged) {
+                runtimeReadyLogged = true
+                Log.i(runtimeLogTag, "Runtime ready")
+            }
             if (!secretScreenLockRegistered) {
                 SecretScreenLock(RuntimeAccessWorker.native(context)).register(context.applicationContext)
                 secretScreenLockRegistered = true
