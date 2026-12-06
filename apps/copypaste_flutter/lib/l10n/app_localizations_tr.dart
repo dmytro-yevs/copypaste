@@ -6307,11 +6307,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get devicesRemoveNewPassphrase =>
-      'Yeni eşitleme parolası (isteğe bağlı)';
+      'Yeni eşitleme parolası, örneğin rastgele dört kelime';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'Kaldırılan cihaz mevcut parolayı biliyor. Yenisi olmadan cihazları yalnızca davetle ekleyin.';
+      'Kaldırılan cihaz parolanızı ve oturumunuzu biliyor.';
 
   @override
   String get devicesRemoveSignOutOthers =>

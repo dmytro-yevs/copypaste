@@ -391,8 +391,9 @@ class DevicesController extends ChangeNotifier {
   DeviceSpace? get space => _snapshot?.space;
   bool get supportsSpace => _gateway is SpaceGateway;
 
-  /// Removes [peerId] on every member; the runtime rotates the cloud key. A
-  /// new passphrase then protects passphrase recovery of the new key.
+  /// Removes [peerId] on every member; the runtime rotates the cloud key.
+  /// Other sessions end first, so the removed device's session goes even when
+  /// the new passphrase is refused; the passphrase then protects recovery.
   Future<bool> removeFromSpace(
     String peerId, {
     String? newPassphrase,
@@ -402,10 +403,10 @@ class DevicesController extends ChangeNotifier {
     final gateway = _gateway;
     if (gateway is! SpaceGateway) return;
     final space = gateway as SpaceGateway;
+    if (signOutOthers) await space.signOutOtherDevices();
     if (newPassphrase case final passphrase? when passphrase.isNotEmpty) {
       await space.changeSyncPassphrase(passphrase);
     }
-    if (signOutOthers) await space.signOutOtherDevices();
   });
 
   Future<bool> leaveSpace() => _runAndRefresh(() async {

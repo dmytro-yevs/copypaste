@@ -5878,11 +5878,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get devicesRemoveDialogMessage => '它将在你的所有设备上被移除，并且无法读取此后同步的任何内容。';
 
   @override
-  String get devicesRemoveNewPassphrase => '新的同步口令（可选）';
+  String get devicesRemoveNewPassphrase => '新的同步口令，例如四个随机单词';
 
   @override
-  String get devicesRemoveNewPassphraseHint =>
-      '被移除的设备知道当前口令。如果不设置新口令，只能通过邀请添加设备。';
+  String get devicesRemoveNewPassphraseHint => '被移除的设备知道你的口令和会话。';
 
   @override
   String get devicesRemoveSignOutOthers => '让其他设备退出云账户';

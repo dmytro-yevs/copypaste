@@ -10158,13 +10158,13 @@ abstract class AppLocalizations {
   /// Device space UI text.
   ///
   /// In en, this message translates to:
-  /// **'New sync passphrase (optional)'**
+  /// **'New sync passphrase, such as four random words'**
   String get devicesRemoveNewPassphrase;
 
   /// Device space UI text.
   ///
   /// In en, this message translates to:
-  /// **'The removed device knows the current passphrase. Without a new one, add devices only by invitation.'**
+  /// **'The removed device knows your passphrase and session.'**
   String get devicesRemoveNewPassphraseHint;
 
   /// Device space UI text.

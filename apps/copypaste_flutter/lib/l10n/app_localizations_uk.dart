@@ -6468,11 +6468,11 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get devicesRemoveNewPassphrase =>
-      'Нова фраза синхронізації (необов\'язково)';
+      'Нова фраза синхронізації, напр. чотири випадкові слова';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'Видалений пристрій знає поточну фразу. Без нової додавайте пристрої лише через запрошення.';
+      'Видалений пристрій знає вашу фразу й сеанс.';
 
   @override
   String get devicesRemoveSignOutOthers =>

@@ -7817,11 +7817,11 @@
   "@devicesRemoveDialogMessage": {
     "description": "Device space UI text."
   },
-  "devicesRemoveNewPassphrase": "New sync passphrase (optional)",
+  "devicesRemoveNewPassphrase": "New sync passphrase, such as four random words",
   "@devicesRemoveNewPassphrase": {
     "description": "Device space UI text."
   },
-  "devicesRemoveNewPassphraseHint": "The removed device knows the current passphrase. Without a new one, add devices only by invitation.",
+  "devicesRemoveNewPassphraseHint": "The removed device knows your passphrase and session.",
   "@devicesRemoveNewPassphraseHint": {
     "description": "Device space UI text."
   },

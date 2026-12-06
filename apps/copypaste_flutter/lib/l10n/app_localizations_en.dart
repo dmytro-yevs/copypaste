@@ -6286,11 +6286,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'It is removed on all your devices and can\'t read anything synced from now on.';
 
   @override
-  String get devicesRemoveNewPassphrase => 'New sync passphrase (optional)';
+  String get devicesRemoveNewPassphrase =>
+      'New sync passphrase, such as four random words';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'The removed device knows the current passphrase. Without a new one, add devices only by invitation.';
+      'The removed device knows your passphrase and session.';
 
   @override
   String get devicesRemoveSignOutOthers =>

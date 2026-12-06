@@ -861,7 +861,7 @@ void main() {
   );
 
   test(
-    'removing from the space revokes first, then changes the passphrase',
+    'removing from the space revokes, ends other sessions, then rekeys',
     () async {
       controller.dispose();
       final spaces = _SpaceGateway();
@@ -880,7 +880,7 @@ void main() {
       );
 
       expect(spaces.revokedIds, ['peer-id']);
-      expect(spaces.calls, ['passphrase', 'sign-out-others']);
+      expect(spaces.calls, ['sign-out-others', 'passphrase']);
       expect(await controller.leaveSpace(), isTrue);
       expect(spaces.calls.last, 'leave');
     },

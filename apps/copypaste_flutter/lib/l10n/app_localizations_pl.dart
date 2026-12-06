@@ -6474,11 +6474,11 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get devicesRemoveNewPassphrase =>
-      'Nowe hasło synchronizacji (opcjonalnie)';
+      'Nowe hasło synchronizacji, np. cztery losowe słowa';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'Usunięte urządzenie zna obecne hasło. Bez nowego dodawaj urządzenia tylko przez zaproszenie.';
+      'Usunięte urządzenie zna hasło i sesję.';
 
   @override
   String get devicesRemoveSignOutOthers =>

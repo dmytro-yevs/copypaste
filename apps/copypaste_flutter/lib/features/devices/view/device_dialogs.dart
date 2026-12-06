@@ -40,8 +40,9 @@ Future<void> renameThisDevice(
   }
 }
 
-/// Asks before [peer] leaves the space, with the passphrase change and
-/// sign-out a signed-in cloud account offers.
+/// Asks before [peer] leaves the space. With a signed-in cloud account the
+/// removed device still knows the passphrase and may hold a session, so a new
+/// passphrase is required and other sessions end unless the user opts out.
 Future<void> confirmPeerRemoval(
   BuildContext context,
   DevicesController controller,
@@ -52,10 +53,9 @@ Future<void> confirmPeerRemoval(
   final cloud = await controller.cloudSignedIn();
   if (!context.mounted) return;
   final passphrase = TextEditingController();
-  final signOutOthers = ValueNotifier<bool>(false);
+  final signOutOthers = ValueNotifier<bool>(true);
   bool passphraseValid() =>
-      passphrase.text.isEmpty ||
-      passphrase.text.characters.length >= _minPassphraseLength;
+      !cloud || passphrase.text.characters.length >= _minPassphraseLength;
   try {
     await AppOverlays.showActionDialog(
       context,
@@ -140,7 +140,7 @@ class _SpaceRemovalContent extends StatelessWidget {
           ListenableBuilder(
             listenable: passphrase,
             builder: (context, _) => Text(
-              passphraseValid()
+              passphrase.text.isEmpty || passphraseValid()
                   ? l10n.devicesRemoveNewPassphraseHint
                   : l10n.devicesPassphraseTooShort,
               style: Theme.of(context).typography.xSmall,

@@ -6464,11 +6464,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get devicesRemoveNewPassphrase =>
-      'Nouvelle phrase de synchronisation (facultatif)';
+      'Nouvelle phrase de synchronisation, p. ex. quatre mots au hasard';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'L\'appareil retiré connaît la phrase actuelle. Sans nouvelle phrase, ajoutez des appareils uniquement par invitation.';
+      'L\'appareil retiré connaît votre phrase et votre session.';
 
   @override
   String get devicesRemoveSignOutOthers =>

@@ -6436,11 +6436,12 @@ class AppLocalizationsDe extends AppLocalizations {
       'Es wird auf allen deinen Geräten entfernt und kann ab jetzt nichts Synchronisiertes mehr lesen.';
 
   @override
-  String get devicesRemoveNewPassphrase => 'Neue Sync-Passphrase (optional)';
+  String get devicesRemoveNewPassphrase =>
+      'Neue Sync-Passphrase, etwa vier zufällige Wörter';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'Das entfernte Gerät kennt die aktuelle Passphrase. Ohne neue Passphrase füge Geräte nur per Einladung hinzu.';
+      'Das entfernte Gerät kennt Passphrase und Sitzung.';
 
   @override
   String get devicesRemoveSignOutOthers =>

@@ -6029,11 +6029,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get devicesRemoveDialogMessage => 'すべてのデバイスから削除され、今後同期される内容は読めなくなります。';
 
   @override
-  String get devicesRemoveNewPassphrase => '新しい同期パスフレーズ (任意)';
+  String get devicesRemoveNewPassphrase => '新しい同期パスフレーズ (例: ランダムな単語 4 つ)';
 
   @override
-  String get devicesRemoveNewPassphraseHint =>
-      '削除したデバイスは現在のパスフレーズを知っています。新しいものを設定しない場合、デバイスの追加は招待のみになります。';
+  String get devicesRemoveNewPassphraseHint => '削除したデバイスはパスフレーズとセッションを知っています。';
 
   @override
   String get devicesRemoveSignOutOthers => '他のデバイスをクラウドアカウントからサインアウト';

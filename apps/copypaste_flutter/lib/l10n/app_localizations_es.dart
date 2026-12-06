@@ -6445,11 +6445,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get devicesRemoveNewPassphrase =>
-      'Nueva frase de sincronización (opcional)';
+      'Nueva frase de sincronización, p. ej. cuatro palabras al azar';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'El dispositivo quitado conoce la frase actual. Sin una nueva, añade dispositivos solo por invitación.';
+      'El dispositivo quitado conoce tu frase y tu sesión.';
 
   @override
   String get devicesRemoveSignOutOthers =>
