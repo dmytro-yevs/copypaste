@@ -57,10 +57,12 @@ the way the command-line tool does. CopyPaste narrows what it gets this way:
   unlock), or a clip is revealed, any local program can read it. With
   "Verify every time", other programs never get a secret clip.
 - Only the app can pair devices, sign in to sync or change its server,
-  unlock secrets, save or download to a path it names, or change the settings that
-  decide what is protected. Clearing history, backup, restore, sending clips
-  and importing a file from another program wait until you allow them in the
-  app.
+  unlock secrets, save or download to a path it names, schedule backups,
+  or change the settings that decide what is protected. Clearing history,
+  backup, restore, portable backups, sending clips, importing a file and
+  importing another clipboard manager's history wait until you allow them in
+  the app. A portable backup another program asks for leaves locked secret
+  clips out, and restoring one does not change protected settings.
 - The app talks only to the daemon process it started.
 
 How the daemon recognises the app limits these rules. On macOS it checks the
