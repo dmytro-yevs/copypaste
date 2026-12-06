@@ -16,7 +16,10 @@ internal enum class BackgroundCaptureMethod(val wireName: String) {
     LOG_TRIGGER("logTrigger"),
 
     /** Briefly focuses a 1px overlay on a timer; needs only the overlay permission. */
-    POLLING("polling");
+    POLLING("polling"),
+
+    /** The CopyPaste Access app reports each copy and its app; see [AccessCompanion]. */
+    ACCESSIBILITY("accessibility");
 
     companion object {
         fun fromWire(value: String?): BackgroundCaptureMethod? = entries.firstOrNull { it.wireName == value }
@@ -61,6 +64,7 @@ internal object AndroidCaptureState {
     fun backgroundCaptureReady(context: Context): Boolean = when (captureMethod(context)) {
         BackgroundCaptureMethod.LOG_TRIGGER -> privilegedGrants(context)
         BackgroundCaptureMethod.POLLING -> overlayGranted(context)
+        BackgroundCaptureMethod.ACCESSIBILITY -> AccessCompanion.ready(context)
     }
 
     fun syncKeepAliveEnabled(context: Context): Boolean =

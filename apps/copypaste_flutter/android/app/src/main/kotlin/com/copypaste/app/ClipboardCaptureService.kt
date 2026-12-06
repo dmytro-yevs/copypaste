@@ -80,6 +80,7 @@ class ClipboardCaptureService : Service() {
         private fun monitorFor(method: BackgroundCaptureMethod): BackgroundCaptureMonitor = when (method) {
             BackgroundCaptureMethod.LOG_TRIGGER -> BackgroundClipboardMonitor
             BackgroundCaptureMethod.POLLING -> ClipboardPollingMonitor
+            BackgroundCaptureMethod.ACCESSIBILITY -> AccessibilityCaptureMonitor
         }
 
         fun isRunning(): Boolean = running.get() && activeMonitor?.isListening() == true

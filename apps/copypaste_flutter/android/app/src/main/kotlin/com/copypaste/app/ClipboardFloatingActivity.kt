@@ -31,7 +31,9 @@ class ClipboardFloatingActivity : Activity() {
         main.post {
             if (isFinishing || isDestroyed) return@post
             try {
-                AndroidClipboardReader.captureBackground(this, intent.getLongExtra("capture-host", 0L))
+                val companion = CompanionCaptureTrigger.from(intent)
+                if (companion != null) AccessibilityCaptureMonitor.capture(this, companion.sourcePackage)
+                else AndroidClipboardReader.captureBackground(this, intent.getLongExtra("capture-host", 0L))
             } finally {
                 finishCapture()
             }
