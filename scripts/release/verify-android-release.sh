@@ -66,6 +66,8 @@ if [[ "$ARCHITECTURE" == sms ]]; then
         echo "ERROR: SMS app must request READ_SMS and RECEIVE_SMS" >&2
         exit 1
     }
+    "$APK_ANALYZER" manifest print "$APK" |
+        python3 "$(dirname "$0")/../ci/android_manifest_policy.py" sms-companion -
     directory="$(cd "$(dirname "$APK")" && pwd)"
     filename="$(basename "$APK")"
     (cd "$directory" && sha256sum "$filename" > "$filename.sha256")
@@ -76,6 +78,8 @@ fi
     echo "ERROR: CopyPaste APK must not request SMS permissions" >&2
     exit 1
 }
+# Sideloaded installs: no SMS, notification listener or accessibility service.
+"$APK_ANALYZER" manifest print "$APK" | python3 "$(dirname "$0")/../ci/android_manifest_policy.py" main -
 
 python3 "$(dirname "$0")/verify-android-abis.py" "$APK" "$ARCHITECTURE"
 
