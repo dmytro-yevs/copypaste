@@ -374,7 +374,7 @@ async fn handle_connection(
         }
         if !caller.is_app
             && request.method.policy().app_confirms
-            && !approved_in_app(&state, &request.method).await
+            && !approved_in_app(&state, &streams.watchers, &request.method).await
         {
             let refused = Response::err(request.id, ErrorCode::Forbidden, MSG_NOT_APPROVED);
             if send(&mut writer, &refused).await.is_err() {
@@ -550,11 +550,15 @@ async fn handle_connection(
 }
 
 /// Asks the user in the app whether another client may run `method`, and
-/// waits for the answer. Without a running app nobody answers, so it is no.
-async fn approved_in_app(state: &AppState, method: &Method) -> bool {
+/// waits for the answer. An app that is not watching would never show the
+/// question, so the answer is no at once.
+async fn approved_in_app(state: &AppState, app_watchers: &Semaphore, method: &Method) -> bool {
     let Some((action, detail)) = method.client_approval() else {
         return false;
     };
+    if app_watchers.available_permits() == MAX_WATCHERS {
+        return false;
+    }
     let modules = Arc::clone(state.runtime.modules());
     tokio::task::spawn_blocking(move || modules.approve_client_request(action.as_str(), &detail))
         .await
@@ -1724,18 +1728,20 @@ mod tests {
         let mut typed = Client::new(transport::connect(&path).await.unwrap());
         assert!(typed.call(request(1, Method::WatchRuntime)).await.ok);
         let destination = dir.path().join("saved.bin");
-        let mut client = Client::new(transport::connect(&path).await.unwrap());
-        let save = tokio::spawn(async move {
-            client
-                .call(request(
-                    2,
-                    Method::SaveFile {
-                        id: row.id,
-                        dest_path: destination.to_string_lossy().into_owned(),
-                        download_token: Some("test-token".into()),
-                    },
-                ))
-                .await
+        // Saving to a path is the app's alone.
+        let save = tokio::spawn({
+            let state = Arc::clone(&state);
+            async move {
+                let method = Method::SaveFile {
+                    id: row.id,
+                    dest_path: destination.to_string_lossy().into_owned(),
+                    download_token: Some("test-token".into()),
+                };
+                let mut app = super::super::peer_identity::PeerIdentity::app();
+                dispatch_request(&state, request(2, method), &mut app, None)
+                    .await
+                    .ok
+            }
         });
         let mut last = 0;
         while last < bytes.len() as u64 {
@@ -1751,7 +1757,7 @@ mod tests {
                 }
             }
         }
-        assert!(save.await.unwrap().ok);
+        assert!(save.await.unwrap());
         assert_eq!(std::fs::read(dir.path().join("saved.bin")).unwrap(), bytes);
         shutdown_tx.send(true).unwrap();
         state.release_drain_listener();
@@ -1784,19 +1790,16 @@ mod tests {
         let server = tokio::spawn(run(listener, Arc::clone(&state), shutdown_rx));
         let mut changes = state.store().subscribe_file_operations();
         let destination = dir.path().join("downloaded.bin");
-        let mut client = Client::new(transport::connect(&path).await.unwrap());
-        let response = client
-            .call(request(
-                1,
-                Method::StartFileDownload {
-                    id: row.id.clone(),
-                    dest_path: destination.to_string_lossy().into_owned(),
-                    token: "detached-operation".into(),
-                },
-            ))
-            .await;
-        assert!(response.ok, "{response:?}");
-        drop(client);
+        // A background download to a path is the app's alone.
+        let method = Method::StartFileDownload {
+            id: row.id.clone(),
+            dest_path: destination.to_string_lossy().into_owned(),
+            token: "detached-operation".into(),
+        };
+        let mut app = super::super::peer_identity::PeerIdentity::app();
+        let response = dispatch_request(&state, request(1, method), &mut app, None).await;
+        assert!(response.ok, "{:?}", *response);
+        drop(response);
         tokio::time::timeout(Duration::from_secs(5), async {
             loop {
                 let records = state

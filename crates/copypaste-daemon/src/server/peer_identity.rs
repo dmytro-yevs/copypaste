@@ -61,6 +61,15 @@ impl PeerIdentity {
         }
     }
 
+    /// A peer already verified as the app.
+    #[cfg(test)]
+    pub(super) fn app() -> Self {
+        Self {
+            handle: None,
+            verdict: Some(true),
+        }
+    }
+
     /// The identity to gate `method` with.
     pub(super) async fn caller(&mut self, method: &Method) -> CallerIdentity {
         self.caller_with(method, |handle| handle.is_some_and(platform::is_app))
