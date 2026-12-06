@@ -582,6 +582,7 @@
   "devicesDetailProfileProvenance": "Profil kaynağı",
   "devicesDetailProfileTrust": "Profil güven düzeyi",
   "devicesDetailProfileUpdated": "Profil güncellenme zamanı",
+  "devicesDetailAdvanced": "Gelişmiş",
   "devicesValueUnavailable": "Kullanılamıyor",
   "devicesRenameDevice": "Cihazı yeniden adlandır",
   "devicesSyncNow": "Şimdi senkronize et",

@@ -582,6 +582,7 @@
   "devicesDetailProfileProvenance": "プロファイルの出所",
   "devicesDetailProfileTrust": "プロファイルの信頼度",
   "devicesDetailProfileUpdated": "プロファイルの更新日時",
+  "devicesDetailAdvanced": "詳細",
   "devicesValueUnavailable": "不明",
   "devicesRenameDevice": "デバイス名を変更",
   "devicesSyncNow": "今すぐ同期",

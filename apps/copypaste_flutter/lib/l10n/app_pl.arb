@@ -582,6 +582,7 @@
   "devicesDetailProfileProvenance": "Pochodzenie profilu",
   "devicesDetailProfileTrust": "Zaufanie do profilu",
   "devicesDetailProfileUpdated": "Aktualizacja profilu",
+  "devicesDetailAdvanced": "Zaawansowane",
   "devicesValueUnavailable": "Niedostępne",
   "devicesRenameDevice": "Zmień nazwę urządzenia",
   "devicesSyncNow": "Synchronizuj teraz",

@@ -582,6 +582,7 @@
   "devicesDetailProfileProvenance": "信息来源",
   "devicesDetailProfileTrust": "信息可信度",
   "devicesDetailProfileUpdated": "信息更新时间",
+  "devicesDetailAdvanced": "高级",
   "devicesValueUnavailable": "不可用",
   "devicesRenameDevice": "重命名设备",
   "devicesSyncNow": "立即同步",

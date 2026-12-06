@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1987,6 +1986,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => 'プロファイルの更新日時';
+
+  @override
+  String get devicesDetailAdvanced => '詳細';
 
   @override
   String get devicesValueUnavailable => '不明';

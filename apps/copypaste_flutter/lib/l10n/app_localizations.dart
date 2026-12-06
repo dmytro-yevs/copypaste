@@ -3610,6 +3610,12 @@ abstract class AppLocalizations {
   /// **'Profile updated'**
   String get devicesDetailProfileUpdated;
 
+  /// Button that shows or hides the technical details of a device, such as its ID and address.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get devicesDetailAdvanced;
+
   /// Value shown in a details table when a piece of device or pairing information is not available.
   ///
   /// In en, this message translates to:

@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -1977,6 +1976,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => '프로필 업데이트 시각';
+
+  @override
+  String get devicesDetailAdvanced => '고급';
 
   @override
   String get devicesValueUnavailable => '사용할 수 없음';

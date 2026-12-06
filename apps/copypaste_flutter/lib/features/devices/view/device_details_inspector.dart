@@ -108,7 +108,19 @@ class DeviceDetailsInspector extends StatelessWidget {
                         device: device,
                       ),
                       const Gap(AppSpacing.xl),
-                      _DeviceDetailsTable(rows: _detailRows(context, device)),
+                      _DeviceDetailsTable(
+                        tableKey: const ValueKey<String>(
+                          'device-details-metadata',
+                        ),
+                        rows: _detailRows(context, device),
+                      ),
+                      const Gap(AppSpacing.md),
+                      _AdvancedDetails(
+                        key: ValueKey<String>(
+                          'device-details-advanced-${device.id}',
+                        ),
+                        rows: _advancedRows(context, device),
+                      ),
                     ],
                   ),
                 ),
@@ -177,21 +189,31 @@ class DeviceDetailsInspector extends StatelessWidget {
         (label: l10n.devicesDetailModel, value: model),
       if (device.appVersion case final appVersion?)
         (label: l10n.devicesDetailAppVersion, value: appVersion),
-      if (device.protocolVersion case final protocolVersion?)
-        (label: l10n.devicesDetailProtocolVersion, value: '$protocolVersion'),
       if (!device.isThisDevice)
         (label: l10n.devicesDetailStatus, value: device.state),
       if (!device.isThisDevice)
         (label: l10n.devicesDetailPing, value: device.latency),
-      if (device.latencyObservedAt case final measuredAt?)
-        (
-          label: l10n.devicesDetailMeasured,
-          value: formatSystemDateTime(context, measuredAt),
-        ),
       if (device.lastSeen case final lastSeen?)
         (
           label: l10n.devicesDetailLastSeen,
           value: formatSystemDateTime(context, lastSeen),
+        ),
+    ];
+  }
+
+  /// Details only needed to diagnose a connection, shown on request.
+  List<_DeviceDetailRow> _advancedRows(
+    BuildContext context,
+    _DetailsDevice device,
+  ) {
+    final l10n = context.l10n;
+    return [
+      if (device.protocolVersion case final protocolVersion?)
+        (label: l10n.devicesDetailProtocolVersion, value: '$protocolVersion'),
+      if (device.latencyObservedAt case final measuredAt?)
+        (
+          label: l10n.devicesDetailMeasured,
+          value: formatSystemDateTime(context, measuredAt),
         ),
       if (device.endpoint case final endpoint?)
         (label: l10n.devicesDetailLanEndpoint, value: endpoint),
@@ -399,20 +421,67 @@ class _DeviceSyncSection extends StatelessWidget {
 }
 
 class _DeviceDetailsTable extends StatelessWidget {
-  const _DeviceDetailsTable({required this.rows});
+  const _DeviceDetailsTable({required this.tableKey, required this.rows});
 
+  final Key tableKey;
   final List<_DeviceDetailRow> rows;
 
   @override
   Widget build(BuildContext context) {
     return InspectorTable(
-      tableKey: const ValueKey<String>('device-details-metadata'),
+      tableKey: tableKey,
       rows: [
         for (final row in rows)
           (label: row.label, value: SelectableText(row.value)),
       ],
     );
   }
+}
+
+/// Technical details, collapsed until the user asks for them.
+class _AdvancedDetails extends StatelessWidget {
+  const _AdvancedDetails({super.key, required this.rows});
+
+  final List<_DeviceDetailRow> rows;
+
+  @override
+  Widget build(BuildContext context) => Collapsible(
+    children: [
+      Builder(
+        builder: (context) {
+          final state = Data.of<CollapsibleStateData>(context);
+          return Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Semantics(
+              expanded: state.isExpanded,
+              child: Button.ghost(
+                key: const ValueKey<String>('device-details-advanced-toggle'),
+                style: AppTheme.controlButtonStyle(const ButtonStyle.ghost()),
+                onPressed: state.handleTap,
+                trailing: AppIconFrame(
+                  child: Icon(
+                    state.isExpanded
+                        ? LucideIcons.chevronUp
+                        : LucideIcons.chevronDown,
+                  ),
+                ),
+                child: Text(context.l10n.devicesDetailAdvanced),
+              ),
+            ),
+          );
+        },
+      ),
+      CollapsibleContent(
+        child: Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.sm),
+          child: _DeviceDetailsTable(
+            tableKey: const ValueKey<String>('device-details-advanced'),
+            rows: rows,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _DetailsDevice {

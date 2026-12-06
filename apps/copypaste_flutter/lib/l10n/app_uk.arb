@@ -582,6 +582,7 @@
   "devicesDetailProfileProvenance": "Походження профілю",
   "devicesDetailProfileTrust": "Довіра до профілю",
   "devicesDetailProfileUpdated": "Профіль оновлено",
+  "devicesDetailAdvanced": "Додатково",
   "devicesValueUnavailable": "Недоступно",
   "devicesRenameDevice": "Перейменувати пристрій",
   "devicesSyncNow": "Синхронізувати зараз",

@@ -2562,6 +2562,10 @@
   "@devicesDetailProfileUpdated": {
     "description": "Row label in device details for the date and time the device information was last updated."
   },
+  "devicesDetailAdvanced": "Advanced",
+  "@devicesDetailAdvanced": {
+    "description": "Button that shows or hides the technical details of a device, such as its ID and address."
+  },
   "devicesValueUnavailable": "Unavailable",
   "@devicesValueUnavailable": {
     "description": "Value shown in a details table when a piece of device or pairing information is not available."

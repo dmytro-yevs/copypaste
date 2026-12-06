@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2135,6 +2134,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => 'Aktualizacja profilu';
+
+  @override
+  String get devicesDetailAdvanced => 'Zaawansowane';
 
   @override
   String get devicesValueUnavailable => 'Niedostępne';
@@ -5775,7 +5777,8 @@ class AppLocalizationsPl extends AppLocalizations {
       'too_many_values': 'Wybierz maksymalnie 64 wartości.',
       'invalid_value': 'Ta wartość jest nieprawidłowa.',
       'pattern_too_long': 'Wzorce mogą mieć do 2000 znaków.',
-      'unsupported_look_around': 'Asercje w przód i w tył nie są obsługiwane. Zamiast tego użyj dwóch warunków z opcją „Wszystkie warunki spełnione”.',
+      'unsupported_look_around':
+          'Asercje w przód i w tył nie są obsługiwane. Zamiast tego użyj dwóch warunków z opcją „Wszystkie warunki spełnione”.',
       'unsupported_backreference': 'Odwołania wsteczne nie są obsługiwane.',
       'pattern_too_large':
           'Ten wzorzec jest zbyt złożony. Uprość jego powtórzenia.',

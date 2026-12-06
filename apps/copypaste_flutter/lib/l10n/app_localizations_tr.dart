@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2103,6 +2102,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get devicesDetailProfileUpdated => 'Profil güncellenme zamanı';
 
   @override
+  String get devicesDetailAdvanced => 'Gelişmiş';
+
+  @override
   String get devicesValueUnavailable => 'Kullanılamıyor';
 
   @override
@@ -2634,12 +2636,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String syncIssueMessage(String code) {
     String _temp0 = intl.Intl.selectLogic(code, {
       'version_mismatch': 'Her iki cihazda da CopyPaste\'i güncelleyin.',
-      'connection_lost': 'Otomatik olarak yeniden denenecek. Her iki cihazı da çevrimiçi tutun.',
+      'connection_lost':
+          'Otomatik olarak yeniden denenecek. Her iki cihazı da çevrimiçi tutun.',
       'secure_channel_interrupted': 'Otomatik olarak yeniden denenecek.',
       'timed_out':
           'Otomatik olarak yeniden denenecek. Diğer cihazı uyanık tutun.',
       'history_busy': 'Otomatik olarak yeniden denenecek.',
-      'resources_unavailable': 'Otomatik olarak yeniden denenecek. Kullanmadığınız uygulamaları kapatın.',
+      'resources_unavailable':
+          'Otomatik olarak yeniden denenecek. Kullanmadığınız uygulamaları kapatın.',
       'history_unavailable': 'Bu cihazda CopyPaste\'i yeniden başlatın.',
       'storage_full': 'Bu cihazda yer açın.',
       'storage_permission_denied':
@@ -5647,7 +5651,8 @@ class AppLocalizationsTr extends AppLocalizations {
       'too_many_values': 'En fazla 64 değer seçin.',
       'invalid_value': 'Bu değer geçerli değil.',
       'pattern_too_long': 'Desenler en fazla 2.000 karakter olabilir.',
-      'unsupported_look_around': 'İleriye ve geriye bakma desteklenmez. Bunun yerine “Tüm koşullar eşleşir” ile iki koşul kullanın.',
+      'unsupported_look_around':
+          'İleriye ve geriye bakma desteklenmez. Bunun yerine “Tüm koşullar eşleşir” ile iki koşul kullanın.',
       'unsupported_backreference': 'Geri başvurular desteklenmez.',
       'pattern_too_large': 'Bu desen çok karmaşık. Tekrarlarını basitleştirin.',
       'invalid_pattern': 'Bu desen geçerli değil.',

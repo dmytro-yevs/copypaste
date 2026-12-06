@@ -582,6 +582,7 @@
   "devicesDetailProfileProvenance": "프로필 출처",
   "devicesDetailProfileTrust": "프로필 신뢰도",
   "devicesDetailProfileUpdated": "프로필 업데이트 시각",
+  "devicesDetailAdvanced": "고급",
   "devicesValueUnavailable": "사용할 수 없음",
   "devicesRenameDevice": "기기 이름 변경",
   "devicesSyncNow": "지금 동기화",

@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2135,6 +2134,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => 'Профіль оновлено';
+
+  @override
+  String get devicesDetailAdvanced => 'Додатково';
 
   @override
   String get devicesValueUnavailable => 'Недоступно';
@@ -5769,7 +5771,8 @@ class AppLocalizationsUk extends AppLocalizations {
       'too_many_values': 'Виберіть до 64 значень.',
       'invalid_value': 'Це значення недійсне.',
       'pattern_too_long': 'Шаблони можуть мати до 2000 символів.',
-      'unsupported_look_around': 'Перегляд уперед і назад не підтримується. Натомість використайте дві умови з «Виконуються всі умови».',
+      'unsupported_look_around':
+          'Перегляд уперед і назад не підтримується. Натомість використайте дві умови з «Виконуються всі умови».',
       'unsupported_backreference': 'Зворотні посилання не підтримуються.',
       'pattern_too_large':
           'Цей шаблон надто складний. Спростіть його повторення.',
