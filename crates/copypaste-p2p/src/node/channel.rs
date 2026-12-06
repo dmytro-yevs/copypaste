@@ -195,6 +195,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         })
         .await
         .unwrap();

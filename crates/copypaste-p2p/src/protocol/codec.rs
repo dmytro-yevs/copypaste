@@ -28,6 +28,9 @@ use copypaste_sync_model::protocol::{check_count, check_id, check_len, check_sum
 /// with an ordinary sync message.
 const FILE_CHUNK_MAGIC: [u8; 4] = *b"CPF1";
 const FILE_CHUNK_HEADER_BYTES: usize = 16;
+/// Longest relay address a hello may offer: twice the local setting's bound,
+/// since re-encoding the token can lengthen it.
+const MAX_RELAY_ADDRESS_BYTES: usize = 4096;
 
 impl SyncMessage {
     /// Serialises items and file chunks to their binary envelopes and other
@@ -202,6 +205,7 @@ impl SyncMessage {
                 profile,
                 listen_addr,
                 since_ms,
+                relay,
             } => {
                 // The version check precedes all fields because a mismatch
                 // means those fields may not have the semantics assumed here.
@@ -219,6 +223,9 @@ impl SyncMessage {
                     if addr.parse::<SocketAddr>().is_err() {
                         return Err(ProtocolError::InvalidListenAddr);
                     }
+                }
+                if let Some(relay) = relay {
+                    check_len("relay", relay, MAX_RELAY_ADDRESS_BYTES)?;
                 }
             }
             Self::Offer {
@@ -527,6 +534,7 @@ mod tests {
                 profile: Some(profile.clone()),
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Probe {
                 protocol_version: PROTOCOL_VERSION,
@@ -552,6 +560,20 @@ mod tests {
             };
             assert!(matches!(profile.platform, OldDevicePlatform::Unknown));
         }
+    }
+
+    #[test]
+    fn a_hello_relay_offer_is_optional_and_ignored_by_older_peers() {
+        let plain = hello().encode().unwrap();
+        assert!(!std::str::from_utf8(&plain).unwrap().contains("relay"));
+        let mut offered = hello();
+        if let SyncMessage::Hello { relay, .. } = &mut offered {
+            *relay = Some("wss://relay.example.com/?token=t".into());
+        }
+        let bytes = offered.encode().unwrap();
+        assert_eq!(SyncMessage::decode(&bytes).unwrap(), offered);
+        serde_json::from_slice::<OldProfileMessage>(&bytes)
+            .expect("older peers ignore the relay offer");
     }
 
     #[test]
@@ -604,6 +626,7 @@ mod tests {
             profile: Some(DeviceProfile::current()),
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         }
     }
 
@@ -805,6 +828,7 @@ mod tests {
             }),
             listen_addr: Some("192.0.2.1:47654".into()),
             since_ms: 5_000,
+            relay: None,
         };
         let offer = SyncMessage::Offer {
             protocol_version: 11,
@@ -920,6 +944,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         };
         let bytes = hello.encode().unwrap();
         assert_eq!(
@@ -1254,6 +1279,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
         ] {
             assert!(
@@ -1292,6 +1318,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         }
         .validate()
         .unwrap_err();
@@ -1333,6 +1360,7 @@ mod tests {
             profile: None,
             listen_addr: Some("not-an-endpoint".into()),
             since_ms: 0,
+            relay: None,
         };
         assert_eq!(malformed.validate(), Err(ProtocolError::InvalidListenAddr));
 
@@ -1344,6 +1372,7 @@ mod tests {
             profile: None,
             listen_addr: Some("1".repeat(MAX_LISTEN_ADDR_BYTES + 1)),
             since_ms: 0,
+            relay: None,
         };
         assert!(matches!(
             oversized.validate(),

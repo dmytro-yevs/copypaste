@@ -79,8 +79,9 @@ impl P2p {
         let url = (config.sync_enabled && !config.relay_url.is_empty())
             .then_some(config.relay_url.as_str());
         self.node.relay().set_port_mapping(config.port_mapping);
-        if self.node.relay().configure(url).is_err() {
-            tracing::warn!("the relay address is not a relay URL; the relay stays off");
+        if let Err(error) = self.node.relay().configure(url) {
+            // Fixed sentences only: the address may carry a token.
+            tracing::warn!("the relay stays off: {error}");
         }
     }
 

@@ -275,8 +275,9 @@ pub struct ConfigData {
     pub lan_visibility: bool,
     /// Master switch for every sync transport. **Live.**
     pub sync_enabled: bool,
-    /// Self-hosted relay (`ws://` or `wss://`) for syncing paired devices
-    /// across networks; empty turns the relay off. **Live.**
+    /// Self-hosted relay (`wss://`, or `ws://` on the local network) for
+    /// syncing paired devices across networks; empty turns the relay off.
+    /// **Live.**
     pub relay_url: String,
     /// Let direct relay-assisted paths ask the router (UPnP) to forward a UDP
     /// port for a short lease. Off by default. **Live.**

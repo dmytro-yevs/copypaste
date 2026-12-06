@@ -38,6 +38,8 @@ pub struct SyncOutcome {
     pub peer_device_name: String,
     pub peer_profile: Option<DeviceProfile>,
     pub peer_listen_addr: Option<SocketAddr>,
+    /// The relay the peer uses, when it offered one this device accepts.
+    pub peer_relay: Option<crate::relay::RelayConfig>,
     pub cursor: SyncCursor,
     pub applied_floor: Option<i64>,
 }

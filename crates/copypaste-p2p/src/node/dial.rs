@@ -121,6 +121,7 @@ impl Node {
             self.commit_active_sync(&active, || {
                 self.record_cursor(&peer.pairing_id, &outcome);
                 self.record_authenticated_profile(&peer.pairing_id, outcome.peer_profile.as_ref());
+                self.relay.note_peer_relay(outcome.peer_relay.as_ref());
                 self.touch_peer(
                     &peer,
                     Some(&outcome.peer_device_id),
@@ -167,6 +168,7 @@ impl Node {
         let guarded_source = super::ActiveSyncSource {
             source,
             state: std::sync::Arc::clone(&active.state),
+            relay: self.relay.shared_address(),
         };
         let active_cancel = active.cancelled();
         // The wait for the peer's close is inside the same budget on purpose:

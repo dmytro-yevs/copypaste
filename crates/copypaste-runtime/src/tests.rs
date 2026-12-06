@@ -669,6 +669,7 @@ fn a_remote_item_uses_persisted_peer_metadata_instead_of_local_identity() {
             ..Default::default()
         }),
         peer_listen_addr: None,
+        peer_relay: None,
         cursor: copypaste_p2p::sync::SyncCursor::default(),
         applied_floor: None,
     });

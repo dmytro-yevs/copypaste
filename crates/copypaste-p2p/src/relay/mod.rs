@@ -71,7 +71,16 @@ impl std::fmt::Debug for RelayConfig {
 pub enum RelayConfigError {
     #[error("Enter a ws:// or wss:// relay address.")]
     Invalid,
+    /// Plain `ws://` would carry the token and metadata in clear across the
+    /// internet; it is accepted only for hosts on the local network.
+    #[error("Use wss:// for a relay outside your local network.")]
+    Insecure,
 }
+
+/// The app link the relay setup prints: `copypaste://relay/v1?address=…`.
+const LINK_SCHEME: &str = "copypaste";
+const LINK_HOST: &str = "relay";
+const LINK_PATH: &str = "/v1";
 
 impl RelayConfig {
     /// Where to reach the observer the relay advertised: `:port` means the
@@ -85,18 +94,27 @@ impl RelayConfig {
         }
     }
 
+    /// Accepts a relay address or the app link that carries one.
+    ///
     /// # Errors
     ///
     /// [`RelayConfigError::Invalid`] unless `value` is a `ws://` or `wss://`
-    /// URL with a host and no credentials.
+    /// URL with a host and no credentials; [`RelayConfigError::Insecure`] for
+    /// `ws://` to a host outside the local network.
     pub fn parse(value: &str) -> Result<Self, RelayConfigError> {
         let mut url = Url::parse(value.trim()).map_err(|_| RelayConfigError::Invalid)?;
+        if url.scheme() == LINK_SCHEME {
+            url = link_address(&url).ok_or(RelayConfigError::Invalid)?;
+        }
         if !matches!(url.scheme(), "ws" | "wss")
             || url.host_str().is_none_or(str::is_empty)
             || !url.username().is_empty()
             || url.password().is_some()
         {
             return Err(RelayConfigError::Invalid);
+        }
+        if url.scheme() == "ws" && !is_local_host(&url) {
+            return Err(RelayConfigError::Insecure);
         }
         let token = url
             .query_pairs()
@@ -110,6 +128,89 @@ impl RelayConfig {
             token,
         })
     }
+
+    /// The address to store or share: the URL with its token, if any.
+    #[must_use]
+    pub fn address(&self) -> String {
+        let Some(token) = &self.token else {
+            return self.url.clone();
+        };
+        let mut url = Url::parse(&self.url).expect("a parsed relay URL stays valid");
+        url.query_pairs_mut().append_pair("token", token);
+        url.into()
+    }
+
+    /// The relay's host name or IP, for display.
+    #[must_use]
+    pub fn host(&self) -> String {
+        Url::parse(&self.url)
+            .ok()
+            .and_then(|url| url.host_str().map(str::to_owned))
+            .unwrap_or_default()
+    }
+}
+
+/// The relay address inside `copypaste://relay/v1?address=…`.
+fn link_address(link: &Url) -> Option<Url> {
+    if link.host_str() != Some(LINK_HOST)
+        || link.path() != LINK_PATH
+        || !link.username().is_empty()
+        || link.password().is_some()
+        || link.port().is_some()
+    {
+        return None;
+    }
+    let mut addresses = link.query_pairs().filter(|(key, _)| key == "address");
+    let address = addresses.next()?.1;
+    if addresses.next().is_some() {
+        return None;
+    }
+    Url::parse(address.trim())
+        .ok()
+        .filter(|url| matches!(url.scheme(), "ws" | "wss"))
+}
+
+/// Whether `url` names this host or one on its local network. Public DNS
+/// names always have a dot, so a single-label name is a local one.
+fn is_local_host(url: &Url) -> bool {
+    match url.host() {
+        Some(url::Host::Ipv4(ip)) => crate::netif::is_local_network(ip.into()),
+        Some(url::Host::Ipv6(ip)) => crate::netif::is_local_network(ip.into()),
+        Some(url::Host::Domain(name)) => {
+            let name = name.trim_end_matches('.');
+            !name.contains('.')
+                || [".localhost", ".local", ".home.arpa"]
+                    .iter()
+                    .any(|suffix| name.ends_with(suffix))
+        }
+        None => false,
+    }
+}
+
+/// Check that `config` reaches a relay that accepts its token: open a
+/// presence, wait for the challenge and close without registering anything.
+/// Answers [`RelayStatus::Connected`], [`RelayStatus::Unauthorized`] or
+/// [`RelayStatus::Unreachable`].
+pub async fn probe(config: &RelayConfig) -> RelayStatus {
+    let Ok(mut socket) = open_socket(config).await else {
+        return RelayStatus::Unreachable;
+    };
+    let hello = Hello::Presence {
+        token: config.token.clone(),
+    };
+    let status = if send(&mut socket, &hello).await.is_err() {
+        RelayStatus::Unreachable
+    } else {
+        match timeout(CONNECT_TIMEOUT, next_event(&mut socket)).await {
+            Ok(Some(Event::Challenge { .. })) => RelayStatus::Connected,
+            Ok(Some(Event::Error {
+                code: ErrorCode::Unauthorized,
+            })) => RelayStatus::Unauthorized,
+            _ => RelayStatus::Unreachable,
+        }
+    };
+    let _ = socket.close(None).await;
+    status
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -203,6 +304,9 @@ pub struct RelayClient {
 
 struct Inner {
     config: watch::Sender<Option<Arc<RelayConfig>>>,
+    /// The relay a paired device last said it uses; forgotten whenever this
+    /// device's own relay setting changes.
+    offer: watch::Sender<Option<Arc<RelayConfig>>>,
     status: watch::Sender<RelayStatus>,
     online: RwLock<HashSet<Id>>,
     online_changes: watch::Sender<u64>,
@@ -261,6 +365,7 @@ impl RelayClient {
         Self {
             inner: Arc::new(Inner {
                 config: watch::Sender::new(None),
+                offer: watch::Sender::new(None),
                 status: watch::Sender::new(RelayStatus::Off),
                 online: RwLock::new(HashSet::new()),
                 online_changes: watch::Sender::new(0),
@@ -288,14 +393,58 @@ impl RelayClient {
             .map(RelayConfig::parse)
             .transpose()?
             .map(Arc::new);
-        self.inner.config.send_if_modified(|current| {
+        let changed = self.inner.config.send_if_modified(|current| {
             let changed = *current != config;
             if changed {
                 *current = config;
             }
             changed
         });
+        if changed {
+            self.inner
+                .offer
+                .send_if_modified(|offer| offer.take().is_some());
+        }
         Ok(())
+    }
+
+    /// This device's relay address, as it offers it to paired devices.
+    pub(crate) fn shared_address(&self) -> Option<String> {
+        self.config().map(|config| config.address())
+    }
+
+    /// Remember the relay a paired device uses, to offer it while this device
+    /// has none.
+    pub(crate) fn note_peer_relay(&self, relay: Option<&RelayConfig>) {
+        let Some(relay) = relay else {
+            return;
+        };
+        self.inner.offer.send_if_modified(|offer| {
+            let changed = offer.as_deref() != Some(relay);
+            if changed {
+                *offer = Some(Arc::new(relay.clone()));
+            }
+            changed
+        });
+    }
+
+    /// The relay address a paired device uses, while this device has none.
+    #[must_use]
+    pub fn offer(&self) -> Option<String> {
+        if self.config().is_some() {
+            return None;
+        }
+        self.inner
+            .offer
+            .borrow()
+            .as_ref()
+            .map(|offer| offer.address())
+    }
+
+    /// Changes whenever the relay a paired device offers changes.
+    #[must_use]
+    pub fn subscribe_offer(&self) -> watch::Receiver<Option<Arc<RelayConfig>>> {
+        self.inner.offer.subscribe()
     }
 
     /// Allow or forbid asking the router (UPnP) to forward direct-path ports.
@@ -855,9 +1004,68 @@ mod tests {
             "ws://",
             "ws://user:pw@host",
             "relay",
+            "copypaste://relay/v1?address=https%3A%2F%2Frelay.example.com",
+            "copypaste://pair/v1?address=wss%3A%2F%2Frelay.example.com",
         ] {
             assert_eq!(RelayConfig::parse(invalid), Err(RelayConfigError::Invalid));
         }
+    }
+
+    #[test]
+    fn a_relay_link_yields_the_address_it_carries() {
+        let address = "wss://relay.example.com/?token=a%26b";
+        let config = RelayConfig::parse(address).unwrap();
+        assert_eq!(config.address(), address);
+        assert_eq!(config.host(), "relay.example.com");
+        let link = format!(
+            "copypaste://relay/v1?address={}",
+            url::form_urlencoded::byte_serialize(address.as_bytes()).collect::<String>()
+        );
+        assert_eq!(RelayConfig::parse(&link).unwrap(), config);
+    }
+
+    #[test]
+    fn plain_ws_is_refused_outside_the_local_network() {
+        for local in [
+            "ws://127.0.0.1:8080",
+            "ws://[::1]:8080",
+            "ws://192.168.1.20:8080",
+            "ws://10.0.0.5",
+            "ws://[fd12::5]",
+            "ws://raspberrypi:8080",
+            "ws://nas.local",
+            "ws://relay.home.arpa",
+        ] {
+            assert!(RelayConfig::parse(local).is_ok(), "{local}");
+        }
+        for public in [
+            "ws://relay.example.com",
+            "ws://203.0.113.7:8080",
+            "ws://100.64.0.1",
+        ] {
+            assert_eq!(
+                RelayConfig::parse(public),
+                Err(RelayConfigError::Insecure),
+                "{public}"
+            );
+        }
+        assert!(RelayConfig::parse("wss://203.0.113.7").is_ok());
+    }
+
+    #[test]
+    fn an_offer_shows_only_while_this_device_has_no_relay() {
+        let client = RelayClient::new();
+        let offered = RelayConfig::parse("wss://relay.example.com/?token=t").unwrap();
+        client.note_peer_relay(Some(&offered));
+        assert_eq!(client.offer().as_deref(), Some(offered.address().as_str()));
+        client.configure(Some("wss://other.example.com")).unwrap();
+        assert_eq!(client.offer(), None);
+        assert_eq!(
+            client.shared_address().as_deref(),
+            Some("wss://other.example.com/")
+        );
+        client.configure(None).unwrap();
+        assert_eq!(client.offer(), None, "a settings change forgets the offer");
     }
 
     #[test]
