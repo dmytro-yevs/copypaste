@@ -318,7 +318,7 @@ jobs:
         working-directory: apps/copypaste_flutter/android
         env:
           TARGET_PLATFORM: ${{ matrix.abi }}
-        run: ./gradlew :app:testDebugUnitTest -Ptarget-platform="$TARGET_PLATFORM"
+        run: ./gradlew :app:testDebugUnitTest :access:testDebugUnitTest -Ptarget-platform="$TARGET_PLATFORM"
 
   linux-native-fixtures:
     if: needs.changes.outputs.native == 'true'
