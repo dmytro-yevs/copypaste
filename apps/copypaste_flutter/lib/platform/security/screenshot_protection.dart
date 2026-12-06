@@ -8,7 +8,14 @@ abstract interface class ScreenshotProtection {
   Future<void> setBlocked(bool blocked);
 }
 
-class MethodChannelScreenshotProtection implements ScreenshotProtection {
+/// Blocks capture while the app shows sensitive content, on top of the saved
+/// setting, which it neither reads nor changes. Unsupported platforms ignore it.
+abstract interface class TemporaryScreenshotProtection {
+  Future<void> setTemporarilyBlocked(bool blocked);
+}
+
+class MethodChannelScreenshotProtection
+    implements ScreenshotProtection, TemporaryScreenshotProtection {
   const MethodChannelScreenshotProtection({
     MethodChannel channel = const MethodChannel('com.copypaste.app/security'),
   }) : _channel = channel;
@@ -46,5 +53,13 @@ class MethodChannelScreenshotProtection implements ScreenshotProtection {
     if (applied != true) {
       throw PlatformException(code: 'screenshot_protection_failed');
     }
+  }
+
+  @override
+  Future<void> setTemporarilyBlocked(bool blocked) async {
+    if (!supported) return;
+    await _channel.invokeMethod<bool>('setTemporaryBlockScreenshots', {
+      'enabled': blocked,
+    });
   }
 }

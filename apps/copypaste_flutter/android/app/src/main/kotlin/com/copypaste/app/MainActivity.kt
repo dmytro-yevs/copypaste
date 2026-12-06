@@ -372,6 +372,14 @@ class MainActivity : FlutterActivity() {
                         if (enabled == null) result.error("invalid_arguments", null, null)
                         else result.success(ScreenshotProtection.setBlocked(enabled))
                     }
+                    "setTemporaryBlockScreenshots" -> {
+                        val enabled = call.argument<Boolean>("enabled")
+                        if (enabled == null) result.error("invalid_arguments", null, null)
+                        else {
+                            ScreenshotProtection.setTemporarilyBlocked(enabled, window)
+                            result.success(true)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
