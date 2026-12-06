@@ -21,9 +21,9 @@
 #include "startup_channel.h"
 #include "window_material.h"
 
-// OS-call seam for the existing Quick Paste presentation operation.
 enum class QuickPastePlacement { kCaret, kPointer, kCenter };
 
+// OS-call seam for the existing Quick Paste presentation operation.
 struct QuickPastePresentationApi {
   decltype(&::GetCursorPos) get_cursor_pos = &::GetCursorPos;
   decltype(&::MonitorFromPoint) monitor_from_point = &::MonitorFromPoint;
