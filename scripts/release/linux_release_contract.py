@@ -1,4 +1,4 @@
-"""Read the declared Linux release scope without removing experimental targets."""
+"""Read the declared Linux release scope without removing preview targets."""
 
 import json
 from itertools import product
@@ -48,7 +48,7 @@ if {(baseline["desktop"], baseline["architecture"]) for baseline in BASELINES} !
 if not TARGETS or len({target["id"] for target in TARGETS}) != len(TARGETS):
     raise ValueError("Linux platform targets must have unique IDs")
 for target in TARGETS:
-    if (target["tier"] not in {"stable", "experimental"}
+    if (target["tier"] not in {"stable", "preview"}
             or target["session"] not in {"x11", "wayland"}
             or target["architecture"] not in {"x86_64", "aarch64"}
             or target["desktop"] not in {"GNOME", "KDE"}

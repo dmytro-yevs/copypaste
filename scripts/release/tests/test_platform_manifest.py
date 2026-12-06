@@ -19,11 +19,11 @@ class PlatformManifestTest(unittest.TestCase):
         self.assertEqual(rows[0]["compositor_artifact"],
                          "copypaste-compositor-runtime-gnome-46-ubuntu24.04-x86_64")
 
-    def test_experimental_builds_do_not_become_qualified(self):
-        self.assertEqual(platform_manifest.matrix("experimental", "qualification"),
+    def test_preview_builds_do_not_become_qualified(self):
+        self.assertEqual(platform_manifest.matrix("preview", "qualification"),
                          {"include": []})
         self.assertEqual({row["architecture"] for row in
-                          platform_manifest.matrix("experimental", "build")["include"]},
+                          platform_manifest.matrix("preview", "build")["include"]},
                          {"x86_64", "aarch64"})
 
     def test_supplemental_jobs_only_build_architectures_missing_from_stable_ci(self):
@@ -35,7 +35,7 @@ class PlatformManifestTest(unittest.TestCase):
     def test_gnome_wayland_pilot_reuses_the_x86_build_without_stable_promotion(self):
         pilot = next(target for target in platform_manifest.TARGETS
                      if target["id"] == "ubuntu-24.04-gnome-wayland-x86_64")
-        self.assertEqual(pilot["tier"], "experimental")
+        self.assertEqual(pilot["tier"], "preview")
         self.assertFalse(pilot["native_qualification"])
         self.assertEqual(pilot["packaging"], ["AppImage", "deb"])
         stable_builds = platform_manifest.matrix("stable", "build")["include"]
