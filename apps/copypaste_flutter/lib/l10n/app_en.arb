@@ -310,6 +310,30 @@
   "@updateInstallationBlocked": {
     "description": "Update error message on Android shown next to the Check again action when device protection refuses to install the update. Play Protect and Auto Blocker are product names."
   },
+  "updateDeveloperUnverified": "Android blocked this update: developer not verified.",
+  "@updateDeveloperUnverified": {
+    "description": "Update error on Android when Android developer verification refuses the update because the developer is not verified. Shown with a Check again action and install help below."
+  },
+  "updateVerificationUnavailable": "Android couldn't verify this update. Try again online.",
+  "@updateVerificationUnavailable": {
+    "description": "Update error on Android when Android could not complete developer verification, usually without a network connection."
+  },
+  "updateUnverifiedAllowTitle": "Allow apps from unverified developers",
+  "@updateUnverifiedAllowTitle": {
+    "description": "Settings row title under a blocked Android update. Names the Android developer option that allows installing apps from unverified developers."
+  },
+  "updateUnverifiedAllowDescription": "In Developer options. Android waits 24 hours once.",
+  "@updateUnverifiedAllowDescription": {
+    "description": "Settings row description under updateUnverifiedAllowTitle: where the option is and Android's one-time 24-hour waiting period."
+  },
+  "updateInstallGuideAction": "Install guide",
+  "@updateInstallGuideAction": {
+    "description": "Button that opens the Android install guide web page."
+  },
+  "updateAdbInstallTitle": "Install from a computer",
+  "@updateAdbInstallTitle": {
+    "description": "Settings row title under a blocked Android update; its description is the adb command that installs the release from a computer."
+  },
   "updateInstallationConflict": "The update conflicts with the installed app.",
   "@updateInstallationConflict": {
     "description": "Update error message on Android shown when the update package conflicts with the installed app, for example a different signature."

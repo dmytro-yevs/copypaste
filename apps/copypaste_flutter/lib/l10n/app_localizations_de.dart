@@ -286,6 +286,28 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Geräteschutz (Play Protect, Auto Blocker) hat dieses Update blockiert. Dort erlauben, dann erneut prüfen.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android hat dieses Update blockiert: Entwickler nicht verifiziert.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android konnte dieses Update nicht prüfen. Online erneut versuchen.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Apps von nicht verifizierten Entwicklern zulassen';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'In den Entwickleroptionen. Android wartet einmalig 24 Stunden.';
+
+  @override
+  String get updateInstallGuideAction => 'Anleitung';
+
+  @override
+  String get updateAdbInstallTitle => 'Über einen Computer installieren';
+
+  @override
   String get updateInstallationConflict =>
       'Das Update steht in Konflikt mit der installierten App.';
 

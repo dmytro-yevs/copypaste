@@ -261,6 +261,27 @@ class AppLocalizationsJa extends AppLocalizations {
       'デバイス保護機能（Play Protect、Auto Blocker）がこのアップデートをブロックしました。そちらで許可してから、再確認してください。';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android がこのアップデートをブロックしました：デベロッパーが未確認です。';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android がこのアップデートを確認できませんでした。オンラインで再試行してください。';
+
+  @override
+  String get updateUnverifiedAllowTitle => '未確認のデベロッパーのアプリを許可';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      '開発者向けオプションで設定。初回のみ 24 時間待機します。';
+
+  @override
+  String get updateInstallGuideAction => 'インストールガイド';
+
+  @override
+  String get updateAdbInstallTitle => 'パソコンからインストール';
+
+  @override
   String get updateInstallationConflict => 'アップデートがインストール済みのアプリと競合しています。';
 
   @override

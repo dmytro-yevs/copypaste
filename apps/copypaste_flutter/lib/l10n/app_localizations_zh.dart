@@ -243,6 +243,25 @@ class AppLocalizationsZh extends AppLocalizations {
       '设备保护功能（Play Protect、Auto Blocker）阻止了此更新。请在其中允许后再次检查。';
 
   @override
+  String get updateDeveloperUnverified => 'Android 已阻止此更新：开发者未经验证。';
+
+  @override
+  String get updateVerificationUnavailable => 'Android 无法验证此更新。请联网后重试。';
+
+  @override
+  String get updateUnverifiedAllowTitle => '允许安装未经验证的开发者的应用';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      '在开发者选项中开启。Android 仅首次等待 24 小时。';
+
+  @override
+  String get updateInstallGuideAction => '安装指南';
+
+  @override
+  String get updateAdbInstallTitle => '通过电脑安装';
+
+  @override
   String get updateInstallationConflict => '更新与已安装的应用冲突。';
 
   @override

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:pub_semver/pub_semver.dart';
 
+import '../../../platform/clipboard/clipboard_writer.dart';
 import '../../../platform/update/app_update_platform.dart';
 import '../models/app_update_models.dart';
 import '../repository/app_update_repository.dart';
@@ -16,6 +17,21 @@ class AppUpdateController extends ChangeNotifier {
     '/dmytro-yevs/copypaste/releases/latest',
   );
   static const _blockedCode = 'installation_blocked';
+  static const _unverifiedCode = 'developer_unverified';
+
+  /// Outcomes that need the user, not a silent restore: device protection or
+  /// Android developer verification refused the package.
+  static const _userActionCodes = {
+    _blockedCode,
+    _unverifiedCode,
+    'verification_unavailable',
+  };
+
+  /// How to install a CopyPaste release that Android refuses to install.
+  static final Uri androidInstallGuide = Uri.https(
+    'github.com',
+    '/dmytro-yevs/copypaste/blob/main/packaging/android/INSTALL.md',
+  );
 
   /// How old the last answer may get before a running application checks
   /// again.
@@ -33,7 +49,9 @@ class AppUpdateController extends ChangeNotifier {
     void Function(AppUpdatePhase phase)? onPhase,
     this.scheduleInterval = const Duration(hours: 1),
     DateTime Function()? now,
+    ClipboardWriter clipboard = const SystemClipboardWriter(),
   }) : _repository = repository,
+       _clipboard = clipboard,
        _platform = platform,
        _restart = restart,
        _prepareModules = prepareModules,
@@ -46,6 +64,7 @@ class AppUpdateController extends ChangeNotifier {
   final Future<void> Function()? _restart;
   final Future<void> Function(Version)? _prepareModules;
   final ValueListenable<bool>? _downloadInBackground;
+  final ClipboardWriter _clipboard;
 
   /// Observes phase changes, e.g. for the runtime log.
   final void Function(AppUpdatePhase phase)? _onPhase;
@@ -68,6 +87,7 @@ class AppUpdateController extends ChangeNotifier {
   DownloadedAppUpdate? _downloaded;
   MacosAppUpdateInstallation? _macosInstallation;
   String? _message;
+  String? _errorCode;
   double _downloadProgress = 0;
   bool _disposed = false;
 
@@ -76,6 +96,17 @@ class AppUpdateController extends ChangeNotifier {
   AppRelease? get release => _release;
   String? get message => _message;
   double get downloadProgress => _downloadProgress;
+
+  /// Android refused the update because its developer is not verified. The
+  /// user can allow unverified apps once or install it from a computer.
+  bool get developerUnverified =>
+      _phase == AppUpdatePhase.error && _errorCode == _unverifiedCode;
+
+  /// The ADB command that installs the release Android refused.
+  String? get adbInstallCommand => switch (_release?.version) {
+    final version? => 'adb install -r CopyPaste-v$version-android.apk',
+    null => null,
+  };
 
   /// The available update is downloaded and verified; installing is instant.
   bool get downloaded => _downloaded != null;
@@ -117,8 +148,9 @@ class AppUpdateController extends ChangeNotifier {
       }
     } on PlatformException catch (error) {
       final message = _platformErrorMessage(error.code);
-      // A blocked installation needs the user, so it is shown with a retry.
-      if (error.code == _blockedCode) {
+      // A refused installation needs the user, so it is shown with a retry.
+      if (_userActionCodes.contains(error.code)) {
+        _errorCode = error.code;
         _fail(message);
       } else {
         _restoreFailed(previousPhase, message);
@@ -172,6 +204,7 @@ class AppUpdateController extends ChangeNotifier {
             release: _release,
             downloaded: _downloaded,
             macosInstallation: _macosInstallation,
+            errorCode: _errorCode,
           )
         : null;
     var answered = true;
@@ -188,6 +221,7 @@ class AppUpdateController extends ChangeNotifier {
       _downloaded = last.downloaded;
       _macosInstallation = last.macosInstallation;
       _message = last.message;
+      _errorCode = last.errorCode;
       _phase = last.phase;
       notifyListeners();
     }
@@ -331,6 +365,7 @@ class AppUpdateController extends ChangeNotifier {
     } on TimeoutException {
       _fail(AppStrings.current.updateDownloadTimedOut);
     } on PlatformException catch (error) {
+      _errorCode = error.code;
       _fail(_platformErrorMessage(error.code));
     } catch (_) {
       _fail(AppStrings.current.updateInstallFailed);
@@ -446,6 +481,28 @@ class AppUpdateController extends ChangeNotifier {
     }
   }
 
+  /// Opens the Android install guide; false when no browser could open it.
+  Future<bool> openInstallGuide() async {
+    try {
+      await _platform.openReleasePage(androidInstallGuide);
+      return true;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Copies [adbInstallCommand]; false when there is none or copying failed.
+  Future<bool> copyAdbInstallCommand() async {
+    final command = adbInstallCommand;
+    if (command == null) return false;
+    try {
+      await _clipboard.writeText(command);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   String _platformErrorMessage(String code) => switch (code) {
     'package_invalid' => AppStrings.current.updatePackageInvalid,
     'signature_invalid' => AppStrings.current.updateSignatureInvalid,
@@ -453,6 +510,9 @@ class AppUpdateController extends ChangeNotifier {
     'homebrew_unavailable' => AppStrings.current.updateHomebrewRequired,
     'installation_cancelled' => AppStrings.current.updateInstallationCancelled,
     _blockedCode => AppStrings.current.updateInstallationBlocked,
+    _unverifiedCode => AppStrings.current.updateDeveloperUnverified,
+    'verification_unavailable' =>
+      AppStrings.current.updateVerificationUnavailable,
     'installation_conflict' => AppStrings.current.updateInstallationConflict,
     'installation_incompatible' =>
       AppStrings.current.updateInstallationIncompatible,
@@ -483,6 +543,7 @@ class AppUpdateController extends ChangeNotifier {
 
   void _setPhase(AppUpdatePhase value) {
     if (_disposed) return;
+    if (value != AppUpdatePhase.error) _errorCode = null;
     if (value != _phase) _onPhase?.call(value);
     _phase = value;
     notifyListeners();

@@ -200,9 +200,10 @@ class AppUpdateChannel(
 
     private fun openReleasePage(call: MethodCall, result: MethodChannel.Result) {
         val uri = Uri.parse(call.argument<String>("url") ?: "")
+        val path = uri.path.orEmpty()
         if (uri.scheme != "https" ||
             uri.host != "github.com" ||
-            !uri.path.orEmpty().startsWith("/dmytro-yevs/copypaste/releases/")
+            !(path.startsWith("/dmytro-yevs/copypaste/releases/") || path == installGuidePath)
         ) {
             result.error("invalid_arguments", null, null)
             return
@@ -252,5 +253,6 @@ class AppUpdateChannel(
         private const val channelName = "com.copypaste.app/app_update"
         private const val updateDirectory = "copypaste-updates"
         private val sha256Pattern = Regex("^[a-f0-9]{64}$")
+        private const val installGuidePath = "/dmytro-yevs/copypaste/blob/main/packaging/android/INSTALL.md"
     }
 }

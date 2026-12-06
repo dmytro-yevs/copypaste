@@ -114,6 +114,35 @@ class AboutSettingsSection extends BuiltInSettingsSection {
               trailing: _updateAction(context.l10n, update),
             ),
           ),
+          if (update.developerUnverified) ...[
+            SettingRow(
+              key: const ValueKey<String>('app-update-allow-unverified'),
+              title: l10n.updateUnverifiedAllowTitle,
+              description: l10n.updateUnverifiedAllowDescription,
+              trailing: Button.outline(
+                style: AppTheme.controlButtonStyle(const ButtonStyle.outline()),
+                onPressed: () => unawaited(_openInstallGuide(update)),
+                leading: const AppIconFrame(
+                  child: Icon(LucideIcons.externalLink),
+                ),
+                child: Text(l10n.updateInstallGuideAction),
+              ),
+            ),
+            if (update.adbInstallCommand case final command?)
+              SettingRow(
+                key: const ValueKey<String>('app-update-adb-install'),
+                title: l10n.updateAdbInstallTitle,
+                description: command,
+                trailing: Button.outline(
+                  style: AppTheme.controlButtonStyle(
+                    const ButtonStyle.outline(),
+                  ),
+                  onPressed: () => unawaited(_copyAdbInstallCommand(update)),
+                  leading: const AppIconFrame(child: Icon(LucideIcons.copy)),
+                  child: Text(l10n.commonCopy),
+                ),
+              ),
+          ],
           if (devicePreferences?.downloadUpdatesInBackground case final toggle?)
             ValueListenableBuilder<bool>(
               valueListenable: toggle,
@@ -225,6 +254,24 @@ class AboutSettingsSection extends BuiltInSettingsSection {
         ),
       ),
     };
+  }
+
+  Future<void> _openInstallGuide(AppUpdateController update) async {
+    if (await update.openInstallGuide() || !screen.mounted) return;
+    AppToast.show(
+      screen,
+      title: screen.l10n.updateReleasePageOpenFailed,
+      tone: AppToastTone.error,
+    );
+  }
+
+  Future<void> _copyAdbInstallCommand(AppUpdateController update) async {
+    if (await update.copyAdbInstallCommand() || !screen.mounted) return;
+    AppToast.show(
+      screen,
+      title: screen.l10n.sharedSetupCommandsCopyFailed,
+      tone: AppToastTone.error,
+    );
   }
 
   Future<void> _checkForUpdates(AppUpdateController update) async {

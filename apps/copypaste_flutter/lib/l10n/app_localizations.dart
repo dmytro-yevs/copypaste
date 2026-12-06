@@ -568,6 +568,42 @@ abstract class AppLocalizations {
   /// **'Device protection (Play Protect, Auto Blocker) blocked this update. Allow it there, then check again.'**
   String get updateInstallationBlocked;
 
+  /// Update error on Android when Android developer verification refuses the update because the developer is not verified. Shown with a Check again action and install help below.
+  ///
+  /// In en, this message translates to:
+  /// **'Android blocked this update: developer not verified.'**
+  String get updateDeveloperUnverified;
+
+  /// Update error on Android when Android could not complete developer verification, usually without a network connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Android couldn\'t verify this update. Try again online.'**
+  String get updateVerificationUnavailable;
+
+  /// Settings row title under a blocked Android update. Names the Android developer option that allows installing apps from unverified developers.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow apps from unverified developers'**
+  String get updateUnverifiedAllowTitle;
+
+  /// Settings row description under updateUnverifiedAllowTitle: where the option is and Android's one-time 24-hour waiting period.
+  ///
+  /// In en, this message translates to:
+  /// **'In Developer options. Android waits 24 hours once.'**
+  String get updateUnverifiedAllowDescription;
+
+  /// Button that opens the Android install guide web page.
+  ///
+  /// In en, this message translates to:
+  /// **'Install guide'**
+  String get updateInstallGuideAction;
+
+  /// Settings row title under a blocked Android update; its description is the adb command that installs the release from a computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Install from a computer'**
+  String get updateAdbInstallTitle;
+
   /// Update error message on Android shown when the update package conflicts with the installed app, for example a different signature.
   ///
   /// In en, this message translates to:

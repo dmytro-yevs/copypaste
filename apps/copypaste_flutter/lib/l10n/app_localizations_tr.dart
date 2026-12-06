@@ -279,6 +279,28 @@ class AppLocalizationsTr extends AppLocalizations {
       'Cihaz koruması (Play Protect, Auto Blocker) bu güncellemeyi engelledi. Oradan izin verin, ardından yeniden denetleyin.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android bu güncellemeyi engelledi: geliştirici doğrulanmamış.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android bu güncellemeyi doğrulayamadı. Çevrimiçi yeniden deneyin.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Doğrulanmamış geliştiricilerin uygulamalarına izin ver';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'Geliştirici seçeneklerinde. Android bir kez 24 saat bekler.';
+
+  @override
+  String get updateInstallGuideAction => 'Kurulum kılavuzu';
+
+  @override
+  String get updateAdbInstallTitle => 'Bilgisayardan yükle';
+
+  @override
   String get updateInstallationConflict =>
       'Güncelleme, yüklü uygulamayla çakışıyor.';
 

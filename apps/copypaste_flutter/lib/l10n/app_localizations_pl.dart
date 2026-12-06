@@ -286,6 +286,28 @@ class AppLocalizationsPl extends AppLocalizations {
       'Ochrona urządzenia (Play Protect, Auto Blocker) zablokowała tę aktualizację. Zezwól na nią tam, a następnie sprawdź ponownie.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android zablokował tę aktualizację: niezweryfikowany deweloper.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android nie mógł zweryfikować tej aktualizacji. Spróbuj ponownie online.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Zezwalaj na aplikacje niezweryfikowanych deweloperów';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'W Opcjach programisty. Android raz czeka 24 godziny.';
+
+  @override
+  String get updateInstallGuideAction => 'Instrukcja';
+
+  @override
+  String get updateAdbInstallTitle => 'Zainstaluj z komputera';
+
+  @override
   String get updateInstallationConflict =>
       'Aktualizacja powoduje konflikt z zainstalowaną aplikacją.';
 

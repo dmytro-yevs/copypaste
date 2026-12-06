@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:copypaste_flutter/features/update/update.dart';
+import 'package:copypaste_flutter/platform/clipboard/clipboard_writer.dart';
 import 'package:copypaste_flutter/platform/update/app_update_platform.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -221,6 +222,38 @@ void main() {
       'Allow it there, then check again.',
     );
   });
+
+  test(
+    'offers the unverified-app ways out when Android refuses the developer',
+    () async {
+      final completion = Completer<AppUpdateInstallResult>();
+      final platform = _FakeUpdatePlatform(installCompletion: completion);
+      final clipboard = _RecordingClipboard();
+      final controller = AppUpdateController(
+        repository: _FakeUpdateRepository(release: _release()),
+        platform: platform,
+        clipboard: clipboard,
+      );
+      addTearDown(controller.dispose);
+      await controller.initialize();
+
+      final installation = controller.install();
+      await Future<void>.delayed(Duration.zero);
+      completion.completeError(PlatformException(code: 'developer_unverified'));
+      await installation;
+      expect(controller.phase, AppUpdatePhase.error);
+      expect(controller.developerUnverified, isTrue);
+      expect(await controller.copyAdbInstallCommand(), isTrue);
+      expect(clipboard.text, 'adb install -r CopyPaste-v1.0.1-android.apk');
+      expect(await controller.openInstallGuide(), isTrue);
+      expect(platform.openedReleasePages, [
+        AppUpdateController.androidInstallGuide,
+      ]);
+
+      await controller.check();
+      expect(controller.developerUnverified, isFalse);
+    },
+  );
 
   test('reads the installed version after Android confirms success', () async {
     final completion = Completer<AppUpdateInstallResult>();
@@ -758,4 +791,11 @@ class _PendingUpdateRepository extends _FakeUpdateRepository {
     required Version currentVersion,
     required AppUpdateTarget target,
   }) => lookup;
+}
+
+class _RecordingClipboard implements ClipboardWriter {
+  String? text;
+
+  @override
+  Future<void> writeText(String text) async => this.text = text;
 }

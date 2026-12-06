@@ -260,6 +260,27 @@ class AppLocalizationsKo extends AppLocalizations {
       '기기 보호 기능(Play Protect, Auto Blocker)이 이 업데이트를 차단했습니다. 해당 설정에서 허용한 다음 다시 확인하십시오.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android가 이 업데이트를 차단했습니다: 확인되지 않은 개발자입니다.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android가 이 업데이트를 확인하지 못했습니다. 온라인에서 다시 시도하세요.';
+
+  @override
+  String get updateUnverifiedAllowTitle => '확인되지 않은 개발자의 앱 허용';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      '개발자 옵션에서 설정합니다. 처음 한 번 24시간 기다립니다.';
+
+  @override
+  String get updateInstallGuideAction => '설치 가이드';
+
+  @override
+  String get updateAdbInstallTitle => '컴퓨터에서 설치';
+
+  @override
   String get updateInstallationConflict => '업데이트가 설치된 앱과 충돌합니다.';
 
   @override

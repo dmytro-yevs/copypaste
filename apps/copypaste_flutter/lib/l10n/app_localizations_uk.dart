@@ -282,6 +282,28 @@ class AppLocalizationsUk extends AppLocalizations {
       'Захист пристрою (Play Protect, Auto Blocker) заблокував це оновлення. Дозвольте його там, а потім перевірте знову.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android заблокував оновлення: розробника не верифіковано.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android не зміг перевірити оновлення. Спробуйте знову онлайн.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Дозволити застосунки неверифікованих розробників';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'У параметрах розробника. Android один раз чекає 24 години.';
+
+  @override
+  String get updateInstallGuideAction => 'Інструкція';
+
+  @override
+  String get updateAdbInstallTitle => 'Встановити з комп’ютера';
+
+  @override
   String get updateInstallationConflict =>
       'Оновлення конфліктує зі встановленою програмою.';
 
