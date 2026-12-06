@@ -3743,6 +3743,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The module catalog signature is invalid.';
 
   @override
+  String get modulesCatalogOutdated => 'The module catalog is out of date.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Couldn\'t connect to the module marketplace.';
 

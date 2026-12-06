@@ -3853,6 +3853,9 @@ class AppLocalizationsUk extends AppLocalizations {
       'Підпис каталогу модулів недійсний.';
 
   @override
+  String get modulesCatalogOutdated => 'Каталог модулів застарів.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Не вдалося під’єднатися до каталогу модулів.';
 

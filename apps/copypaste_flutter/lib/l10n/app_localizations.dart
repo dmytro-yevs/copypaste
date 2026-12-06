@@ -6441,6 +6441,12 @@ abstract class AppLocalizations {
   /// **'The module catalog signature is invalid.'**
   String get modulesCatalogSignatureInvalid;
 
+  /// Error shown when the module marketplace list is older than one already seen or past its signed expiry.
+  ///
+  /// In en, this message translates to:
+  /// **'The module catalog is out of date.'**
+  String get modulesCatalogOutdated;
+
   /// Error shown when the module marketplace cannot be reached.
   ///
   /// In en, this message translates to:

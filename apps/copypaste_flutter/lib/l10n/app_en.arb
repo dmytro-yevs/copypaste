@@ -4634,6 +4634,10 @@
   "@modulesCatalogSignatureInvalid": {
     "description": "Error shown when the downloaded module marketplace list fails its signature check."
   },
+  "modulesCatalogOutdated": "The module catalog is out of date.",
+  "@modulesCatalogOutdated": {
+    "description": "Error shown when the module marketplace list is older than one already seen or past its signed expiry."
+  },
   "modulesMarketplaceConnectFailed": "Couldn't connect to the module marketplace.",
   "@modulesMarketplaceConnectFailed": {
     "description": "Error shown when the module marketplace cannot be reached."

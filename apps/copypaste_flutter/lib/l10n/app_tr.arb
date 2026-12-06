@@ -1053,6 +1053,7 @@
   "modulesPlatformsUnknown": "Platformlar: Bilinmiyor",
   "modulesPlatforms": "Platformlar: {platforms}",
   "modulesCatalogSignatureInvalid": "Modül kataloğunun imzası geçersiz.",
+  "modulesCatalogOutdated": "Modül kataloğu güncel değil.",
   "modulesMarketplaceConnectFailed": "Modül mağazasına bağlanılamadı.",
   "modulesMarketplaceTimeout": "Modül mağazası yanıt vermedi.",
   "modulesIncompatible": "Bu modül bu cihazla uyumlu değil.",

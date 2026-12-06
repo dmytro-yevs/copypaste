@@ -3857,6 +3857,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'La signature du catalogue de modules n’est pas valide.';
 
   @override
+  String get modulesCatalogOutdated => 'Le catalogue de modules est obsolète.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Impossible de se connecter au catalogue de modules.';
 

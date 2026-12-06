@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:pub_semver/pub_semver.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../shared/security/minisign_verifier.dart';
 import '../../../l10n/l10n.dart';
@@ -26,17 +27,20 @@ class GitHubModuleMarketplaceRepository implements ModuleMarketplaceRepository {
     required Future<ModuleMarketplaceTarget> Function() currentTarget,
     HttpClient? client,
     MinisignVerifier? signatureVerifier,
+    SharedPreferencesAsync? preferences,
   }) : _temporaryDirectory = temporaryDirectory,
        _currentTarget = currentTarget,
        _client = client ?? HttpClient(),
        _signatureVerifier =
            signatureVerifier ??
-           MinisignVerifier(publicKeyBase64: copyPasteUpdaterPublicKey);
+           MinisignVerifier(publicKeyBase64: copyPasteUpdaterPublicKey),
+       _injectedPreferences = preferences;
 
   static final _catalogUri = Uri.https(
     'github.com',
     '${moduleRepositoryPath}modules/$moduleCatalogName',
   );
+  static const _catalogSequenceKey = 'modules.catalog_sequence.v1';
   final Future<Directory> Function() _temporaryDirectory;
   final Future<ModuleMarketplaceTarget> Function() _currentTarget;
   final HttpClient _client;
@@ -45,6 +49,8 @@ class GitHubModuleMarketplaceRepository implements ModuleMarketplaceRepository {
     userAgent: 'CopyPaste modules',
   );
   final MinisignVerifier _signatureVerifier;
+  final SharedPreferencesAsync? _injectedPreferences;
+  late final _preferences = _injectedPreferences ?? SharedPreferencesAsync();
 
   @override
   Future<List<MarketplaceModule>> list() async {
@@ -75,10 +81,21 @@ class GitHubModuleMarketplaceRepository implements ModuleMarketplaceRepository {
           AppStrings.current.modulesCatalogSignatureInvalid,
         );
       }
-      return const ModuleCatalogParser().parse(
-        await catalog.readAsString(),
+      final body = await catalog.readAsString();
+      final lastSequence = await _preferences.getInt(_catalogSequenceKey);
+      final sequence = const ModuleCatalogParser().acceptedSequence(
+        body,
+        lastSequence: lastSequence,
+        now: DateTime.now(),
+      );
+      final modules = const ModuleCatalogParser().parse(
+        body,
         await _currentTarget(),
       );
+      if (sequence != null && sequence != lastSequence) {
+        await _preferences.setInt(_catalogSequenceKey, sequence);
+      }
+      return modules;
     } on SocketException {
       throw ModulesException(
         AppStrings.current.modulesMarketplaceConnectFailed,
@@ -194,6 +211,43 @@ void validateModuleAssetUri(Uri uri) {
 
 class ModuleCatalogParser {
   const ModuleCatalogParser();
+
+  /// The signed sequence of a catalog no older than [lastSequence], or null
+  /// for one published before catalogs had it, accepted only until a
+  /// sequenced one was seen. Refusing older or expired catalogs keeps a
+  /// replayed signed catalog from rolling modules back or freezing updates.
+  int? acceptedSequence(
+    String body, {
+    required int? lastSequence,
+    required DateTime now,
+  }) {
+    final strings = AppStrings.current;
+    final Object? data;
+    try {
+      data = jsonDecode(body);
+    } on FormatException {
+      throw ModulesException(strings.modulesCatalogInvalid);
+    }
+    if (data is! Map<String, dynamic>) {
+      throw ModulesException(strings.modulesCatalogInvalid);
+    }
+    final sequence = data['sequence'];
+    final expires = data['expires'];
+    if (sequence == null && expires == null) {
+      if (lastSequence != null) {
+        throw ModulesException(strings.modulesCatalogOutdated);
+      }
+      return null;
+    }
+    final expiry = expires is String ? DateTime.tryParse(expires) : null;
+    if (sequence is! int || sequence < 0 || expiry == null || !expiry.isUtc) {
+      throw ModulesException(strings.modulesCatalogInvalid);
+    }
+    if (sequence < (lastSequence ?? 0) || !now.isBefore(expiry)) {
+      throw ModulesException(strings.modulesCatalogOutdated);
+    }
+    return sequence;
+  }
 
   List<MarketplaceModule> parse(String body, ModuleMarketplaceTarget target) {
     try {

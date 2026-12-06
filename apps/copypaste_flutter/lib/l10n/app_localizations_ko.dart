@@ -3576,6 +3576,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modulesCatalogSignatureInvalid => '모듈 카탈로그 서명이 유효하지 않습니다.';
 
   @override
+  String get modulesCatalogOutdated => '모듈 카탈로그가 오래되었습니다.';
+
+  @override
   String get modulesMarketplaceConnectFailed => '모듈 마켓플레이스에 연결할 수 없습니다.';
 
   @override

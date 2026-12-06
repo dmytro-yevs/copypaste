@@ -1053,6 +1053,7 @@
   "modulesPlatformsUnknown": "Платформи: невідомо",
   "modulesPlatforms": "Платформи: {platforms}",
   "modulesCatalogSignatureInvalid": "Підпис каталогу модулів недійсний.",
+  "modulesCatalogOutdated": "Каталог модулів застарів.",
   "modulesMarketplaceConnectFailed": "Не вдалося під’єднатися до каталогу модулів.",
   "modulesMarketplaceTimeout": "Каталог модулів не відповів.",
   "modulesIncompatible": "Цей модуль несумісний із цим пристроєм.",

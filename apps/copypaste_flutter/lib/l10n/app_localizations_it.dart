@@ -3856,6 +3856,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'La firma del catalogo dei moduli non è valida.';
 
   @override
+  String get modulesCatalogOutdated =>
+      'Il catalogo dei moduli non è aggiornato.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Impossibile connettersi al Marketplace dei moduli.';
 

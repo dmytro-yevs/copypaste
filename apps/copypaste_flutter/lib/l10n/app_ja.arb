@@ -1053,6 +1053,7 @@
   "modulesPlatformsUnknown": "プラットフォーム：不明",
   "modulesPlatforms": "プラットフォーム：{platforms}",
   "modulesCatalogSignatureInvalid": "モジュールカタログの署名が無効です。",
+  "modulesCatalogOutdated": "モジュールカタログが古くなっています。",
   "modulesMarketplaceConnectFailed": "モジュールマーケットプレイスに接続できませんでした。",
   "modulesMarketplaceTimeout": "モジュールマーケットプレイスから応答がありませんでした。",
   "modulesIncompatible": "このモジュールはこのデバイスと互換性がありません。",

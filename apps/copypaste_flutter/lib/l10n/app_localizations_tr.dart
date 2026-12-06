@@ -3777,6 +3777,9 @@ class AppLocalizationsTr extends AppLocalizations {
       'Modül kataloğunun imzası geçersiz.';
 
   @override
+  String get modulesCatalogOutdated => 'Modül kataloğu güncel değil.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Modül mağazasına bağlanılamadı.';
 

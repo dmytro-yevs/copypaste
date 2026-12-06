@@ -1053,6 +1053,7 @@
   "modulesPlatformsUnknown": "平台：未知",
   "modulesPlatforms": "平台：{platforms}",
   "modulesCatalogSignatureInvalid": "模块目录签名无效。",
+  "modulesCatalogOutdated": "模块目录已过期。",
   "modulesMarketplaceConnectFailed": "无法连接模块市场。",
   "modulesMarketplaceTimeout": "模块市场无响应。",
   "modulesIncompatible": "此模块与此设备不兼容。",

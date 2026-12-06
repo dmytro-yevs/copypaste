@@ -1053,6 +1053,7 @@
   "modulesPlatformsUnknown": "Plataformas: desconocidas",
   "modulesPlatforms": "Plataformas: {platforms}",
   "modulesCatalogSignatureInvalid": "La firma del catálogo de módulos no es válida.",
+  "modulesCatalogOutdated": "El catálogo de módulos está desactualizado.",
   "modulesMarketplaceConnectFailed": "No se pudo conectar con el catálogo de módulos.",
   "modulesMarketplaceTimeout": "El catálogo de módulos no respondió.",
   "modulesIncompatible": "Este módulo no es compatible con este dispositivo.",

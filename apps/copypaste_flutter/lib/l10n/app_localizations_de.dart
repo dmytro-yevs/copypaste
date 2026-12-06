@@ -3837,6 +3837,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die Signatur des Modulkatalogs ist ungültig.';
 
   @override
+  String get modulesCatalogOutdated => 'Der Modulkatalog ist veraltet.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Verbindung zum Modul-Marktplatz fehlgeschlagen.';
 

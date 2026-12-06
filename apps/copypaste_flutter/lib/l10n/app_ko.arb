@@ -1053,6 +1053,7 @@
   "modulesPlatformsUnknown": "플랫폼: 알 수 없음",
   "modulesPlatforms": "플랫폼: {platforms}",
   "modulesCatalogSignatureInvalid": "모듈 카탈로그 서명이 유효하지 않습니다.",
+  "modulesCatalogOutdated": "모듈 카탈로그가 오래되었습니다.",
   "modulesMarketplaceConnectFailed": "모듈 마켓플레이스에 연결할 수 없습니다.",
   "modulesMarketplaceTimeout": "모듈 마켓플레이스가 응답하지 않았습니다.",
   "modulesIncompatible": "이 모듈은 이 기기와 호환되지 않습니다.",

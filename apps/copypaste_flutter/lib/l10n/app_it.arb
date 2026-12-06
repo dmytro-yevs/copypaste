@@ -1053,6 +1053,7 @@
   "modulesPlatformsUnknown": "Piattaforme: sconosciute",
   "modulesPlatforms": "Piattaforme: {platforms}",
   "modulesCatalogSignatureInvalid": "La firma del catalogo dei moduli non è valida.",
+  "modulesCatalogOutdated": "Il catalogo dei moduli non è aggiornato.",
   "modulesMarketplaceConnectFailed": "Impossibile connettersi al Marketplace dei moduli.",
   "modulesMarketplaceTimeout": "Il Marketplace dei moduli non ha risposto.",
   "modulesIncompatible": "Questo modulo non è compatibile con questo dispositivo.",

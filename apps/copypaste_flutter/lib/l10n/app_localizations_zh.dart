@@ -3485,6 +3485,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modulesCatalogSignatureInvalid => '模块目录签名无效。';
 
   @override
+  String get modulesCatalogOutdated => '模块目录已过期。';
+
+  @override
   String get modulesMarketplaceConnectFailed => '无法连接模块市场。';
 
   @override

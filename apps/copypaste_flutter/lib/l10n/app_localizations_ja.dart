@@ -3594,6 +3594,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get modulesCatalogSignatureInvalid => 'モジュールカタログの署名が無効です。';
 
   @override
+  String get modulesCatalogOutdated => 'モジュールカタログが古くなっています。';
+
+  @override
   String get modulesMarketplaceConnectFailed => 'モジュールマーケットプレイスに接続できませんでした。';
 
   @override

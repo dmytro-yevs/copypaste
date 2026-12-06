@@ -10,7 +10,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from catalog import (LEGACY_CATALOG_NAME, LINUX_CATALOG_NAME, REPOSITORY,
-                     build_catalog, verify_signature)
+                     build_catalog, refresh_catalog, verify_signature)
 
 
 def download_optional(url, maximum_bytes):
@@ -43,11 +43,26 @@ def previous_linux_catalog():
     return legacy if linux is None else linux
 
 
+def write_catalog(catalog):
+    Path("dist").mkdir(exist_ok=True)
+    Path(f"dist/{LINUX_CATALOG_NAME}").write_text(
+        json.dumps(catalog, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+
+
 def main():
     repository = os.environ["GITHUB_REPOSITORY"]
     if repository != "dmytro-yevs/copypaste":
         raise ValueError("Marketplace publication is restricted to the first-party repository")
     tag = os.environ["MODULE_RELEASE_TAG"]
+    if not tag:
+        # Without a release, re-sign the live modules so the signed expiry never lapses.
+        previous = load_published_catalog(LINUX_CATALOG_NAME)
+        if previous is None:
+            raise ValueError("There is no published marketplace catalog to refresh")
+        catalog = refresh_catalog(previous)
+        write_catalog(catalog)
+        print(f"Refreshed the marketplace catalog of {len(catalog['modules'])} modules")
+        return
     if not re.fullmatch(r"module-copypaste\.[a-z0-9.-]+-v[0-9]+\.[0-9]+\.[0-9]+", tag):
         raise ValueError("Invalid qualified module release tag")
     result = subprocess.run([
@@ -75,8 +90,7 @@ def main():
             raise ValueError("Could not confirm the marketplace release is absent")
         Path("dist/create-marketplace-release").touch()
     catalog = build_catalog(packages.glob("*.cpmodule"), tag, previous)
-    Path(f"dist/{LINUX_CATALOG_NAME}").write_text(
-        json.dumps(catalog, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    write_catalog(catalog)
     print(f"Prepared {len(catalog['modules'])} Linux-capable marketplace modules")
 
 

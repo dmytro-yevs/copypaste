@@ -3850,6 +3850,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'A assinatura do catálogo de módulos é inválida.';
 
   @override
+  String get modulesCatalogOutdated =>
+      'O catálogo de módulos está desatualizado.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Não foi possível conectar à loja de módulos.';
 

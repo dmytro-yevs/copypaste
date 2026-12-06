@@ -3861,6 +3861,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Podpis katalogu modułów jest nieprawidłowy.';
 
   @override
+  String get modulesCatalogOutdated => 'Katalog modułów jest nieaktualny.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Nie można połączyć się z katalogiem modułów.';
 

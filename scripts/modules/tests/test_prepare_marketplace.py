@@ -118,6 +118,22 @@ class PublicationPreparationTest(unittest.TestCase):
         self.assertEqual(run.call_count, 2)
         self.assertFalse(Path("dist/create-marketplace-release").exists())
 
+    def test_refresh_re_signs_live_modules_with_a_newer_sequence_and_expiry(self):
+        live = {"schema_version": 1, "sequence": 5, "expires": "2000-01-01T00:00:00Z",
+                "modules": [{"id": "copypaste.ocr"}]}
+        with patch.dict(os.environ, {"MODULE_RELEASE_TAG": ""}), \
+                patch.object(prepare, "download_optional", side_effect=[json.dumps(live).encode(), b"c2lnbmF0dXJl"]), \
+                patch.object(prepare, "verify_signature"), \
+                patch.object(prepare.subprocess, "run") as run:
+            prepare.main()
+        run.assert_not_called()
+        refreshed = json.loads(Path("dist/modules-v2.json").read_text())
+        self.assertEqual(refreshed["modules"], live["modules"])
+        issued = catalog.datetime.fromtimestamp(refreshed["sequence"], catalog.timezone.utc)
+        self.assertEqual(refreshed["expires"], (issued + catalog.CATALOG_LIFETIME).strftime("%Y-%m-%dT%H:%M:%SZ"))
+        with self.assertRaisesRegex(ValueError, "must advance"):
+            catalog.refresh_catalog({**live, "sequence": refreshed["sequence"] + 86400})
+
     def test_draft_and_prerelease_packages_cannot_become_public_catalog_entries(self):
         for draft, prerelease in [(True, False), (False, True)]:
             with patch.object(prepare.subprocess, "run", return_value=self.release(draft, prerelease)) as run:
