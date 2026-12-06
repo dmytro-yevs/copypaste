@@ -15,8 +15,12 @@ pub use bounds::{check_count, check_id, check_len, check_summaries, ProtocolErro
 
 /// Newest message set this build speaks. Bumped whenever two builds would
 /// disagree on a field. v11 moved item payloads out of JSON into the binary
-/// items envelope.
-pub const PROTOCOL_VERSION: u32 = 11;
+/// items envelope; v12 adds each item's extra representations to it.
+pub const PROTOCOL_VERSION: u32 = 12;
+
+/// The first message set whose items carry extra representations. A session
+/// negotiated below it sends the primary payload alone.
+pub const REPRESENTATIONS_PROTOCOL_VERSION: u32 = 12;
 
 /// Oldest message set this build still speaks. Released v11 builds accept only
 /// `protocol_version == 11`, so they keep syncing with a newer build only
@@ -170,6 +174,10 @@ pub struct SyncItem {
     pub pin_order: Option<f64>,
     #[serde(default)]
     pub pin_updated_at: i64,
+    /// The copy's other forms (formatted text, an image, links). Their bytes
+    /// travel raw after the envelope header, as the payload's do.
+    #[serde(skip)]
+    pub representations: Vec<copypaste_payload::Representation>,
 }
 
 impl SyncItem {
@@ -207,6 +215,7 @@ mod tests {
 
     fn item(id: &str, content: &str) -> SyncItem {
         SyncItem {
+            representations: Vec::new(),
             item_id: id.into(),
             content: content.into(),
             binary_content: Vec::new(),

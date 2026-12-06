@@ -258,6 +258,16 @@ impl SyncMessage {
                         max: MAX_ITEM_BYTES_PER_MESSAGE,
                     });
                 }
+                let extras = items
+                    .iter()
+                    .map(super::SyncItem::representation_bytes)
+                    .fold(0usize, usize::saturating_add);
+                if extras > copypaste_ipc::MAX_REPRESENTATION_BYTES {
+                    return Err(ProtocolError::BatchTooLarge {
+                        bytes: extras,
+                        max: copypaste_ipc::MAX_REPRESENTATION_BYTES,
+                    });
+                }
             }
             Self::Done => {}
             Self::FileRequest {
@@ -454,6 +464,7 @@ mod tests {
 
     fn item(id: &str, content: &str) -> SyncItem {
         SyncItem {
+            representations: Vec::new(),
             item_id: id.into(),
             content: content.into(),
             binary_content: Vec::new(),
@@ -612,6 +623,7 @@ mod tests {
         let bytes = vec![0, 0xff, 7, 0x80];
         let message = SyncMessage::Items {
             items: vec![SyncItem {
+                representations: Vec::new(),
                 item_id: "binary".into(),
                 content: String::new(),
                 binary_content: bytes.clone(),
@@ -1116,6 +1128,7 @@ mod tests {
         let content = "\0".repeat(MAX_CONTENT_BYTES);
         let message = SyncMessage::Items {
             items: vec![SyncItem {
+                representations: Vec::new(),
                 item_id: "nul-text".into(),
                 content_hash: plaintext_content_hash(content.as_bytes()),
                 content,

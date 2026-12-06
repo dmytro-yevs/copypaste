@@ -515,6 +515,7 @@ fn remote_version<'a>(
     text: Option<&'a str>,
 ) -> RemoteVersion<'a> {
     RemoteVersion {
+        representations: &[],
         item_id,
         content: text.unwrap_or(""),
         binary_content: (!item.deleted

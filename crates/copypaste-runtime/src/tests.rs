@@ -579,6 +579,7 @@ async fn history_query_uses_the_local_facet_identity_for_local_captures() {
     runtime
         .source
         .apply_version(&copypaste_core::RemoteVersion {
+            representations: &[],
             item_id: "remote-item",
             content: "remote text",
             binary_content: None,
@@ -646,6 +647,7 @@ fn a_remote_item_uses_persisted_peer_metadata_instead_of_local_identity() {
     runtime
         .source
         .apply_version(&copypaste_core::RemoteVersion {
+            representations: &[],
             item_id: "remote-item",
             content: "remote text",
             binary_content: None,
@@ -1101,6 +1103,7 @@ fn the_opened_runtime_applies_received_content_through_its_platform_writer() {
     )
     .unwrap();
     let incoming = copypaste_core::RemoteVersion {
+        representations: &[],
         item_id: "incoming",
         content: "from another device",
         binary_content: None,
@@ -1132,6 +1135,7 @@ fn the_opened_runtime_applies_received_content_through_its_platform_writer() {
     assert!(runtime
         .source
         .apply_version(&copypaste_core::RemoteVersion {
+            representations: &[],
             created_at: 200,
             ..incoming
         })
@@ -1160,6 +1164,7 @@ fn received_secrets_reach_the_clipboard_with_concealed_native_feedback() {
     )
     .unwrap();
     let incoming = copypaste_core::RemoteVersion {
+        representations: &[],
         item_id: "secret-incoming",
         content: "synthetic confidential text",
         binary_content: None,
@@ -1443,6 +1448,7 @@ fn a_received_file_copy_does_not_write_the_senders_uri() {
     assert!(runtime
         .source
         .apply_version(&copypaste_core::RemoteVersion {
+            representations: &[],
             item_id: "received-paper",
             content: "",
             binary_content: Some(&offer),

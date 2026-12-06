@@ -15,7 +15,9 @@ macro_rules! content_bytes_sql {
             "WHERE k.item_id = clipboard_items.id), 0) + ",
             "COALESCE((SELECT LENGTH(p.ciphertext) FROM shared_binary_payloads p ",
             "JOIN history_file_payloads f ON f.blob_id = p.id ",
-            "WHERE f.item_id = clipboard_items.id), 0)"
+            "WHERE f.item_id = clipboard_items.id), 0) + ",
+            "COALESCE((SELECT SUM(LENGTH(r.ciphertext)) FROM clip_representations r ",
+            "WHERE r.item_id = clipboard_items.id), 0)"
         )
     };
 }

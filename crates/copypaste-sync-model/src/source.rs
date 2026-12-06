@@ -137,6 +137,15 @@ pub trait SyncSource {
     /// than erroring.
     fn fetch(&self, ids: &[String]) -> Result<Vec<SyncItem>, SyncError>;
 
+    /// The extra representations of one live item, plaintext, for a session
+    /// whose peer reads them.
+    fn representations(
+        &self,
+        _id: &str,
+    ) -> Result<Vec<copypaste_payload::Representation>, SyncError> {
+        Ok(Vec::new())
+    }
+
     /// An upper bound on each item's plaintext among `ids`, from local
     /// metadata, so a server can group fetches by size. Ids without a known
     /// size are absent and are fetched one at a time.

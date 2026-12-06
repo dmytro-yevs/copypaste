@@ -153,6 +153,16 @@ impl Store {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
+    /// Whether a live clip still references this local path.
+    pub fn references_file(&self, reference: &str) -> Result<bool, StoreError> {
+        Ok(self.conn()?.query_row(
+            "SELECT EXISTS(SELECT 1 FROM file_references r JOIN clipboard_items i ON i.id = r.item_id \
+             WHERE r.reference = ?1 AND i.deleted = 0)",
+            [reference],
+            |row| row.get(0),
+        )?)
+    }
+
     pub(crate) fn insert_file_reference(
         &self,
         mut item: super::NewItem,

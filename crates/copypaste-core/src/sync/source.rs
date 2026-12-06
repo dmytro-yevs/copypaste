@@ -340,6 +340,7 @@ impl StoreSource {
             (std::mem::take(&mut *self.open(&row).ok()?), Vec::new())
         };
         Some(SyncItem {
+            representations: Vec::new(),
             content,
             binary_content,
             payload_metadata: self.store.payload_metadata_for_sync(&row).ok()?,
@@ -616,6 +617,14 @@ impl SyncSource for StoreSource {
         })
     }
 
+    fn representations(&self, id: &str) -> Result<Vec<crate::Representation>, SyncError> {
+        self.settings_if_sync_enabled()?;
+        super::blocking(|| {
+            crate::representations::open_all(&self.store, &self.keyring.item_key(), id)
+                .map_err(|e| store_error(e, "could not read an item's extra formats"))
+        })
+    }
+
     fn stored_sizes(
         &self,
         ids: &[String],
@@ -640,6 +649,7 @@ impl SyncSource for StoreSource {
             let versions: Vec<RemoteVersion<'_>> = items
                 .iter()
                 .map(|item| RemoteVersion {
+                    representations: &item.representations,
                     item_id: &item.item_id,
                     content: &item.content,
                     binary_content: (!item.binary_content.is_empty())
@@ -822,6 +832,7 @@ mod tests {
 
     fn peer_item(item_id: &str, content: &str, created_at: i64) -> SyncItem {
         SyncItem {
+            representations: Vec::new(),
             item_id: item_id.into(),
             content: content.into(),
             binary_content: Vec::new(),
@@ -872,6 +883,7 @@ mod tests {
         assert!(source.accepts_from(
             "device-b",
             &SyncItem {
+                representations: Vec::new(),
                 origin_device_id: "device-b".into(),
                 ..relayed
             }
@@ -1101,6 +1113,7 @@ mod tests {
             .unwrap());
         assert!(source
             .apply(SyncItem {
+                representations: Vec::new(),
                 item_id: "device-b-item".into(),
                 origin_device_id: "device-b".into(),
                 ..peer_item("device-b-item", "same clipboard text", created_at)
@@ -1168,6 +1181,7 @@ mod tests {
         let live = f.store.version("deleted").unwrap().unwrap();
         assert!(source
             .apply(SyncItem {
+                representations: Vec::new(),
                 item_id: "deleted".into(),
                 content: String::new(),
                 binary_content: Vec::new(),
@@ -1313,6 +1327,7 @@ mod tests {
 
         assert!(source
             .apply(SyncItem {
+                representations: Vec::new(),
                 content: String::new(),
                 deleted: true,
                 created_at: local.created_at + 1,

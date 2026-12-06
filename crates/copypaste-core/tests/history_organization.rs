@@ -81,6 +81,7 @@ fn transfer(
             target_keys,
             "receiver",
             &RemoteVersion {
+                representations: &[],
                 item_id: &row.id,
                 content,
                 binary_content: (binary && !row.deleted).then_some(bytes.as_slice()),
@@ -702,6 +703,7 @@ fn a_record_of_an_unknown_kind_is_declined_and_never_becomes_a_clip() {
         &key,
         "receiver",
         &RemoteVersion {
+            representations: &[],
             item_id: &id,
             content: "",
             binary_content: Some(text.as_bytes()),
@@ -844,6 +846,7 @@ fn clip_notes_wait_for_their_clip_and_only_notes_accept_a_tombstone() {
         &kb,
         "receiver",
         &RemoteVersion {
+            representations: &[],
             item_id: &snippet_row.id,
             content: "",
             binary_content: None,

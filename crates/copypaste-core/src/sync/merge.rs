@@ -129,6 +129,9 @@ pub struct RemoteVersion<'a> {
     pub origin_device_id: &'a str,
     pub app_bundle_id: Option<&'a str>,
     pub app_name: Option<&'a str>,
+    /// The copy's other forms, when the transport carried them. A version
+    /// without them replaces whatever extras the local row had.
+    pub representations: &'a [crate::Representation],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -381,10 +384,12 @@ fn apply_remote_version_with_pin_state(
     let Some(prepared) = prepare_remote_version(keyring, here, incoming, pin_state, local)? else {
         return Ok(false);
     };
-    let stored = store.upsert(&prepared.as_incoming()).map_err(|e| {
-        warn!(error = ?e, "could not store an incoming item");
-        MergeError::StoreCause(super::diagnostics::store(&e))
-    })?;
+    let stored = store
+        .upsert_with_representations(&prepared.as_incoming(), prepared.representations())
+        .map_err(|e| {
+            warn!(error = ?e, "could not store an incoming item");
+            MergeError::StoreCause(super::diagnostics::store(&e))
+        })?;
     if stored {
         debug!(id = %incoming.item_id, deleted = incoming.deleted, "applied a remote version");
         if incoming.content_type == crate::storage::organization::CONTENT_TYPE {
@@ -453,6 +458,7 @@ mod tests {
         let f = fixture();
         let payload = b"not actually a PDF";
         let incoming = RemoteVersion {
+            representations: &[],
             item_id: "file-a",
             content: "",
             binary_content: Some(payload),
@@ -477,6 +483,7 @@ mod tests {
         let f = fixture();
         let metadata = r#"{"filename":"report.pdf","mime_type":"application/pdf","source_reference":"/Users/person/Documents/report.pdf"}"#;
         let incoming = RemoteVersion {
+            representations: &[],
             item_id: "file-with-source",
             content: "",
             binary_content: Some(b"file bytes"),
@@ -512,6 +519,7 @@ mod tests {
         );
         let descriptor = br#"{"size_bytes":4,"sha256":"","source_version":"0123456789abcdef0123456789abcdef","source_reference":"/Users/person/Documents/report.pdf"}"#;
         let incoming = RemoteVersion {
+            representations: &[],
             item_id: "file-with-sealed-path",
             content: "",
             binary_content: Some(descriptor),
@@ -544,6 +552,7 @@ mod tests {
     fn a_non_text_remote_version_is_refused_before_storage() {
         let f = fixture();
         let applied = f.apply(&RemoteVersion {
+            representations: &[],
             content_type: "image/png",
             ..version("image", "encoded image stand-in", 1_000)
         });
@@ -592,6 +601,7 @@ mod tests {
             }
             let exact_text = (!binary).then(|| String::from_utf8(exact.clone()).unwrap());
             let exact_incoming = RemoteVersion {
+                representations: &[],
                 item_id: "shared",
                 content: exact_text.as_deref().unwrap_or(""),
                 binary_content: binary.then_some(exact.as_slice()),
@@ -616,6 +626,7 @@ mod tests {
             oversized.push(0);
             let oversized_text = (!binary).then(|| String::from_utf8(oversized.clone()).unwrap());
             let oversized_incoming = RemoteVersion {
+                representations: &[],
                 item_id: "shared",
                 content: oversized_text.as_deref().unwrap_or(""),
                 binary_content: binary.then_some(oversized.as_slice()),
@@ -657,6 +668,7 @@ mod tests {
         let cloud = f.apply(&version("a", "first", 1_000));
         // Peer shape: the sender's hash, which is the same value.
         let peer = f.apply(&RemoteVersion {
+            representations: &[],
             content_hash: Some(&hash),
             ..version("a", "first", 1_000)
         });
@@ -674,6 +686,7 @@ mod tests {
     fn a_live_versions_hash_is_recomputed_and_never_taken_from_the_sender() {
         let f = fixture();
         assert!(f.apply(&RemoteVersion {
+            representations: &[],
             content_hash: Some("0000000000000000000000000000000000000000000000000000000000000000"),
             ..version("a", "the real content", 1_000)
         }));
@@ -700,6 +713,7 @@ mod tests {
         // Same minute bucket, different item, and the collision is exactly what
         // the sender is asking for.
         assert!(f.apply(&RemoteVersion {
+            representations: &[],
             content_hash: Some(&occupied.content_hash),
             ..version("targeted", "the clipping the peer wants suppressed", 1_500)
         }));
@@ -728,6 +742,7 @@ mod tests {
             // The same instant as the version it deletes: the only tie key 2
             // can break, and the whole of the attacker's room.
             f.apply(&RemoteVersion {
+                representations: &[],
                 content: "",
                 deleted: true,
                 content_hash: Some(forged),
@@ -754,6 +769,7 @@ mod tests {
         f.apply(&version("a", "doomed", 1_000));
 
         let applied = f.apply(&RemoteVersion {
+            representations: &[],
             content: "",
             deleted: true,
             // Same instant: only key 3 can decide this.
@@ -771,6 +787,7 @@ mod tests {
         // later-arriving create to lose against.
         let f = fixture();
         assert!(f.apply(&RemoteVersion {
+            representations: &[],
             content: "",
             deleted: true,
             ..version("never-seen", "", 5_000)
@@ -793,6 +810,7 @@ mod tests {
 
         let applied = f.apply_p2p(
             &RemoteVersion {
+                representations: &[],
                 content: "",
                 deleted: true,
                 ..version("keeper", "", stamp)
@@ -812,6 +830,7 @@ mod tests {
     fn a_newer_p2p_pin_does_not_replace_older_content() {
         let f = fixture_named("beta");
         let local = RemoteVersion {
+            representations: &[],
             item_id: "shared",
             content: "new content",
             binary_content: None,
@@ -827,6 +846,7 @@ mod tests {
         assert!(f.apply(&local));
 
         let stale = RemoteVersion {
+            representations: &[],
             item_id: "shared",
             content: "stale content",
             binary_content: None,
@@ -899,6 +919,7 @@ mod tests {
         assert_eq!(mine.origin_device_id, "", "a capture records no origin");
 
         assert!(!f.apply(&RemoteVersion {
+            representations: &[],
             origin_device_id: &f.here,
             ..version("mine", "mine", 1_000)
         }));

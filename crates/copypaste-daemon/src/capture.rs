@@ -132,6 +132,13 @@ use crate::AppState;
 /// live setting.
 pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> anyhow::Result<()> {
     state.set_capture_running(true);
+    // Copies kept as files whose clips were removed while the daemon was down.
+    let sweeper = Arc::clone(&state);
+    drop(tokio::task::spawn_blocking(move || {
+        if let Some(data_dir) = sweeper.db_path().parent() {
+            crate::clipboard::spill::Spill::sweep(data_dir, sweeper.store());
+        }
+    }));
     info!(
         backend = state.backend_name(),
         interval_ms = state.settings().get().poll_interval_ms,
@@ -316,9 +323,18 @@ fn tick(state: &AppState, slot: &mut Option<PendingCapture>) -> CaptureOutcome {
             if slot.is_none() {
                 // Drop the clipboard guard before storage and publication. The
                 // settings authority remains held for this entire attempt.
-                let capture = state
-                    .clipboard()
-                    .poll_with_policy(crate::clipboard::CapturePolicy::new(&settings));
+                let (capture, refused) = {
+                    let mut clipboard = state.clipboard();
+                    let before = clipboard.rejected_too_large_count();
+                    let capture =
+                        clipboard.poll_with_policy(crate::clipboard::CapturePolicy::new(&settings));
+                    (capture, clipboard.rejected_too_large_count() > before)
+                };
+                if refused {
+                    // Subscribers read the grown counter from the status and
+                    // tell the user the copy was not saved.
+                    state.note_capture_state_changed();
+                }
                 let Some(capture) = capture else {
                     return CaptureOutcome::NoCapture;
                 };
@@ -455,6 +471,7 @@ fn persist_pending(
             // whether to notify (parity finding 18).
             announce_capture(state, item.created_at, &item.id);
             state.finish_capture(&item.id, &plan);
+            sweep_spilled(state, &pending.capture);
             *slot = None;
             CaptureOutcome::Stored
         }
@@ -466,6 +483,7 @@ fn persist_pending(
             }
             announce_capture(state, item.created_at, &item.id);
             state.finish_capture(&item.id, &plan);
+            sweep_spilled(state, &pending.capture);
             *slot = None;
             CaptureOutcome::Stored
         }
@@ -486,6 +504,21 @@ fn persist_pending(
             *slot = None;
             CaptureOutcome::Failed(error)
         }
+    }
+}
+
+/// A stored copy kept as a file releases the kept files no clip references
+/// any more, such as an earlier one this copy replaced.
+fn sweep_spilled(state: &AppState, capture: &crate::clipboard::Capture) {
+    let Some(data_dir) = state.db_path().parent() else {
+        return;
+    };
+    if capture
+        .file_path
+        .as_deref()
+        .is_some_and(|path| crate::clipboard::spill::Spill::owns(data_dir, path))
+    {
+        crate::clipboard::spill::Spill::sweep(data_dir, state.store());
     }
 }
 
@@ -640,6 +673,7 @@ fn ingest_planned(
                 settings,
                 || state.settings().get().clone(),
                 plan.effects(),
+                plan.extras(&capture.extras),
             )
         }
         (content_type, Some(bytes), None, None)
@@ -661,6 +695,7 @@ fn ingest_planned(
                 payload_metadata.as_ref(),
                 settings,
                 Some(plan.effects()),
+                Some(&capture.extras),
             )
         }
         (copypaste_ipc::content_type::FILE, Some(bytes), None, Some(metadata))
@@ -677,6 +712,7 @@ fn ingest_planned(
                 payload_metadata.as_ref(),
                 settings,
                 Some(plan.effects()),
+                None,
             )
         }
         _ => Err(IngestError::Empty),
@@ -1042,6 +1078,7 @@ mod tests {
 
     fn captured(content: &str, app: Option<SourceApp>) -> crate::clipboard::Capture {
         crate::clipboard::Capture {
+            extras: Vec::new(),
             privacy: Default::default(),
             content: content.to_string(),
             binary_content: None,
@@ -1453,6 +1490,7 @@ mod tests {
             &state,
             &state.settings().get(),
             crate::clipboard::Capture {
+                extras: Vec::new(),
                 privacy: Default::default(),
                 content: String::new(),
                 binary_content: Some(bytes.clone()),
@@ -1493,6 +1531,7 @@ mod tests {
         .unwrap();
 
         let capture = crate::clipboard::Capture {
+            extras: Vec::new(),
             privacy: Default::default(),
             content: String::new(),
             binary_content: None,
@@ -1555,6 +1594,7 @@ mod tests {
             copypaste_core::FileMetadata::new("oversized.bin", "application/octet-stream").unwrap();
 
         let capture = crate::clipboard::Capture {
+            extras: Vec::new(),
             privacy: Default::default(),
             content: String::new(),
             binary_content: None,
@@ -1584,6 +1624,7 @@ mod tests {
                 &state,
                 &state.settings().get(),
                 crate::clipboard::Capture {
+                    extras: Vec::new(),
                     privacy: Default::default(),
                     content: content.to_string(),
                     binary_content: None,
@@ -1735,6 +1776,7 @@ mod tests {
 
     fn deferred_file(path: &std::path::Path) -> crate::clipboard::Capture {
         crate::clipboard::Capture {
+            extras: Vec::new(),
             privacy: Default::default(),
             content: String::new(),
             binary_content: None,

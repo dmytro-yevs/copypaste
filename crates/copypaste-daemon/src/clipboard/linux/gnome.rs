@@ -249,6 +249,7 @@ impl GnomeClipboard {
             (crate::clipboard::format::text_from_utf8(bytes), None)
         };
         Some(Capture {
+            extras: Vec::new(),
             privacy,
             content,
             binary_content,

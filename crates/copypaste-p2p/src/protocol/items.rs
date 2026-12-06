@@ -4,7 +4,9 @@
 //! Layout (big-endian): magic `CPI1` (4, not valid JSON), total envelope
 //! length (4), header length (4), JSON header
 //! `{"items":[metadata…],"payloads":[[len,binary]…]}`, then the payloads
-//! concatenated in item order.
+//! concatenated in item order. From protocol 12 an item's extra
+//! representations follow every payload, listed per item in `extras` as
+//! `[[content_type,len]…]`; a header without `extras` is the v11 envelope.
 //!
 //! The total length lets a receiver allocate once. Noise authenticates every
 //! byte; bounds are checked before payloads are copied.
@@ -24,16 +26,24 @@ const PREFIX_BYTES: usize = 12;
 #[derive(Serialize, Deserialize)]
 struct Payload(u32, bool);
 
+/// One extra representation's content type and length.
+#[derive(Serialize, Deserialize)]
+struct Extra(String, u32);
+
 #[derive(Serialize)]
 struct HeaderOut<'a> {
     items: &'a [SyncItem],
     payloads: Vec<Payload>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    extras: Vec<Vec<Extra>>,
 }
 
 #[derive(Deserialize)]
 struct HeaderIn {
     items: Vec<SyncItem>,
     payloads: Vec<Payload>,
+    #[serde(default)]
+    extras: Vec<Vec<Extra>>,
 }
 
 fn payload(item: &SyncItem) -> (&[u8], bool) {
@@ -71,9 +81,28 @@ impl<'a> ItemsFrame<'a> {
             body = body.saturating_add(bytes.len());
             payloads.push(bytes);
         }
+        let mut extras = Vec::new();
+        if items.iter().any(|item| !item.representations.is_empty()) {
+            for item in items {
+                let mut listed = Vec::with_capacity(item.representations.len());
+                for rep in &item.representations {
+                    let len = u32::try_from(rep.bytes.len()).map_err(|_| {
+                        ProtocolError::ContentTooLarge {
+                            bytes: rep.bytes.len(),
+                            max: MAX_CONTENT_BYTES,
+                        }
+                    })?;
+                    listed.push(Extra(rep.content_type.clone(), len));
+                    body = body.saturating_add(rep.bytes.len());
+                    payloads.push(&rep.bytes);
+                }
+                extras.push(listed);
+            }
+        }
         let header = HeaderOut {
             items,
             payloads: table,
+            extras,
         };
         let header_len = json_len(&header)?;
         let total = PREFIX_BYTES.saturating_add(header_len).saturating_add(body);
@@ -119,8 +148,13 @@ pub(super) fn announced_len(first: &[u8]) -> Option<usize> {
     Some(u32::from_be_bytes(length.try_into().ok()?) as usize)
 }
 
-/// Items without payloads, and each payload's byte range and kind.
-type Layout = (Vec<SyncItem>, Vec<(Range<usize>, bool)>);
+/// Items without payloads, each payload's byte range and kind, and each
+/// item's extra representations as content type and byte range.
+type Layout = (
+    Vec<SyncItem>,
+    Vec<(Range<usize>, bool)>,
+    Vec<Vec<(String, Range<usize>)>>,
+);
 
 fn layout(bytes: &[u8]) -> Result<Layout, ProtocolError> {
     let field = |at: usize| -> Result<usize, ProtocolError> {
@@ -135,9 +169,12 @@ fn layout(bytes: &[u8]) -> Result<Layout, ProtocolError> {
         .filter(|&end| end <= bytes.len())
         .ok_or_else(invalid)?;
     // A serde message can quote header values such as file names.
-    let HeaderIn { items, payloads } =
-        serde_json::from_slice(&bytes[PREFIX_BYTES..header_end]).map_err(|_| invalid())?;
-    if payloads.len() != items.len() {
+    let HeaderIn {
+        items,
+        payloads,
+        extras,
+    } = serde_json::from_slice(&bytes[PREFIX_BYTES..header_end]).map_err(|_| invalid())?;
+    if payloads.len() != items.len() || !(extras.is_empty() || extras.len() == items.len()) {
         return Err(invalid());
     }
     let mut ranges = Vec::with_capacity(payloads.len());
@@ -157,10 +194,41 @@ fn layout(bytes: &[u8]) -> Result<Layout, ProtocolError> {
         ranges.push((at..end, binary));
         at = end;
     }
+    let mut extra_ranges = Vec::with_capacity(extras.len());
+    for listed in extras {
+        let mut item_ranges = Vec::with_capacity(listed.len());
+        for Extra(content_type, len) in listed {
+            let len = len as usize;
+            if len > MAX_CONTENT_BYTES {
+                return Err(ProtocolError::ContentTooLarge {
+                    bytes: len,
+                    max: MAX_CONTENT_BYTES,
+                });
+            }
+            let end = at
+                .checked_add(len)
+                .filter(|&end| end <= bytes.len())
+                .ok_or_else(invalid)?;
+            item_ranges.push((content_type, at..end));
+            at = end;
+        }
+        extra_ranges.push(item_ranges);
+    }
     if at != bytes.len() {
         return Err(invalid());
     }
-    Ok((items, ranges))
+    Ok((items, ranges, extra_ranges))
+}
+
+fn fill_extras(items: &mut [SyncItem], bytes: &[u8], extras: Vec<Vec<(String, Range<usize>)>>) {
+    for (item, listed) in items.iter_mut().zip(extras) {
+        item.representations = listed
+            .into_iter()
+            .map(|(content_type, range)| {
+                copypaste_payload::Representation::new(&content_type, bytes[range].to_vec())
+            })
+            .collect();
+    }
 }
 
 fn fill(item: &mut SyncItem, bytes: Vec<u8>, binary: bool) -> Result<(), ProtocolError> {
@@ -176,10 +244,11 @@ fn fill(item: &mut SyncItem, bytes: Vec<u8>, binary: bool) -> Result<(), Protoco
 }
 
 pub(super) fn decode(bytes: &[u8]) -> Result<Vec<SyncItem>, ProtocolError> {
-    let (mut items, ranges) = layout(bytes)?;
+    let (mut items, ranges, extras) = layout(bytes)?;
     for (item, (range, binary)) in items.iter_mut().zip(ranges) {
         fill(item, bytes[range].to_vec(), binary)?;
     }
+    fill_extras(&mut items, bytes, extras);
     Ok(items)
 }
 
@@ -187,7 +256,8 @@ pub(super) fn decode(bytes: &[u8]) -> Result<Vec<SyncItem>, ProtocolError> {
 /// takes that allocation over instead of being copied. Smaller payloads are
 /// copied so a small item never pins a large buffer.
 pub(super) fn decode_owned(raw: &mut Zeroizing<Vec<u8>>) -> Result<Vec<SyncItem>, ProtocolError> {
-    let (mut items, ranges) = layout(raw)?;
+    let (mut items, ranges, extras) = layout(raw)?;
+    fill_extras(&mut items, &raw[..], extras);
     let reused = ranges
         .iter()
         .enumerate()
@@ -219,6 +289,7 @@ mod tests {
 
     fn item(id: &str, content_type: &str) -> SyncItem {
         SyncItem {
+            representations: Vec::new(),
             item_id: id.into(),
             content: String::new(),
             binary_content: Vec::new(),
@@ -255,6 +326,7 @@ mod tests {
         let mut image = item("image", "image/png");
         image.binary_content = (0..=255).cycle().take(70_000).collect();
         let tombstone = SyncItem {
+            representations: Vec::new(),
             deleted: true,
             ..item("gone", "text")
         };
@@ -274,6 +346,36 @@ mod tests {
         assert_eq!(SyncMessage::decode(&encoded).unwrap(), message);
         let owned = SyncMessage::decode_owned(Zeroizing::new(encoded)).unwrap();
         assert_eq!(owned, message);
+    }
+
+    #[test]
+    fn extra_representations_follow_every_payload_and_round_trip() {
+        let mut text = item("text", "text");
+        text.content = "Hello".into();
+        text.representations = vec![
+            copypaste_payload::Representation::new("text/html", b"<b>Hello</b>".to_vec()),
+            copypaste_payload::Representation::new("image/png", vec![1, 2, 3]),
+        ];
+        let plain = item("plain", "text");
+        let message = SyncMessage::Items {
+            items: vec![text, plain],
+        };
+        let encoded = message.encode().unwrap();
+        assert_eq!(SyncMessage::decode(&encoded).unwrap(), message);
+        assert_eq!(
+            SyncMessage::decode_owned(Zeroizing::new(encoded)).unwrap(),
+            message
+        );
+
+        let header = r#"{"items":[{"item_id":"a","content_type":"text","created_at":1,"deleted":false,"content_hash":"h","origin_device_id":"d","pinned":false,"pin_order":null}],"payloads":[[1,false]],"extras":[[["text/html",2]]]}"#;
+        for short in [&b"x"[..], b"xy"] {
+            assert!(SyncMessage::decode(&envelope(header, short)).is_err());
+        }
+        let SyncMessage::Items { items } = SyncMessage::decode(&envelope(header, b"xyz")).unwrap()
+        else {
+            panic!("wrong variant");
+        };
+        assert_eq!(items[0].representations[0].bytes.as_slice(), b"yz");
     }
 
     #[test]

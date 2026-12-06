@@ -34,6 +34,7 @@ pub(super) struct Prepared {
     pin_updated_at: i64,
     search_text: Option<String>,
     payload_metadata: Option<String>,
+    representations: Vec<crate::SealedRepresentation>,
 }
 
 impl Prepared {
@@ -50,6 +51,10 @@ impl Prepared {
             pin_updated_at: self.pin_updated_at,
             origin_device_id: origin_or(&self.origin_device_id, here).to_string(),
         }
+    }
+
+    pub(super) fn representations(&self) -> &[crate::SealedRepresentation] {
+        &self.representations
     }
 
     pub(super) fn as_incoming(&self) -> IncomingItem<'_> {
@@ -191,6 +196,19 @@ pub(super) fn prepare_remote_version(
         Some((nonce, ciphertext)) => (Some(nonce), Some(ciphertext)),
         None => (None, None),
     };
+    let representations = if incoming.deleted || !representations_admitted(incoming) {
+        Vec::new()
+    } else {
+        crate::representations::seal(
+            incoming.item_id,
+            incoming.representations,
+            &keyring.item_key(),
+        )
+        .map_err(|e| {
+            warn!(error = ?e, "could not seal an incoming item's extra formats");
+            MergeError::Encrypt
+        })?
+    };
     // The P2P wire always supplies both fields. Cloud deliberately does not
     // carry pin state, so its `None` preserves the receiver's local choice.
     let (pinned, pin_order, pin_updated_at) = if incoming.deleted {
@@ -251,7 +269,34 @@ pub(super) fn prepare_remote_version(
             Some(incoming.content.to_string())
         },
         payload_metadata,
+        representations,
     }))
+}
+
+/// Extras are kept only beside text or an image, within the bounds a local
+/// capture keeps, and once per type. A set outside them is dropped whole; the
+/// version itself still applies.
+fn representations_admitted(incoming: &RemoteVersion<'_>) -> bool {
+    use copypaste_ipc::ContentClass;
+    let reps = incoming.representations;
+    let total: usize = reps.iter().map(|rep| rep.bytes.len()).sum();
+    let admitted = matches!(
+        copypaste_ipc::content_type::classify(incoming.content_type),
+        ContentClass::Text | ContentClass::Image
+    ) && reps.len() <= copypaste_ipc::MAX_REPRESENTATIONS
+        && total <= copypaste_ipc::MAX_REPRESENTATION_BYTES
+        && reps.iter().enumerate().all(|(at, rep)| {
+            crate::representations::rank(&rep.content_type) != usize::MAX
+                && rep.content_type != incoming.content_type
+                && !rep.bytes.is_empty()
+                && reps[..at]
+                    .iter()
+                    .all(|earlier| earlier.content_type != rep.content_type)
+        });
+    if !admitted && !reps.is_empty() {
+        warn!("an incoming item's extra formats are outside their bounds; dropping them");
+    }
+    admitted
 }
 
 /// Restores a file's capture path from its sealed descriptor into the local,

@@ -56,6 +56,7 @@ const RESTORED_TABLES: &[&str] = &[
     "file_transfer_staging",
     "downloaded_files",
     "file_copies",
+    "clip_representations",
     "file_transfer_files",
     "file_transfer_chunks",
     "history_file_payloads",
@@ -324,6 +325,10 @@ impl super::Store {
             tx.execute("INSERT INTO file_transfer_chunks SELECT c.* FROM restore_src.file_transfer_chunks c WHERE EXISTS (SELECT 1 FROM restore_src.file_transfer_files f WHERE f.blob_id=c.blob_id) OR EXISTS (SELECT 1 FROM restore_src.file_copies k WHERE k.blob_id=c.blob_id)", [])?;
             tx.execute(
                 "INSERT INTO file_copies SELECT * FROM restore_src.file_copies",
+                [],
+            )?;
+            tx.execute(
+                "INSERT INTO clip_representations SELECT * FROM restore_src.clip_representations",
                 [],
             )?;
             tx.execute(

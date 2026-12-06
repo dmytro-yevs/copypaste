@@ -173,6 +173,7 @@ pub(crate) fn ingest_into_batched(
         batch.settings(),
         Sweep::Deferred,
         None,
+        None,
         DuplicatePayload::Omit,
     )
 }
@@ -284,6 +285,7 @@ pub fn ingest_into_with_capture_source_metadata_with_current_retention(
         settings,
         Sweep::Now(&current_settings),
         None,
+        None,
         DuplicatePayload::Load,
     )
     .map(|(ingested, _)| ingested)
@@ -305,6 +307,7 @@ pub fn ingest_text_with_rules(
     settings: &copypaste_ipc::ConfigData,
     current_settings: impl Fn() -> copypaste_ipc::ConfigData,
     effects: &CaptureEffects,
+    extras: &[crate::Representation],
 ) -> Result<Ingested, IngestError> {
     ingest_text(
         store,
@@ -318,6 +321,7 @@ pub fn ingest_text_with_rules(
         settings,
         Sweep::Now(&current_settings),
         Some(effects),
+        Some(extras),
         DuplicatePayload::Omit,
     )
     .map(|(ingested, _)| ingested)
@@ -370,6 +374,7 @@ fn ingest_text(
     settings: &copypaste_ipc::ConfigData,
     sweep: Sweep<'_>,
     effects: Option<&CaptureEffects>,
+    extras: Option<&[crate::Representation]>,
     duplicate_payload: DuplicatePayload,
 ) -> Result<(Ingested, bool), IngestError> {
     if content.trim().is_empty() {
@@ -398,6 +403,7 @@ fn ingest_text(
     let indexable = copypaste_ipc::content_type::is_text(content_type);
     let key = keyring.item_key();
     let write = crate::rules::apply::capture_writer(&key, effects, created_at);
+    let seal_extras = extras.map(|extras| extras_sealer(extras, &key));
 
     let (ingested, changed) = store.insert_or_bump_late_sealed(
         NewItem {
@@ -418,6 +424,7 @@ fn ingest_text(
             Ok((nonce, ciphertext))
         },
         write.as_ref().map(|write| write as _),
+        seal_extras.as_ref().map(|seal| seal as _),
         duplicate_payload,
     )?;
 
@@ -516,6 +523,7 @@ pub fn ingest_binary_into_with_capture_source_metadata(
         payload_metadata,
         settings,
         None,
+        None,
     )
 }
 
@@ -533,6 +541,7 @@ pub fn ingest_binary_with_rules(
     payload_metadata: Option<&crate::PayloadMetadata>,
     settings: &copypaste_ipc::ConfigData,
     effects: Option<&CaptureEffects>,
+    extras: Option<&[crate::Representation]>,
 ) -> Result<Ingested, IngestError> {
     if bytes.is_empty() {
         return Err(IngestError::Empty);
@@ -552,6 +561,7 @@ pub fn ingest_binary_with_rules(
     let item_id = crate::binary::capture_item_id_from_digest(&digest, content_type);
     let key = keyring.item_key();
     let write = crate::rules::apply::capture_writer(&key, effects, created_at);
+    let seal_extras = extras.map(|extras| extras_sealer(extras, &key));
     let seal_id = item_id.clone();
     let item = NewItem {
         id: item_id,
@@ -576,12 +586,21 @@ pub fn ingest_binary_with_rules(
             Ok((Vec::new(), ciphertext))
         },
         write.as_ref().map(|write| write as _),
+        seal_extras.as_ref().map(|seal| seal as _),
         DuplicatePayload::Omit,
     )?;
 
     enforce_retention(store, settings);
 
     Ok(ingested.into())
+}
+
+/// Seals a capture's extras for whichever row keeps them.
+fn extras_sealer<'a>(
+    extras: &'a [crate::Representation],
+    key: &'a crate::ItemKey,
+) -> impl Fn(&str) -> Result<Vec<crate::SealedRepresentation>, IngestError> + 'a {
+    move |id| Ok(crate::representations::seal(id, extras, key)?)
 }
 
 fn encode_payload_metadata(

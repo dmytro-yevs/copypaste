@@ -54,6 +54,7 @@ pub(super) fn version<'a>(
     created_at: i64,
 ) -> RemoteVersion<'a> {
     RemoteVersion {
+        representations: &[],
         item_id,
         content,
         binary_content: None,

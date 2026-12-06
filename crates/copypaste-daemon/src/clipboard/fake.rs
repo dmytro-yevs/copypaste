@@ -270,6 +270,7 @@ impl ClipboardSource for FakeClipboard {
             return None;
         }
         Some(Capture {
+            extras: Vec::new(),
             privacy: Default::default(),
             content,
             binary_content: None,

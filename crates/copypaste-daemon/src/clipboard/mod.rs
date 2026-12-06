@@ -62,6 +62,7 @@ pub(crate) mod source_coverage;
 ))]
 mod file_materialize;
 pub(crate) mod format;
+pub(crate) mod spill;
 pub use copypaste_runtime::WriteOptions;
 /// Windows source-app attribution is crate-visible for platform tests.
 #[cfg(any(target_os = "windows", test))]
@@ -201,6 +202,9 @@ pub struct Capture {
     pub more_files: Vec<copypaste_core::FileMetadata>,
     /// One of `copypaste_ipc::content_type`.
     pub content_type: String,
+    /// The copy's other forms beside the primary above, chosen by
+    /// `copypaste_core::representations::assemble`.
+    pub extras: Vec<copypaste_core::Representation>,
     /// Platform-observed identity when the adapter has sufficient evidence.
     pub app_bundle_id: Option<String>,
     /// Display name reported by the originating platform. This is metadata,
@@ -220,10 +224,41 @@ impl Capture {
             file_metadata: None,
             more_files: Vec::new(),
             content_type: copypaste_ipc::content_type::TEXT.to_string(),
+            extras: Vec::new(),
             app_bundle_id: None,
             app_name: None,
             source_policy: SourcePolicyEvidence::Legacy,
         }
+    }
+
+    pub(crate) fn with_privacy(mut self, privacy: copypaste_ipc::ClipboardPrivacy) -> Self {
+        self.privacy = privacy;
+        self
+    }
+
+    /// The capture of one assembled copy: text primaries in `content`, any
+    /// other primary in `binary_content`.
+    #[allow(dead_code)]
+    pub(crate) fn from_assembled(
+        assembled: copypaste_core::representations::Assembled,
+        privacy: copypaste_ipc::ClipboardPrivacy,
+    ) -> Self {
+        let copypaste_core::representations::Assembled {
+            primary, extras, ..
+        } = assembled;
+        let text = copypaste_ipc::content_type::is_text(&primary.content_type);
+        let mut capture = Self::text(String::new());
+        capture.privacy = privacy;
+        capture.content_type = primary.content_type;
+        let mut owned = primary.bytes;
+        let bytes = std::mem::take(&mut *owned);
+        if text {
+            capture.content = format::text_from_utf8(bytes);
+        } else {
+            capture.binary_content = Some(bytes);
+        }
+        capture.extras = extras;
+        capture
     }
 }
 
@@ -305,15 +340,38 @@ pub trait ClipboardSource: Send {
 
     /// Write one authenticated history payload without consulting its display
     /// label. The payload enum is shared with Android's embedded backend, so
-    /// every platform must make the same exhaustive content decision.
+    /// every platform must make the same exhaustive content decision. Extras
+    /// beside a plain-text or image payload are offered with it.
     fn write_payload(
         &mut self,
         item_id: &str,
         payload: &copypaste_core::ClipboardPayload,
         content_type: &str,
+        extras: &[copypaste_core::Representation],
         options: WriteOptions,
     ) -> Result<(), copypaste_core::ClipboardWriteError> {
         use copypaste_core::{ClipboardPayload, ClipboardWriteError};
+
+        let primary = match payload {
+            ClipboardPayload::Text(text) if content_type == copypaste_ipc::content_type::TEXT => {
+                Some((copypaste_ipc::content_type::TEXT, text.as_bytes()))
+            }
+            ClipboardPayload::Image {
+                content_type,
+                bytes,
+            } => Some((content_type.as_str(), bytes.as_slice())),
+            _ => None,
+        };
+        if let (Some(primary), false) = (primary, extras.is_empty()) {
+            let forms: Vec<(&str, &[u8])> = std::iter::once(primary)
+                .chain(
+                    extras
+                        .iter()
+                        .map(|rep| (rep.content_type.as_str(), rep.bytes.as_slice())),
+                )
+                .collect();
+            return self.set_representations(item_id, &forms, options);
+        }
 
         match payload {
             ClipboardPayload::Text(text)
@@ -340,6 +398,28 @@ pub trait ClipboardSource: Send {
             ),
             ClipboardPayload::Unsupported { .. } => Err(ClipboardWriteError::UnsupportedContent),
         }
+    }
+
+    /// Offer one copy's forms together, `forms[0]` being the primary, so the
+    /// target application picks the richest it supports. A backend that
+    /// cannot offer several at once writes the primary alone.
+    fn set_representations(
+        &mut self,
+        item_id: &str,
+        forms: &[(&str, &[u8])],
+        options: WriteOptions,
+    ) -> Result<(), copypaste_core::ClipboardWriteError> {
+        use copypaste_core::ClipboardWriteError;
+        let Some(&(content_type, bytes)) = forms.first() else {
+            return Err(ClipboardWriteError::UnsupportedContent);
+        };
+        if content_type == copypaste_ipc::content_type::TEXT {
+            let text = std::str::from_utf8(bytes).map_err(|_| ClipboardWriteError::Failed)?;
+            return self
+                .set_contents(text, options)
+                .map_err(|_| ClipboardWriteError::Failed);
+        }
+        self.set_binary_contents(item_id, content_type, bytes, None, options)
     }
 
     /// Write a native binary representation back to the platform pasteboard.
@@ -636,6 +716,7 @@ mod tests {
                     ),
                 },
                 copypaste_ipc::content_type::FILE,
+                &[],
                 WriteOptions::default(),
             )
             .unwrap();
@@ -649,6 +730,7 @@ mod tests {
                     metadata: copypaste_core::FileMetadata::new("file", "application/octet-stream"),
                 },
                 copypaste_ipc::content_type::FILE,
+                &[],
                 WriteOptions::default(),
             )
             .unwrap();
@@ -658,6 +740,7 @@ mod tests {
                 "id",
                 &copypaste_core::ClipboardPayload::Text("secret".to_owned().into()),
                 copypaste_ipc::content_type::TEXT,
+                &[],
                 WriteOptions {
                     secret: true,
                     transient: true,

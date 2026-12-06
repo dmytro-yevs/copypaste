@@ -210,6 +210,7 @@ mod tests {
         let (mut a, mut b) = pair().await;
         a.send(SyncMessage::Items {
             items: vec![crate::protocol::SyncItem {
+                representations: Vec::new(),
                 item_id: "item".into(),
                 content: "shared".into(),
                 binary_content: Vec::new(),
@@ -281,6 +282,7 @@ mod tests {
         let (mut a, _b) = pair().await;
         // One item past the per-message item cap.
         let items = std::iter::repeat_with(|| crate::protocol::SyncItem {
+            representations: Vec::new(),
             item_id: "x".into(),
             content: String::new(),
             binary_content: Vec::new(),

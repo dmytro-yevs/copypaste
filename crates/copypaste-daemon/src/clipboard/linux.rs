@@ -1288,6 +1288,7 @@ impl Transfer<'_> {
             (crate::clipboard::format::text_from_utf8(bytes), None)
         };
         Some(Capture {
+            extras: Vec::new(),
             privacy,
             content,
             binary_content,
@@ -1544,6 +1545,7 @@ pub(super) fn file_capture(
         .collect::<Option<Vec<_>>>()?;
     let (path, metadata) = files.remove(0);
     Some(Capture {
+        extras: Vec::new(),
         privacy,
         content: String::new(),
         binary_content: None,

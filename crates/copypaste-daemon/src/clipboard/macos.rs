@@ -54,14 +54,38 @@ use attribution::Attribution;
 /// this way the module does not depend on which binding revision exports
 /// which constant.
 const UTI_TEXT: &str = "public.utf8-plain-text";
-const UTI_RTF: &str = "public.rtf";
-const UTI_HTML: &str = "public.html";
-const UTI_PNG: &str = "public.png";
-const UTI_TIFF: &str = "public.tiff";
 const UTI_FILE_URL: &str = "public.file-url";
 const UTI_SOURCE: &str = "org.nspasteboard.source";
 const UTI_CONCEALED: &str = "org.nspasteboard.ConcealedType";
 const UTI_TRANSIENT: &str = "org.nspasteboard.TransientType";
+
+/// Each shared content type's pasteboard type. `public.url` holds one link,
+/// which travels as a one-line URI list.
+const FORMATS: [(&str, &str); 11] = [
+    (UTI_FILE_URL, copypaste_ipc::content_type::FILE),
+    (UTI_TEXT, copypaste_ipc::content_type::TEXT),
+    ("public.html", copypaste_ipc::content_type::HTML),
+    ("public.rtf", copypaste_ipc::content_type::RICH_TEXT),
+    ("public.url", copypaste_ipc::content_type::URI_LIST),
+    ("public.png", copypaste_ipc::content_type::IMAGE_PNG),
+    ("public.tiff", copypaste_ipc::content_type::IMAGE_TIFF),
+    ("public.jpeg", copypaste_ipc::content_type::IMAGE_JPEG),
+    ("com.compuserve.gif", copypaste_ipc::content_type::IMAGE_GIF),
+    (
+        "org.webmproject.webp",
+        copypaste_ipc::content_type::IMAGE_WEBP,
+    ),
+    ("com.microsoft.bmp", copypaste_ipc::content_type::IMAGE_BMP),
+];
+
+/// The pasteboard type a shared content type is read from and written as.
+fn uti_for(content_type: &str) -> Option<&'static str> {
+    FORMATS
+        .iter()
+        .find(|(_, kind)| *kind == content_type)
+        .map(|(uti, _)| *uti)
+}
+
 /// §3.12 (CopyPaste-pbre): the invariant UTI strings are process-lifetime
 /// constants, built once and reused. allocating ~12 fresh Cocoa strings on
 /// every changed tick.
@@ -74,29 +98,13 @@ struct Utis {
     concealed_probe: Retained<NSArray<NSString>>,
     transient_probe: Retained<NSArray<NSString>>,
     text: Retained<NSString>,
-    text_probe: Retained<NSArray<NSString>>,
-    rtf: Retained<NSString>,
-    rtf_probe: Retained<NSArray<NSString>>,
-    html: Retained<NSString>,
-    html_probe: Retained<NSArray<NSString>>,
-    png: Retained<NSString>,
-    png_probe: Retained<NSArray<NSString>>,
-    tiff: Retained<NSString>,
-    tiff_probe: Retained<NSArray<NSString>>,
-    file_url: Retained<NSString>,
-    file_url_probe: Retained<NSArray<NSString>>,
+    formats: Vec<(Retained<NSArray<NSString>>, &'static str)>,
     source: Retained<NSString>,
     source_probe: Retained<NSArray<NSString>>,
 }
 
 impl Utis {
     fn new() -> Self {
-        let text = NSString::from_str(UTI_TEXT);
-        let rtf = NSString::from_str(UTI_RTF);
-        let html = NSString::from_str(UTI_HTML);
-        let png = NSString::from_str(UTI_PNG);
-        let tiff = NSString::from_str(UTI_TIFF);
-        let file_url = NSString::from_str(UTI_FILE_URL);
         let source = NSString::from_str(UTI_SOURCE);
         // `from_vec`, not `from_slice`: the latter needs `T: IsRetainable`, and
         // `NSString` is `ImmutableWithMutableSubclass<NSMutableString>`, which
@@ -104,21 +112,19 @@ impl Utis {
         Self {
             concealed_probe: NSArray::from_vec(vec![NSString::from_str(UTI_CONCEALED)]),
             transient_probe: NSArray::from_vec(vec![NSString::from_str(UTI_TRANSIENT)]),
-            text_probe: NSArray::from_vec(vec![text.clone()]),
-            rtf_probe: NSArray::from_vec(vec![rtf.clone()]),
-            html_probe: NSArray::from_vec(vec![html.clone()]),
-            png_probe: NSArray::from_vec(vec![png.clone()]),
-            tiff_probe: NSArray::from_vec(vec![tiff.clone()]),
-            file_url_probe: NSArray::from_vec(vec![file_url.clone()]),
+            text: NSString::from_str(UTI_TEXT),
+            formats: FORMATS
+                .iter()
+                .map(|(uti, kind)| (NSArray::from_vec(vec![NSString::from_str(uti)]), *kind))
+                .collect(),
             source_probe: NSArray::from_vec(vec![source.clone()]),
-            text,
-            rtf,
-            html,
-            png,
-            tiff,
-            file_url,
             source,
         }
+    }
+
+    /// One availability probe per shared content type.
+    fn formats(&self) -> impl Iterator<Item = (&NSArray<NSString>, &'static str)> {
+        self.formats.iter().map(|(probe, kind)| (&**probe, *kind))
     }
 }
 
@@ -137,6 +143,7 @@ pub struct MacOsClipboard {
     last_attribution: Option<Attribution>,
     source_coverage: super::source_coverage::GenerationCoverage,
     staging: super::file_materialize::StagingArea,
+    spill: super::spill::Spill,
 }
 
 impl MacOsClipboard {
@@ -147,6 +154,7 @@ impl MacOsClipboard {
             last_attribution: None,
             source_coverage: Default::default(),
             staging: super::file_materialize::StagingArea::new(data_dir)?,
+            spill: super::spill::Spill::new(data_dir),
         })
     }
 
@@ -180,6 +188,46 @@ impl MacOsClipboard {
                 .sentinel
                 .arm(unsafe { pb.clearContents() } as i64);
             if !unsafe { pb.writeObjects(&objects) } || !mark(&pb, options) {
+                self.tracker.sentinel.clear();
+                return Err(ClipboardWriteError::Failed);
+            }
+            let actual = unsafe { pb.changeCount() } as i64;
+            if actual != pre + SELF_WRITE_DELTA {
+                if clear_sentinel_on_delta_mismatch() {
+                    self.tracker.sentinel.clear();
+                }
+                debug!(
+                    expected = pre + SELF_WRITE_DELTA,
+                    actual, "another app wrote to the pasteboard during our write"
+                );
+            }
+            Ok(())
+        })
+    }
+}
+
+impl MacOsClipboard {
+    /// Write several pasteboard types in one generation: `clearContents`,
+    /// one `setData` each, then the markers.
+    fn write_forms(
+        &mut self,
+        forms: &[(&str, &[u8])],
+        options: WriteOptions,
+    ) -> Result<(), copypaste_core::ClipboardWriteError> {
+        use copypaste_core::ClipboardWriteError;
+        autoreleasepool(|_pool| {
+            let pb = unsafe { NSPasteboard::generalPasteboard() };
+            let pre = unsafe { pb.changeCount() } as i64;
+            self.tracker
+                .sentinel
+                .arm(unsafe { pb.clearContents() } as i64);
+            let written = forms.iter().all(|(uti, bytes)| {
+                let data = unsafe {
+                    NSData::dataWithBytes_length(bytes.as_ptr().cast_mut().cast(), bytes.len())
+                };
+                unsafe { pb.setData_forType(Some(&data), &NSString::from_str(uti)) }
+            });
+            if !written || !mark(&pb, options) {
                 self.tracker.sentinel.clear();
                 return Err(ClipboardWriteError::Failed);
             }
@@ -298,54 +346,20 @@ impl ClipboardSource for MacOsClipboard {
                     (unsafe { pb.changeCount() } as i64, observation)
                 },
                 || {
-                    let (uti, content_type) = UTIS.with(|utis| unsafe {
-                        for (probe, uti, content_type) in [
-                            (
-                                &utis.file_url_probe,
-                                &utis.file_url,
-                                copypaste_ipc::content_type::FILE,
-                            ),
-                            (
-                                &utis.text_probe,
-                                &utis.text,
-                                copypaste_ipc::content_type::TEXT,
-                            ),
-                            (
-                                &utis.png_probe,
-                                &utis.png,
-                                copypaste_ipc::content_type::IMAGE_PNG,
-                            ),
-                            (
-                                &utis.tiff_probe,
-                                &utis.tiff,
-                                copypaste_ipc::content_type::IMAGE_TIFF,
-                            ),
-                            (
-                                &utis.rtf_probe,
-                                &utis.rtf,
-                                copypaste_ipc::content_type::RICH_TEXT,
-                            ),
-                            (
-                                &utis.html_probe,
-                                &utis.html,
-                                copypaste_ipc::content_type::HTML,
-                            ),
-                        ] {
+                    let offered = UTIS.with(|utis| {
+                        let mut offered = Vec::new();
+                        for (probe, content_type) in utis.formats() {
                             if !read_valid() {
                                 return None;
                             }
-                            if pb.availableTypeFromArray(probe).is_some() {
-                                if !read_valid() {
-                                    return None;
-                                }
-                                // A selected representation's read failure is
-                                // terminal; never fall through to another type.
-                                return Some((uti.clone(), content_type));
+                            if unsafe { pb.availableTypeFromArray(probe) }.is_some() {
+                                offered.push(content_type);
                             }
                         }
-                        None
+                        Some(offered)
                     })?;
-                    if !read_valid() {
+                    let plan = copypaste_core::representations::read_plan(offered);
+                    if plan.is_empty() || !read_valid() {
                         return None;
                     }
                     let app = UTIS.with(|utis| {
@@ -370,11 +384,14 @@ impl ClipboardSource for MacOsClipboard {
                     {
                         return None;
                     }
-                    if content_type == copypaste_ipc::content_type::FILE {
+                    let source_policy =
+                        super::SourcePolicyEvidence::MacOs(decision.coverage.clone());
+                    if plan == [copypaste_ipc::content_type::FILE] {
+                        let uti = NSString::from_str(UTI_FILE_URL);
                         let mut files = match file::resolve(
                             &pb,
                             &uti,
-                            policy.limit_bytes(content_type),
+                            policy.limit_bytes(copypaste_ipc::content_type::FILE),
                             read_valid,
                         ) {
                             Ok(result) => result,
@@ -393,91 +410,81 @@ impl ClipboardSource for MacOsClipboard {
                         };
                         info!("file capture materialized");
                         let metadata = files.remove(0);
-                        let capture = Capture {
-                            privacy,
-                            content: String::new(),
-                            binary_content: None,
-                            file_path: metadata
-                                .source_reference
-                                .as_ref()
-                                .map(std::path::PathBuf::from),
-                            file_metadata: Some(metadata),
-                            more_files: files,
-                            content_type: content_type.to_string(),
-                            app_bundle_id,
-                            app_name,
-                            source_policy: super::SourcePolicyEvidence::MacOs(
-                                decision.coverage.clone(),
-                            ),
-                        };
+                        let mut capture = Capture::text(String::new());
+                        capture.privacy = privacy;
+                        capture.file_path = metadata
+                            .source_reference
+                            .as_ref()
+                            .map(std::path::PathBuf::from);
+                        capture.file_metadata = Some(metadata);
+                        capture.more_files = files;
+                        capture.content_type = copypaste_ipc::content_type::FILE.to_string();
+                        capture.app_bundle_id = app_bundle_id;
+                        capture.app_name = app_name;
+                        capture.source_policy = source_policy;
                         return read_valid().then_some(capture);
                     }
-                    let data = unsafe { pb.dataForType(&uti) }?;
-                    if !read_valid() {
-                        return None;
-                    }
 
-                    // I-18 (CopyPaste-1f5c): `length` is a field read, `to_vec` on a
-                    // multi-GiB item is a multi-GiB allocation. Check first.
-                    let len = unsafe { data.length() };
-                    let cap = usize::try_from(policy.limit_bytes(content_type))
-                        .unwrap_or(MAX_CAPTURE_BYTES);
-                    if len > cap {
-                        self.rejected_too_large += 1;
-                        // I-39 / §6.5: counted, not silently dropped.
-                        warn!(
-                            bytes = len,
-                            cap, "pasteboard representation exceeds the size cap; dropped"
-                        );
-                        return None;
-                    }
-
-                    if !read_valid() {
-                        return None;
-                    }
-                    let bytes = unsafe { data.bytes() }.to_vec();
-                    if !read_valid() {
-                        return None;
-                    }
-                    if copypaste_ipc::content_type::is_text(content_type) {
-                        // Clipboard text representations can contain malformed UTF-8.
-                        // §3.6's precedent is lossy conversion rather than dropping
-                        // the user's copy, and I-37 forbids panicking on a malformed
-                        // payload.
-                        let content = super::format::text_from_utf8(bytes);
-                        if content.is_empty() {
+                    let mut read = Vec::with_capacity(plan.len());
+                    let mut oversized = None;
+                    for content_type in plan {
+                        let uti = NSString::from_str(uti_for(content_type)?);
+                        let Some(data) = (unsafe { pb.dataForType(&uti) }) else {
+                            continue;
+                        };
+                        if !read_valid() {
                             return None;
                         }
-                        let capture = Capture {
-                            privacy,
-                            content,
-                            binary_content: None,
-                            file_path: None,
-                            file_metadata: None,
-                            more_files: Vec::new(),
-                            content_type: content_type.to_string(),
-                            app_bundle_id,
-                            app_name,
-                            source_policy: super::SourcePolicyEvidence::MacOs(
-                                decision.coverage.clone(),
-                            ),
+                        // I-18 (CopyPaste-1f5c): `length` is a field read, `to_vec` on a
+                        // multi-GiB item is a multi-GiB allocation. Check first.
+                        let len = unsafe { data.length() };
+                        let cap = usize::try_from(policy.limit_bytes(content_type))
+                            .unwrap_or(MAX_CAPTURE_BYTES);
+                        if len > cap {
+                            oversized.get_or_insert((content_type, data, len, cap));
+                            continue;
+                        }
+                        let bytes = unsafe { data.bytes() }.to_vec();
+                        if !read_valid() {
+                            return None;
+                        }
+                        let bytes = if content_type == copypaste_ipc::content_type::URI_LIST {
+                            [bytes.as_slice(), b"\r\n"].concat()
+                        } else {
+                            bytes
                         };
-                        return read_valid().then_some(capture);
+                        read.push(copypaste_core::Representation::new(content_type, bytes));
                     }
-                    let capture = Capture {
-                        privacy,
-                        content: String::new(),
-                        binary_content: Some(bytes),
-                        file_path: None,
-                        file_metadata: None,
-                        more_files: Vec::new(),
-                        content_type: content_type.to_string(),
-                        app_bundle_id,
-                        app_name,
-                        source_policy: super::SourcePolicyEvidence::MacOs(
-                            decision.coverage.clone(),
-                        ),
+                    let assembled = copypaste_core::representations::assemble(
+                        read,
+                        copypaste_core::representations::Limits::new(policy.settings),
+                    );
+                    let mut capture = match (assembled, oversized) {
+                        (Some(assembled), _) => Capture::from_assembled(assembled, privacy),
+                        (None, Some((content_type, data, len, cap))) => {
+                            match self.spill.store(
+                                content_type,
+                                unsafe { data.bytes() },
+                                policy.settings,
+                            ) {
+                                Some(capture) => capture.with_privacy(privacy),
+                                None => {
+                                    self.rejected_too_large += 1;
+                                    // I-39 / §6.5: counted, not silently dropped.
+                                    warn!(
+                                        bytes = len,
+                                        cap,
+                                        "pasteboard representation exceeds the size cap; dropped"
+                                    );
+                                    return None;
+                                }
+                            }
+                        }
+                        (None, None) => return None,
                     };
+                    capture.app_bundle_id = app_bundle_id;
+                    capture.app_name = app_name;
+                    capture.source_policy = source_policy;
                     read_valid().then_some(capture)
                 },
             )
@@ -547,20 +554,7 @@ impl ClipboardSource for MacOsClipboard {
     ) -> Result<(), copypaste_core::ClipboardWriteError> {
         use copypaste_core::ClipboardWriteError;
 
-        let uti = match content_type {
-            copypaste_ipc::content_type::HTML => UTI_HTML,
-            copypaste_ipc::content_type::RICH_TEXT => UTI_RTF,
-            copypaste_ipc::content_type::IMAGE_PNG => UTI_PNG,
-            copypaste_ipc::content_type::IMAGE_TIFF => UTI_TIFF,
-            "image/jpeg" => "public.jpeg",
-            "image/gif" => "com.compuserve.gif",
-            "image/bmp" => "com.microsoft.bmp",
-            "image/webp" => "org.webmproject.webp",
-            copypaste_ipc::content_type::FILE => UTI_FILE_URL,
-            _ => {
-                return Err(ClipboardWriteError::UnsupportedContent);
-            }
-        };
+        let uti = uti_for(content_type).ok_or(ClipboardWriteError::UnsupportedContent)?;
         let file_paths = if content_type == copypaste_ipc::content_type::FILE {
             let metadata = metadata.ok_or(ClipboardWriteError::Failed)?;
             let paths = self
@@ -578,35 +572,47 @@ impl ClipboardSource for MacOsClipboard {
             .first()
             .map(|path| url::Url::from_file_path(path).map_err(|_| ClipboardWriteError::Failed))
             .transpose()?;
-        autoreleasepool(|_pool| {
-            let pb = unsafe { NSPasteboard::generalPasteboard() };
-            let pre = unsafe { pb.changeCount() } as i64;
-            let bytes = file_url
-                .as_ref()
-                .map_or(bytes, |url| url.as_str().as_bytes());
-            let data = unsafe {
-                NSData::dataWithBytes_length(bytes.as_ptr().cast_mut().cast(), bytes.len())
-            };
-            let uti = NSString::from_str(uti);
-            self.tracker
-                .sentinel
-                .arm(unsafe { pb.clearContents() } as i64);
-            if !unsafe { pb.setData_forType(Some(&data), &uti) } || !mark(&pb, options) {
-                self.tracker.sentinel.clear();
-                return Err(ClipboardWriteError::Failed);
-            }
-            let actual = unsafe { pb.changeCount() } as i64;
-            if actual != pre + SELF_WRITE_DELTA {
-                if clear_sentinel_on_delta_mismatch() {
-                    self.tracker.sentinel.clear();
+        let bytes = file_url
+            .as_ref()
+            .map_or(bytes, |url| url.as_str().as_bytes());
+        self.write_forms(&[(uti, bytes)], options)
+    }
+
+    fn set_representations(
+        &mut self,
+        _item_id: &str,
+        forms: &[(&str, &[u8])],
+        options: WriteOptions,
+    ) -> Result<(), copypaste_core::ClipboardWriteError> {
+        let links: Vec<String> = forms
+            .iter()
+            .filter(|(kind, _)| *kind == copypaste_ipc::content_type::URI_LIST)
+            .map(|(_, bytes)| {
+                copypaste_core::representations::uri_list_text(&String::from_utf8_lossy(bytes))
+                    .lines()
+                    .next()
+                    .unwrap_or_default()
+                    .to_owned()
+            })
+            .collect();
+        let mut links = links.iter();
+        let typed: Vec<(&str, &[u8])> = forms
+            .iter()
+            .filter_map(|&(kind, bytes)| {
+                let uti = uti_for(kind).filter(|_| kind != copypaste_ipc::content_type::FILE)?;
+                if kind == copypaste_ipc::content_type::URI_LIST {
+                    return links
+                        .next()
+                        .filter(|link| !link.is_empty())
+                        .map(|link| (uti, link.as_bytes()));
                 }
-                debug!(
-                    expected = pre + SELF_WRITE_DELTA,
-                    actual, "another app wrote to the pasteboard during our write"
-                );
-            }
-            Ok(())
-        })
+                Some((uti, bytes))
+            })
+            .collect();
+        if typed.first().map(|(uti, _)| *uti) != forms.first().and_then(|(kind, _)| uti_for(kind)) {
+            return Err(copypaste_core::ClipboardWriteError::UnsupportedContent);
+        }
+        self.write_forms(&typed, options)
     }
 
     fn backend_name(&self) -> &'static str {
@@ -918,11 +924,16 @@ mod tests {
 
         write_types(&[
             (UTI_TEXT, b"plain fallback"),
-            (UTI_RTF, b"{\\rtf1 ignored}"),
-            (UTI_HTML, b"<p>ignored</p>"),
-            (UTI_PNG, b"ignored"),
+            ("public.rtf", b"{\\rtf1 ignored}"),
+            ("public.html", b"<p>ignored</p>"),
+            ("public.png", b"ignored"),
         ]);
-        assert!(offers(UTI_TEXT) && offers(UTI_RTF) && offers(UTI_HTML) && offers(UTI_PNG));
+        assert!(
+            offers(UTI_TEXT)
+                && offers("public.rtf")
+                && offers("public.html")
+                && offers("public.png")
+        );
         let capture = clipboard.poll().expect("plain text must win when offered");
         assert_eq!(capture.content, "plain fallback");
         assert_eq!(capture.content_type, copypaste_ipc::content_type::TEXT);
@@ -940,10 +951,13 @@ mod tests {
             .unwrap();
         // What a browser publishes for a copied image.
         write_types(&[
-            (UTI_HTML, b"<img src=\"blob:https://example.invalid/1\"/>"),
-            (UTI_PNG, &image),
+            (
+                "public.html",
+                b"<img src=\"blob:https://example.invalid/1\"/>",
+            ),
+            ("public.png", &image),
         ]);
-        assert!(offers(UTI_HTML) && offers(UTI_PNG));
+        assert!(offers("public.html") && offers("public.png"));
         assert!(!offers(UTI_TEXT), "Cocoa derived plain text from HTML");
         let capture = clipboard.poll().expect("the image must be captured");
         assert_eq!(capture.content_type, copypaste_ipc::content_type::IMAGE_PNG);
@@ -983,12 +997,12 @@ mod tests {
 
         for (uti, content, content_type) in [
             (
-                UTI_RTF,
+                "public.rtf",
                 b"{\\rtf1 synthetic rich text}".as_slice(),
                 copypaste_ipc::content_type::RICH_TEXT,
             ),
             (
-                UTI_HTML,
+                "public.html",
                 b"<p>synthetic html</p>".as_slice(),
                 copypaste_ipc::content_type::HTML,
             ),
@@ -1270,8 +1284,8 @@ mod tests {
         let image = STANDARD
             .decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII=")
             .unwrap();
-        write_types(&[(UTI_PNG, &image)]);
-        assert!(offers(UTI_PNG), "the image-only write never landed");
+        write_types(&[("public.png", &image)]);
+        assert!(offers("public.png"), "the image-only write never landed");
         let capture = clipboard
             .poll_with_policy(CapturePolicy::new(&settings))
             .expect("a native PNG must be captured");
@@ -1280,8 +1294,8 @@ mod tests {
         assert_eq!(capture.binary_content.as_deref(), Some(image.as_slice()));
 
         let oversized = vec![0; copypaste_ipc::MIN_IMAGE_SIZE_BYTES as usize + 1];
-        write_types(&[(UTI_PNG, &oversized)]);
-        assert!(offers(UTI_PNG), "the image-only write never landed");
+        write_types(&[("public.png", &oversized)]);
+        assert!(offers("public.png"), "the image-only write never landed");
         assert!(clipboard
             .poll_with_policy(CapturePolicy::new(&settings))
             .is_none());

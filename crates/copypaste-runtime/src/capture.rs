@@ -104,7 +104,7 @@ impl Runtime {
             .ok_or(RuntimeError::CaptureRefused)
             .and_then(|token| {
                 let result = self
-                    .capture_text_item(token, content, TextOrigin::Clipboard)
+                    .capture_text_item(token, content, TextOrigin::Clipboard, &[])
                     .map(|(id, _)| id);
                 self.capture_admission().abandon(token);
                 result
@@ -120,8 +120,29 @@ impl Runtime {
         token: u64,
         content: &str,
     ) -> Result<copypaste_ipc::ClipboardPrivacy, RuntimeError> {
-        self.capture_text_item(token, content, TextOrigin::Clipboard)
+        self.capture_text_item(token, content, TextOrigin::Clipboard, &[])
             .map(|(_, privacy)| privacy)
+    }
+
+    /// Records one clipboard copy from every form the host read, through the
+    /// selection every platform shares: the primary is stored and synced,
+    /// the other forms ride along. Returns the committed privacy.
+    pub fn capture_representations_operation(
+        &self,
+        token: u64,
+        read: Vec<copypaste_core::Representation>,
+    ) -> Result<copypaste_ipc::ClipboardPrivacy, RuntimeError> {
+        let limits = copypaste_core::representations::Limits::new(&self.settings.config());
+        let copypaste_core::representations::Assembled {
+            primary, extras, ..
+        } = copypaste_core::representations::assemble(read, limits)
+            .ok_or(RuntimeError::CaptureRefused)?;
+        if let Some(text) = primary.text() {
+            return self
+                .capture_text_item(token, text, TextOrigin::Clipboard, &extras)
+                .map(|(_, privacy)| privacy);
+        }
+        self.capture_image_item(token, &primary.bytes, &primary.content_type, None, &extras)
     }
 
     /// Content rules run on clipboard captures; a module's capture skips them.
@@ -130,6 +151,7 @@ impl Runtime {
         token: u64,
         content: &str,
         origin: TextOrigin,
+        extras: &[copypaste_core::Representation],
     ) -> Result<(String, copypaste_ipc::ClipboardPrivacy), RuntimeError> {
         let mut permit = self
             .capture_admission()
@@ -178,6 +200,7 @@ impl Runtime {
             settings,
             || self.settings.config(),
             plan.effects(),
+            plan.extras(extras),
         )
         .map_err(|_| RuntimeError::Capture)?;
         let privacy = permit.privacy.union(detected);
@@ -232,7 +255,7 @@ impl Runtime {
     }
 
     fn publish_sms_code(&self, token: u64, code: &str) -> Result<(), RuntimeError> {
-        let (item_id, privacy) = self.capture_text_item(token, code, TextOrigin::SmsCode)?;
+        let (item_id, privacy) = self.capture_text_item(token, code, TextOrigin::SmsCode, &[])?;
         let completion = self
             .capture_admission()
             .acquire(token, CaptureScope::Completion)
@@ -326,6 +349,18 @@ impl Runtime {
                 source_app,
             );
         }
+        self.capture_image_item(token, bytes, content_type, source_app, &[])
+            .map(|_| ())
+    }
+
+    fn capture_image_item(
+        &self,
+        token: u64,
+        bytes: &[u8],
+        content_type: &str,
+        source_app: Option<&CaptureSourceApp>,
+        extras: &[copypaste_core::Representation],
+    ) -> Result<copypaste_ipc::ClipboardPrivacy, RuntimeError> {
         let mut permit = self
             .capture_admission()
             .acquire(token, CaptureScope::Commit)
@@ -368,13 +403,18 @@ impl Runtime {
             metadata.as_ref(),
             settings,
             Some(plan.effects()),
+            Some(extras),
         )
         .map_err(|_| RuntimeError::Capture)?;
         let item = ingested.into_item();
         self.note_capture(item.created_at, &item.id);
+        let privacy = permit.privacy;
         permit.committed();
         self.finish_capture(&item.id, &plan);
-        Ok(())
+        Ok(copypaste_ipc::ClipboardPrivacy {
+            secret: privacy.secret || plan.secret(),
+            ..privacy
+        })
     }
 
     pub fn capture_file_operation(

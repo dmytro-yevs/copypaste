@@ -86,6 +86,20 @@ impl CapturePlan {
         self.text.as_deref().unwrap_or(captured)
     }
 
+    /// The copy's other forms that still describe the stored text: none once
+    /// a rule has transformed it.
+    #[must_use]
+    pub fn extras<'a>(
+        &self,
+        captured: &'a [copypaste_core::Representation],
+    ) -> &'a [copypaste_core::Representation] {
+        if self.text.is_some() {
+            &[]
+        } else {
+            captured
+        }
+    }
+
     #[must_use]
     pub fn secret(&self) -> bool {
         self.secret

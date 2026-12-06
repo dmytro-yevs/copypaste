@@ -59,6 +59,20 @@ pub trait RuntimeHost: Send + Sync {
         options: WriteOptions,
     ) -> Result<(), ClipboardWriteError>;
 
+    /// [`Self::write`] with the copy's other forms, offered together so the
+    /// target picks the richest it supports. A host that cannot offer several
+    /// forms writes the payload alone.
+    fn write_with_extras(
+        &self,
+        item_id: &str,
+        payload: &ClipboardPayload,
+        content_type: &str,
+        _extras: &[copypaste_core::Representation],
+        options: WriteOptions,
+    ) -> Result<(), ClipboardWriteError> {
+        self.write(item_id, payload, content_type, options)
+    }
+
     /// Write content received from another device. Hosts that acknowledge
     /// receipt natively do so here; secret content stays concealed.
     fn write_received(
@@ -111,6 +125,17 @@ pub trait ClipboardWriter: Send + Sync {
         options: WriteOptions,
     ) -> Result<(), ClipboardWriteError>;
 
+    /// See [`RuntimeHost::write_with_extras`].
+    fn write_with_extras(
+        &self,
+        payload: &ClipboardPayload,
+        content_type: &str,
+        _extras: &[copypaste_core::Representation],
+        options: WriteOptions,
+    ) -> Result<(), ClipboardWriteError> {
+        self.write(payload, content_type, options)
+    }
+
     /// Write received content and acknowledge success through the native host,
     /// including when no Flutter notification subscriber is running. Secret
     /// content must stay concealed in native notification previews.
@@ -151,6 +176,18 @@ impl RuntimeHost for InProcessHost {
         options: WriteOptions,
     ) -> Result<(), ClipboardWriteError> {
         self.0.write(payload, content_type, options)
+    }
+
+    fn write_with_extras(
+        &self,
+        _item_id: &str,
+        payload: &ClipboardPayload,
+        content_type: &str,
+        extras: &[copypaste_core::Representation],
+        options: WriteOptions,
+    ) -> Result<(), ClipboardWriteError> {
+        self.0
+            .write_with_extras(payload, content_type, extras, options)
     }
 
     fn write_received(

@@ -299,6 +299,7 @@ impl ClipboardSource for WindowsClipboard {
                 content,
                 content_type,
             } => Some(Capture {
+                extras: Vec::new(),
                 privacy,
                 content,
                 binary_content: None,
@@ -314,6 +315,7 @@ impl ClipboardSource for WindowsClipboard {
                 bytes,
                 content_type,
             } => Some(Capture {
+                extras: Vec::new(),
                 privacy,
                 content: String::new(),
                 binary_content: Some(bytes),
@@ -330,6 +332,7 @@ impl ClipboardSource for WindowsClipboard {
                 metadata,
                 more,
             } => Some(Capture {
+                extras: Vec::new(),
                 privacy,
                 content: String::new(),
                 binary_content: None,

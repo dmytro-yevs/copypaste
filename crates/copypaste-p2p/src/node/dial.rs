@@ -277,7 +277,7 @@ mod tests {
     use super::*;
     use crate::discovery::{DiscoveredPeer, Discovery};
     use crate::peers::{Peer, PeerStore};
-    use crate::protocol::PROTOCOL_VERSION;
+    use crate::protocol::{MIN_PROTOCOL_VERSION, PROTOCOL_VERSION};
     use crate::sync::testutil::{item, TestSource};
     use crate::transport::PairingToken;
     use std::sync::Arc;
@@ -373,7 +373,7 @@ mod tests {
         );
         assert!(!client.sync_deferred(&pairing_id));
 
-        advertise(PROTOCOL_VERSION - 1);
+        advertise(MIN_PROTOCOL_VERSION - 1);
         assert_eq!(
             client.sync_one(&peer, &source).await,
             Err(NodeError::PeerVersion)
