@@ -2,6 +2,7 @@
 
 mod edit;
 mod expiry;
+mod formats;
 mod latest;
 mod privacy;
 mod restore;
