@@ -1083,8 +1083,9 @@ void main() {
         final icon = tester.getRect(
           find.descendant(of: item, matching: find.byType(Icon)),
         );
+        // The label comes first; the item's key follows it.
         final label = tester.getRect(
-          find.descendant(of: item, matching: find.byType(Text)),
+          find.descendant(of: item, matching: find.byType(Text)).first,
         );
         expect(icon.width, AppIconSize.sm);
         expect(label.left, greaterThanOrEqualTo(icon.right));
@@ -1470,7 +1471,11 @@ void main() {
     );
     expect(activeDecoration, isNot(inactiveDecoration));
     expect((inactiveDecoration as BoxDecoration).border, isNull);
-    expect((activeDecoration as BoxDecoration).border, isNull);
+    // The selection is the shared row outline, not a resize border.
+    expect(
+      ((activeDecoration as BoxDecoration).border! as Border).top.width,
+      AppTheme.rowSelectionOutlineWidth,
+    );
     expect(find.byIcon(LucideIcons.gripVertical), findsNothing);
     final inspector = find.byKey(
       const ValueKey<String>('history-detail-inspector'),
@@ -3251,7 +3256,8 @@ void main() {
     expect(controller.window.clipById('clip-0'), isNotNull);
     expect(repository.deletedIds, isEmpty);
 
-    await tester.tap(find.text('Clip 1'));
+    // The wide inspector shows the selected clip's text too.
+    await tester.tap(find.byKey(const ValueKey<String>('history-clip-clip-1')));
     await tester.pumpAndSettle();
     await press(LogicalKeyboardKey.delete);
     expect(controller.selection.selectedId, 'clip-2');

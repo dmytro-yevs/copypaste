@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:copypaste_flutter/app/theme/app_icon_frame.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -704,11 +703,7 @@ class _AppDrawerConfiguration extends DrawerConfiguration {
     if (!AppMotion.reducedMotionOf(context)) {
       return super.show<T>(context, builder);
     }
-    final controller = AnimationController(
-      vsync: const _FrameTickerProvider(),
-      duration: AppMotion.settle,
-      value: 1,
-    );
+    final controller = AppMotion.settledController();
     final drawer = DrawerConfiguration(
       anchor: anchor,
       position: position,
@@ -739,13 +734,6 @@ class _AppDrawerConfiguration extends DrawerConfiguration {
     );
     return drawer;
   }
-}
-
-class _FrameTickerProvider implements TickerProvider {
-  const _FrameTickerProvider();
-
-  @override
-  Ticker createTicker(TickerCallback onTick) => Ticker(onTick);
 }
 
 /// A shadcn dialog whose stock transition is skipped when motion is reduced.

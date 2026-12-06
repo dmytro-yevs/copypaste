@@ -47,7 +47,12 @@ void main() {
       tester.getTopLeft(capture).dy,
       lessThan(
         tester
-            .getTopLeft(find.byKey(const ValueKey('settings-section-privacy')))
+            .getTopLeft(
+              find.descendant(
+                of: find.byKey(const ValueKey('settings-section-privacy')),
+                matching: find.text('Privacy'),
+              ),
+            )
             .dy,
       ),
     );

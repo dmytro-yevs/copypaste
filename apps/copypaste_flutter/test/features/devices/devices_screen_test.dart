@@ -2250,10 +2250,14 @@ void main() {
         }
         final close = stops.indexOf('close-device-details');
         expect(close, isNonNegative);
-        expect(stops.skip(close + 1).take(2), [
-          'device-details-actions',
-          'remove-from-space',
-        ]);
+        // Advanced scrolls with the details, so it comes before the actions
+        // only while it is in view.
+        const advanced = 'device-details-advanced-toggle';
+        expect(stops.skip(close + 1).take(3), contains(advanced));
+        expect(
+          stops.skip(close + 1).where((stop) => stop != advanced).take(2),
+          ['device-details-actions', 'remove-from-space'],
+        );
         expect(tester.takeException(), isNull);
       },
     );

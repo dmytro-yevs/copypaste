@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart' show Ticker, TickerCallback;
 import 'package:flutter_animate/flutter_animate.dart';
 
 /// Canonical timing, easing, and reusable effects for application-owned motion.
@@ -186,6 +187,15 @@ abstract final class AppMotion {
   static Duration resolveSettled(BuildContext context, Duration duration) =>
       reducedMotionOf(context) ? settle : duration;
 
+  /// A controller already at its end, for a library transition that reduced
+  /// motion shows in place; it closes in one [settle] step. The caller
+  /// disposes it.
+  static AnimationController settledController() => AnimationController(
+    vsync: const _FrameTickerProvider(),
+    duration: settle,
+    value: 1,
+  );
+
   static List<Effect<dynamic>> resolveEffects(
     BuildContext context,
     List<Effect<dynamic>> effects,
@@ -196,6 +206,14 @@ abstract final class AppMotion {
     Animate.defaultDuration = standard;
     Animate.defaultCurve = standardCurve;
   }
+}
+
+/// Ticks with frames for a controller that no widget owns.
+class _FrameTickerProvider implements TickerProvider {
+  const _FrameTickerProvider();
+
+  @override
+  Ticker createTicker(TickerCallback onTick) => Ticker(onTick);
 }
 
 /// Owns the canonical spring animations used by the compact navigation surface.

@@ -129,6 +129,9 @@ void main() {
     );
     await tester.pump();
     expect(find.text('Drawer'), findsOneWidget);
+    // Focus moves into the drawer after its first frame, which rebuilds it
+    // once more; no time passes, so a running transition would still tick.
+    await tester.pump();
     expect(tester.binding.transientCallbackCount, 0);
     AppOverlays.dismissDrawer(context);
     await tester.pump();

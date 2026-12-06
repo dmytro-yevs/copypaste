@@ -285,6 +285,7 @@ void main() {
     expect(announced, ['No clips', 'History is unavailable\nRestart the app']);
 
     // A compact state inside a page speaks only when it changes.
+    await show(const SizedBox.shrink());
     announced.clear();
     await show(const StateView.empty(compact: true, title: 'No rules'));
     await show(const SizedBox.shrink());

@@ -33,7 +33,7 @@ class AppShortcut {
 typedef AppShortcutGroup = ({String title, List<AppShortcut> shortcuts});
 
 /// Opens the shortcuts reference: F1, or the command key with slash.
-final keyboardShortcutsActivators = <SingleActivator>[
+List<SingleActivator> get keyboardShortcutsActivators => [
   const SingleActivator(LogicalKeyboardKey.f1, includeRepeats: false),
   desktopShortcut(LogicalKeyboardKey.slash),
 ];

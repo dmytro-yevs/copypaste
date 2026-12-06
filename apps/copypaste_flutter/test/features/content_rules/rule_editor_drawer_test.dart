@@ -187,7 +187,7 @@ void main() {
       findsOneWidget,
     );
     expect(
-      find.textContaining('On Android, only clips copied with'),
+      find.textContaining('On Android, only keyboard and Accessibility'),
       findsOneWidget,
     );
     expect(find.byKey(const ValueKey('rule-condition-notice-1')), findsNothing);

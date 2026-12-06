@@ -100,6 +100,8 @@ void main() {
       message: 'The folder is read-only.',
       tone: AppToastTone.error,
     );
+    // The hold starts once the toasts are shown.
+    await tester.pump();
     await tester.pump(AppMotion.toastFailureHold);
     await tester.pumpAndSettle();
 

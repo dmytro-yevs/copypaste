@@ -645,9 +645,10 @@ void main() {
           const ButtonStyle.ghostIcon(),
           AppTheme.historyToolbarIconStyle,
           AppTheme.historyClipButtonStyle(selected: false),
-          AppTheme.historyClipButtonStyle(selected: true),
           AppTheme.clipboardMenuButtonStyle(),
         ];
+        // A selected row carries the shared selection outline instead.
+        final selectedRow = AppTheme.historyClipButtonStyle(selected: true);
         final navigationStyles = <AbstractButtonStyle>[
           AppTheme.navigationIconButtonStyle,
           AppTheme.mobileNavigationButtonStyle(selected: false),
@@ -676,6 +677,10 @@ void main() {
                 style.decoration(context, states) as BoxDecoration;
             expect(decoration.border?.top.style, BorderStyle.none);
           }
+          final selected =
+              selectedRow.decoration(context, states) as BoxDecoration;
+          expect(selected.border?.top.style, BorderStyle.solid);
+          expect(selected.border?.top.width, AppTheme.rowSelectionOutlineWidth);
         }
       }
     },
