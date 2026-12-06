@@ -65,9 +65,16 @@ for bin in copypaste copypaste-daemon; do
     # A stable --identifier so the signature is not derived from the filename
     # plus a build hash. Under ad-hoc the cdhash still moves every build; the
     # identifier not moving is what keeps anything keyed on it deterministic.
+    # Hardened runtime as in the app bundle; the daemon loads module libraries.
+    entitlements=()
+    if [[ "$bin" == copypaste-daemon ]]; then
+        entitlements=(--entitlements apps/copypaste_flutter/macos/Runner/Daemon.entitlements)
+    fi
     codesign --force --sign - \
         --identifier "com.copypaste.${bin}" \
         --timestamp=none \
+        --options runtime \
+        ${entitlements[@]+"${entitlements[@]}"} \
         "$STAGE/${bin}"
     codesign --verify --strict "$STAGE/${bin}"
     echo "    signed $bin"

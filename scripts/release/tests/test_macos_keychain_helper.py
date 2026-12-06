@@ -92,9 +92,30 @@ class MacosKeychainUpdateTest(unittest.TestCase):
                                                  "home-directory").stdout.strip(),
                                  pwd.getpwuid(os.getuid()).pw_dir)
                 self.environment["COPYPASTE_KEYCHAIN_TEST_SUPPORT_DIR"] = str(support)
+                # Sign as build-macos-flutter.sh does, minus the runtime flag
+                # that local signing must add on its own.
+                runner = ROOT / "apps/copypaste_flutter/macos/Runner"
+                release_signing = ((binaries / "copypaste-keychain", None),
+                                   (binaries / "copypaste-daemon", runner / "Daemon.entitlements"),
+                                   (app, runner / "Release.entitlements"))
+                for path, entitlements in release_signing:
+                    extra = ["--entitlements", str(entitlements)] if entitlements else []
+                    self.run_command("codesign", "--force", "--sign", "-", *extra, str(path))
                 self.run_command("xattr", "-w", "com.apple.quarantine", "0081;00000000;CopyPasteFixture;",
                                  str(binaries / "copypaste-keychain"))
                 install(1)
+                # Hardened runtime everywhere, with exactly the release entitlements.
+                for path, entitlements in release_signing:
+                    details = self.run_command("codesign", "-dvvv", str(path)).stderr
+                    self.assertRegex(details, r"flags=0x[0-9a-f]+\([^)]*runtime", path.name)
+                    embedded = self.run_command("codesign", "-d", "--entitlements", "-", "--xml",
+                                                str(path)).stdout
+                    embedded = plistlib.loads(embedded.encode()) if embedded.strip() else {}
+                    expected = plistlib.loads(entitlements.read_bytes()) if entitlements else {}
+                    self.assertEqual(embedded, expected, path.name)
+                    for injection in ("com.apple.security.cs.allow-dyld-environment-variables",
+                                      "com.apple.security.get-task-allow"):
+                        self.assertNotIn(injection, embedded, path.name)
                 helper = support / "signing/copypaste-keychain-v1"
                 digest = hashlib.sha256(helper.read_bytes()).hexdigest()
                 first_identity = (support / "signing/certificate-sha1").read_text()

@@ -49,14 +49,15 @@ install -m 755 "$ROOT/packaging/macos/selfsign.sh" \
     "$SOURCE_APP/Contents/Resources/selfsign.sh"
 /bin/bash "$ROOT/scripts/release/build-macos-keychain-helper.sh" \
     "$SOURCE_APP/Contents/MacOS/copypaste-keychain"
-/usr/bin/codesign --force --sign - --timestamp=none \
+# Hardened runtime. selfsign.sh keeps these entitlements when it re-signs.
+/usr/bin/codesign --force --sign - --timestamp=none --options runtime \
     "$SOURCE_APP/Contents/MacOS/copypaste-keychain"
-/usr/bin/codesign --force --sign - --timestamp=none \
+/usr/bin/codesign --force --sign - --timestamp=none --options runtime \
     --entitlements "$APP_ROOT/macos/Runner/Daemon.entitlements" \
     "$SOURCE_APP/Contents/MacOS/copypaste-daemon"
-/usr/bin/codesign --force --sign - --timestamp=none \
+/usr/bin/codesign --force --sign - --timestamp=none --options runtime \
     "$SOURCE_APP/Contents/MacOS/copypaste-cli"
-/usr/bin/codesign --force --sign - --timestamp=none \
+/usr/bin/codesign --force --sign - --timestamp=none --options runtime \
     --entitlements "$APP_ROOT/macos/Runner/Release.entitlements" \
     "$SOURCE_APP"
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$SOURCE_APP"

@@ -175,15 +175,23 @@ sign_bundle() (
         /usr/bin/security list-keychains -d user -s "$keychain" || return 1
     fi
 
+    # Hardened runtime on every executable: dyld ignores DYLD_* variables and
+    # no debugger can attach. The flag is not part of the designated
+    # requirement, so TCC grants and the Keychain helper's checks still match.
+    # Entitlements come from the release build (Runner/*.entitlements): only the
+    # daemon and the app have any, and re-signing keeps exactly those. The CLI
+    # and the Keychain helper are signed with none.
     for bin in $INNER_BINARIES; do
         [ -f "${APP}/Contents/MacOS/${bin}" ] || continue
         local -a options
-        options=()
-        if [ "$bin" = copypaste-keychain ]; then options=(--options runtime); fi
+        options=(--options runtime)
+        if [ "$bin" = copypaste-daemon ]; then
+            options+=(--preserve-metadata=entitlements)
+        fi
         /usr/bin/codesign --force --sign "$identity" \
             --identifier "com.copypaste.${bin}" \
             --timestamp=none \
-            ${options[@]+"${options[@]}"} \
+            "${options[@]}" \
             ${keychain_args[@]+"${keychain_args[@]}"} \
             "${APP}/Contents/MacOS/${bin}" 2>&1 || return 1
     done
@@ -191,6 +199,7 @@ sign_bundle() (
     /usr/bin/codesign --force --sign "$identity" \
         --identifier "$BUNDLE_ID" \
         --timestamp=none \
+        --options runtime --preserve-metadata=entitlements \
         ${keychain_args[@]+"${keychain_args[@]}"} \
         "$APP" 2>&1 || return 1
 
@@ -215,11 +224,13 @@ sign_adhoc() {
 # `set-key-partition-list` works and nothing ever prompts.
 #
 # The cost, stated rather than hidden: that password is a file in the user's home
-# directory, so the private key is protected by file permissions rather than by
-# the login password. This is a smaller step down than it looks. Code already
-# running as this user can drive an unlocked login keychain too, and can rewrite
-# the bundle in /Applications outright. What the key must not do is leave the
-# machine, which is why it is imported non-extractable and never exported.
+# directory, so any process running as this user can sign code with this
+# identity. Login-keychain items have per-application ACLs that such code
+# cannot pass silently, so this is a real step down. Code signed this way
+# passes the Keychain helper's parent check and matches the TCC requirement.
+# There is no free alternative: whatever an unattended, sandboxed upgrade can
+# use to sign, same-user code can use too. The key must still never leave
+# the machine, which is why it is imported non-extractable and never exported.
 
 resolve_keychain_path() {
     # `security create-keychain` appends -db on current macOS but did not
