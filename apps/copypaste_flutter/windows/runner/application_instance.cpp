@@ -1,5 +1,7 @@
 #include "application_instance.h"
 
+#include <initializer_list>
+
 namespace {
 constexpr ULONG_PTR kLaunchData = 0x43504c31;
 constexpr size_t kMaximumUriBytes = 8192;
@@ -37,7 +39,14 @@ std::optional<std::string> ApplicationInstance::ReadLaunch(const COPYDATASTRUCT*
   if (bytes[data->cbData - 1] != '\0') return std::nullopt;
   const std::string uri(bytes, data->cbData - 1);
   if (uri.find('\0') != std::string::npos) return std::nullopt;
-  if (!uri.empty() && uri.rfind("copypaste://pair/v1?", 0) != 0 &&
-      uri.rfind("copypaste://pair/v2?", 0) != 0) return std::nullopt;
+  if (!uri.empty() && !IsAppLink(uri)) return std::nullopt;
   return uri;
+}
+
+bool ApplicationInstance::IsAppLink(const std::string& uri) {
+  for (const char* prefix : {"copypaste://pair/v1?", "copypaste://pair/v2?",
+                             "copypaste://relay/v1?"}) {
+    if (uri.rfind(prefix, 0) == 0) return true;
+  }
+  return false;
 }

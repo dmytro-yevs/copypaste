@@ -18,6 +18,9 @@ class ApplicationInstance {
   bool primary() const { return primary_; }
   bool OpenExisting(const std::string& pairing_uri) const;
   static std::optional<std::string> ReadLaunch(const COPYDATASTRUCT* data);
+  // Whether `uri` is a copypaste:// link this app opens: a pairing invite or
+  // a relay address.
+  static bool IsAppLink(const std::string& uri);
 
  private:
   HANDLE mutex_ = nullptr;
