@@ -3766,6 +3766,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Required while SMS Codes runs';
 
   @override
+  String get modulesSmsConsent => 'One tap per code';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Tap SMS code in Quick Settings, then Allow';
+
+  @override
+  String get modulesSmsConsentListening =>
+      'Waiting for the next code for 5 minutes';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Needs Google Play services. Use CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Wait for a code';
+
+  @override
+  String get modulesSmsConsentFailed => 'Couldn\'t start waiting for a code.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Optional: copy every code without a tap';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override

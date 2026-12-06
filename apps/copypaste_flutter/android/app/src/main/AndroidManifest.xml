@@ -254,6 +254,35 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Observes newly saved screenshots with user-approved photo access and stores them in encrypted clipboard history." />
         </service>
+        <!-- SMS User Consent: Google Play services hands over one message the user
+             allows; this app holds no SMS permission. -->
+        <receiver
+            android:name=".SmsConsentReceiver"
+            android:exported="true"
+            android:permission="com.google.android.gms.auth.api.phone.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.gms.auth.api.phone.SMS_RETRIEVED" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name=".SmsConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/InvisibleTheme" />
+        <service
+            android:name=".SmsCodeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_lucide_message_square"
+            android:label="@string/sms_code_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
         <service android:name=".SmsModuleService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Observes new incoming SMS only while a separately installed SMS code module is enabled, so authentication and transaction codes can be copied to the user's clipboard and encrypted history." />
@@ -280,6 +309,8 @@
     <queries>
         <package android:name="com.copypaste.app.sms" />
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- SMS User Consent checks that its consent screen belongs to Play services. -->
+        <package android:name="com.google.android.gms" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

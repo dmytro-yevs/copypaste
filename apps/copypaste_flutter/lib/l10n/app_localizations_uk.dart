@@ -3877,6 +3877,31 @@ class AppLocalizationsUk extends AppLocalizations {
       'Потрібне під час роботи SMS Codes';
 
   @override
+  String get modulesSmsConsent => 'Одне торкання на код';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Торкніться «SMS-код» у швидких налаштуваннях, потім «Дозволити»';
+
+  @override
+  String get modulesSmsConsentListening =>
+      'Очікування наступного коду 5 хвилин';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Потрібні Сервіси Google Play. Використайте CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Чекати код';
+
+  @override
+  String get modulesSmsConsentFailed => 'Не вдалося почати очікування коду.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Необов’язково: копіювати кожен код без торкання';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override

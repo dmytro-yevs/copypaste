@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sms_code_tile_label">SMS-код</string>
+    <string name="sms_code_tile_waiting">Очікування</string>
+    <string name="sms_code_channel_name">SMS-коди</string>
+    <string name="sms_code_channel_description">Пропонує скопіювати код із нового SMS.</string>
+    <string name="sms_code_received_title">Код отримано</string>
+    <string name="sms_code_received_text">Торкніться, щоб CopyPaste його скопіював</string>
+</resources>

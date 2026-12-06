@@ -72,11 +72,17 @@ internal class AndroidSmsModuleChannel(private val activity: MainActivity, messe
         "notificationGranted" to AndroidCaptureState.notificationGranted(activity),
         "adbCommands" to AndroidSmsAccess.commands(activity).joinToString("\n") { "adb shell " + it.joinToString(" ") },
         "shizuku" to shizuku.facts().asMap(),
+        "consentAvailable" to SmsCodeConsent.available(activity),
+        "consentEnabled" to SmsCodeConsent.enabled(activity),
+        "consentListening" to SmsCodeConsent.listening(activity),
     )
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "state" -> result.success(state())
+            "waitForCode" -> SmsCodeConsent.start(activity) { started ->
+                if (started) result.success(state()) else result.error("consent_unavailable", null, null)
+            }
             "configure" -> activity.requestCaptureNotificationPermission { notifications ->
                 if (!notifications) result.error("notifications_required", "Allow notifications to keep SMS Codes active in the background.", null)
                 else if (AndroidSmsAccess.granted(activity)) result.success(state())

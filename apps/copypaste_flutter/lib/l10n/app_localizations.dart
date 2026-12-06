@@ -6483,6 +6483,48 @@ abstract class AppLocalizations {
   /// **'Required while SMS Codes runs'**
   String get modulesSmsNotificationDescription;
 
+  /// SMS access drawer row title for the default mode: SMS User Consent, where each code needs one tap and one Allow, with no SMS permission.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap per code'**
+  String get modulesSmsConsent;
+
+  /// SMS access drawer row description. 'SMS code' is the name of CopyPaste's Quick Settings tile (Android string sms_code_tile_label); 'Allow' is the button on Android's consent sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap SMS code in Quick Settings, then Allow'**
+  String get modulesSmsConsentDescription;
+
+  /// SMS access drawer row description while Android waits up to five minutes for the next code.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the next code for 5 minutes'**
+  String get modulesSmsConsentListening;
+
+  /// SMS access drawer row description on devices without Google Play services; the separate CopyPaste SMS app still works there.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Google Play services. Use CopyPaste SMS.'**
+  String get modulesSmsConsentUnavailable;
+
+  /// Button that starts a five-minute wait for the next SMS code.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for a code'**
+  String get modulesSmsWaitForCode;
+
+  /// Error when Android could not start waiting for an SMS code.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start waiting for a code.'**
+  String get modulesSmsConsentFailed;
+
+  /// Label above the CopyPaste SMS companion app row: the companion is optional and copies codes automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: copy every code without a tap'**
+  String get modulesSmsAutomaticOptional;
+
   /// Title of the setup row for the separate Android app that alone holds SMS access. Product name; do not translate.
   ///
   /// In en, this message translates to:

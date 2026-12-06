@@ -134,31 +134,37 @@ class _SmsAccessSetupDrawerState extends State<SmsAccessSetupDrawer>
                         const StateView.loading()
                       else if (state != null) ...[
                         Text(
-                          state.granted
+                          state.ready
                               ? context.l10n.modulesSmsReady
                               : context.l10n.modulesSmsAllowAccess,
                         ),
                         const Gap(AppSpacing.lg),
                         Card(
                           child: SetupSettingRow(
-                            key: const ValueKey('sms-access-setup-app'),
-                            icon: LucideIcons.package,
-                            title: context.l10n.modulesSmsApp,
-                            description: context.l10n.modulesSmsAppDescription,
-                            statusIcon: state.smsAppInstalled
-                                ? LucideIcons.circleCheck
-                                : null,
-                            action: state.smsAppInstalled
-                                ? null
-                                : Button.ghost(
+                            key: const ValueKey('sms-access-setup-consent'),
+                            icon: LucideIcons.messageSquareCode,
+                            title: context.l10n.modulesSmsConsent,
+                            description: !state.consentAvailable
+                                ? context.l10n.modulesSmsConsentUnavailable
+                                : state.consentListening
+                                ? context.l10n.modulesSmsConsentListening
+                                : context.l10n.modulesSmsConsentDescription,
+                            action:
+                                state.consentAvailable &&
+                                    state.consentEnabled &&
+                                    !state.consentListening
+                                ? Button.ghost(
                                     style: AppTheme.actionButtonStyle(
                                       const ButtonStyle.ghost(),
                                     ),
                                     onPressed: controller.busy
                                         ? null
-                                        : controller.installSmsApp,
-                                    child: Text(context.l10n.modulesInstall),
-                                  ),
+                                        : controller.waitForCode,
+                                    child: Text(
+                                      context.l10n.modulesSmsWaitForCode,
+                                    ),
+                                  )
+                                : null,
                           ),
                         ),
                         const Gap(AppSpacing.lg),
@@ -181,6 +187,33 @@ class _SmsAccessSetupDrawerState extends State<SmsAccessSetupDrawer>
                                         ? null
                                         : controller.requestNotifications,
                                     child: Text(context.l10n.sharedAllow),
+                                  ),
+                          ),
+                        ),
+                        const Gap(AppSpacing.xl),
+                        Text(
+                          context.l10n.modulesSmsAutomaticOptional,
+                        ).muted().textSmall(),
+                        const Gap(AppSpacing.sm),
+                        Card(
+                          child: SetupSettingRow(
+                            key: const ValueKey('sms-access-setup-app'),
+                            icon: LucideIcons.package,
+                            title: context.l10n.modulesSmsApp,
+                            description: context.l10n.modulesSmsAppDescription,
+                            statusIcon: state.smsAppInstalled
+                                ? LucideIcons.circleCheck
+                                : null,
+                            action: state.smsAppInstalled
+                                ? null
+                                : Button.ghost(
+                                    style: AppTheme.actionButtonStyle(
+                                      const ButtonStyle.ghost(),
+                                    ),
+                                    onPressed: controller.busy
+                                        ? null
+                                        : controller.installSmsApp,
+                                    child: Text(context.l10n.modulesInstall),
                                   ),
                           ),
                         ),

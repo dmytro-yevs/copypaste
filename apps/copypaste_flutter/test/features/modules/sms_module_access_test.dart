@@ -80,6 +80,9 @@ class Access implements ModuleAccessRepository {
   Future<void> installSmsApp() async => smsAppInstalls++;
 
   @override
+  Future<SmsModuleAccessState> waitForSmsCode() => smsState();
+
+  @override
   Future<bool> openShizuku() async {
     opens++;
     return true;
@@ -109,6 +112,29 @@ class Access implements ModuleAccessRepository {
 }
 
 void main() {
+  test('one-tap consent makes SMS Codes ready without the companion', () {
+    SmsModuleAccessState state({
+      required bool consent,
+      bool companion = false,
+    }) => SmsModuleAccessState(
+      smsAppInstalled: companion,
+      smsGranted: companion,
+      notificationGranted: true,
+      shizuku: const AndroidShizukuState(
+        supported: false,
+        installed: false,
+        running: false,
+        permission: false,
+      ),
+      adbCommands: '',
+      consentAvailable: consent,
+    );
+    expect(state(consent: true).ready, isTrue);
+    expect(state(consent: true).granted, isFalse);
+    expect(state(consent: false).ready, isFalse);
+    expect(state(consent: false, companion: true).ready, isTrue);
+  });
+
   for (final (platform, width, height, scale) in [
     (TargetPlatform.android, 320.0, 640.0, 2.0),
     (TargetPlatform.android, 640.0, 360.0, 1.0),

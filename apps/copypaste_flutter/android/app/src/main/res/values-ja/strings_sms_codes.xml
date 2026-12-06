@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sms_code_tile_label">SMS コード</string>
+    <string name="sms_code_tile_waiting">待機中</string>
+    <string name="sms_code_channel_name">SMS コード</string>
+    <string name="sms_code_channel_description">新しい SMS のコードをコピーするか確認します。</string>
+    <string name="sms_code_received_title">コードを受信しました</string>
+    <string name="sms_code_received_text">タップすると CopyPaste がコピーします</string>
+</resources>

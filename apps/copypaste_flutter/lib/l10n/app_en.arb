@@ -4644,6 +4644,34 @@
   "@modulesSmsNotificationDescription": {
     "description": "Description of the SMS notification row. SMS Codes is the module name."
   },
+  "modulesSmsConsent": "One tap per code",
+  "@modulesSmsConsent": {
+    "description": "SMS access drawer row title for the default mode: SMS User Consent, where each code needs one tap and one Allow, with no SMS permission."
+  },
+  "modulesSmsConsentDescription": "Tap SMS code in Quick Settings, then Allow",
+  "@modulesSmsConsentDescription": {
+    "description": "SMS access drawer row description. 'SMS code' is the name of CopyPaste's Quick Settings tile (Android string sms_code_tile_label); 'Allow' is the button on Android's consent sheet."
+  },
+  "modulesSmsConsentListening": "Waiting for the next code for 5 minutes",
+  "@modulesSmsConsentListening": {
+    "description": "SMS access drawer row description while Android waits up to five minutes for the next code."
+  },
+  "modulesSmsConsentUnavailable": "Needs Google Play services. Use CopyPaste SMS.",
+  "@modulesSmsConsentUnavailable": {
+    "description": "SMS access drawer row description on devices without Google Play services; the separate CopyPaste SMS app still works there."
+  },
+  "modulesSmsWaitForCode": "Wait for a code",
+  "@modulesSmsWaitForCode": {
+    "description": "Button that starts a five-minute wait for the next SMS code."
+  },
+  "modulesSmsConsentFailed": "Couldn't start waiting for a code.",
+  "@modulesSmsConsentFailed": {
+    "description": "Error when Android could not start waiting for an SMS code."
+  },
+  "modulesSmsAutomaticOptional": "Optional: copy every code without a tap",
+  "@modulesSmsAutomaticOptional": {
+    "description": "Label above the CopyPaste SMS companion app row: the companion is optional and copies codes automatically."
+  },
   "modulesSmsApp": "CopyPaste SMS",
   "@modulesSmsApp": {
     "description": "Title of the setup row for the separate Android app that alone holds SMS access. Product name; do not translate."

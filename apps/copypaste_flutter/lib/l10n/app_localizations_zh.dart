@@ -3502,6 +3502,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modulesSmsNotificationDescription => 'SMS Codes 运行期间必需';
 
   @override
+  String get modulesSmsConsent => '每个验证码点按一次';
+
+  @override
+  String get modulesSmsConsentDescription => '在快捷设置中点按“短信验证码”，然后允许';
+
+  @override
+  String get modulesSmsConsentListening => '正在等待下一个验证码（5 分钟）';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      '需要 Google Play 服务。请使用 CopyPaste SMS。';
+
+  @override
+  String get modulesSmsWaitForCode => '等待验证码';
+
+  @override
+  String get modulesSmsConsentFailed => '无法开始等待验证码。';
+
+  @override
+  String get modulesSmsAutomaticOptional => '可选：无需点按即可复制每个验证码';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override

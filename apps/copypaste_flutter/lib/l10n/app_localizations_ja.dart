@@ -3614,6 +3614,28 @@ class AppLocalizationsJa extends AppLocalizations {
   String get modulesSmsNotificationDescription => 'SMS Codes の実行中に必要です';
 
   @override
+  String get modulesSmsConsent => 'コードごとに 1 回タップ';
+
+  @override
+  String get modulesSmsConsentDescription => 'クイック設定の「SMS コード」をタップして許可';
+
+  @override
+  String get modulesSmsConsentListening => '次のコードを 5 分間待機中';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Google Play 開発者サービスが必要です。CopyPaste SMS を使用してください。';
+
+  @override
+  String get modulesSmsWaitForCode => 'コードを待つ';
+
+  @override
+  String get modulesSmsConsentFailed => 'コードの待機を開始できませんでした。';
+
+  @override
+  String get modulesSmsAutomaticOptional => '任意：タップせずにすべてのコードをコピー';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override

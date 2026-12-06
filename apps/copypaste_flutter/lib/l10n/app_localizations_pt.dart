@@ -3876,6 +3876,32 @@ class AppLocalizationsPt extends AppLocalizations {
       'Necessária enquanto o SMS Codes estiver em execução';
 
   @override
+  String get modulesSmsConsent => 'Um toque por código';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Toque em Código SMS nas Configurações rápidas e em Permitir';
+
+  @override
+  String get modulesSmsConsentListening =>
+      'Aguardando o próximo código por 5 minutos';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Requer o Google Play Services. Use o CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Aguardar um código';
+
+  @override
+  String get modulesSmsConsentFailed =>
+      'Não foi possível começar a aguardar um código.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Opcional: copiar cada código sem tocar';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override

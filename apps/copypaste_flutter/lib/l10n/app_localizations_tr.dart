@@ -3801,6 +3801,30 @@ class AppLocalizationsTr extends AppLocalizations {
       'SMS Codes çalışırken gerekli';
 
   @override
+  String get modulesSmsConsent => 'Kod başına bir dokunuş';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Hızlı Ayarlar\'da SMS kodu\'na dokunun, ardından İzin ver';
+
+  @override
+  String get modulesSmsConsentListening => 'Sonraki kod 5 dakika bekleniyor';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Google Play Hizmetleri gerekir. CopyPaste SMS\'i kullanın.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Kod bekle';
+
+  @override
+  String get modulesSmsConsentFailed => 'Kod beklemeye başlanamadı.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'İsteğe bağlı: her kodu dokunmadan kopyala';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override

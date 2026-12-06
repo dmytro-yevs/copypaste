@@ -3597,6 +3597,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modulesSmsNotificationDescription => 'SMS Codes 실행 중 필요';
 
   @override
+  String get modulesSmsConsent => '코드마다 한 번 탭';
+
+  @override
+  String get modulesSmsConsentDescription => '빠른 설정에서 SMS 코드를 탭한 뒤 허용';
+
+  @override
+  String get modulesSmsConsentListening => '다음 코드를 5분 동안 기다리는 중';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Google Play 서비스가 필요합니다. CopyPaste SMS를 사용하세요.';
+
+  @override
+  String get modulesSmsWaitForCode => '코드 기다리기';
+
+  @override
+  String get modulesSmsConsentFailed => '코드 대기를 시작할 수 없습니다.';
+
+  @override
+  String get modulesSmsAutomaticOptional => '선택 사항: 탭 없이 모든 코드 복사';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
