@@ -36,6 +36,10 @@ class DevicesList extends StatelessWidget {
         EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       ),
       children: [
+        if (controller.localNetworkBlocked) ...[
+          _localNetwork(context, controller),
+          const Gap(AppSpacing.lg),
+        ],
         if (snapshot.space case final space? when !space.member) ...[
           _notInSpace(context, controller),
           const Gap(AppSpacing.lg),
@@ -52,6 +56,24 @@ class DevicesList extends StatelessWidget {
         const Gap(AppSpacing.xxl),
         _nearbyDevices(context, controller),
       ],
+    );
+  }
+
+  /// Android blocks pairing and LAN sync until Nearby devices is allowed.
+  Widget _localNetwork(BuildContext context, DevicesController controller) {
+    final l10n = context.l10n;
+    return Card(
+      key: const ValueKey<String>('devices-local-network'),
+      child: SetupSettingRow(
+        icon: LucideIcons.wifi,
+        title: l10n.devicesLocalNetworkTitle,
+        description: l10n.devicesLocalNetworkDescription,
+        action: Button.ghost(
+          style: AppTheme.actionButtonStyle(const ButtonStyle.ghost()),
+          onPressed: () => unawaited(controller.requestLocalNetwork()),
+          child: Text(l10n.sharedAllow),
+        ),
+      ),
     );
   }
 

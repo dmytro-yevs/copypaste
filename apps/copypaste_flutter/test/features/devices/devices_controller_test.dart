@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:copypaste_flutter/features/devices/devices.dart';
+import 'package:copypaste_flutter/platform/android/local_network_permission.dart';
 import 'package:copypaste_flutter/platform/camera/system_pairing_scanner.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,6 +109,38 @@ void main() {
       expect(controller.pairing, isNull);
       expect(controller.canChangePairingMode, isTrue);
       expect(captureProtection.values, [true]);
+    },
+  );
+
+  test(
+    'asks for Nearby devices before pairing and stops when declined',
+    () async {
+      final localNetwork = _LocalNetwork(
+        const LocalNetworkStatus(required: true, granted: false),
+      );
+      controller.dispose();
+      controller = DevicesController(
+        gateway: gateway,
+        captureProtection: captureProtection,
+        localNetwork: localNetwork,
+      );
+      await controller.start();
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.localNetworkBlocked, isTrue);
+
+      await controller.openInvitation();
+      expect(localNetwork.requests, 1);
+      expect(controller.pairingEntryMode, isNull);
+      expect(gateway.createInvitationCalls, 0);
+      expect(captureProtection.values, isEmpty);
+
+      localNetwork.answer = const LocalNetworkStatus(
+        required: true,
+        granted: true,
+      );
+      await controller.openInvitation();
+      expect(controller.localNetworkBlocked, isFalse);
+      expect(gateway.createInvitationCalls, 1);
     },
   );
 
@@ -1252,4 +1285,20 @@ class _SpaceGateway extends _FakeDevicesGateway implements SpaceGateway {
 
   @override
   Future<void> signOutOtherDevices() async => calls.add('sign-out-others');
+}
+
+class _LocalNetwork implements LocalNetworkPermission {
+  _LocalNetwork(this.answer);
+
+  LocalNetworkStatus answer;
+  int requests = 0;
+
+  @override
+  Future<LocalNetworkStatus> status() async => answer;
+
+  @override
+  Future<LocalNetworkStatus> request() async {
+    requests++;
+    return answer;
+  }
 }

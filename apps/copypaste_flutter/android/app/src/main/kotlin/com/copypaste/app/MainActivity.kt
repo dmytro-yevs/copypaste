@@ -39,6 +39,8 @@ class MainActivity : FlutterActivity() {
             private set
         private const val captureNotificationPermissionRequest = 4920
         private const val screenshotPermissionRequest = 4921
+        private const val localNetworkPermissionRequest = 4922
+        private const val localNetworkPreferences = "local-network"
 
         init {
             System.loadLibrary("copypaste_flutter_bridge")
@@ -284,6 +286,7 @@ class MainActivity : FlutterActivity() {
     private var smsModuleChannel: AndroidSmsModuleChannel? = null
     private var pendingNotificationPermission: ((Boolean) -> Unit)? = null
     private var pendingScreenshotPermission: (() -> Unit)? = null
+    private var pendingLocalNetworkPermission: ((Boolean) -> Unit)? = null
     private var pendingPairingUri: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -518,6 +521,36 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    /** Pairing and LAN sync ask first; a target below API 37 is granted implicitly. */
+    internal fun requestLocalNetworkPermission(completion: (Boolean) -> Unit) {
+        if (LocalNetworkAccess.granted(this)) {
+            completion(true)
+            return
+        }
+        val attempts = getSharedPreferences(localNetworkPreferences, MODE_PRIVATE)
+        val asked = attempts.getInt("attempts", 0)
+        if (asked >= 2 &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(this, LocalNetworkAccess.permission)
+        ) {
+            // Android stopped prompting; the switch is under the app's permissions.
+            runCatching {
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
+                )
+            }
+            completion(false)
+            return
+        }
+        attempts.edit().putInt("attempts", asked + 1).apply()
+        pendingLocalNetworkPermission?.invoke(false)
+        pendingLocalNetworkPermission = completion
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(LocalNetworkAccess.permission),
+            localNetworkPermissionRequest,
+        )
+    }
+
     internal fun requestScreenshotPermission(completion: () -> Unit) {
         if (ScreenshotCaptureState.reconcileMediaPermission(this)) {
             if (Build.VERSION.SDK_INT >= 33 && !AndroidCaptureState.notificationGranted(this)) {
@@ -567,6 +600,13 @@ class MainActivity : FlutterActivity() {
                 ScreenshotCaptureService.restoreIfEnabled(this)
                 completion()
             } else completion()
+            return
+        }
+        if (requestCode == localNetworkPermissionRequest) {
+            val completion = pendingLocalNetworkPermission ?: return
+            pendingLocalNetworkPermission = null
+            AndroidCaptureSignals.changed()
+            completion(LocalNetworkAccess.granted(this))
             return
         }
         if (requestCode != captureNotificationPermissionRequest) return
@@ -749,6 +789,8 @@ class MainActivity : FlutterActivity() {
         pendingNotificationPermission = null
         pendingScreenshotPermission?.invoke()
         pendingScreenshotPermission = null
+        pendingLocalNetworkPermission?.invoke(false)
+        pendingLocalNetworkPermission = null
         pairingLinksChannel?.setMethodCallHandler(null)
         pairingLinksChannel = null
         nativeExecutor.shutdown()

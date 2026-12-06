@@ -4,6 +4,7 @@ import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../platform/android/local_network_permission.dart';
 import '../../platform/camera/system_pairing_scanner.dart';
 import '../../shared/error_text.dart';
 
@@ -67,7 +68,9 @@ class DevicesController extends ChangeNotifier {
     DateTime Function()? now,
     DevicesFreshnessTimerFactory? freshnessTimerFactory,
     SystemPairingScanner? systemScanner,
+    LocalNetworkPermission? localNetwork,
   }) : _gateway = gateway,
+       _localNetwork = localNetwork,
        _captureProtection = captureProtection,
        _now = now ?? (() => DateTime.now().toUtc()),
        _systemScanner = systemScanner ?? SystemPairingScanner.forPlatform(),
@@ -79,10 +82,15 @@ class DevicesController extends ChangeNotifier {
   final DateTime Function() _now;
   final DevicesFreshnessTimerFactory _freshnessTimerFactory;
   final SystemPairingScanner? _systemScanner;
+  final LocalNetworkPermission? _localNetwork;
+  LocalNetworkStatus? _localNetworkStatus;
   bool _systemScanInFlight = false;
   String? _systemScanError;
   bool _systemScanCodeInvalid = false;
   bool get usesSystemScanner => _systemScanner != null;
+
+  /// Android blocks pairing and LAN sync until Nearby devices is allowed.
+  bool get localNetworkBlocked => _localNetworkStatus?.blocked ?? false;
   bool get systemScanInFlight => _systemScanInFlight;
 
   /// Set only when this controller owns the app-wide runtime gateway.
@@ -198,6 +206,7 @@ class DevicesController extends ChangeNotifier {
       latency.trust == DeviceObservationTrust.authenticated &&
       _isFresh(latency.freshUntil);
   Future<void> start() async {
+    unawaited(_readLocalNetwork());
     _changesSubscription ??= _gateway.changes.listen(
       (_) => unawaited(_changed()),
       onError: _setError,
@@ -216,10 +225,55 @@ class DevicesController extends ChangeNotifier {
       _freshnessTimer = null;
       return;
     }
+    unawaited(_readLocalNetwork());
     if (_changedWhileInactive || _snapshot != null) {
       _changedWhileInactive = false;
       unawaited(refresh());
     }
+  }
+
+  Future<void> _readLocalNetwork() async {
+    final access = _localNetwork;
+    if (access == null) return;
+    try {
+      _localNetworkStatus = await access.status();
+    } catch (_) {
+      _localNetworkStatus = LocalNetworkStatus.unrestricted;
+      return;
+    }
+    _notify();
+  }
+
+  /// Asks Android for Nearby devices, which lets pairing and LAN sync work.
+  Future<void> requestLocalNetwork() async {
+    final access = _localNetwork;
+    if (access == null) return;
+    try {
+      _localNetworkStatus = await access.request();
+    } catch (_) {
+      return;
+    }
+    _notify();
+  }
+
+  /// Pairing reaches the other device over the local network. A platform
+  /// that cannot answer is not blocked here; Android enforces its own rule.
+  Future<bool> _ensureLocalNetwork() async {
+    final access = _localNetwork;
+    if (access == null || _localNetworkStatus?.required == false) return true;
+    final LocalNetworkStatus status;
+    try {
+      status = await access.request();
+    } catch (_) {
+      return true;
+    }
+    _localNetworkStatus = status;
+    if (!status.blocked) return true;
+    _pendingAddress = null;
+    _errorMessage = AppStrings.current.pairingLocalNetworkDenied;
+    _errorIsPairingFailure = false;
+    _notify();
+    return false;
   }
 
   Future<void> _changed() async {
@@ -570,6 +624,7 @@ class DevicesController extends ChangeNotifier {
     bool showInspector = true,
   }) async {
     if (!canChangePairingMode) return false;
+    if (!_captureProtectionActive && !await _ensureLocalNetwork()) return false;
     if (!_captureProtectionActive) {
       if (_captureProtectionInFlight) return false;
       final epoch = _pairingEpoch;

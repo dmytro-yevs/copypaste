@@ -214,6 +214,10 @@ internal class AndroidCaptureChannel(
                 ClipboardCaptureService.reselect(activity)
                 result.success(state())
             }
+            "localNetworkState" -> result.success(localNetworkState())
+            "requestLocalNetwork" -> activity.requestLocalNetworkPermission {
+                result.success(localNetworkState())
+            }
             "setCaptureMethod" -> {
                 val method = BackgroundCaptureMethod.fromWire(call.argument<String>("method"))
                 if (method == null) result.error("invalid_arguments", null, null)
@@ -284,6 +288,11 @@ internal class AndroidCaptureChannel(
         "observedAtMs" to System.currentTimeMillis(),
         "shizuku" to shizuku.facts().asMap(),
         "adbCommands" to adbCaptureGrantCommands(activity.packageName),
+    )
+
+    private fun localNetworkState(): Map<String, Boolean> = mapOf(
+        "required" to LocalNetworkAccess.required(activity),
+        "granted" to LocalNetworkAccess.granted(activity),
     )
 
     private fun openShizuku(): Boolean {
