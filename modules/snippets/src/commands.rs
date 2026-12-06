@@ -401,7 +401,14 @@ impl State {
 
     fn edit(&mut self, context: &Context<'_>, id: &str) -> Outcome {
         let meta = self.library.meta(id).ok_or(LibraryError::NotFound)?.clone();
-        let body = self.library.body(id)?.unwrap_or_default();
+        let mut body = self.library.body(id)?.unwrap_or_default();
+        if meta.template {
+            // Removed options inserted nothing; saving the editor drops them.
+            let template = self.templates.parsed(Some(&body.revision), body.content());
+            if let Some(text) = template.without_removed_placeholders() {
+                body.set_content(text);
+            }
+        }
         let values = EditorValues {
             title: meta.title.clone(),
             abbreviation: meta.abbreviation.clone().unwrap_or_default(),

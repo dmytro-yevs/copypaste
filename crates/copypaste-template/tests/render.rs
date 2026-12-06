@@ -84,7 +84,7 @@ impl<'a> Setup<'a> {
     }
 
     fn try_render(&self, body: &str) -> Result<Rendered, RenderError> {
-        let clipboard = |index: u8| (index == 0).then(|| self.clipboard.map(str::to_owned))?;
+        let clipboard = || self.clipboard.map(str::to_owned);
         render(
             &parse(body),
             &RenderContext {
@@ -193,11 +193,27 @@ fn clipboard_text_is_never_parsed_again() {
     setup.clipboard = None;
     let empty = setup.render("{{clipboard required=true}}");
     assert_eq!(empty.text, "");
-    assert_eq!(empty.warnings, vec![Issue::EmptyClipboard { index: 0 }]);
+    assert_eq!(empty.warnings, vec![Issue::EmptyClipboard]);
+    assert_eq!(empty.missing_required, vec![Required::Clipboard]);
+}
+
+#[test]
+fn removed_history_placeholders_insert_nothing_and_can_be_dropped() {
+    let mut setup = Setup::new();
+    setup.clipboard = Some("now");
+    let body = "a{{clipboard index=2}}b{{clipboard index=0}}";
+    assert_eq!(setup.render(body).text, "abnow");
     assert_eq!(
-        empty.missing_required,
-        vec![Required::Clipboard { index: 0 }]
+        setup.lint(body),
+        vec![Issue::UnknownParameter {
+            key: "index".into()
+        }]
     );
+    assert_eq!(
+        parse(body).without_removed_placeholders().as_deref(),
+        Some("ab{{clipboard index=0}}")
+    );
+    assert_eq!(parse("{{clipboard}}").without_removed_placeholders(), None);
 }
 
 #[test]

@@ -79,6 +79,14 @@ impl Body {
         }
     }
 
+    /// Replaces the text, keeping it concealed when it was.
+    pub(crate) fn set_content(&mut self, text: String) {
+        match &mut self.secret_text {
+            Some(secret) => *secret = text,
+            None => self.text = Some(text),
+        }
+    }
+
     pub(crate) fn content(&self) -> &str {
         self.text
             .as_deref()

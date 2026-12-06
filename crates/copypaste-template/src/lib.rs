@@ -36,9 +36,6 @@ pub const MAX_DEPTH: usize = 3;
 /// Bounds the work of bodies that reference each other many times over.
 pub const MAX_NESTED_EXPANSIONS: usize = 256;
 
-/// Highest `clipboard index`: the Nth previous text history item.
-pub const MAX_CLIPBOARD_INDEX: u8 = 50;
-
 /// Most options of one choice field.
 pub const MAX_CHOICE_OPTIONS: usize = 50;
 
