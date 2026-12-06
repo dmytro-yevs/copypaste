@@ -35,13 +35,17 @@ use wayland_protocols_wlr::data_control::v1::client::{
     zwlr_data_control_source_v1::ZwlrDataControlSourceV1,
 };
 
-use super::super::{
-    Capture, CapturePolicy, ChangeSignal, ClipboardSource, SourcePolicyEvidence, WriteOptions,
-};
+use super::super::spill::Spill;
+use super::super::{Capture, CapturePolicy, ChangeSignal, ClipboardSource, WriteOptions};
+use super::formats::{self, Fetched};
 
 const MAX_MIMES: usize = 64;
 const MAX_MIME_BYTES: usize = 255;
+/// A primary and its extras, each within its own bound.
+const MAX_SERVED_BYTES: usize =
+    copypaste_ipc::MAX_CONTENT_BYTES + copypaste_ipc::MAX_REPRESENTATION_BYTES;
 const SECRET_HINT: &str = "x-kde-passwordManagerHint";
+const OWNER_MARKER: &str = "application/x-copypaste-owner-";
 const READ_TIMEOUT: Duration = Duration::from_secs(2);
 const WRITE_TIMEOUT: Duration = Duration::from_secs(2);
 const COMMAND_CAPACITY: usize = 128;
@@ -49,7 +53,67 @@ const COMMAND_BUDGET: usize = 32;
 const MAX_WRITERS: usize = 8;
 const WRITER_POLL_QUANTUM: Duration = Duration::from_millis(50);
 
-type Payloads = Arc<HashMap<String, Vec<u8>>>;
+type Payloads = Arc<Served>;
+
+/// What our selection serves: each form once, under every MIME type of it,
+/// in offer order. The sources hold it, so it goes when they are cancelled.
+struct Served {
+    forms: Vec<Vec<u8>>,
+    mimes: Vec<(String, usize)>,
+}
+
+impl Served {
+    fn new(forms: Vec<formats::Form>, concealed: bool) -> Self {
+        let mut served = Self {
+            forms: Vec::with_capacity(forms.len() + 2),
+            mimes: Vec::new(),
+        };
+        for (names, bytes) in forms {
+            served.add(names.into_iter().map(str::to_owned), bytes);
+        }
+        // The KDE password-manager hint is what capture reads as a secret.
+        if concealed {
+            served.add([SECRET_HINT.to_owned()], b"secret".to_vec());
+        }
+        served
+    }
+
+    fn add(&mut self, mimes: impl IntoIterator<Item = String>, bytes: Vec<u8>) {
+        let form = self.forms.len();
+        self.forms.push(bytes);
+        self.mimes
+            .extend(mimes.into_iter().map(|mime| (mime, form)));
+    }
+
+    fn get(&self, mime: &str) -> Option<&[u8]> {
+        let &(_, form) = self
+            .mimes
+            .iter()
+            .find(|(offered, _)| offered.as_str() == mime)?;
+        self.forms.get(form).map(Vec::as_slice)
+    }
+
+    fn marker(&self) -> Option<&str> {
+        self.mimes
+            .iter()
+            .map(|(mime, _)| mime.as_str())
+            .find(|mime| mime.starts_with(OWNER_MARKER))
+    }
+
+    fn valid(&self) -> bool {
+        !self.mimes.is_empty()
+            && self.mimes.len() <= MAX_MIMES
+            && self
+                .mimes
+                .iter()
+                .all(|(mime, _)| !mime.is_empty() && mime.len() <= MAX_MIME_BYTES)
+            && self
+                .forms
+                .iter()
+                .all(|form| form.len() <= copypaste_ipc::MAX_CONTENT_BYTES)
+            && self.forms.iter().map(Vec::len).sum::<usize>() <= MAX_SERVED_BYTES
+    }
+}
 
 #[derive(Default)]
 struct PublicState {
@@ -78,10 +142,10 @@ enum Command {
     Read {
         sequence: u64,
         settings: copypaste_ipc::ConfigData,
-        reply: mpsc::Sender<Option<Capture>>,
+        reply: mpsc::Sender<Option<super::Copied>>,
     },
     Write {
-        values: HashMap<String, Vec<u8>>,
+        served: Served,
         reply: mpsc::Sender<bool>,
     },
 }
@@ -157,6 +221,8 @@ pub(in crate::clipboard) struct WaylandClipboard {
     state: Arc<Mutex<PublicState>>,
     worker: Option<JoinHandle<()>>,
     staging: super::super::file_materialize::StagingArea,
+    spill: Spill,
+    rejected_too_large: u64,
 }
 
 impl WaylandClipboard {
@@ -214,6 +280,8 @@ impl WaylandClipboard {
             state,
             worker: Some(worker),
             staging,
+            spill: Spill::new(data_dir),
+            rejected_too_large: 0,
         })
     }
 
@@ -249,23 +317,27 @@ impl WaylandClipboard {
             }
             return None;
         }
-        received.recv().ok().flatten()
+        received
+            .recv()
+            .ok()
+            .flatten()?
+            .settle(settings, &self.spill, &mut self.rejected_too_large)
     }
 
-    fn write(&self, mut values: HashMap<String, Vec<u8>>) -> anyhow::Result<()> {
-        if !valid_payloads(&values) {
+    fn write(&self, mut served: Served) -> anyhow::Result<()> {
+        if !served.valid() {
             anyhow::bail!("invalid Wayland clipboard payload");
         }
         // MIME presence is an unambiguous, compositor-provided acknowledgement
         // of our selection change. It prevents a self-write sentinel from
         // swallowing a foreign owner transition that races the write.
-        values.insert(
-            format!("application/x-copypaste-owner-{}", uuid::Uuid::new_v4()),
+        served.add(
+            [format!("{OWNER_MARKER}{}", uuid::Uuid::new_v4())],
             Vec::new(),
         );
         let (reply, received) = mpsc::channel();
         self.sender
-            .send(Command::Write { values, reply })
+            .send(Command::Write { served, reply })
             .map_err(|_| anyhow::anyhow!("Wayland clipboard worker stopped"))?;
         received
             .recv()
@@ -313,10 +385,7 @@ impl ClipboardSource for WaylandClipboard {
     }
 
     fn set_contents(&mut self, text: &str, options: WriteOptions) -> anyhow::Result<()> {
-        self.write(concealed_values(
-            HashMap::from([("text/plain;charset=utf-8".into(), text.as_bytes().to_vec())]),
-            options.secret,
-        ))
+        self.write(Served::new(vec![formats::text_form(text)], options.secret))
     }
 
     fn set_binary_contents(
@@ -327,23 +396,21 @@ impl ClipboardSource for WaylandClipboard {
         metadata: Option<&copypaste_core::FileMetadata>,
         options: WriteOptions,
     ) -> Result<(), copypaste_core::ClipboardWriteError> {
+        let form = super::single_form(&self.staging, content_type, bytes, metadata)?;
+        self.write(Served::new(vec![form], options.secret))
+            .map_err(|_| copypaste_core::ClipboardWriteError::Failed)
+    }
+
+    fn set_representations(
+        &mut self,
+        _: &str,
+        forms: &[(&str, &[u8])],
+        options: WriteOptions,
+    ) -> Result<(), copypaste_core::ClipboardWriteError> {
         use copypaste_core::ClipboardWriteError;
-        let (mime, _) = super::formats::write_format(content_type)
-            .ok_or(ClipboardWriteError::UnsupportedContent)?;
-        let bytes = if content_type == copypaste_ipc::content_type::FILE {
-            let paths = self
-                .staging
-                .materialize_all(bytes, metadata.ok_or(ClipboardWriteError::Failed)?)
-                .map_err(|_| ClipboardWriteError::Failed)?;
-            super::formats::uri_list(&paths).ok_or(ClipboardWriteError::Failed)?
-        } else {
-            bytes.to_vec()
-        };
-        self.write(concealed_values(
-            HashMap::from([(mime.into(), bytes)]),
-            options.secret,
-        ))
-        .map_err(|_| ClipboardWriteError::Failed)
+        let forms = formats::named_forms(forms).ok_or(ClipboardWriteError::UnsupportedContent)?;
+        self.write(Served::new(forms, options.secret))
+            .map_err(|_| ClipboardWriteError::Failed)
     }
 
     fn backend_name(&self) -> &'static str {
@@ -352,6 +419,10 @@ impl ClipboardSource for WaylandClipboard {
         } else {
             "linux-wayland-data-control-inactive"
         }
+    }
+
+    fn rejected_too_large_count(&self) -> u64 {
+        self.rejected_too_large
     }
 }
 
@@ -498,14 +569,17 @@ impl Worker {
         queue: &mut EventQueue<Self>,
         sequence: u64,
         settings: &copypaste_ipc::ConfigData,
-    ) -> Option<Capture> {
+    ) -> Option<super::Copied> {
         if self.lost || self.sequence != sequence || !super::can_read_unknown_source(settings) {
             return None;
         }
         let offer = self.selection.clone()?;
         let mimes = self.offers.get(&offer)?.clone();
         let secret = if mimes.iter().any(|mime| mime == SECRET_HINT) {
-            receive(queue, &offer, SECRET_HINT, 64)?.eq_ignore_ascii_case(b"secret")
+            let Fetched::Bytes(hint) = receive(queue, &offer, SECRET_HINT, 64) else {
+                return None;
+            };
+            hint.eq_ignore_ascii_case(b"secret")
         } else {
             false
         };
@@ -516,64 +590,44 @@ impl Worker {
         if !privacy.allows(settings) || self.lost || self.sequence != sequence {
             return None;
         }
-        let (mime, content_type, binary) = representation(&mimes)?;
-        let bytes = receive(
-            queue,
-            &offer,
-            mime,
-            super::formats::capture_limit(settings, content_type),
+        let spill_cap = usize::try_from(Spill::limit(settings)).unwrap_or(usize::MAX);
+        let forms = formats::read_forms(
+            |name| mimes.iter().any(|mime| mime.as_str() == name),
+            settings,
+            spill_cap,
+            |name, cap| Some(receive(queue, &offer, name, cap)),
         )?;
         if self.lost || self.sequence != sequence {
             return None;
         }
-        if content_type == copypaste_ipc::content_type::FILE {
-            return super::file_capture(bytes, privacy, None);
-        }
-        let (content, binary_content) = if binary {
-            (String::new(), Some(bytes))
-        } else {
-            (crate::clipboard::format::text_from_utf8(bytes), None)
-        };
-        Some(Capture {
-            extras: Vec::new(),
+        Some(super::Copied {
+            forms,
             privacy,
-            content,
-            binary_content,
-            file_path: None,
-            file_metadata: None,
-            more_files: Vec::new(),
-            content_type: content_type.into(),
-            app_bundle_id: None,
-            app_name: None,
-            source_policy: SourcePolicyEvidence::Legacy,
+            source: None,
         })
     }
 
-    fn write(&mut self, queue: &mut EventQueue<Self>, values: HashMap<String, Vec<u8>>) -> bool {
-        if self.lost || self.devices.is_empty() || !valid_payloads(&values) {
+    fn write(&mut self, queue: &mut EventQueue<Self>, served: Served) -> bool {
+        if self.lost || self.devices.is_empty() || !served.valid() {
             return false;
         }
-        let marker = values
-            .keys()
-            .find(|mime| mime.starts_with("application/x-copypaste-owner-"))
-            .cloned();
-        let Some(marker) = marker else {
+        let Some(marker) = served.marker().map(str::to_owned) else {
             return false;
         };
-        let values = Arc::new(values);
+        let served = Arc::new(served);
         let qh = queue.handle();
         for device in &self.devices {
             match (self.manager.as_ref(), device) {
                 (Some(Manager::Ext(manager)), Device::Ext(device)) => {
-                    let source = manager.create_data_source(&qh, Arc::clone(&values));
-                    for mime in values.keys() {
+                    let source = manager.create_data_source(&qh, Arc::clone(&served));
+                    for (mime, _) in &served.mimes {
                         source.offer(mime.clone());
                     }
                     device.set_selection(Some(&source));
                 }
                 (Some(Manager::Wlr(manager)), Device::Wlr(device)) => {
-                    let source = manager.create_data_source(&qh, Arc::clone(&values));
-                    for mime in values.keys() {
+                    let source = manager.create_data_source(&qh, Arc::clone(&served));
+                    for (mime, _) in &served.mimes {
                         source.offer(mime.clone());
                     }
                     device.set_selection(Some(&source));
@@ -664,8 +718,8 @@ impl Session {
                 let _ = reply.send(self.state.capture(&mut self.queue, sequence, &settings));
                 true
             }
-            Command::Write { values, reply } => {
-                let _ = reply.send(self.state.write(&mut self.queue, values));
+            Command::Write { served, reply } => {
+                let _ = reply.send(self.state.write(&mut self.queue, served));
                 true
             }
         }
@@ -801,7 +855,17 @@ fn deactivate(state: &Arc<Mutex<PublicState>>) {
     }
 }
 
-fn receive(
+fn receive(queue: &mut EventQueue<Worker>, offer: &Offer, mime: &str, limit: usize) -> Fetched {
+    match receive_bounded(queue, offer, mime, limit) {
+        Some(bytes) if bytes.len() <= limit => Fetched::Bytes(bytes),
+        Some(_) => Fetched::TooLarge,
+        None => Fetched::Missing,
+    }
+}
+
+/// At most `limit + 1` bytes of one MIME type: enough to tell an oversized
+/// value without reading it whole.
+fn receive_bounded(
     queue: &mut EventQueue<Worker>,
     offer: &Offer,
     mime: &str,
@@ -817,33 +881,7 @@ fn receive(
         .take(limit.saturating_add(1) as u64)
         .read_to_end(&mut bytes)
         .ok()?;
-    (bytes.len() <= limit).then_some(bytes)
-}
-
-/// The KDE password-manager hint is what capture reads as a secret.
-fn concealed_values(
-    mut values: HashMap<String, Vec<u8>>,
-    concealed: bool,
-) -> HashMap<String, Vec<u8>> {
-    if concealed {
-        values.insert(SECRET_HINT.into(), b"secret".to_vec());
-    }
-    values
-}
-
-fn valid_payloads(values: &HashMap<String, Vec<u8>>) -> bool {
-    !values.is_empty()
-        && values.len() <= MAX_MIMES
-        && values.iter().all(|(mime, body)| {
-            !mime.is_empty()
-                && mime.len() <= MAX_MIME_BYTES
-                && body.len() <= copypaste_ipc::MAX_CONTENT_BYTES
-        })
-        && values.values().map(Vec::len).sum::<usize>() <= copypaste_ipc::MAX_CONTENT_BYTES
-}
-
-fn representation(mimes: &[String]) -> Option<(&str, &'static str, bool)> {
-    super::formats::representation(|mime| mimes.iter().any(|value| value == mime))
+    Some(bytes)
 }
 
 impl Dispatch<WlRegistry, GlobalListContents> for Worker {
@@ -1054,43 +1092,25 @@ mod tests {
     use wl_clipboard_rs::copy::{MimeSource, MimeType, Options, Source};
 
     #[test]
-    fn representation_includes_every_shared_linux_payload() {
-        for (mime, content_type) in [
-            (
-                "text/plain;charset=utf-8",
-                copypaste_ipc::content_type::TEXT,
-            ),
-            ("text/html", copypaste_ipc::content_type::HTML),
-            ("text/rtf", copypaste_ipc::content_type::RICH_TEXT),
-            ("image/png", copypaste_ipc::content_type::IMAGE_PNG),
-            ("image/tiff", copypaste_ipc::content_type::IMAGE_TIFF),
-            ("text/uri-list", copypaste_ipc::content_type::FILE),
-        ] {
-            assert_eq!(
-                representation(&[mime.into()]).map(|(_, kind, _)| kind),
-                Some(content_type)
-            );
-        }
-    }
-
-    #[test]
-    fn selection_prefers_native_file_and_text_over_rich_fallbacks() {
-        assert_eq!(
-            representation(&[
-                "text/html".into(),
-                "text/plain".into(),
-                "text/uri-list".into()
-            ]),
-            Some(("text/uri-list", copypaste_ipc::content_type::FILE, true))
-        );
-    }
-
-    #[test]
     fn bounded_payload_validation_rejects_unbounded_writes() {
-        assert!(!valid_payloads(&HashMap::from([(
-            "text/plain;charset=utf-8".into(),
-            vec![0; copypaste_ipc::MAX_CONTENT_BYTES + 1],
-        )])));
+        let oversized = vec![0; copypaste_ipc::MAX_CONTENT_BYTES + 1];
+        assert!(!Served::new(vec![(vec!["text/plain;charset=utf-8"], oversized)], false).valid());
+    }
+
+    #[test]
+    fn one_source_answers_every_name_of_a_form_with_its_single_copy() {
+        let served = Served::new(
+            vec![
+                formats::text_form("text"),
+                (vec!["text/html"], b"<b>text</b>".to_vec()),
+            ],
+            true,
+        );
+        assert_eq!(served.forms.len(), 3, "text, HTML and the secret hint");
+        assert_eq!(served.get("UTF8_STRING"), Some(b"text".as_slice()));
+        assert_eq!(served.get("text/html"), Some(b"<b>text</b>".as_slice()));
+        assert_eq!(served.get(SECRET_HINT), Some(b"secret".as_slice()));
+        assert_eq!(served.get("image/png"), None);
     }
 
     #[test]
@@ -1306,7 +1326,9 @@ mod tests {
             ..Default::default()
         };
         wl_copy("text/plain;charset=utf-8", b"oversized");
-        assert!(wait_capture(&mut clipboard, &capped).is_none());
+        let kept = wait_capture(&mut clipboard, &capped).expect("oversized text kept as a file");
+        assert_eq!(kept.content_type, copypaste_ipc::content_type::FILE);
+        assert_eq!(clipboard.rejected_too_large_count(), 0);
         wl_copy("text/plain;charset=utf-8", b"next");
         assert_eq!(
             wait_capture(&mut clipboard, &settings)

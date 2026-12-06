@@ -1,53 +1,194 @@
 //! Linux clipboard representation policy, without display-server I/O.
+//!
+//! X11 targets, Wayland MIME types and the compositor bridges share one
+//! vocabulary of native names. [`NATIVE`] maps it onto the shared content
+//! types in both directions: capture reads what [`read_forms`] asks for, and
+//! a write offers every form under every name of its type.
 
-pub(super) fn representation(
-    available: impl Fn(&str) -> bool,
-) -> Option<(&'static str, &'static str, bool)> {
-    [
-        ("text/uri-list", copypaste_ipc::content_type::FILE, true),
-        (
-            "text/plain;charset=utf-8",
-            copypaste_ipc::content_type::TEXT,
-            false,
-        ),
-        ("UTF8_STRING", copypaste_ipc::content_type::TEXT, false),
-        ("text/plain", copypaste_ipc::content_type::TEXT, false),
-        ("TEXT", copypaste_ipc::content_type::TEXT, false),
-        ("STRING", copypaste_ipc::content_type::TEXT, false),
-        ("image/png", copypaste_ipc::content_type::IMAGE_PNG, true),
-        ("image/tiff", copypaste_ipc::content_type::IMAGE_TIFF, true),
-        ("text/rtf", copypaste_ipc::content_type::RICH_TEXT, false),
-        ("text/html", copypaste_ipc::content_type::HTML, false),
-    ]
-    .into_iter()
-    .find(|(mime, _, _)| available(mime))
-}
+use copypaste_core::representations::{self, Assembled, Limits};
+use copypaste_core::Representation;
+use copypaste_ipc::content_type::{
+    FILE, HTML, IMAGE_BMP, IMAGE_GIF, IMAGE_JPEG, IMAGE_PNG, IMAGE_TIFF, IMAGE_WEBP, RICH_TEXT,
+    TEXT, URI_LIST,
+};
 
-const WRITE_FORMATS: [(&str, &str); 9] = [
-    (copypaste_ipc::content_type::HTML, "text/html"),
-    (copypaste_ipc::content_type::RICH_TEXT, "text/rtf"),
-    (copypaste_ipc::content_type::IMAGE_PNG, "image/png"),
-    (copypaste_ipc::content_type::IMAGE_TIFF, "image/tiff"),
-    (copypaste_ipc::content_type::FILE, "text/uri-list"),
-    ("image/jpeg", "image/jpeg"),
-    ("image/gif", "image/gif"),
-    ("image/bmp", "image/bmp"),
-    ("image/webp", "image/webp"),
+/// A list of URIs: a file copy when every entry is a local file, links
+/// otherwise.
+pub(super) const URI_LIST_NAME: &str = "text/uri-list";
+
+/// Every native name and the content type it carries. Within a type the
+/// earlier name is read first, and a writer that names a form once uses the
+/// first.
+pub(super) static NATIVE: [(&str, &str); 15] = [
+    ("text/plain;charset=utf-8", TEXT),
+    ("UTF8_STRING", TEXT),
+    ("text/plain", TEXT),
+    ("TEXT", TEXT),
+    ("STRING", TEXT),
+    ("text/html", HTML),
+    ("text/rtf", RICH_TEXT),
+    ("application/rtf", RICH_TEXT),
+    (URI_LIST_NAME, URI_LIST),
+    ("image/png", IMAGE_PNG),
+    ("image/gif", IMAGE_GIF),
+    ("image/jpeg", IMAGE_JPEG),
+    ("image/webp", IMAGE_WEBP),
+    ("image/tiff", IMAGE_TIFF),
+    ("image/bmp", IMAGE_BMP),
 ];
 
-pub(super) fn write_format(content_type: &str) -> Option<(&'static str, u32)> {
-    WRITE_FORMATS
+/// One form to offer: the native names it answers to and its bytes.
+pub(super) type Form = (Vec<&'static str>, Vec<u8>);
+
+/// Every native name a form of `content_type` is offered under. Files are
+/// offered as the URI list of their copies.
+pub(super) fn native_names(content_type: &str) -> impl Iterator<Item = &'static str> + '_ {
+    let shared = if content_type == FILE {
+        URI_LIST
+    } else {
+        content_type
+    };
+    NATIVE
         .iter()
-        .enumerate()
-        .find_map(|(index, (kind, mime))| {
-            (*kind == content_type).then_some((*mime, index as u32 + 1))
-        })
+        .filter(move |&&(_, kind)| kind == shared)
+        .map(|&(name, _)| name)
 }
 
-pub(super) fn write_mime(target: u32) -> Option<&'static str> {
-    WRITE_FORMATS
-        .get(target.checked_sub(1)? as usize)
-        .map(|(_, mime)| *mime)
+pub(super) fn text_form(text: &str) -> Form {
+    (native_names(TEXT).collect(), text.as_bytes().to_vec())
+}
+
+/// The forms of one write, primary first, each with its native names. A
+/// form without one is left out, and so is a file, which needs metadata only
+/// a single write carries; `None` when that is the primary.
+pub(super) fn named_forms(forms: &[(&str, &[u8])]) -> Option<Vec<Form>> {
+    let mut named = Vec::with_capacity(forms.len());
+    for (index, &(kind, bytes)) in forms.iter().enumerate() {
+        let names: Vec<&'static str> = native_names(kind).collect();
+        if kind == FILE || names.is_empty() {
+            if index == 0 {
+                return None;
+            }
+            continue;
+        }
+        named.push((names, bytes.to_vec()));
+    }
+    Some(named)
+}
+
+/// What reading one native form returned.
+pub(super) enum Fetched {
+    Bytes(Vec<u8>),
+    /// Larger than the cap it was read with; nothing of it is kept.
+    TooLarge,
+    /// Refused or unreadable. The copy's other forms are still read.
+    Missing,
+}
+
+/// One copy as read, before an oversized value is kept as a file.
+pub(super) enum Forms {
+    /// Local files, as the URI list naming them.
+    Files(Vec<u8>),
+    Assembled(Assembled),
+    /// Nothing fitted inline: the first oversized form, read again within
+    /// the spill cap.
+    Oversized(Representation),
+    /// Nothing fitted inline, nor within the spill cap.
+    TooLarge,
+}
+
+/// Read every form of one copy through `fetch(native name, cap)`, which
+/// returns `None` to abandon the copy, as when its selection changed.
+///
+/// Each form is read once within its own cap. A URI list is read first:
+/// local files stand alone. Only when nothing fits inline is the first
+/// oversized form read again, within `spill_cap`, to be kept as a file.
+pub(super) fn read_forms(
+    offered: impl Fn(&str) -> bool,
+    settings: &copypaste_ipc::ConfigData,
+    spill_cap: usize,
+    mut fetch: impl FnMut(&'static str, usize) -> Option<Fetched>,
+) -> Option<Forms> {
+    let mut links = None;
+    if offered(URI_LIST_NAME) {
+        match fetch(URI_LIST_NAME, capture_limit(settings, FILE))? {
+            Fetched::Bytes(bytes) if local_file_urls(&bytes).is_some() => {
+                return Some(Forms::Files(bytes));
+            }
+            Fetched::Missing => {}
+            fetched => links = Some(fetched),
+        }
+    }
+    let has_links = links.is_some();
+    let name = |kind: &str| {
+        NATIVE
+            .iter()
+            .find(|&&(name, native)| native == kind && offered(name))
+            .map(|&(name, _)| name)
+    };
+    let plan = representations::read_plan(
+        NATIVE
+            .iter()
+            .filter(|&&(name, kind)| offered(name) && (kind != URI_LIST || has_links))
+            .map(|&(_, kind)| kind),
+    );
+    let mut read = Vec::with_capacity(plan.len());
+    let mut oversized = None;
+    for kind in plan {
+        let cap = capture_limit(settings, kind);
+        let fetched = match kind {
+            URI_LIST => links.take()?,
+            _ => fetch(name(kind)?, cap)?,
+        };
+        match fetched {
+            Fetched::Bytes(bytes) if bytes.len() <= cap => {
+                read.push(Representation::new(kind, decoded(kind, bytes)));
+            }
+            Fetched::Bytes(_) | Fetched::TooLarge => {
+                oversized.get_or_insert(kind);
+            }
+            Fetched::Missing => {}
+        }
+    }
+    if let Some(assembled) = representations::assemble(read, Limits::new(settings)) {
+        return Some(Forms::Assembled(assembled));
+    }
+    let kind = oversized?;
+    if spill_cap <= capture_limit(settings, kind) {
+        return Some(Forms::TooLarge);
+    }
+    Some(match fetch(name(kind)?, spill_cap)? {
+        Fetched::Bytes(bytes) if bytes.len() <= spill_cap => {
+            Forms::Oversized(Representation::new(kind, decoded(kind, bytes)))
+        }
+        Fetched::Bytes(_) | Fetched::TooLarge => Forms::TooLarge,
+        Fetched::Missing => return None,
+    })
+}
+
+fn decoded(content_type: &str, bytes: Vec<u8>) -> Vec<u8> {
+    if content_type == HTML {
+        decode_html(bytes)
+    } else {
+        bytes
+    }
+}
+
+/// HTML as UTF-8. Firefox and Chromium sometimes publish it as UTF-16 behind
+/// a byte order mark.
+fn decode_html(bytes: Vec<u8>) -> Vec<u8> {
+    let unit: fn([u8; 2]) -> u16 = match bytes.get(..2) {
+        Some([0xff, 0xfe]) => u16::from_le_bytes,
+        Some([0xfe, 0xff]) => u16::from_be_bytes,
+        _ => return bytes,
+    };
+    let units = bytes[2..]
+        .chunks_exact(2)
+        .map(|pair| unit([pair[0], pair[1]]));
+    char::decode_utf16(units)
+        .map(|decoded| decoded.unwrap_or(char::REPLACEMENT_CHARACTER))
+        .collect::<String>()
+        .into_bytes()
 }
 
 pub(super) fn capture_limit(settings: &copypaste_ipc::ConfigData, content_type: &str) -> usize {
@@ -96,76 +237,118 @@ pub(super) fn uri_list(paths: &[std::path::PathBuf]) -> Option<Vec<u8>> {
 mod tests {
     use super::*;
 
-    #[test]
-    fn representation_order_matches_macos_for_every_subset() {
-        assert_eq!(
-            representation(|mime| matches!(mime, "text/plain;charset=utf-8" | "text/html")),
-            Some((
-                "text/plain;charset=utf-8",
-                copypaste_ipc::content_type::TEXT,
-                false
-            ))
-        );
-        let expected = [
-            ("text/uri-list", copypaste_ipc::content_type::FILE, true),
-            (
-                "text/plain;charset=utf-8",
-                copypaste_ipc::content_type::TEXT,
-                false,
-            ),
-            ("UTF8_STRING", copypaste_ipc::content_type::TEXT, false),
-            ("text/plain", copypaste_ipc::content_type::TEXT, false),
-            ("TEXT", copypaste_ipc::content_type::TEXT, false),
-            ("STRING", copypaste_ipc::content_type::TEXT, false),
-            ("image/png", copypaste_ipc::content_type::IMAGE_PNG, true),
-            ("image/tiff", copypaste_ipc::content_type::IMAGE_TIFF, true),
-            ("text/rtf", copypaste_ipc::content_type::RICH_TEXT, false),
-            ("text/html", copypaste_ipc::content_type::HTML, false),
-        ];
-        for mask in 0u32..1 << expected.len() {
-            let available = |mime: &str| {
-                expected
-                    .iter()
-                    .enumerate()
-                    .any(|(index, (name, _, _))| mask & (1 << index) != 0 && mime == *name)
-            };
-            let selected = expected
-                .iter()
-                .enumerate()
-                .find(|(index, _)| mask & (1 << index) != 0)
-                .map(|(_, value)| *value);
-            assert_eq!(
-                representation(available),
-                selected,
-                "offered subset {mask:#x}"
-            );
-        }
-        assert_eq!(representation(|mime| mime == "application/x-unknown"), None);
+    fn bytes(value: &[u8]) -> Option<Fetched> {
+        Some(Fetched::Bytes(value.to_vec()))
     }
 
     #[test]
-    fn every_macos_binary_payload_has_a_native_linux_write_format() {
-        for (content_type, mime, target) in [
-            (copypaste_ipc::content_type::HTML, "text/html", 1),
-            (copypaste_ipc::content_type::RICH_TEXT, "text/rtf", 2),
-            (copypaste_ipc::content_type::IMAGE_PNG, "image/png", 3),
-            (copypaste_ipc::content_type::IMAGE_TIFF, "image/tiff", 4),
-            (copypaste_ipc::content_type::FILE, "text/uri-list", 5),
-            ("image/jpeg", "image/jpeg", 6),
-            ("image/gif", "image/gif", 7),
-            ("image/bmp", "image/bmp", 8),
-            ("image/webp", "image/webp", 9),
-        ] {
-            assert_eq!(
-                write_format(content_type),
-                Some((mime, target)),
-                "{content_type}"
-            );
-            assert_eq!(write_mime(target), Some(mime));
-        }
-        assert_eq!(write_format("application/x-unknown"), None);
-        assert_eq!(write_mime(0), None);
-        assert_eq!(write_mime(10), None);
+    fn a_local_file_list_stands_alone_and_a_link_list_rides_beside_its_text() {
+        let settings = copypaste_ipc::ConfigData::default();
+        let offered = |name: &str| matches!(name, URI_LIST_NAME | "UTF8_STRING");
+        let mut asked = Vec::new();
+        let files = read_forms(offered, &settings, usize::MAX, |name, _| {
+            asked.push(name);
+            bytes(b"file:///tmp/a\r\nfile:///tmp/b\r\n")
+        });
+        assert!(matches!(files, Some(Forms::Files(_))));
+        assert_eq!(asked, [URI_LIST_NAME]);
+
+        asked.clear();
+        let links = read_forms(offered, &settings, usize::MAX, |name, _| {
+            asked.push(name);
+            match name {
+                URI_LIST_NAME => bytes(b"https://example.test/a\r\n"),
+                _ => bytes(b"Example"),
+            }
+        });
+        let Some(Forms::Assembled(set)) = links else {
+            panic!("a link list is kept with its text");
+        };
+        assert_eq!(set.primary, Representation::new(TEXT, b"Example".to_vec()));
+        assert_eq!(set.extras[0].content_type, URI_LIST);
+        assert_eq!(asked, [URI_LIST_NAME, "UTF8_STRING"], "each read once");
+    }
+
+    #[test]
+    fn text_is_read_through_its_most_faithful_offered_name() {
+        let settings = copypaste_ipc::ConfigData::default();
+        let mut asked = Vec::new();
+        read_forms(
+            |name| matches!(name, "STRING" | "TEXT" | "text/plain" | "UTF8_STRING"),
+            &settings,
+            usize::MAX,
+            |name, _| {
+                asked.push(name);
+                bytes(b"text")
+            },
+        );
+        assert_eq!(asked, ["UTF8_STRING"]);
+    }
+
+    #[test]
+    fn html_published_as_utf16_is_kept_as_utf8() {
+        assert_eq!(
+            decode_html(b"\xff\xfe<\0b\0>\0\xe9\0".to_vec()),
+            "<b>é".as_bytes()
+        );
+        assert_eq!(decode_html(b"\xfe\xff\0<\0b\0>".to_vec()), b"<b>");
+        assert_eq!(decode_html(b"<b>".to_vec()), b"<b>");
+    }
+
+    #[test]
+    fn every_form_is_offered_under_every_name_of_its_type() {
+        let written: [(&str, &[u8]); 6] = [
+            (TEXT, b"t"),
+            (HTML, b"h"),
+            (RICH_TEXT, b"r"),
+            (URI_LIST, b"u"),
+            (IMAGE_WEBP, b"w"),
+            ("application/x-unknown", b"x"),
+        ];
+        let forms = named_forms(&written).unwrap();
+        let names: Vec<_> = forms.iter().map(|(names, _)| names.as_slice()).collect();
+        assert_eq!(
+            names,
+            [
+                &[
+                    "text/plain;charset=utf-8",
+                    "UTF8_STRING",
+                    "text/plain",
+                    "TEXT",
+                    "STRING"
+                ][..],
+                &["text/html"],
+                &["text/rtf", "application/rtf"],
+                &[URI_LIST_NAME],
+                &["image/webp"],
+            ]
+        );
+        assert_eq!(native_names(FILE).collect::<Vec<_>>(), [URI_LIST_NAME]);
+        let unnamed_primary: [(&str, &[u8]); 2] = [("application/x-unknown", b"x"), (TEXT, b"t")];
+        assert!(named_forms(&unnamed_primary).is_none());
+    }
+
+    #[test]
+    fn only_a_copy_with_nothing_inline_reads_its_oversized_form_again() {
+        let settings = copypaste_ipc::ConfigData {
+            max_text_size_bytes: 10,
+            ..Default::default()
+        };
+        let offered = |name: &str| name == "UTF8_STRING";
+        let mut caps = Vec::new();
+        let mut fetch = |_, cap| {
+            caps.push(cap);
+            Some(if cap < 100 {
+                Fetched::TooLarge
+            } else {
+                Fetched::Bytes(vec![b'a'; 100])
+            })
+        };
+        let spilled = read_forms(offered, &settings, 1000, &mut fetch);
+        assert!(matches!(spilled, Some(Forms::Oversized(form)) if form.bytes.len() == 100));
+        let refused = read_forms(offered, &settings, 10, &mut fetch);
+        assert!(matches!(refused, Some(Forms::TooLarge)));
+        assert_eq!(caps, [10, 1000, 10]);
     }
 
     #[test]

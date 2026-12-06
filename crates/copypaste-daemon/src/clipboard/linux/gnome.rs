@@ -16,9 +16,9 @@ use tracing::debug;
 use zbus::blocking::{connection::Builder, Connection, Proxy};
 use zbus::fdo::RequestNameFlags;
 
-use super::super::{
-    Capture, CapturePolicy, ChangeSignal, ClipboardSource, SourcePolicyEvidence, WriteOptions,
-};
+use super::super::spill::Spill;
+use super::super::{Capture, CapturePolicy, ChangeSignal, ClipboardSource, WriteOptions};
+use super::formats::{self, Fetched};
 
 const DAEMON: &str = "app.copypaste.Daemon";
 const GNOME_BRIDGE: &str = "app.copypaste.GnomeIntegration";
@@ -112,6 +112,8 @@ pub(in crate::clipboard) struct GnomeClipboard {
     commands: mpsc::Sender<Command>,
     state: Arc<Mutex<State>>,
     staging: super::super::file_materialize::StagingArea,
+    spill: Spill,
+    rejected_too_large: u64,
     worker: Option<thread::JoinHandle<()>>,
 }
 
@@ -120,7 +122,7 @@ enum Command {
         sequence: u64,
         mime: String,
         limit: u32,
-        reply: mpsc::Sender<Option<Vec<u8>>>,
+        reply: mpsc::Sender<Fetched>,
     },
     Write {
         values: HashMap<String, Vec<u8>>,
@@ -169,20 +171,25 @@ impl GnomeClipboard {
             commands,
             state,
             staging,
+            spill: Spill::new(data_dir),
+            rejected_too_large: 0,
             worker: Some(worker),
         })
     }
-    fn read_mime(&self, sequence: u64, mime: &str, limit: u32) -> Option<Vec<u8>> {
+    fn read_mime(&self, sequence: u64, mime: &str, limit: u32) -> Fetched {
         let (reply, received) = mpsc::channel();
-        self.commands
-            .send(Command::Read {
-                sequence,
-                mime: mime.into(),
-                limit,
-                reply,
-            })
-            .ok()?;
-        received.recv_timeout(REQUEST_TIMEOUT).ok().flatten()
+        let sent = self.commands.send(Command::Read {
+            sequence,
+            mime: mime.into(),
+            limit,
+            reply,
+        });
+        if sent.is_err() {
+            return Fetched::Missing;
+        }
+        received
+            .recv_timeout(REQUEST_TIMEOUT)
+            .unwrap_or(Fetched::Missing)
     }
     fn read(&mut self, settings: &copypaste_ipc::ConfigData) -> Option<Capture> {
         let (epoch, sequence, mimes, source) = {
@@ -204,7 +211,10 @@ impl GnomeClipboard {
             return None;
         }
         let secret = if mimes.iter().any(|mime| mime == KDE_PASSWORD_MANAGER_HINT) {
-            let hint = self.read_mime(sequence, KDE_PASSWORD_MANAGER_HINT, 64)?;
+            let Fetched::Bytes(hint) = self.read_mime(sequence, KDE_PASSWORD_MANAGER_HINT, 64)
+            else {
+                return None;
+            };
             hint.eq_ignore_ascii_case(b"secret")
         } else {
             false
@@ -223,14 +233,22 @@ impl GnomeClipboard {
             );
             return None;
         }
-        let (mime, content_type, binary) = representation(&mimes)?;
-        let limit = settings
-            .capture_limit_bytes(content_type)
-            .min(MAX_BODY as u64) as u32;
-        let bytes = self.read_mime(sequence, &mime, limit)?;
-        if bytes.len() > limit as usize {
-            return None;
-        }
+        // A bridge serves at most `MAX_BODY` per read, a value to spill included.
+        let spill_cap = usize::try_from(Spill::limit(settings))
+            .unwrap_or(usize::MAX)
+            .min(MAX_BODY);
+        let forms = formats::read_forms(
+            |name| mimes.iter().any(|mime| mime.as_str() == name),
+            settings,
+            spill_cap,
+            |name, cap| {
+                let limit = u32::try_from(cap.min(MAX_BODY)).ok()?;
+                let fetched = self.read_mime(sequence, name, limit);
+                // A changed or lost selection fails every later form too.
+                let missing = matches!(fetched, Fetched::Missing);
+                (!missing || current_epoch(&self.state, epoch, sequence)).then_some(fetched)
+            },
+        )?;
         if !current_epoch(&self.state, epoch, sequence) {
             debug!(
                 outcome = "read_epoch_changed",
@@ -238,29 +256,14 @@ impl GnomeClipboard {
             );
             return None;
         }
-        if content_type == copypaste_ipc::content_type::FILE {
-            let mut capture = super::file_capture(bytes, privacy, None)?;
-            attach_source(&mut capture, source);
-            return Some(capture);
-        }
-        let (content, binary_content) = if binary {
-            (String::new(), Some(bytes))
-        } else {
-            (crate::clipboard::format::text_from_utf8(bytes), None)
-        };
-        Some(Capture {
-            extras: Vec::new(),
+        let copied = super::Copied {
+            forms,
             privacy,
-            content,
-            binary_content,
-            file_path: None,
-            file_metadata: None,
-            more_files: Vec::new(),
-            content_type: content_type.into(),
-            app_bundle_id: source.as_ref().map(|source| source.app_id.clone()),
-            app_name: source.and_then(|source| source_label(&source.app_id)),
-            source_policy: SourcePolicyEvidence::Legacy,
-        })
+            source: None,
+        };
+        let mut capture = copied.settle(settings, &self.spill, &mut self.rejected_too_large)?;
+        attach_source(&mut capture, source);
+        Some(capture)
     }
     fn write(&self, values: HashMap<String, Vec<u8>>) -> anyhow::Result<()> {
         if !valid_payloads(&values) {
@@ -353,10 +356,7 @@ impl ClipboardSource for GnomeClipboard {
             .unwrap_or(false)
     }
     fn set_contents(&mut self, text: &str, options: WriteOptions) -> anyhow::Result<()> {
-        self.write(concealed_values(
-            HashMap::from([("text/plain;charset=utf-8".into(), text.as_bytes().to_vec())]),
-            options.secret,
-        ))
+        self.write(values(vec![formats::text_form(text)], options.secret))
     }
     fn set_binary_contents(
         &mut self,
@@ -366,26 +366,26 @@ impl ClipboardSource for GnomeClipboard {
         metadata: Option<&copypaste_core::FileMetadata>,
         options: WriteOptions,
     ) -> Result<(), copypaste_core::ClipboardWriteError> {
+        let form = super::single_form(&self.staging, content_type, bytes, metadata)?;
+        self.write(values(vec![form], options.secret))
+            .map_err(|_| copypaste_core::ClipboardWriteError::Failed)
+    }
+    fn set_representations(
+        &mut self,
+        _: &str,
+        forms: &[(&str, &[u8])],
+        options: WriteOptions,
+    ) -> Result<(), copypaste_core::ClipboardWriteError> {
         use copypaste_core::ClipboardWriteError;
-        let (mime, _) = super::formats::write_format(content_type)
-            .ok_or(ClipboardWriteError::UnsupportedContent)?;
-        let bytes = if content_type == copypaste_ipc::content_type::FILE {
-            let paths = self
-                .staging
-                .materialize_all(bytes, metadata.ok_or(ClipboardWriteError::Failed)?)
-                .map_err(|_| ClipboardWriteError::Failed)?;
-            super::formats::uri_list(&paths).ok_or(ClipboardWriteError::Failed)?
-        } else {
-            bytes.to_vec()
-        };
-        self.write(concealed_values(
-            HashMap::from([(mime.into(), bytes)]),
-            options.secret,
-        ))
-        .map_err(|_| ClipboardWriteError::Failed)
+        let forms = formats::named_forms(forms).ok_or(ClipboardWriteError::UnsupportedContent)?;
+        self.write(values(forms, options.secret))
+            .map_err(|_| ClipboardWriteError::Failed)
     }
     fn backend_name(&self) -> &'static str {
         self.bridge.backend_name
+    }
+    fn rejected_too_large_count(&self) -> u64 {
+        self.rejected_too_large
     }
 }
 
@@ -460,8 +460,12 @@ fn worker(commands: mpsc::Receiver<Command>, state: Arc<Mutex<State>>, bridge: B
                         "compositor clipboard read was dropped"
                     );
                 }
-                let bytes = live.then(|| read?.ok()).flatten();
-                let _ = reply.send(bytes);
+                let fetched = match read {
+                    Some(Ok(bytes)) if live => Fetched::Bytes(bytes),
+                    Some(Err(error)) if live && too_large(&error) => Fetched::TooLarge,
+                    _ => Fetched::Missing,
+                };
+                let _ = reply.send(fetched);
             }
             Command::Write { values, reply } => {
                 let sequence = proxy
@@ -485,6 +489,14 @@ fn worker(commands: mpsc::Receiver<Command>, state: Arc<Mutex<State>>, bridge: B
             Command::Stop => unreachable!("Stop returned before proxy dispatch"),
         }
     }
+}
+
+fn too_large(error: &zbus::Error) -> bool {
+    matches!(
+        error,
+        zbus::Error::MethodError(name, ..)
+            if name.as_str() == "app.copypaste.Clipboard.Error.TooLarge"
+    )
 }
 
 fn compositor_transaction_error(error: &zbus::Error) -> bool {
@@ -791,11 +803,14 @@ fn attach_source(capture: &mut Capture, source: Option<SourceIdentity>) {
         .and_then(|source| source_label(&source.app_id));
     capture.app_bundle_id = source.map(|source| source.app_id);
 }
-/// The KDE password-manager hint is what capture reads as a secret.
-fn concealed_values(
-    mut values: HashMap<String, Vec<u8>>,
-    concealed: bool,
-) -> HashMap<String, Vec<u8>> {
+/// The `Write` payload of one copy. Each form goes once, under its first
+/// MIME type, because the bridge keeps a separate copy of every value. The
+/// KDE password-manager hint is what capture reads as a secret.
+fn values(forms: Vec<formats::Form>, concealed: bool) -> HashMap<String, Vec<u8>> {
+    let mut values: HashMap<String, Vec<u8>> = forms
+        .into_iter()
+        .filter_map(|(names, bytes)| Some(((*names.first()?).to_owned(), bytes)))
+        .collect();
     if concealed {
         values.insert(KDE_PASSWORD_MANAGER_HINT.into(), b"secret".to_vec());
     }
@@ -809,10 +824,6 @@ fn valid_payloads(values: &HashMap<String, Vec<u8>>) -> bool {
             !mime.is_empty() && mime.len() <= MAX_MIME_BYTES && body.len() <= MAX_BODY
         })
         && values.values().map(Vec::len).sum::<usize>() <= MAX_WRITE
-}
-fn representation(mimes: &[String]) -> Option<(String, &'static str, bool)> {
-    super::formats::representation(|mime| mimes.iter().any(|value| value == mime))
-        .map(|(mime, kind, binary)| (mime.into(), kind, binary))
 }
 
 #[cfg(test)]
@@ -1375,23 +1386,24 @@ mod tests {
     }
 
     #[test]
-    fn representation_is_stable_and_never_guesses_unknown_mimes() {
-        assert_eq!(
-            representation(&["image/png".into(), "text/plain;charset=utf-8".into()]),
-            Some((
-                "text/plain;charset=utf-8".into(),
-                copypaste_ipc::content_type::TEXT,
-                false
-            ))
+    fn a_bridge_write_carries_each_form_once_under_its_first_mime_type() {
+        let written = values(
+            vec![
+                formats::text_form("text"),
+                (
+                    vec!["text/rtf", "application/rtf"],
+                    br"{\rtf1 text}".to_vec(),
+                ),
+            ],
+            true,
         );
-        assert_eq!(representation(&["application/x-future".into()]), None);
         assert_eq!(
-            representation(&["image/tiff".into()]),
-            Some((
-                "image/tiff".into(),
-                copypaste_ipc::content_type::IMAGE_TIFF,
-                true,
-            ))
+            written,
+            HashMap::from([
+                ("text/plain;charset=utf-8".to_owned(), b"text".to_vec()),
+                ("text/rtf".to_owned(), br"{\rtf1 text}".to_vec()),
+                (KDE_PASSWORD_MANAGER_HINT.to_owned(), b"secret".to_vec()),
+            ])
         );
     }
 
