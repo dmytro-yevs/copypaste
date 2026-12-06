@@ -12,6 +12,8 @@ namespace {
 
 constexpr char kWindowMaterialChannel[] = "com.copypaste.app/window_material";
 constexpr char kSystemAccentChannel[] = "com.copypaste.app/system_accent";
+constexpr char kAccessibilityDisplayChannel[] =
+    "com.copypaste.app/accessibility_display";
 
 // Settings > Personalization > Colors > Accent color, as opaque ARGB. DWM
 // stores it as 0xAABBGGRR.
@@ -71,6 +73,15 @@ bool HighContrastOn() {
          (contrast.dwFlags & HCF_HIGHCONTRASTON) != 0;
 }
 
+// Settings > Accessibility > Visual effects > Animation effects, which the
+// Flutter engine does not pass on.
+bool AnimationEffectsOn() {
+  BOOL animations = TRUE;
+  return !::SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0, &animations,
+                                  0) ||
+         animations != FALSE;
+}
+
 const std::string* ModeArgument(const flutter::EncodableValue* arguments) {
   const auto* map = arguments == nullptr
                         ? nullptr
@@ -106,7 +117,19 @@ WindowMaterial::WindowMaterial(flutter::BinaryMessenger* messenger,
       accent_channel_(
           std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
               messenger, kSystemAccentChannel,
+              &flutter::StandardMethodCodec::GetInstance())),
+      display_channel_(
+          std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+              messenger, kAccessibilityDisplayChannel,
               &flutter::StandardMethodCodec::GetInstance())) {
+  display_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
+    if (call.method_name() != "read") {
+      result->NotImplemented();
+      return;
+    }
+    ReadDisplay();
+    result->Success(DisplayValue());
+  });
   accent_channel_->SetMethodCallHandler([this](const auto& call, auto result) {
     if (call.method_name() != "read") {
       result->NotImplemented();
@@ -147,6 +170,7 @@ WindowMaterial::WindowMaterial(flutter::BinaryMessenger* messenger,
 WindowMaterial::~WindowMaterial() {
   channel_->SetMethodCallHandler(nullptr);
   accent_channel_->SetMethodCallHandler(nullptr);
+  display_channel_->SetMethodCallHandler(nullptr);
 }
 
 void WindowMaterial::HandleSettingChange() {
@@ -156,12 +180,35 @@ void WindowMaterial::HandleSettingChange() {
     accent_channel_->InvokeMethod(
         "changed", std::make_unique<flutter::EncodableValue>(AccentValue(accent)));
   }
+  if (ReadDisplay()) {
+    display_channel_->InvokeMethod(
+        "changed", std::make_unique<flutter::EncodableValue>(DisplayValue()));
+  }
   const bool was_active = active_;
   const bool was_reduced = reduced_;
   auto state = Apply();
   if (active_ == was_active && reduced_ == was_reduced) return;
   channel_->InvokeMethod("stateChanged",
                          std::make_unique<flutter::EncodableValue>(state));
+}
+
+bool WindowMaterial::ReadDisplay() {
+  const bool reduce_motion = !AnimationEffectsOn();
+  const bool increase_contrast = HighContrastOn();
+  const bool changed = reduce_motion != reduce_motion_ ||
+                       increase_contrast != increase_contrast_;
+  reduce_motion_ = reduce_motion;
+  increase_contrast_ = increase_contrast;
+  return changed;
+}
+
+flutter::EncodableValue WindowMaterial::DisplayValue() const {
+  return flutter::EncodableValue(flutter::EncodableMap{
+      {flutter::EncodableValue("reduceMotion"),
+       flutter::EncodableValue(reduce_motion_)},
+      {flutter::EncodableValue("increaseContrast"),
+       flutter::EncodableValue(increase_contrast_)},
+  });
 }
 
 flutter::EncodableValue WindowMaterial::Apply() {

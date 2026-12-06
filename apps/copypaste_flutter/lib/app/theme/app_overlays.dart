@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:copypaste_flutter/app/theme/app_icon_frame.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -169,7 +170,7 @@ abstract final class AppOverlays {
   }) {
     return showOverlay<void>(
       context,
-      const DialogConfiguration(
+      const _AppDialogConfiguration(
         barrierColor: previewScrimColor,
         fullScreen: true,
       ),
@@ -235,7 +236,7 @@ abstract final class AppOverlays {
   }) {
     return showOverlay<T>(
       context,
-      DialogConfiguration(
+      _AppDialogConfiguration(
         useRootNavigator: useRootNavigator,
         barrierDismissible: barrierDismissible,
         alignment: defaultTargetPlatform == TargetPlatform.android
@@ -657,7 +658,7 @@ class _AppDrawerConfiguration extends DrawerConfiguration {
         : focused;
     if (previous != null && !previous.isCompleted) previous.remove();
     final scope = GlobalKey<_DrawerFocusScopeState>();
-    final drawer = super.show<T>(context, (context) {
+    final drawer = _present<T>(context, (context) {
       final content = builder(context);
       return _DrawerFocusScope(
         key: scope,
@@ -693,6 +694,159 @@ class _AppDrawerConfiguration extends DrawerConfiguration {
     );
     return drawer;
   }
+
+  /// The stock drawer slides in for a fixed time; with reduced motion it
+  /// opens already in place and closes on the next frame.
+  OverlayCompleter<T?> _present<T>(
+    BuildContext context,
+    WidgetBuilder builder,
+  ) {
+    if (!AppMotion.reducedMotionOf(context)) {
+      return super.show<T>(context, builder);
+    }
+    final controller = AnimationController(
+      vsync: const _FrameTickerProvider(),
+      duration: AppMotion.settle,
+      value: 1,
+    );
+    final drawer = DrawerConfiguration(
+      anchor: anchor,
+      position: position,
+      expands: expands,
+      draggable: draggable,
+      barrierDismissible: barrierDismissible,
+      backdropBuilder: backdropBuilder,
+      useSafeArea: useSafeArea,
+      showDragHandle: showDragHandle,
+      borderRadius: borderRadius,
+      dragHandleSize: dragHandleSize,
+      transformBackdrop: transformBackdrop,
+      surfaceOpacity: surfaceOpacity,
+      surfaceBlur: surfaceBlur,
+      barrierColor: barrierColor,
+      animationController: controller,
+      autoOpen: false,
+      constraints: constraints,
+      alignment: alignment,
+    ).show<T>(context, builder);
+    // The closed drawer stops listening when its entry leaves, a frame later.
+    unawaited(
+      drawer.future.whenComplete(
+        () => WidgetsBinding.instance.addPostFrameCallback(
+          (_) => controller.dispose(),
+        ),
+      ),
+    );
+    return drawer;
+  }
+}
+
+class _FrameTickerProvider implements TickerProvider {
+  const _FrameTickerProvider();
+
+  @override
+  Ticker createTicker(TickerCallback onTick) => Ticker(onTick);
+}
+
+/// A shadcn dialog whose stock transition is skipped when motion is reduced.
+class _AppDialogConfiguration extends DialogConfiguration {
+  const _AppDialogConfiguration({
+    super.useRootNavigator,
+    super.barrierDismissible,
+    super.barrierColor,
+    super.alignment,
+    super.fullScreen,
+  });
+
+  @override
+  OverlayCompleter<T?> show<T>(BuildContext context, WidgetBuilder builder) {
+    if (!AppMotion.reducedMotionOf(context)) {
+      return super.show<T>(context, builder);
+    }
+    final navigator = Navigator.of(context, rootNavigator: useRootNavigator);
+    final placement = alignment ?? Alignment.center;
+    final route = _StillDialogRoute<T>(
+      context: context,
+      builder: (context) => DialogOverlayContent<T>(
+        route: ModalRoute.of(context)! as DialogRoute<T>,
+        child: Data<OverlayConfiguration>.inherit(
+          data: this,
+          child: Builder(builder: builder),
+        ),
+      ),
+      themes: InheritedTheme.capture(from: context, to: navigator.context),
+      data: Data.capture(from: context, to: navigator.context),
+      barrierDismissible: barrierDismissible,
+      barrierColor: barrierColor ?? const Color(0x00000000),
+      barrierLabel: barrierLabel,
+      useSafeArea: useSafeArea,
+      settings: routeSettings,
+      anchorPoint: anchorPoint,
+      traversalEdgeBehavior:
+          traversalEdgeBehavior ?? TraversalEdgeBehavior.closedLoop,
+      alignment: placement,
+      transitionBuilder: (context, animation, secondary, child) =>
+          buildShadcnDialogTransitions(
+            context,
+            BorderRadius.zero,
+            placement,
+            animation,
+            secondary,
+            fullScreen,
+            child,
+          ),
+    );
+    return _RouteOverlayCompleter<T>(navigator.push(route));
+  }
+}
+
+class _StillDialogRoute<T> extends DialogRoute<T> {
+  _StillDialogRoute({
+    required super.context,
+    required super.builder,
+    super.themes,
+    super.barrierColor,
+    super.barrierDismissible,
+    super.barrierLabel,
+    super.useSafeArea,
+    super.settings,
+    super.anchorPoint,
+    super.traversalEdgeBehavior,
+    required super.alignment,
+    required super.transitionBuilder,
+    super.data,
+  });
+
+  @override
+  Duration get transitionDuration => AppMotion.instant;
+
+  @override
+  Duration get reverseTransitionDuration => AppMotion.instant;
+}
+
+class _RouteOverlayCompleter<T> extends OverlayCompleter<T?> {
+  _RouteOverlayCompleter(this.future) {
+    unawaited(future.whenComplete(() => _completed = true));
+  }
+
+  @override
+  final Future<T?> future;
+  bool _completed = false;
+
+  @override
+  Future<void> get animationFuture => future.then((_) {});
+
+  @override
+  bool get isCompleted => _completed;
+
+  @override
+  bool get isAnimationCompleted => _completed;
+
+  @override
+  void remove() {}
+
+  @override
+  void dispose() {}
 }
 
 /// Gives drawer content its own focus scope and moves focus into it once the

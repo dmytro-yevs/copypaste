@@ -63,6 +63,7 @@ class AppToast extends StatelessWidget {
     }
     final overlay = showToast(
       context: context,
+      entryDuration: AppMotion.resolveSettled(context, AppMotion.toastEntry),
       showDuration: tone == AppToastTone.error
           ? AppMotion.toastFailureHold
           : accessible

@@ -25,6 +25,9 @@ abstract final class AppMotion {
   static const Duration tooltipDelay = Duration(milliseconds: 500);
   static const Duration toastHold = Duration(seconds: 5);
 
+  /// The stock toast entrance and exit.
+  static const Duration toastEntry = Duration(milliseconds: 500);
+
   /// A failure is reported nowhere else, so its toast stays long enough to
   /// read.
   static const Duration toastFailureHold = Duration(seconds: 10);
@@ -174,6 +177,14 @@ abstract final class AppMotion {
 
   static Duration resolveDisabled(bool disabled, Duration duration) =>
       disabled ? instant : duration;
+
+  /// The shortest step of a library animation that only finishes its work,
+  /// such as removing a closed toast, when a frame completes it.
+  static const Duration settle = Duration(milliseconds: 1);
+
+  /// [duration], or [settle] when motion is reduced.
+  static Duration resolveSettled(BuildContext context, Duration duration) =>
+      reducedMotionOf(context) ? settle : duration;
 
   static List<Effect<dynamic>> resolveEffects(
     BuildContext context,

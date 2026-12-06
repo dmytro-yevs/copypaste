@@ -4,6 +4,7 @@ import 'dart:io';
 import 'app/localization/app_language.dart';
 import 'l10n/l10n.dart';
 
+import 'platform/accessibility_display.dart';
 import 'platform/lifecycle/application_restarter.dart';
 
 import 'features/modules/controller/module_prompt_controller.dart';
@@ -134,6 +135,7 @@ Future<void> main([List<String> arguments = const []]) async {
     themeMode: devicePreferences.themeMode,
     accent: devicePreferences.accent,
     systemAccent: MethodChannelSystemAccentHost(),
+    accessibilityDisplay: MethodChannelAccessibilityDisplayHost(),
   );
   await appearance.start();
   final windowMaterial = _startWindowMaterial(
@@ -242,6 +244,7 @@ Future<void> quickPasteMain() async {
     themeMode: themeMode,
     accent: DevicePreferences.accentPreference(),
     systemAccent: MethodChannelSystemAccentHost(),
+    accessibilityDisplay: MethodChannelAccessibilityDisplayHost(),
   );
   await Future.wait([appearance.start(), confirmSingleDelete.load()]);
   runApp(
