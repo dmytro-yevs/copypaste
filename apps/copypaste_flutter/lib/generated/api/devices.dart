@@ -526,6 +526,9 @@ class RuntimeSyncStatus {
   final bool diagnosticsAvailable;
   final RelayConnectionState relay;
 
+  /// The relay address a paired device uses, while this device has none.
+  final String? relayOffer;
+
   const RuntimeSyncStatus({
     required this.revision,
     required this.phase,
@@ -533,6 +536,7 @@ class RuntimeSyncStatus {
     required this.log,
     required this.diagnosticsAvailable,
     required this.relay,
+    this.relayOffer,
   });
 
   @override
@@ -542,7 +546,8 @@ class RuntimeSyncStatus {
       peers.hashCode ^
       log.hashCode ^
       diagnosticsAvailable.hashCode ^
-      relay.hashCode;
+      relay.hashCode ^
+      relayOffer.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -554,7 +559,8 @@ class RuntimeSyncStatus {
           peers == other.peers &&
           log == other.log &&
           diagnosticsAvailable == other.diagnosticsAvailable &&
-          relay == other.relay;
+          relay == other.relay &&
+          relayOffer == other.relayOffer;
 }
 
 class SyncOutcome {

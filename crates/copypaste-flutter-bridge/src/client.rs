@@ -452,6 +452,7 @@ mod tests {
                     log: Vec::new(),
                     diagnostics_available: true,
                     relay: copypaste_ipc::RelayState::Off,
+                    relay_offer: None,
                 }),
                 captured: true,
                 captured_item_id: Some("captured-item".into()),

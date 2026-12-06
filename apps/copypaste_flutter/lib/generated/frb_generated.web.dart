@@ -19,6 +19,7 @@ import 'api/history.dart';
 import 'api/modules.dart';
 import 'api/pairing.dart';
 import 'api/paste_queue.dart';
+import 'api/relay.dart';
 import 'api/rules.dart';
 import 'api/runtime.dart';
 import 'api/settings.dart';
@@ -751,7 +752,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Peer dco_decode_peer(dynamic raw);
 
   @protected
+  RelayAddressCheck dco_decode_relay_address_check(dynamic raw);
+
+  @protected
   RelayConnectionState dco_decode_relay_connection_state(dynamic raw);
+
+  @protected
+  RelayTestResult dco_decode_relay_test_result(dynamic raw);
 
   @protected
   RuleApplyReportView dco_decode_rule_apply_report_view(dynamic raw);
@@ -1873,9 +1880,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Peer sse_decode_peer(SseDeserializer deserializer);
 
   @protected
+  RelayAddressCheck sse_decode_relay_address_check(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RelayConnectionState sse_decode_relay_connection_state(
     SseDeserializer deserializer,
   );
+
+  @protected
+  RelayTestResult sse_decode_relay_test_result(SseDeserializer deserializer);
 
   @protected
   RuleApplyReportView sse_decode_rule_apply_report_view(
@@ -3305,8 +3320,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_peer(Peer self, SseSerializer serializer);
 
   @protected
+  void sse_encode_relay_address_check(
+    RelayAddressCheck self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_relay_connection_state(
     RelayConnectionState self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_relay_test_result(
+    RelayTestResult self,
     SseSerializer serializer,
   );
 

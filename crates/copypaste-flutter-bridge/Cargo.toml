@@ -44,3 +44,7 @@ libc.workspace = true
 [dev-dependencies]
 copypaste-runtime-log = { path = "../copypaste-runtime-log", features = ["test-support"] }
 tempfile.workspace = true
+
+[lints.rust]
+# `#[frb(sync)]` expands under this cfg during binding generation.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(frb_expand)"] }
