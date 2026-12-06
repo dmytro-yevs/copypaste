@@ -18,8 +18,12 @@ a wrong passphrase is not detected.
 
 With **File storage → Keep a copy** in Settings, files you copy (up to 64 MiB)
 are also uploaded encrypted, so your other devices can download them while this
-device is offline. They are deleted from Supabase after 24 hours, when the clip
-is deleted, or when you sign out.
+device is offline. They are deleted from Supabase when the clip is deleted, when
+you sign out, or about 25 hours after upload by any of your signed-in devices.
+
+Clips stay in Supabase for 24 hours. The project's migrations schedule that
+clean-up with the pg_cron extension; enable it before applying them. The schema
+audit (`supabase/tests/01_schema_audit.sql`) fails while it is not scheduled.
 
 ## What your Supabase project can see
 
@@ -28,8 +32,9 @@ file size and checksum, privacy and credential flags, and source application
 name, bundle id and icon. Your project can still see:
 
 - your account email and user id;
-- for each clip version: its id, version time, the device that wrote it, whether
-  it is deleted, the key epoch, and the encrypted size;
+- for each clip version: an encrypted id, version time, the device that wrote
+  it, whether it is deleted, the key epoch, and the encrypted size rounded up to
+  a size bucket;
 - the content type of a deleted clip;
 - device ids and key epochs used to share the sync key between your devices,
   and the sizes and times of encrypted file objects;
@@ -39,10 +44,12 @@ name, bundle id and icon. Your project can still see:
 - network details such as IP addresses and request times.
 
 Ids of images, files, tags, pins and notes are derived from their content or
-from other ids. Your project can tell when two devices copied the same image or
-file, and which clips are pinned, tagged or annotated.
+from other ids, so they are sent encrypted under the current sync key. Your
+project cannot link equal images or files across accounts or confirm a guessed
+file, and cannot tell which clips are pinned, tagged or annotated.
 
 Update all devices. Clips uploaded by CopyPaste 0.1.4 and earlier keep their
-metadata unencrypted until Supabase deletes them after 24 hours. Devices on
-0.1.4 and earlier cannot open clips from updated devices; they skip them and
-report items they could not decrypt.
+metadata unencrypted, and by 0.1.7 and earlier their ids and exact sizes, until
+Supabase deletes them after 24 hours. Devices on 0.1.7 and earlier cannot open
+clips from updated devices; they skip them and report items they could not
+decrypt.
