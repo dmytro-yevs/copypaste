@@ -2466,6 +2466,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Bezpieczne wyświetlanie parowania jest niedostępne.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Zezwól na „Urządzenia w pobliżu”, aby sparować przez tę sieć Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Najpierw pokaż i porównaj kod weryfikacyjny.';
 
@@ -6337,6 +6341,35 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pozwala niewidocznemu oknu 1 piksela odczytywać schowek.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Dostęp do logów';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Gdy Android zapyta, zezwól na jednorazowy dostęp';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Odrzucono. Przechwytuje sprawdzanie nakładką.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Przełącznik wyszarzony?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Informacje o aplikacji → ⋮ → Zezwól na ustawienia z ograniczeniami';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Informacje';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'Nie udało się otworzyć informacji o aplikacji.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Nie udało się poprosić o dostęp do zdjęć.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Nie udało się otworzyć ustawień nakładki.';
 
@@ -6536,6 +6569,13 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Twoja przestrzeń';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Urządzenia w pobliżu';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Potrzebne do parowania i synchronizacji w tej sieci Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

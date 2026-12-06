@@ -2469,6 +2469,10 @@ class AppLocalizationsIt extends AppLocalizations {
       'La visualizzazione protetta dell\'abbinamento non è disponibile.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Consenti «Dispositivi nelle vicinanze» per associare su questa Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Prima mostra e confronta il codice di verifica.';
 
@@ -6316,6 +6320,34 @@ class AppLocalizationsIt extends AppLocalizations {
       'Consente a una finestra invisibile di 1 pixel di leggere gli appunti.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Accesso ai log';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Quando Android lo chiede, consenti l’accesso una tantum';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Negato. Cattura il controllo in sovrimpressione.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Interruttore disattivato?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Info app → ⋮ → Consenti impostazioni con limitazioni';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Info app';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => 'Impossibile aprire Info app.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Impossibile richiedere l’accesso alle foto.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Impossibile aprire le impostazioni di sovrapposizione.';
 
@@ -6514,6 +6546,13 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Il tuo spazio';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Dispositivi nelle vicinanze';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Necessario per associare e sincronizzare su questa Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

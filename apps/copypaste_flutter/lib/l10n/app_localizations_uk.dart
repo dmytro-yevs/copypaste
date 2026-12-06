@@ -2467,6 +2467,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Захищене відображення сполучення недоступне.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Дозвольте «Пристрої поблизу», щоб сполучити через цю Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Спочатку покажіть і порівняйте код перевірки.';
 
@@ -6330,6 +6334,35 @@ class AppLocalizationsUk extends AppLocalizations {
       'Дає змогу невидимому вікну 1 піксель читати буфер обміну.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Доступ до журналів';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Коли Android запитає, дозвольте одноразовий доступ';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Відхилено. Натомість захоплює перевірка накладанням.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Перемикач неактивний?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Про застосунок → ⋮ → Дозволити обмежені налаштування';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Про застосунок';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'Не вдалося відкрити дані про застосунок.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Не вдалося запитати доступ до фото.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Не вдалося відкрити налаштування накладення.';
 
@@ -6531,6 +6564,13 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Ваш простір';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Пристрої поблизу';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Потрібно для сполучення й синхронізації в цій Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

@@ -2466,6 +2466,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'A exibição segura do pareamento não está disponível.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Permita \"Dispositivos por perto\" para parear neste Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Revele e compare o código de verificação primeiro.';
 
@@ -6310,6 +6314,35 @@ class AppLocalizationsPt extends AppLocalizations {
       'Permite que uma janela invisível de 1 píxel leia a área de transferência.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Acesso aos registros';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Quando o Android pedir, permita o acesso único';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Recusado. A verificação por sobreposição captura no lugar.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Chave desativada?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Informações do app → ⋮ → Permitir configurações restritas';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Informações';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'Não foi possível abrir as informações do app.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Não foi possível pedir acesso às fotos.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Não foi possível abrir as definições de sobreposição.';
 
@@ -6511,6 +6544,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Seu espaço';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Dispositivos por perto';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Necessário para parear e sincronizar neste Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

@@ -2291,6 +2291,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingSecurePresentationUnavailable => '보안 페어링 화면을 사용할 수 없습니다.';
 
   @override
+  String get pairingLocalNetworkDenied => '이 Wi-Fi로 페어링하려면 \'근처 기기\'를 허용하세요.';
+
+  @override
   String get pairingVerificationCodeRequired => '먼저 확인 코드를 표시하고 비교하십시오.';
 
   @override
@@ -5883,6 +5886,31 @@ class AppLocalizationsKo extends AppLocalizations {
       '보이지 않는 1픽셀 창이 클립보드를 읽도록 합니다.';
 
   @override
+  String get onboardingAndroidLogAccess => '로그 액세스';
+
+  @override
+  String get onboardingAndroidLogAccessAsking => 'Android가 물으면 일회성 액세스를 허용하세요';
+
+  @override
+  String get onboardingAndroidLogAccessDenied => '거부됨. 대신 오버레이 확인으로 캡처합니다.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => '스위치가 회색인가요?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      '앱 정보 → ⋮ → 제한된 설정 허용';
+
+  @override
+  String get onboardingAndroidAppInfo => '앱 정보';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => '앱 정보를 열 수 없습니다.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed => '사진 액세스를 요청할 수 없습니다.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed => '오버레이 설정을 열 수 없습니다.';
 
   @override
@@ -6068,6 +6096,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => '내 스페이스';
+
+  @override
+  String get devicesLocalNetworkTitle => '근처 기기';
+
+  @override
+  String get devicesLocalNetworkDescription => '이 Wi-Fi에서 페어링하고 동기화하는 데 필요';
 
   @override
   String devicesSpaceSummary(int count) {

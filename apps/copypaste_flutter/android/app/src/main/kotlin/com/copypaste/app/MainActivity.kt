@@ -519,7 +519,6 @@ class MainActivity : FlutterActivity() {
     }
 
     internal fun requestScreenshotPermission(completion: () -> Unit) {
-        ScreenshotCaptureState.markPermissionRequested(this)
         if (ScreenshotCaptureState.reconcileMediaPermission(this)) {
             if (Build.VERSION.SDK_INT >= 33 && !AndroidCaptureState.notificationGranted(this)) {
                 if (ScreenshotCaptureState.permissionAttempts(this) >= 2 &&
@@ -638,11 +637,10 @@ class MainActivity : FlutterActivity() {
         // External settings, AppOps, ADB grants, battery exemptions, and a
         // returning Shizuku activity have no reliable broadcast for this app.
         AndroidCaptureSignals.changed()
-        if (ScreenshotCaptureState.enabled(this)) {
-            if (!ScreenshotCaptureState.permissionRequested(this)) requestScreenshotPermission {}
-            else ScreenshotCaptureService.restoreIfEnabled(this)
-        }
+        // Photo access is asked in setup and Settings, not on the first launch.
+        if (ScreenshotCaptureState.enabled(this)) ScreenshotCaptureService.restoreIfEnabled(this)
         ClipboardCaptureService.restoreIfEnabled(this)
+        ClipboardCaptureService.resumeLogTrigger(this)
         foregroundCaptureEligible = true
         refreshForegroundCapture()
         if (!clipboardListenerRegistered) {

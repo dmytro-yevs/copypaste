@@ -2469,6 +2469,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'L’affichage sécurisé de l’association n’est pas disponible.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Autorisez « Appareils à proximité » pour associer via ce Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Affichez et comparez d’abord le code de vérification.';
 
@@ -6327,6 +6331,35 @@ class AppLocalizationsFr extends AppLocalizations {
       'Permet à une fenêtre invisible de 1 pixel de lire le presse-papiers.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Accès aux journaux';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Quand Android le demande, autorisez l’accès unique';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Refusé. La vérification par superposition capture à la place.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Interrupteur grisé ?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Infos sur l’appli → ⋮ → Autoriser les paramètres restreints';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Infos appli';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'Impossible d’ouvrir les infos de l’appli.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Impossible de demander l’accès aux photos.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Impossible d\'ouvrir les paramètres de superposition.';
 
@@ -6529,6 +6562,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Votre espace';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Appareils à proximité';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Requis pour associer et synchroniser sur ce Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

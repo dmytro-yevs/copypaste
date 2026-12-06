@@ -2231,6 +2231,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingSecurePresentationUnavailable => '无法安全显示配对信息。';
 
   @override
+  String get pairingLocalNetworkDenied => '请允许“附近的设备”以通过此 Wi-Fi 配对。';
+
+  @override
   String get pairingVerificationCodeRequired => '请先显示并比对验证码。';
 
   @override
@@ -5754,6 +5757,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingAndroidOverlayDescription => '让一个不可见的 1 像素窗口读取剪贴板。';
 
   @override
+  String get onboardingAndroidLogAccess => '日志访问权限';
+
+  @override
+  String get onboardingAndroidLogAccessAsking => 'Android 询问时，请允许一次性访问';
+
+  @override
+  String get onboardingAndroidLogAccessDenied => '已拒绝。改用悬浮窗检查来捕获。';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => '开关显示为灰色？';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      '应用信息 → ⋮ → 允许受限制的设置';
+
+  @override
+  String get onboardingAndroidAppInfo => '应用信息';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => '无法打开应用信息。';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed => '无法请求照片访问权限。';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed => '无法打开悬浮窗设置。';
 
   @override
@@ -5932,6 +5960,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => '你的空间';
+
+  @override
+  String get devicesLocalNetworkTitle => '附近的设备';
+
+  @override
+  String get devicesLocalNetworkDescription => '在此 Wi-Fi 上配对和同步时需要';
 
   @override
   String devicesSpaceSummary(int count) {

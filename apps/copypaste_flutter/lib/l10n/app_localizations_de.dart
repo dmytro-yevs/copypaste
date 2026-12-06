@@ -2463,6 +2463,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die sichere Anzeige der Kopplung ist nicht verfügbar.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Erlaube „Geräte in der Nähe“, um über dieses WLAN zu koppeln.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Zuerst den Bestätigungscode einblenden und vergleichen.';
 
@@ -6300,6 +6304,35 @@ class AppLocalizationsDe extends AppLocalizations {
       'Lässt ein unsichtbares 1-Pixel-Fenster die Zwischenablage lesen.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Protokollzugriff';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Wenn Android fragt, einmaligen Zugriff erlauben';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Abgelehnt. Stattdessen erfasst die Overlay-Prüfung.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Schalter ausgegraut?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'App-Info → ⋮ → Eingeschränkte Einstellungen zulassen';
+
+  @override
+  String get onboardingAndroidAppInfo => 'App-Info';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'App-Info konnte nicht geöffnet werden.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Fotozugriff konnte nicht angefragt werden.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Overlay-Einstellungen konnten nicht geöffnet werden.';
 
@@ -6502,6 +6535,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Dein Space';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Geräte in der Nähe';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Nötig zum Koppeln und Synchronisieren in diesem WLAN';
 
   @override
   String devicesSpaceSummary(int count) {

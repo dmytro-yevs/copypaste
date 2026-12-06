@@ -4210,6 +4210,12 @@ abstract class AppLocalizations {
   /// **'Secure pairing presentation is unavailable.'**
   String get pairingSecurePresentationUnavailable;
 
+  /// Pairing error on Android when the user did not allow the Nearby devices permission, which local network pairing needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Nearby devices to pair over this Wi-Fi.'**
+  String get pairingLocalNetworkDenied;
+
   /// Error when the user tries to confirm pairing before the verification code is shown.
   ///
   /// In en, this message translates to:
@@ -9945,6 +9951,54 @@ abstract class AppLocalizations {
   /// **'Lets an invisible 1-pixel window read the clipboard.'**
   String get onboardingAndroidOverlayDescription;
 
+  /// Android setup row title about Android 13+ permission to read system logs, which the log trigger capture method needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Log access'**
+  String get onboardingAndroidLogAccess;
+
+  /// Android setup row description while Android shows its own dialog asking whether CopyPaste may access all device logs. 'Allow one-time access' is the Android button.
+  ///
+  /// In en, this message translates to:
+  /// **'When Android asks, allow one-time log access'**
+  String get onboardingAndroidLogAccessAsking;
+
+  /// Android setup row description after the user declined log access; capture continues with the overlay check method. Shown with a Try again button.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined. The overlay check captures instead.'**
+  String get onboardingAndroidLogAccessDenied;
+
+  /// Android setup row title for apps installed from a file on Android 13+, where some system switches stay greyed out until restricted settings are allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Greyed-out switch?'**
+  String get onboardingAndroidRestrictedSettings;
+
+  /// Steps to allow restricted settings in Android: App info, the More (three dots) menu, then 'Allow restricted settings'.
+  ///
+  /// In en, this message translates to:
+  /// **'App info → ⋮ → Allow restricted settings'**
+  String get onboardingAndroidRestrictedSettingsDescription;
+
+  /// Button that opens CopyPaste's App info page in Android settings.
+  ///
+  /// In en, this message translates to:
+  /// **'App info'**
+  String get onboardingAndroidAppInfo;
+
+  /// Error when Android's App info page for CopyPaste could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open App info.'**
+  String get onboardingAndroidAppInfoFailed;
+
+  /// Error when Android setup could not request photo access for saving screenshots.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t request photo access.'**
+  String get onboardingAndroidScreenshotAccessFailed;
+
   /// Error when Android overlay permission settings cannot be opened.
   ///
   /// In en, this message translates to:
@@ -10274,6 +10328,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your space'**
   String get devicesSpaceTitle;
+
+  /// Devices screen card title on Android when the Nearby devices permission (local network access) is not allowed. 'Nearby devices' is the Android permission name.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby devices'**
+  String get devicesLocalNetworkTitle;
+
+  /// Devices screen card description: why CopyPaste needs the Nearby devices permission. Shown with an Allow button.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to pair and sync on this Wi-Fi'**
+  String get devicesLocalNetworkDescription;
 
   /// Count of devices in the space, this device included.
   ///

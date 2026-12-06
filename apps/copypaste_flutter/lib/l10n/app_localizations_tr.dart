@@ -2430,6 +2430,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Güvenli eşleme görünümü kullanılamıyor.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Bu Wi-Fi üzerinden eşlemek için Yakındaki cihazlar\'a izin verin.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Önce doğrulama kodunu gösterip karşılaştırın.';
 
@@ -6177,6 +6181,34 @@ class AppLocalizationsTr extends AppLocalizations {
       'Görünmez 1 piksellik bir pencerenin panoyu okumasını sağlar.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Günlük erişimi';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Android sorduğunda tek seferlik erişime izin verin';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Reddedildi. Bunun yerine kaplama denetimi yakalar.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Anahtar gri mi?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Uygulama bilgileri → ⋮ → Kısıtlanmış ayarlara izin ver';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Uygulama bilgisi';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => 'Uygulama bilgileri açılamadı.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Fotoğraf erişimi istenemedi.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Yer paylaşımı ayarları açılamadı.';
 
@@ -6371,6 +6403,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Alanınız';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Yakındaki cihazlar';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Bu Wi-Fi\'da eşleme ve eşitleme için gerekli';
 
   @override
   String devicesSpaceSummary(int count) {

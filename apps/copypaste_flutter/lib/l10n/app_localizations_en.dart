@@ -2406,6 +2406,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Secure pairing presentation is unavailable.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Allow Nearby devices to pair over this Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Reveal and compare the verification code first.';
 
@@ -6154,6 +6158,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Lets an invisible 1-pixel window read the clipboard.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Log access';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'When Android asks, allow one-time log access';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Declined. The overlay check captures instead.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Greyed-out switch?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'App info → ⋮ → Allow restricted settings';
+
+  @override
+  String get onboardingAndroidAppInfo => 'App info';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => 'Couldn\'t open App info.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Couldn\'t request photo access.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Couldn\'t open overlay settings.';
 
@@ -6350,6 +6382,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Your space';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Nearby devices';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Needed to pair and sync on this Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

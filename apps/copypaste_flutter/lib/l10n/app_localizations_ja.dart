@@ -2304,6 +2304,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingSecurePresentationUnavailable => 'ペアリング画面を安全に表示できません。';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'この Wi-Fi でペア設定するには「付近のデバイス」を許可してください。';
+
+  @override
   String get pairingVerificationCodeRequired => '先に確認コードを表示して照合してください。';
 
   @override
@@ -5904,6 +5908,33 @@ class AppLocalizationsJa extends AppLocalizations {
       '見えない 1 ピクセルのウィンドウでクリップボードを読み取ります。';
 
   @override
+  String get onboardingAndroidLogAccess => 'ログへのアクセス';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Android に確認されたら、1 回限りのアクセスを許可';
+
+  @override
+  String get onboardingAndroidLogAccessDenied => '拒否されました。代わりにオーバーレイ確認で取得します。';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'スイッチがグレー表示？';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'アプリ情報 → ⋮ → 制限付き設定を許可';
+
+  @override
+  String get onboardingAndroidAppInfo => 'アプリ情報';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => 'アプリ情報を開けませんでした。';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      '写真へのアクセスをリクエストできませんでした。';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed => 'オーバーレイ設定を開けませんでした。';
 
   @override
@@ -6090,6 +6121,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'スペース';
+
+  @override
+  String get devicesLocalNetworkTitle => '付近のデバイス';
+
+  @override
+  String get devicesLocalNetworkDescription => 'この Wi-Fi でのペア設定と同期に必要';
 
   @override
   String devicesSpaceSummary(int count) {

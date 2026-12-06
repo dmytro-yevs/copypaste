@@ -21,6 +21,24 @@ enum AndroidBackgroundCaptureMethod {
       );
 }
 
+/// Whether Android lets the log trigger read other apps' log lines. Android
+/// 13+ asks each time the reader starts, and only while CopyPaste is visible.
+enum AndroidLogAccess {
+  notRequired('notRequired'),
+  waitingForApp('waitingForApp'),
+  asking('asking'),
+  granted('granted'),
+  denied('denied');
+
+  const AndroidLogAccess(this.wireName);
+  final String wireName;
+
+  static AndroidLogAccess fromWire(String? value) => values.firstWhere(
+    (access) => access.wireName == value,
+    orElse: () => notRequired,
+  );
+}
+
 class AndroidCaptureSetupState {
   const AndroidCaptureSetupState({
     required this.packageName,
@@ -31,6 +49,9 @@ class AndroidCaptureSetupState {
     required this.batteryExempt,
     required this.captureEnabled,
     required this.serviceRunning,
+    this.captureFallback = false,
+    this.logAccess = AndroidLogAccess.notRequired,
+    this.restrictedSettings = false,
     required this.lastCaptureAtMs,
     this.observedAtMs = 0,
     required this.shizuku,
@@ -45,6 +66,14 @@ class AndroidCaptureSetupState {
   final bool batteryExempt;
   final bool captureEnabled;
   final bool serviceRunning;
+
+  /// The log trigger is selected, but the overlay check runs in its place.
+  final bool captureFallback;
+  final AndroidLogAccess logAccess;
+
+  /// Installed from a file on Android 13+, where some system switches stay
+  /// greyed out until the user allows restricted settings.
+  final bool restrictedSettings;
   final int lastCaptureAtMs;
   final int observedAtMs;
   final AndroidShizukuState shizuku;
@@ -84,6 +113,12 @@ abstract interface class AndroidCaptureSetupGateway {
   );
 
   Future<bool> requestOverlayPermission();
+
+  /// Clears a declined log access answer so Android asks again.
+  Future<AndroidCaptureSetupState> retryLogAccess();
+
+  /// Opens CopyPaste's App info, where restricted settings are allowed.
+  Future<bool> openAppInfo();
 }
 
 class MethodChannelAndroidCaptureSetupGateway
@@ -146,6 +181,13 @@ class MethodChannelAndroidCaptureSetupGateway
   Future<bool> requestOverlayPermission() async =>
       await _channel.invokeMethod<bool>('requestOverlayPermission') ?? false;
 
+  @override
+  Future<AndroidCaptureSetupState> retryLogAccess() => _state('retryLogAccess');
+
+  @override
+  Future<bool> openAppInfo() async =>
+      await _channel.invokeMethod<bool>('openAppInfo') ?? false;
+
   // Android reports an unsettled intake change as an error, not a false result.
   static const _intakeRefusals = {
     'capture_admission_refused',
@@ -186,6 +228,9 @@ class MethodChannelAndroidCaptureSetupGateway
       batteryExempt: raw['batteryExempt'] as bool? ?? false,
       captureEnabled: raw['captureEnabled'] as bool? ?? false,
       serviceRunning: raw['serviceRunning'] as bool? ?? false,
+      captureFallback: raw['captureFallback'] as bool? ?? false,
+      logAccess: AndroidLogAccess.fromWire(raw['logAccess'] as String?),
+      restrictedSettings: raw['restrictedSettings'] as bool? ?? false,
       lastCaptureAtMs: (raw['lastCaptureAtMs'] as num?)?.toInt() ?? 0,
       observedAtMs: (raw['observedAtMs'] as num?)?.toInt() ?? 0,
       shizuku: AndroidShizukuState(
