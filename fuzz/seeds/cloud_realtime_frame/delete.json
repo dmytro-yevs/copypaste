@@ -1,0 +1,1 @@
+[null, "3", "realtime:public:clipboard_items", "postgres_changes", {"data": {"table": "clipboard_items", "type": "DELETE", "old_record": {"item_id": "item-1"}}}]

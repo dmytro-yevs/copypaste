@@ -1,0 +1,9 @@
+Laptop._copypaste._tcp.local.
+v=1
+n=Laptop
+pv=11
+pf=linux
+dc=desktop
+os=Linux
+p0=group-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+g=abababababababababababababababababababababababababababababababab

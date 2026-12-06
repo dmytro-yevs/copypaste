@@ -91,3 +91,17 @@ pub use key::{
 pub use row::{decrypt_row, encrypt_row, NONCE_LEN, TAG_LEN};
 pub use sealed::{open_item, seal_item, SealedMetadata, SEALED_CONTENT_TYPE};
 pub use sign::{sign_metadata, verify_metadata, RowMetadata, SIGNATURE_LEN};
+
+/// [`open_item`] over an authentic plaintext of any shape: a key holder, not
+/// only an honest sealer, chooses the framed header and payload.
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub fn open_sealed_plaintext(
+    framed: &[u8],
+) -> Result<(SealedMetadata, zeroize::Zeroizing<Vec<u8>>), CloudCryptoError> {
+    const ITEM: &str = "fuzz-item";
+    let key = SyncKey::from_bytes([7; KEY_LEN]);
+    let aad = row::versioned_aad(ITEM, row::SEALED_AAD_SCHEMA_VERSION);
+    let (nonce, ciphertext) = row::seal(framed, &key, &aad)?;
+    open_item(&ciphertext, &nonce, &key, ITEM)
+}

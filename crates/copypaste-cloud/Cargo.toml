@@ -10,6 +10,8 @@ default = ["storage"]
 storage = ["dep:copypaste-core", "copypaste-sync/storage"]
 # Plaintext is only for loopback test servers. Shipped callers do not enable it.
 test-endpoints = []
+# Entry points for the private response and frame parsers; only fuzz/ enables it.
+fuzzing = []
 
 [[test]]
 name = "real_supabase"
