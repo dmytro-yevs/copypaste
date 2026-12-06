@@ -82,6 +82,74 @@ void main() {
     },
   );
 
+  testWidgets(
+    'a running application finds a release and downloads it once allowed',
+    (tester) async {
+      var now = DateTime(2026);
+      final repository = _FakeUpdateRepository();
+      final platform = _FakeUpdatePlatform(
+        target: AppUpdateTarget.windows,
+        backgroundDownloadAllowed: false,
+      );
+      final controller = AppUpdateController(
+        repository: repository,
+        platform: platform,
+        downloadInBackground: ValueNotifier(true),
+        now: () => now,
+      );
+      await controller.initialize();
+      expect(controller.phase, AppUpdatePhase.upToDate);
+
+      repository.release = _release();
+      await tester.pump(controller.scheduleInterval);
+      expect(controller.phase, AppUpdatePhase.upToDate);
+
+      now = now.add(AppUpdateController.checkInterval);
+      await tester.pump(controller.scheduleInterval);
+      expect(controller.phase, AppUpdatePhase.available);
+      expect(controller.downloaded, isFalse);
+
+      platform.downloadAllowed = true;
+      await tester.pump(controller.scheduleInterval);
+      expect(controller.downloaded, isTrue);
+      controller.dispose();
+    },
+  );
+
+  test('a failed check nobody asked for keeps the found update', () async {
+    var now = DateTime(2026);
+    final repository = _FakeUpdateRepository(release: _release());
+    final downloadInBackground = ValueNotifier(false);
+    final phases = <AppUpdatePhase>[];
+    final controller = AppUpdateController(
+      repository: repository,
+      platform: _FakeUpdatePlatform(target: AppUpdateTarget.windows),
+      downloadInBackground: downloadInBackground,
+      onPhase: phases.add,
+      now: () => now,
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    downloadInBackground.value = true;
+    await pumpEventQueue();
+    expect(controller.downloaded, isTrue);
+
+    repository.failure = const SocketException('offline');
+    await controller.checkIfDue();
+    expect(repository.lookups, 1);
+
+    now = now.add(AppUpdateController.checkInterval);
+    await controller.checkIfDue();
+    expect(repository.lookups, 2);
+    expect(controller.phase, AppUpdatePhase.available);
+    expect(controller.downloaded, isTrue);
+    expect(controller.message, isNull);
+    expect(phases.last, AppUpdatePhase.error);
+
+    await controller.check();
+    expect(controller.phase, AppUpdatePhase.error);
+  });
+
   test(
     'Android permission continuation reuses prepared module updates',
     () async {
@@ -571,8 +639,10 @@ AppRelease _release() {
 class _FakeUpdateRepository implements AppUpdateRepository {
   _FakeUpdateRepository({this.release});
 
-  final AppRelease? release;
+  AppRelease? release;
+  Object? failure;
   AppUpdateTarget? requestedTarget;
+  int lookups = 0;
   int downloadCalls = 0;
 
   @override
@@ -594,6 +664,8 @@ class _FakeUpdateRepository implements AppUpdateRepository {
     required AppUpdateTarget target,
   }) async {
     requestedTarget = target;
+    lookups += 1;
+    if (failure case final failure?) throw failure;
     return release != null && release!.version > currentVersion
         ? release
         : null;
@@ -630,7 +702,7 @@ class _FakeUpdatePlatform implements AppUpdatePlatform {
     this.availabilityResult = const AppUpdateAvailability.available(),
     bool backgroundDownloadAllowed = true,
   }) : _installResults = installResults ?? [AppUpdateInstallResult.started],
-       _backgroundDownloadAllowed = backgroundDownloadAllowed;
+       downloadAllowed = backgroundDownloadAllowed;
 
   @override
   final AppUpdateTarget target;
@@ -665,10 +737,10 @@ class _FakeUpdatePlatform implements AppUpdatePlatform {
     return _installResults[index];
   }
 
-  final bool _backgroundDownloadAllowed;
+  bool downloadAllowed;
 
   @override
-  Future<bool> backgroundDownloadAllowed() async => _backgroundDownloadAllowed;
+  Future<bool> backgroundDownloadAllowed() async => downloadAllowed;
 
   @override
   Future<void> openReleasePage(Uri uri) async {
