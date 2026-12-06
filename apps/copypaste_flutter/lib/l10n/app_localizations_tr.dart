@@ -1677,7 +1677,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsAndroidDescription =>
-      'Hariç tutulan uygulama varken otomatik yakalama duraklatılır.';
+      'Erişilebilirlik yakalaması bu uygulamaları atlar; diğer yöntemler duraklar.';
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
@@ -4853,6 +4853,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get quickAccessTierFull => 'Tam: her öğe arka planda kaydedilir';
 
   @override
+  String get quickAccessTierAccessibility =>
+      'Erişilebilirlik: algılanan kopyaları uygulamasıyla kaydeder';
+
+  @override
   String get quickAccessTierPanelCollecting =>
       'Öğe klavyesi: seçiliyken her öğeyi kaydeder';
 
@@ -5404,7 +5408,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rulesSourceAppNotice =>
-      'Android’de yalnızca öğe klavyesiyle kopyalanan öğeler eşleşir.';
+      'Android’de yalnızca klavye veya Erişilebilirlik ile yakalanan öğeler eşleşir.';
 
   @override
   String get rulesPrivacyMarkerNotice => 'Her sistem her işaretçiyi bildirmez.';
@@ -6072,6 +6076,73 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Yer paylaşımı ayarları açılamadı.';
+
+  @override
+  String get onboardingAndroidAccessibility =>
+      'Erişilebilirlik (CopyPaste Access)';
+
+  @override
+  String get onboardingAndroidAccessibilityDescription =>
+      'ADB ve yoklama olmadan. Algılanan kopyaları uygulamasıyla kaydeder.';
+
+  @override
+  String get onboardingAndroidAccessApp => 'CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessAppDescription =>
+      'Erişilebilirliği kullanan tek ayrı uygulama';
+
+  @override
+  String get onboardingAndroidAccessRestricted =>
+      'Kısıtlanmış ayarlara izin ver';
+
+  @override
+  String get onboardingAndroidAccessRestrictedDescription =>
+      'Engellenirse: Uygulama bilgileri → ⋮ → Kısıtlanmış ayarlara izin ver';
+
+  @override
+  String get onboardingAndroidAccessService => 'CopyPaste Access\'i açın';
+
+  @override
+  String get onboardingAndroidAccessServiceDescription =>
+      'Erişilebilirlik ayarlarında bulabilirsiniz.';
+
+  @override
+  String get onboardingAndroidAccessTurnOn => 'Aç';
+
+  @override
+  String get onboardingAndroidAccessLimits =>
+      'Öndeki uygulamayı ve Kopyala dokunuşlarını görür; bazı kopyaları kaçırabilir.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureTitle =>
+      'CopyPaste Access\'in okudukları';
+
+  @override
+  String get onboardingAndroidAccessDisclosureApp => 'Öndeki uygulama.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureLabels =>
+      'Kopyala\'yı tanımak için dokunduğunuz düğmenin etiketi.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNotices =>
+      'Android\'in ve uygulamaların “kopyalandı” bildirimleri.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNothingElse =>
+      'Ekrandaki başka hiçbir şeyi okumaz ve hiçbir şey saklamaz.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureDevice =>
+      'Öğeler, kendi eşitlemeniz dışında bu cihazda kalır.';
+
+  @override
+  String get onboardingAndroidAccessDownloadFailed =>
+      'CopyPaste Access indirmesi açılamadı.';
+
+  @override
+  String get onboardingAndroidAccessSettingsFailed => 'Ayarlar açılamadı.';
 
   @override
   String get settingsBackgroundSyncTitle => 'Arka planda senkronizasyon';

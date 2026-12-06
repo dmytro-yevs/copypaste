@@ -159,6 +159,8 @@ class _QuickAccessSettingsViewState extends State<QuickAccessSettingsView>
               ? l10n.quickAccessTierPaused
               : switch (QuickAccessCaptureTier.of(state)) {
                   QuickAccessCaptureTier.full => l10n.quickAccessTierFull,
+                  QuickAccessCaptureTier.accessibility =>
+                    l10n.quickAccessTierAccessibility,
                   QuickAccessCaptureTier.panelCollecting =>
                     l10n.quickAccessTierPanelCollecting,
                   QuickAccessCaptureTier.panelCatchUp =>

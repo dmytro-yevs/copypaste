@@ -1701,7 +1701,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsAndroidDescription =>
-      'Solange Apps ausgeschlossen sind, pausiert die automatische Erfassung.';
+      'Erfassung über Bedienungshilfen überspringt diese Apps; andere Methoden pausieren.';
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
@@ -4946,6 +4946,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Vollständig: Jeder Eintrag wird im Hintergrund gespeichert';
 
   @override
+  String get quickAccessTierAccessibility =>
+      'Bedienungshilfen: speichert erkannte Kopien mit ihrer App';
+
+  @override
   String get quickAccessTierPanelCollecting =>
       'Einträge-Tastatur: speichert jeden Eintrag, solange sie ausgewählt ist';
 
@@ -5504,7 +5508,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get rulesSourceAppNotice =>
-      'Unter Android trifft das nur auf Einträge zu, die über die Einträge-Tastatur kopiert wurden.';
+      'Unter Android treffen nur Erfassungen per Tastatur oder Bedienungshilfen zu.';
 
   @override
   String get rulesPrivacyMarkerNotice =>
@@ -6194,6 +6198,75 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Overlay-Einstellungen konnten nicht geöffnet werden.';
+
+  @override
+  String get onboardingAndroidAccessibility =>
+      'Bedienungshilfen (CopyPaste Access)';
+
+  @override
+  String get onboardingAndroidAccessibilityDescription =>
+      'Ohne ADB und Abfrage. Speichert erkannte Kopien mit ihrer App.';
+
+  @override
+  String get onboardingAndroidAccessApp => 'CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessAppDescription =>
+      'Separate App, die als einzige Bedienungshilfen nutzt';
+
+  @override
+  String get onboardingAndroidAccessRestricted =>
+      'Eingeschränkte Einstellungen zulassen';
+
+  @override
+  String get onboardingAndroidAccessRestrictedDescription =>
+      'Falls blockiert: App-Info → ⋮ → Eingeschränkte Einstellungen zulassen';
+
+  @override
+  String get onboardingAndroidAccessService => 'CopyPaste Access aktivieren';
+
+  @override
+  String get onboardingAndroidAccessServiceDescription =>
+      'In den Einstellungen unter Bedienungshilfen.';
+
+  @override
+  String get onboardingAndroidAccessTurnOn => 'Aktivieren';
+
+  @override
+  String get onboardingAndroidAccessLimits =>
+      'Sieht die App im Vordergrund und Tippen auf „Kopieren“; kann Kopien verpassen.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureTitle =>
+      'Was CopyPaste Access liest';
+
+  @override
+  String get onboardingAndroidAccessDisclosureApp =>
+      'Welche App im Vordergrund ist.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureLabels =>
+      'Die Beschriftung einer angetippten Schaltfläche, um „Kopieren“ zu erkennen.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNotices =>
+      '„Kopiert“-Hinweise von Android und von Apps.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNothingElse =>
+      'Sonst nichts auf dem Bildschirm, und es speichert nichts.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureDevice =>
+      'Einträge bleiben auf diesem Gerät, außer über die eigene Synchronisierung.';
+
+  @override
+  String get onboardingAndroidAccessDownloadFailed =>
+      'Download von CopyPaste Access konnte nicht geöffnet werden.';
+
+  @override
+  String get onboardingAndroidAccessSettingsFailed =>
+      'Einstellungen konnten nicht geöffnet werden.';
 
   @override
   String get settingsBackgroundSyncTitle => 'Hintergrund-Synchronisierung';

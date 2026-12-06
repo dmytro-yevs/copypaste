@@ -2896,10 +2896,10 @@ abstract class AppLocalizations {
   /// **'Skip automatic capture from these apps.'**
   String get settingsExcludedAppsDesktopDescription;
 
-  /// Android description of excluded applications.
+  /// Android description of excluded applications: Accessibility capture skips only these apps, the other capture methods pause while any app is excluded.
   ///
   /// In en, this message translates to:
-  /// **'Automatic capture pauses while any app is excluded.'**
+  /// **'Accessibility capture skips these apps; other methods pause.'**
   String get settingsExcludedAppsAndroidDescription;
 
   /// Description of excluded applications on platforms without support.
@@ -8199,6 +8199,12 @@ abstract class AppLocalizations {
   /// **'Full: every clip is saved in the background'**
   String get quickAccessTierFull;
 
+  /// Capture mode status: the separate CopyPaste Access app reports copies, which are saved with the app they came from.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility: saves noticed copies with their app'**
+  String get quickAccessTierAccessibility;
+
   /// Capture mode status: the clips keyboard is the current keyboard and saves each copy.
   ///
   /// In en, this message translates to:
@@ -8913,10 +8919,10 @@ abstract class AppLocalizations {
   /// **'This condition comes from a newer version of CopyPaste.'**
   String get rulesUnknownConditionNotice;
 
-  /// Inline notice on a source app condition: Android cannot evaluate it outside the CopyPaste keyboard.
+  /// Inline notice on a source app condition: on Android only clips from the CopyPaste keyboard or from Accessibility capture know their source app.
   ///
   /// In en, this message translates to:
-  /// **'On Android, only clips copied with the clips keyboard match.'**
+  /// **'On Android, only keyboard and Accessibility captures match.'**
   String get rulesSourceAppNotice;
 
   /// Inline notice on a privacy marker condition.
@@ -9776,6 +9782,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t open overlay settings.'**
   String get onboardingAndroidOverlaySettingsFailed;
+
+  /// Background capture method that uses the separate CopyPaste Access app and its Android accessibility service. CopyPaste Access is a product name; do not translate it.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility (CopyPaste Access)'**
+  String get onboardingAndroidAccessibility;
+
+  /// Description of the Accessibility capture method: it needs no ADB and no timed polling, and saves the copies it notices together with the app they came from.
+  ///
+  /// In en, this message translates to:
+  /// **'No ADB, no polling. Saves noticed copies with their app.'**
+  String get onboardingAndroidAccessibilityDescription;
+
+  /// Title of the setup row for the separate Android app that alone holds the accessibility service. Product name; do not translate.
+  ///
+  /// In en, this message translates to:
+  /// **'CopyPaste Access'**
+  String get onboardingAndroidAccessApp;
+
+  /// Description of the CopyPaste Access setup row: the main app has no accessibility service, only this separate app uses Android accessibility.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate app that alone uses Accessibility'**
+  String get onboardingAndroidAccessAppDescription;
+
+  /// Title of the Android 13+ step that allows restricted settings for CopyPaste Access. Use the wording of Android's own menu item in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow restricted settings'**
+  String get onboardingAndroidAccessRestricted;
+
+  /// Path to Android's 'Allow restricted settings' item when Android blocks turning on CopyPaste Access. ⋮ is the overflow menu icon; keep the arrows.
+  ///
+  /// In en, this message translates to:
+  /// **'If blocked: App info → ⋮ → Allow restricted settings'**
+  String get onboardingAndroidAccessRestrictedDescription;
+
+  /// Title of the step that turns on the CopyPaste Access accessibility service in Android settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on CopyPaste Access'**
+  String get onboardingAndroidAccessService;
+
+  /// Where the CopyPaste Access service is turned on.
+  ///
+  /// In en, this message translates to:
+  /// **'Find it in Accessibility settings.'**
+  String get onboardingAndroidAccessServiceDescription;
+
+  /// Verb. Button that shows what CopyPaste Access reads, then opens Android's accessibility settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get onboardingAndroidAccessTurnOn;
+
+  /// Honest note under the CopyPaste Access steps: it sees only the app in front and taps on Copy controls, so it can miss some copies.
+  ///
+  /// In en, this message translates to:
+  /// **'Sees the app in front and Copy taps; may miss some copies.'**
+  String get onboardingAndroidAccessLimits;
+
+  /// Title of the disclosure shown before turning on CopyPaste Access: what the accessibility service reads.
+  ///
+  /// In en, this message translates to:
+  /// **'What CopyPaste Access reads'**
+  String get onboardingAndroidAccessDisclosureTitle;
+
+  /// Disclosure line: CopyPaste Access reads which app is in the foreground.
+  ///
+  /// In en, this message translates to:
+  /// **'Which app is in front.'**
+  String get onboardingAndroidAccessDisclosureApp;
+
+  /// Disclosure line: CopyPaste Access reads the label of a button the user taps, only to recognize Copy buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'The label of a button you tap, to spot Copy.'**
+  String get onboardingAndroidAccessDisclosureLabels;
+
+  /// Disclosure line: CopyPaste Access reads 'copied' notices that Android and apps show.
+  ///
+  /// In en, this message translates to:
+  /// **'“Copied” notices from Android and from apps.'**
+  String get onboardingAndroidAccessDisclosureNotices;
+
+  /// Disclosure line: CopyPaste Access reads nothing else on screen and keeps nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing else on screen, and it keeps nothing.'**
+  String get onboardingAndroidAccessDisclosureNothingElse;
+
+  /// Disclosure line: captured clips stay on this device; they leave it only through the sync the user set up.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips stay on this device, except through your own sync.'**
+  String get onboardingAndroidAccessDisclosureDevice;
+
+  /// Error when the CopyPaste Access download cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the CopyPaste Access download.'**
+  String get onboardingAndroidAccessDownloadFailed;
+
+  /// Error when Android's App info or Accessibility settings cannot be opened for CopyPaste Access.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open settings.'**
+  String get onboardingAndroidAccessSettingsFailed;
 
   /// Setting that keeps sync running while the Android app is closed.
   ///

@@ -50,6 +50,7 @@ class AndroidQuickAccessState {
     required this.keyboardEnabled,
     required this.keyboardSelected,
     required this.backgroundCapture,
+    this.accessibilityCapture = false,
     required this.tileRequestSupported,
     required this.widgetPinSupported,
     required this.widgetCount,
@@ -65,6 +66,9 @@ class AndroidQuickAccessState {
 
   /// Shizuku- or ADB-granted background capture is running.
   final bool backgroundCapture;
+
+  /// Background capture uses CopyPaste Access instead of Shizuku or ADB.
+  final bool accessibilityCapture;
 
   /// Android 13+ can prompt to place a Quick Settings tile.
   final bool tileRequestSupported;
@@ -167,6 +171,7 @@ class MethodChannelAndroidQuickAccessGateway
       keyboardEnabled: raw['keyboardEnabled'] as bool? ?? false,
       keyboardSelected: raw['keyboardSelected'] as bool? ?? false,
       backgroundCapture: raw['backgroundCapture'] as bool? ?? false,
+      accessibilityCapture: raw['accessibilityCapture'] as bool? ?? false,
       tileRequestSupported: raw['tileRequestSupported'] as bool? ?? false,
       widgetPinSupported: raw['widgetPinSupported'] as bool? ?? false,
       widgetCount: (raw['widgetCount'] as num?)?.toInt() ?? 0,

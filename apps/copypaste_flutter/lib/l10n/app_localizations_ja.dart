@@ -1578,7 +1578,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsAndroidDescription =>
-      '除外したアプリがある間は自動記録を一時停止します。';
+      'ユーザー補助での記録はこれらのアプリを除外し、他の方法は一時停止します。';
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
@@ -4631,6 +4631,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get quickAccessTierFull => 'フル: すべてのクリップをバックグラウンドで保存';
 
   @override
+  String get quickAccessTierAccessibility => 'ユーザー補助: 検知したコピーをアプリと一緒に保存';
+
+  @override
   String get quickAccessTierPanelCollecting => 'クリップキーボード: 選択中はすべてのクリップを保存';
 
   @override
@@ -5158,7 +5161,8 @@ class AppLocalizationsJa extends AppLocalizations {
       'この条件は新しいバージョンの CopyPaste で作成されました。';
 
   @override
-  String get rulesSourceAppNotice => 'Android では、クリップキーボードでコピーしたクリップのみ一致します。';
+  String get rulesSourceAppNotice =>
+      'Android では、キーボードまたはユーザー補助で記録したクリップのみ一致します。';
 
   @override
   String get rulesPrivacyMarkerNotice => 'すべてのシステムがすべてのマーカーを報告するわけではありません。';
@@ -5805,6 +5809,69 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get onboardingAndroidOverlaySettingsFailed => 'オーバーレイ設定を開けませんでした。';
+
+  @override
+  String get onboardingAndroidAccessibility => 'ユーザー補助（CopyPaste Access）';
+
+  @override
+  String get onboardingAndroidAccessibilityDescription =>
+      'ADB もポーリングも不要。検知したコピーをアプリと一緒に保存します。';
+
+  @override
+  String get onboardingAndroidAccessApp => 'CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessAppDescription => 'ユーザー補助を使う唯一の別アプリ';
+
+  @override
+  String get onboardingAndroidAccessRestricted => '制限付き設定を許可';
+
+  @override
+  String get onboardingAndroidAccessRestrictedDescription =>
+      'ブロックされた場合: アプリ情報 → ⋮ → 制限付き設定を許可';
+
+  @override
+  String get onboardingAndroidAccessService => 'CopyPaste Access をオンにする';
+
+  @override
+  String get onboardingAndroidAccessServiceDescription => 'ユーザー補助の設定にあります。';
+
+  @override
+  String get onboardingAndroidAccessTurnOn => 'オンにする';
+
+  @override
+  String get onboardingAndroidAccessLimits =>
+      '前面のアプリと「コピー」のタップを検知します。一部のコピーは見逃すことがあります。';
+
+  @override
+  String get onboardingAndroidAccessDisclosureTitle =>
+      'CopyPaste Access が読み取る情報';
+
+  @override
+  String get onboardingAndroidAccessDisclosureApp => '前面にあるアプリ。';
+
+  @override
+  String get onboardingAndroidAccessDisclosureLabels =>
+      '「コピー」を見分けるため、タップしたボタンのラベル。';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNotices =>
+      'Android やアプリからの「コピーしました」の通知。';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNothingElse =>
+      '画面上のそれ以外の内容は読まず、何も保存しません。';
+
+  @override
+  String get onboardingAndroidAccessDisclosureDevice =>
+      'クリップはご自身の同期を除き、この端末に残ります。';
+
+  @override
+  String get onboardingAndroidAccessDownloadFailed =>
+      'CopyPaste Access のダウンロードを開けませんでした。';
+
+  @override
+  String get onboardingAndroidAccessSettingsFailed => '設定を開けませんでした。';
 
   @override
   String get settingsBackgroundSyncTitle => 'バックグラウンド同期';

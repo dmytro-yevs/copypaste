@@ -5,6 +5,9 @@ enum QuickAccessCaptureTier {
   /// Background capture granted through Shizuku or ADB saves every copy.
   full,
 
+  /// CopyPaste Access reports the copies it notices, with their app.
+  accessibility,
+
   /// The clips keyboard is the current input method and collects each copy.
   panelCollecting,
 
@@ -15,7 +18,9 @@ enum QuickAccessCaptureTier {
   manual;
 
   static QuickAccessCaptureTier of(AndroidQuickAccessState state) {
-    if (state.backgroundCapture) return full;
+    if (state.backgroundCapture) {
+      return state.accessibilityCapture ? accessibility : full;
+    }
     if (state.keyboardSelected) return panelCollecting;
     if (state.keyboardEnabled) return panelCatchUp;
     return manual;
