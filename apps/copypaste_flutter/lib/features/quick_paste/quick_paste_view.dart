@@ -23,6 +23,7 @@ import '../../app/theme/app_theme.dart';
 import '../../app/theme/app_toast.dart';
 import '../../app/theme/app_tokens.dart';
 import '../../app/theme/app_tooltip.dart';
+import '../../shared/announcement.dart';
 import '../../shared/state_view.dart';
 import '../../platform/desktop/desktop_shortcuts.dart';
 import '../history/controller/history_window_controller.dart';
@@ -739,19 +740,8 @@ class _QuickPasteViewState extends State<QuickPasteView>
     ).future;
   }
 
-  Future<void> _confirmClear() async {
-    await AppOverlays.showActionDialog(
-      context,
-      icon: LucideIcons.trash2,
-      title: Text(context.l10n.quickPasteClearHistoryTitle),
-      content: Text(context.l10n.quickPasteClearHistoryMessage),
-      actionLabel: context.l10n.commonClear,
-      onConfirm: controller.clearUnpinned,
-      failureMessage: () =>
-          controller.history.errors.message ??
-          AppStrings.current.quickPasteClearHistoryFailed,
-    );
-  }
+  Future<void> _confirmClear() =>
+      showHistoryClearDialog(context, clear: controller.clearUnpinned);
 
   Future<void> _showAbout() {
     return AppOverlays.showDialog<void>(
@@ -1257,13 +1247,7 @@ class _QuickPasteViewState extends State<QuickPasteView>
       final text = message();
       if (text == null) return;
       if (MediaQuery.supportsAnnounceOf(context)) {
-        unawaited(
-          SemanticsService.sendAnnouncement(
-            View.of(context),
-            text,
-            Directionality.of(context),
-          ),
-        );
+        Announcement.send(context, text);
       } else {
         setState(() => _liveAnnouncement = text);
       }
