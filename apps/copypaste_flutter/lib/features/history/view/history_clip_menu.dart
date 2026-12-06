@@ -312,7 +312,10 @@ Future<void> runHistoryClipAction(
         context,
         repository: transforms.transforms,
         recents: transforms.transformRecents,
-        source: TransformSource.clip(clip.id),
+        source: TransformSource.clip(
+          clip.id,
+          formatted: clip.formats.isNotEmpty,
+        ),
       );
     case HistoryClipAction.addToQueue:
       await addHistoryClipsToQueue(

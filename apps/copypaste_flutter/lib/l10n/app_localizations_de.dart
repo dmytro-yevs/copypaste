@@ -694,6 +694,9 @@ class AppLocalizationsDe extends AppLocalizations {
       'Ein neuer Eintrag wurde zu CopyPaste hinzugefügt.';
 
   @override
+  String get captureTooLargeTitle => 'Kopie nicht gespeichert: zu groß';
+
+  @override
   String get platformPairingNotificationTitle => 'Kopplungsanfrage';
 
   @override
@@ -3113,6 +3116,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get historyMetadataType => 'Typ';
 
   @override
+  String get historyMetadataFormats => 'Formate';
+
+  @override
+  String get historyFormatLinks => 'Links';
+
+  @override
   String get historyMetadataPath => 'Pfad';
 
   @override
@@ -4545,6 +4554,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get transformsNotTextMessage =>
       'Dieser Eintrag ist ein Bild, eine Datei oder eine Farbe. Wählen Sie einen Texteintrag oder kopieren Sie Text.';
+
+  @override
+  String get transformsPlainTextHint =>
+      'Das Ergebnis ist reiner Text ohne Formatierung.';
 
   @override
   String get transformsNothingTitle => 'Nichts umzuwandeln';
@@ -6166,6 +6179,13 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get diagnosticsLogLevelDescription =>
       'Wie viele Details auf diesem Gerät protokolliert werden.';
+
+  @override
+  String get diagnosticsTooLargeTitle => 'Zu große Kopien';
+
+  @override
+  String get diagnosticsTooLargeDescription =>
+      'Seit dem letzten Start wegen der Größengrenze abgelehnt.';
 
   @override
   String get onboardingAndroidCaptureMethod => 'Erkennungsmethode';

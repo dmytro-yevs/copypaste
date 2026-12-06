@@ -1437,7 +1437,11 @@ class QuickPasteController extends ChangeNotifier {
     final clip = _focusedClip ?? items.firstOrNull;
     if (clip == null) return null;
     if (clip.secret && !await _requestSecret(clip.id)) return null;
-    return TransformSource.clip(clip.id, text: clip.contentKind.isTextual);
+    return TransformSource.clip(
+      clip.id,
+      text: clip.contentKind.isTextual,
+      formatted: clip.formats.isNotEmpty,
+    );
   }
 
   /// Pastes a transform result the palette put on the clipboard.

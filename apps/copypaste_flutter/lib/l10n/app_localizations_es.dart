@@ -697,6 +697,9 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se añadió un nuevo recorte a CopyPaste.';
 
   @override
+  String get captureTooLargeTitle => 'Copia no guardada: demasiado grande';
+
+  @override
   String get platformPairingNotificationTitle => 'Solicitud de vinculación';
 
   @override
@@ -3124,6 +3127,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get historyMetadataType => 'Tipo';
 
   @override
+  String get historyMetadataFormats => 'Formatos';
+
+  @override
+  String get historyFormatLinks => 'Enlaces';
+
+  @override
   String get historyMetadataPath => 'Ruta';
 
   @override
@@ -4563,6 +4572,9 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get transformsNotTextMessage =>
       'Este recorte es una imagen, un archivo o un color. Elige un recorte de texto o copia texto.';
+
+  @override
+  String get transformsPlainTextHint => 'El resultado es texto sin formato.';
 
   @override
   String get transformsNothingTitle => 'Nada que transformar';
@@ -6174,6 +6186,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get diagnosticsLogLevelDescription =>
       'Cuánto detalle se registra en este dispositivo.';
+
+  @override
+  String get diagnosticsTooLargeTitle => 'Copias demasiado grandes';
+
+  @override
+  String get diagnosticsTooLargeDescription =>
+      'Rechazadas por el límite de tamaño desde el último inicio.';
 
   @override
   String get onboardingAndroidCaptureMethod => 'Método de detección';

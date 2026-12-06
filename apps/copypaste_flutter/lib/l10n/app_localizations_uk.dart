@@ -692,6 +692,9 @@ class AppLocalizationsUk extends AppLocalizations {
       'До CopyPaste додано новий кліп.';
 
   @override
+  String get captureTooLargeTitle => 'Копію не збережено: завелика';
+
+  @override
   String get platformPairingNotificationTitle => 'Запит на сполучення';
 
   @override
@@ -3126,6 +3129,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get historyMetadataType => 'Тип';
 
   @override
+  String get historyMetadataFormats => 'Формати';
+
+  @override
+  String get historyFormatLinks => 'Посилання';
+
+  @override
   String get historyMetadataPath => 'Шлях';
 
   @override
@@ -4559,6 +4568,10 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get transformsNotTextMessage =>
       'Цей кліп — зображення, файл або колір. Виберіть текстовий кліп або скопіюйте текст.';
+
+  @override
+  String get transformsPlainTextHint =>
+      'Результат — звичайний текст без форматування.';
 
   @override
   String get transformsNothingTitle => 'Немає що перетворювати';
@@ -6196,6 +6209,13 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get diagnosticsLogLevelDescription =>
       'Скільки подробиць записується на цьому пристрої.';
+
+  @override
+  String get diagnosticsTooLargeTitle => 'Копії, завеликі для збереження';
+
+  @override
+  String get diagnosticsTooLargeDescription =>
+      'Відхилено через ліміт розміру від останнього запуску.';
 
   @override
   String get onboardingAndroidCaptureMethod => 'Спосіб виявлення';

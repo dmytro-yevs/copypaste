@@ -823,6 +823,10 @@
   "@platformCaptureNotificationBody": {
     "description": "Operating system notification body shown after a new clipboard item is saved, when no preview is available. CopyPaste is the product name."
   },
+  "captureTooLargeTitle": "Copy not saved: too large",
+  "@captureTooLargeTitle": {
+    "description": "Notice shown when a copy was not saved because it exceeds the size limit."
+  },
   "platformPairingNotificationTitle": "Pairing request",
   "@platformPairingNotificationTitle": {
     "description": "Operating system notification title: another device asks to connect to this one."
@@ -3767,6 +3771,14 @@
   "@historyMetadataType": {
     "description": "Clip details row label for the technical content type (MIME type), such as text/plain."
   },
+  "historyMetadataFormats": "Formats",
+  "@historyMetadataFormats": {
+    "description": "Clip details row label for the other forms the clip keeps beside its text, such as HTML, RTF, links or an image."
+  },
+  "historyFormatLinks": "Links",
+  "@historyFormatLinks": {
+    "description": "Name of a clip's link-list form (text/uri-list) in the History row hint and the Formats row, beside HTML, RTF and Image."
+  },
   "historyMetadataPath": "Path",
   "@historyMetadataPath": {
     "description": "Clip details row label for the original location of a file on the source device."
@@ -5593,6 +5605,10 @@
   "transformsNotTextMessage": "This clip is an image, a file or a color. Pick a text clip or copy some text.",
   "@transformsNotTextMessage": {
     "description": "Explanation shown when the palette opens on a non-text item."
+  },
+  "transformsPlainTextHint": "The result is plain text without formatting.",
+  "@transformsPlainTextHint": {
+    "description": "One-line note in the transform palette when the clip also keeps formatted forms (HTML, RTF, image) that the transformed result drops."
   },
   "transformsNothingTitle": "Nothing to transform",
   "@transformsNothingTitle": {
@@ -7495,6 +7511,14 @@
   "diagnosticsLogLevelDescription": "How much detail is recorded on this device.",
   "@diagnosticsLogLevelDescription": {
     "description": "One-line description of the Diagnostics log level setting."
+  },
+  "diagnosticsTooLargeTitle": "Copies too large to save",
+  "@diagnosticsTooLargeTitle": {
+    "description": "Title of the Diagnostics row counting clipboard copies that were not saved because they exceed the size limit. The count is shown beside it."
+  },
+  "diagnosticsTooLargeDescription": "Refused for the size limit since the last start.",
+  "@diagnosticsTooLargeDescription": {
+    "description": "One-line description of the Diagnostics row counting copies refused for the size limit since CopyPaste last started."
   },
   "onboardingAndroidCaptureMethod": "Detection method",
   "@onboardingAndroidCaptureMethod": {

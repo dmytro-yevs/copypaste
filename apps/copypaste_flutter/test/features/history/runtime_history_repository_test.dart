@@ -28,6 +28,7 @@ void main() {
         sourceAppIconId: 'app:editor',
         truncated: false,
         tooLargeToSync: false,
+        formats: const [],
         fileDetails: runtime.ClipFileDetails(
           filename: 'report.pdf',
           mimeType: 'application/pdf',
@@ -79,6 +80,7 @@ void main() {
       truncated: true,
       lineCount: 4096,
       tooLargeToSync: false,
+      formats: const [],
     );
 
     expect(RuntimeHistoryRepository.mapListClip(generated).lineCount, 4096);
@@ -101,6 +103,7 @@ void main() {
         originDeviceClass: runtime.DeviceClass.phone,
         truncated: false,
         tooLargeToSync: true,
+        formats: const [],
         imageDetails: runtime.ClipImageDetails(
           width: 1920,
           height: 1080,
@@ -150,6 +153,7 @@ void main() {
           originDeviceClass: runtime.DeviceClass.unknown,
           truncated: false,
           tooLargeToSync: false,
+          formats: const [],
         ),
       );
 

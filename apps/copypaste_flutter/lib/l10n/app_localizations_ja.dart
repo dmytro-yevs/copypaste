@@ -640,6 +640,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get platformCaptureNotificationBody => '新しいクリップが CopyPaste に追加されました。';
 
   @override
+  String get captureTooLargeTitle => 'コピーが大きすぎて保存されませんでした';
+
+  @override
   String get platformPairingNotificationTitle => 'ペアリングリクエスト';
 
   @override
@@ -2910,6 +2913,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get historyMetadataType => 'タイプ';
 
   @override
+  String get historyMetadataFormats => '形式';
+
+  @override
+  String get historyFormatLinks => 'リンク';
+
+  @override
   String get historyMetadataPath => 'パス';
 
   @override
@@ -4259,6 +4268,9 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String get transformsNotTextMessage =>
       'このクリップは画像、ファイル、または色です。テキストのクリップを選ぶか、テキストをコピーしてください。';
+
+  @override
+  String get transformsPlainTextHint => '結果は書式なしのプレーンテキストです。';
 
   @override
   String get transformsNothingTitle => '変換するものがありません';
@@ -5778,6 +5790,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get diagnosticsLogLevelDescription => 'このデバイスで記録する詳細の量。';
+
+  @override
+  String get diagnosticsTooLargeTitle => '大きすぎて保存されなかったコピー';
+
+  @override
+  String get diagnosticsTooLargeDescription => '前回の起動以降、サイズ上限で拒否された数です。';
 
   @override
   String get onboardingAndroidCaptureMethod => '検出方法';

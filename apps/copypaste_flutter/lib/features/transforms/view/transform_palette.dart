@@ -354,7 +354,7 @@ class _TransformPaletteState extends State<TransformPalette> {
                     title: l10n.transformsLoadFailed,
                     message: _controller.loadError,
                   ),
-                  TransformPaletteStatus.ready => _body(context),
+                  TransformPaletteStatus.ready => _ready(context),
                 },
               ),
             ),
@@ -435,6 +435,39 @@ class _TransformPaletteState extends State<TransformPalette> {
           : AppIconFrame(child: Icon(icon)),
       child: Text(label),
     );
+  }
+
+  /// The ready palette, under a one-line note when the result leaves out
+  /// the clip's formatted forms.
+  Widget _ready(BuildContext context) {
+    final body = _body(context);
+    if (_controller.source case TransformClipSource(formatted: true)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            key: const ValueKey('transform-plain-text-hint'),
+            children: [
+              const AppIconFrame(
+                size: AppIconSize.sm,
+                child: Icon(LucideIcons.info, size: AppIconSize.sm),
+              ),
+              const Gap(AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  context.l10n.transformsPlainTextHint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ).small().muted(),
+              ),
+            ],
+          ),
+          const Gap(AppSpacing.sm),
+          Expanded(child: body),
+        ],
+      );
+    }
+    return body;
   }
 
   Widget _body(BuildContext context) => LayoutBuilder(

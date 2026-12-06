@@ -639,6 +639,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get platformCaptureNotificationBody => 'CopyPaste에 새 클립이 추가되었습니다.';
 
   @override
+  String get captureTooLargeTitle => '복사본이 너무 커서 저장되지 않았습니다';
+
+  @override
   String get platformPairingNotificationTitle => '페어링 요청';
 
   @override
@@ -2896,6 +2899,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyMetadataType => '유형';
 
   @override
+  String get historyMetadataFormats => '형식';
+
+  @override
+  String get historyFormatLinks => '링크';
+
+  @override
   String get historyMetadataPath => '경로';
 
   @override
@@ -4239,6 +4248,9 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get transformsNotTextMessage =>
       '이 클립은 이미지, 파일 또는 색상입니다. 텍스트 클립을 선택하거나 텍스트를 복사하세요.';
+
+  @override
+  String get transformsPlainTextHint => '결과는 서식 없는 일반 텍스트입니다.';
 
   @override
   String get transformsNothingTitle => '변환할 내용 없음';
@@ -5755,6 +5767,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get diagnosticsLogLevelDescription => '이 기기에서 기록하는 세부 정보의 양입니다.';
+
+  @override
+  String get diagnosticsTooLargeTitle => '너무 커서 저장되지 않은 복사';
+
+  @override
+  String get diagnosticsTooLargeDescription => '마지막 시작 이후 크기 제한으로 거부된 수입니다.';
 
   @override
   String get onboardingAndroidCaptureMethod => '감지 방법';

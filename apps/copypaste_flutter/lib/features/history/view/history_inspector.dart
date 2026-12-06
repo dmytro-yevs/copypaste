@@ -24,6 +24,7 @@ import 'package:copypaste_flutter/features/history/controller/history_transfer_c
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/features/history/presentation/history_code_highlighter.dart';
 import 'package:copypaste_flutter/features/history/presentation/history_clip_presentation.dart';
+import 'package:copypaste_flutter/features/history/presentation/history_rich_text.dart';
 import 'package:copypaste_flutter/features/history/presentation/source_app_label.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/shared/inspector_table.dart';
@@ -62,6 +63,7 @@ class HistoryInspector extends StatefulWidget {
 
 class _HistoryInspectorState extends State<HistoryInspector> {
   final _highlightMemo = HistoryCodeHighlightMemo();
+  final _richMemo = HistoryRichTextMemo();
   String? _highlightClipId;
 
   HistoryController get controller => widget.controller;
@@ -73,6 +75,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
   @override
   void dispose() {
     _highlightMemo.clear();
+    _richMemo.clear();
     super.dispose();
   }
 
@@ -81,10 +84,12 @@ class _HistoryInspectorState extends State<HistoryInspector> {
     final clip = controller.selection.selectedClip;
     if (clip?.id != _highlightClipId) {
       _highlightMemo.clear();
+      _richMemo.clear();
       _highlightClipId = clip?.id;
     }
     if (clip == null) {
       _highlightMemo.clear();
+      _richMemo.clear();
       return StateView.empty(
         title: context.l10n.historyInspectorEmptyTitle,
         message: context.l10n.historyInspectorEmptyMessage,
@@ -100,6 +105,11 @@ class _HistoryInspectorState extends State<HistoryInspector> {
       _ => null,
     };
     if (highlighted == null) _highlightMemo.clear();
+    final richPreview = clip.richPreview;
+    final rich = highlighted == null && richPreview != null
+        ? _richMemo.span(richPreview, theme)
+        : null;
+    if (rich == null) _richMemo.clear();
     final content = Card(
       theme: compact ? AppTheme.clipboardInspectorCardTheme : null,
       key: ValueKey<String>(
@@ -198,6 +208,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
                     controller: controller,
                     body: body,
                     highlighted: highlighted,
+                    rich: rich,
                     desktop: !inDrawer,
                     presentationRevision: presentationRevision,
                   ),
@@ -1123,6 +1134,7 @@ class _HistoryDetailContent extends StatelessWidget {
     required this.controller,
     required this.body,
     required this.highlighted,
+    required this.rich,
     required this.desktop,
     required this.presentationRevision,
   });
@@ -1131,6 +1143,9 @@ class _HistoryDetailContent extends StatelessWidget {
   final HistoryController controller;
   final String body;
   final HighlightedHistoryCode? highlighted;
+
+  /// The formatted form, shown in place of [body] when the clip has one.
+  final TextSpan? rich;
   final bool desktop;
   final int presentationRevision;
 
@@ -1260,6 +1275,12 @@ class _HistoryDetailContent extends StatelessWidget {
     if (highlighted != null) {
       return HistorySelectableText.rich(
         highlighted!.span,
+        onCopy: (text) => controller.transfers.copyTextFrom(clip.id, text),
+      );
+    }
+    if (rich != null && clip.contentKind != HistoryClipKind.image) {
+      return HistorySelectableText.rich(
+        rich!,
         onCopy: (text) => controller.transfers.copyTextFrom(clip.id, text),
       );
     }
@@ -1505,6 +1526,9 @@ List<_HistoryMetadataRow> _historyMetadataRows(
         warning: false,
       ),
     (label: strings.historyMetadataType, value: type, warning: false),
+    if (HistoryClipPresentation.formats(strings, clip.formats)
+        case final formats?)
+      (label: strings.historyMetadataFormats, value: formats, warning: false),
     if (clip.file?.sourceReference != null && !clip.file!.listsMembers)
       (
         label: clip.file!.sourceReference!.startsWith('content://')

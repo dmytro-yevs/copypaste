@@ -292,6 +292,33 @@ class HistoryClipAnnotations {
   );
 }
 
+/// Text in one style, from a clip's formatted form. A link keeps its text
+/// and never its target.
+@immutable
+class HistoryRichRun {
+  const HistoryRichRun(
+    this.text, {
+    this.bold = false,
+    this.italic = false,
+    this.underline = false,
+    this.strike = false,
+    this.code = false,
+    this.link = false,
+    this.heading = 0,
+  });
+
+  final String text;
+  final bool bold;
+  final bool italic;
+  final bool underline;
+  final bool strike;
+  final bool code;
+  final bool link;
+
+  /// Level 1 to 6 on a heading line, 0 elsewhere.
+  final int heading;
+}
+
 /// Compact item data returned by a page query.
 class HistoryClip {
   const HistoryClip({
@@ -316,6 +343,8 @@ class HistoryClip {
     this.colorRgba,
     this.tooLargeToSync = false,
     this.annotations = HistoryClipAnnotations.none,
+    this.formats = const [],
+    this.richPreview,
   });
 
   /// The authenticated secret flag the user or the source app set.
@@ -348,6 +377,12 @@ class HistoryClip {
   final int? colorRgba;
   final bool tooLargeToSync;
   final HistoryClipAnnotations annotations;
+
+  /// Content types of the other forms the clip keeps, in offer order.
+  final List<String> formats;
+
+  /// The formatted form as styled text; only with [body].
+  final List<HistoryRichRun>? richPreview;
 
   HistoryClipKind get contentKind =>
       kind ?? HistoryClipKindX.fromContentType(contentType);
@@ -390,6 +425,8 @@ class HistoryClip {
     colorRgba: colorRgba,
     tooLargeToSync: tooLargeToSync,
     annotations: annotations ?? this.annotations,
+    formats: formats,
+    richPreview: clearBody ? null : richPreview,
   );
 }
 
