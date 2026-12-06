@@ -3,6 +3,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
 import '../../../platform/permissions/linux_integration.dart';
+import '../../../shared/linux_capture_blocker_text.dart';
 import '../../../shared/setup_setting_row.dart';
 import '../controller/linux_onboarding_setup.dart';
 import 'quick_paste_shortcut_row.dart';
@@ -20,6 +21,7 @@ class LinuxSetupStep extends StatelessWidget {
       return Text(l10n.onboardingLinuxChecking);
     }
     final isWayland = status.session == LinuxDesktopSession.wayland;
+    final captureBlocker = status.captureBlocker;
     final companionReady =
         status.companion == LinuxCompanionState.active &&
         status.clipboard &&
@@ -50,6 +52,17 @@ class LinuxSetupStep extends StatelessWidget {
                 statusIcon: status.session == LinuxDesktopSession.unsupported
                     ? LucideIcons.circleAlert
                     : LucideIcons.circleCheck,
+              ),
+              const Divider(),
+              SetupSettingRow(
+                icon: LucideIcons.clipboardCopy,
+                title: l10n.onboardingLinuxCapture,
+                description: captureBlocker == null
+                    ? l10n.onboardingLinuxCaptureReady
+                    : linuxCaptureBlockerText(l10n, captureBlocker),
+                statusIcon: captureBlocker == null
+                    ? LucideIcons.circleCheck
+                    : LucideIcons.circleAlert,
               ),
               if (isWayland) ...[
                 const Divider(),

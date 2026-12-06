@@ -1,3 +1,4 @@
+import Cocoa
 import FlutterMacOS
 import os.log
 import ServiceManagement
@@ -55,8 +56,41 @@ final class MacosSetupChannel {
       }
       SMAppService.openSystemSettingsLoginItems()
       result(nil)
+    case "pasteAccess":
+      result(pasteAccess())
+    case "openPasteAccessSettings":
+      result(openPasteAccessSettings())
     default:
       result(FlutterMethodNotImplemented)
+    }
+  }
+
+  /// The per-app "Paste from Other Apps" setting. The daemon is this app's
+  /// child process, so macOS applies the same entry to its reads.
+  private func pasteAccess() -> String {
+    #if compiler(>=6.1)
+      guard #available(macOS 15.4, *) else { return "unrestricted" }
+      switch NSPasteboard.general.accessBehavior {
+      case .ask:
+        return "ask"
+      case .alwaysAllow:
+        return "allowed"
+      case .alwaysDeny:
+        return "denied"
+      default:
+        return "not_asked"
+      }
+    #else
+      return "unrestricted"
+    #endif
+  }
+
+  /// Privacy & Security, at the pasteboard pane where macOS honours the anchor.
+  private func openPasteAccessSettings() -> Bool {
+    let pane = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"
+    return [pane + "?Privacy_Pasteboard", pane].contains { candidate in
+      guard let url = URL(string: candidate) else { return false }
+      return NSWorkspace.shared.open(url)
     }
   }
 

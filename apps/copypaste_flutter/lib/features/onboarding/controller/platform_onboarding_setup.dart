@@ -2,6 +2,7 @@ import 'dart:io';
 
 import '../../../platform/android/android_capture_setup_gateway.dart';
 import '../../../platform/desktop/global_shortcut.dart';
+import '../../../platform/macos/macos_paste_access.dart';
 import '../../../platform/macos/macos_setup_gateway.dart';
 import '../../../platform/permissions/linux_integration.dart';
 import '../../../platform/startup/launch_at_login.dart';
@@ -26,6 +27,7 @@ OnboardingSetup? platformOnboardingSetup({
         platform: OnboardingPlatform.macos,
       ),
       setup: MethodChannelMacosSetupGateway(),
+      pasteAccess: MethodChannelMacosPasteAccessGateway(),
       startup: startup,
       quickPasteShortcut: _savedQuickPasteShortcut,
     );
