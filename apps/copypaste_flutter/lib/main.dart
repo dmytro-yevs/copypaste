@@ -1078,6 +1078,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
           ? _reopenOnboardingSetup
           : null,
       onShowWelcomeTour: _onboarding == null ? null : _replayOnboarding,
+      onOpenQuickPaste: _quickPasteHost?.open,
     );
   }
 }

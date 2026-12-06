@@ -63,6 +63,7 @@ class CopyPasteApp extends StatelessWidget {
     this.onRetryRuntime,
     this.onOpenAndroidCaptureSetup,
     this.onShowWelcomeTour,
+    this.onOpenQuickPaste,
     this.navigatorKey,
     this.language,
   });
@@ -96,6 +97,9 @@ class CopyPasteApp extends StatelessWidget {
 
   /// Starts the first-run tour again; null where there is no onboarding.
   final Future<void> Function()? onShowWelcomeTour;
+
+  /// Opens Quick Paste, for the menu bar; null where there is none.
+  final Future<void> Function()? onOpenQuickPaste;
   final GlobalKey<NavigatorState>? navigatorKey;
   final AppLanguageController? language;
 
@@ -276,7 +280,16 @@ class CopyPasteApp extends StatelessWidget {
                 },
               );
 
-              if (desktopWindow == null) return shell;
+              final commands = AppMenuCommands(
+                navigation: navigation,
+                history: historyController,
+                settings: settingsController,
+                quickPaste: quickPasteSettings,
+                onOpenQuickPaste: onOpenQuickPaste,
+                child: shell,
+              );
+
+              if (desktopWindow == null) return commands;
               return ValueListenableBuilder<DesktopWindowSetupIssue?>(
                 valueListenable: desktopWindow!.setupIssue,
                 builder: (context, issue, child) {
@@ -326,7 +339,7 @@ class CopyPasteApp extends StatelessWidget {
                   showInitial: true,
                   actionLabel: (context) => context.l10n.commonTryAgain,
                   onAction: () => unawaited(desktopWindow!.retry()),
-                  child: shell,
+                  child: commands,
                 ),
               );
             }
