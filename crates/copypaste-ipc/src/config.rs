@@ -134,6 +134,36 @@ impl SecretUnlock {
     }
 }
 
+/// When opening the app or Quick Paste asks the device owner to verify.
+/// Sleep and a screen lock always lock it again. **Live.**
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AppLock {
+    #[default]
+    Off,
+    /// Every time a window opens again.
+    Immediately,
+    OneMinute,
+    FiveMinutes,
+    FifteenMinutes,
+    OneHour,
+}
+
+impl AppLock {
+    /// How long the app stays open without use; `None` when it never locks.
+    pub fn idle(self) -> Option<std::time::Duration> {
+        let minutes = match self {
+            Self::Off => return None,
+            Self::Immediately => 0,
+            Self::OneMinute => 1,
+            Self::FiveMinutes => 5,
+            Self::FifteenMinutes => 15,
+            Self::OneHour => 60,
+        };
+        Some(std::time::Duration::from_secs(minutes * 60))
+    }
+}
+
 /// How much the runtime log records on this device. **Live.**
 ///
 /// Applies to this product's own events; dependencies stay at their usual
@@ -346,6 +376,9 @@ pub struct ConfigData {
 
     /// When secret clips ask the device owner to verify. **Live.**
     pub secret_unlock: SecretUnlock,
+
+    /// When the app and Quick Paste ask the device owner to verify. **Live.**
+    pub app_lock: AppLock,
 }
 
 impl Default for ConfigData {
@@ -380,6 +413,7 @@ impl Default for ConfigData {
             restore_clipboard_on_start: false,
             log_level: LogVerbosity::Info,
             secret_unlock: SecretUnlock::Session,
+            app_lock: AppLock::Off,
         }
     }
 }
@@ -431,7 +465,7 @@ fn range<T: PartialOrd + std::fmt::Display>(
 }
 
 /// Empty, an absolute path, or an Android tree URI, bounded and without NUL.
-fn valid_save_folder(folder: &str) -> bool {
+pub(crate) fn valid_save_folder(folder: &str) -> bool {
     folder.is_empty()
         || (folder.len() <= MAX_FILE_SAVE_FOLDER_BYTES
             && !folder.contains('\0')
@@ -503,6 +537,8 @@ pub struct ConfigPatch {
     pub log_level: Option<LogVerbosity>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret_unlock: Option<SecretUnlock>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_lock: Option<AppLock>,
 }
 
 impl ConfigPatch {
@@ -632,6 +668,9 @@ impl ConfigPatch {
         if let Some(unlock) = self.secret_unlock {
             next.secret_unlock = unlock;
         }
+        if let Some(lock) = self.app_lock {
+            next.app_lock = lock;
+        }
         Ok(next)
     }
 }
@@ -668,6 +707,7 @@ impl From<&ConfigData> for ConfigPatch {
             restore_clipboard_on_start: Some(c.restore_clipboard_on_start),
             log_level: Some(c.log_level),
             secret_unlock: Some(c.secret_unlock),
+            app_lock: Some(c.app_lock),
         }
     }
 }
@@ -723,6 +763,7 @@ impl ConfigData {
             // The runtime log filter is swapped in place.
             ("log_level", Liveness::Live),
             ("secret_unlock", Liveness::Live),
+            ("app_lock", Liveness::Live),
         ]
     }
 

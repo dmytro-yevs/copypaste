@@ -40,6 +40,7 @@ pub struct RuntimeSettingsData {
     pub restore_clipboard_on_start: bool,
     pub log_level: RuntimeLogLevel,
     pub secret_unlock: RuntimeSecretUnlock,
+    pub app_lock: RuntimeAppLock,
     /// Absent when the runtime did not report it; never an estimate.
     pub storage_usage: Option<RuntimeStorageUsage>,
 }
@@ -145,6 +146,45 @@ impl From<RuntimeSecretUnlock> for copypaste_ipc::SecretUnlock {
     }
 }
 
+/// When opening the app or Quick Paste asks the device owner to verify.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuntimeAppLock {
+    Off,
+    Immediately,
+    OneMinute,
+    FiveMinutes,
+    FifteenMinutes,
+    OneHour,
+}
+
+impl From<copypaste_ipc::AppLock> for RuntimeAppLock {
+    fn from(lock: copypaste_ipc::AppLock) -> Self {
+        use copypaste_ipc::AppLock as L;
+        match lock {
+            L::Off => Self::Off,
+            L::Immediately => Self::Immediately,
+            L::OneMinute => Self::OneMinute,
+            L::FiveMinutes => Self::FiveMinutes,
+            L::FifteenMinutes => Self::FifteenMinutes,
+            L::OneHour => Self::OneHour,
+        }
+    }
+}
+
+impl From<RuntimeAppLock> for copypaste_ipc::AppLock {
+    fn from(lock: RuntimeAppLock) -> Self {
+        use RuntimeAppLock as R;
+        match lock {
+            R::Off => Self::Off,
+            R::Immediately => Self::Immediately,
+            R::OneMinute => Self::OneMinute,
+            R::FiveMinutes => Self::FiveMinutes,
+            R::FifteenMinutes => Self::FifteenMinutes,
+            R::OneHour => Self::OneHour,
+        }
+    }
+}
+
 /// History weighed against the storage quota, from one settings reply.
 /// Pinned clips are outside the quota and outside these values.
 #[derive(Debug, Clone)]
@@ -178,6 +218,7 @@ pub struct RuntimeSettingsPatch {
     pub restore_clipboard_on_start: Option<bool>,
     pub log_level: Option<RuntimeLogLevel>,
     pub secret_unlock: Option<RuntimeSecretUnlock>,
+    pub app_lock: Option<RuntimeAppLock>,
 }
 
 pub async fn get_runtime_settings() -> Result<RuntimeSettingsData, RuntimeError> {
@@ -214,6 +255,7 @@ pub async fn update_runtime_settings(
             restore_clipboard_on_start: patch.restore_clipboard_on_start,
             log_level: patch.log_level.map(Into::into),
             secret_unlock: patch.secret_unlock.map(Into::into),
+            app_lock: patch.app_lock.map(Into::into),
             ..Default::default()
         },
     })
@@ -255,6 +297,7 @@ fn runtime_settings(applied: copypaste_ipc::ConfigApplied) -> RuntimeSettingsDat
         restore_clipboard_on_start: config.restore_clipboard_on_start,
         log_level: config.log_level.into(),
         secret_unlock: config.secret_unlock.into(),
+        app_lock: config.app_lock.into(),
     }
 }
 

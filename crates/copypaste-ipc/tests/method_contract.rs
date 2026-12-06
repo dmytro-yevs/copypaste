@@ -38,6 +38,7 @@ fn wire_name(method: &Method) -> &'static str {
         Method::SetSpoilerRevealed { .. } => "set_spoiler_revealed",
         Method::UnlockSecrets => "unlock_secrets",
         Method::LockSecrets => "lock_secrets",
+        Method::AppLock { .. } => "app_lock",
         Method::ReorderPinned { .. } => "reorder_pinned",
         Method::PairCreateInvite => "pair_create_invite",
         Method::PairJoin { .. } => "pair_join",
@@ -60,6 +61,9 @@ fn wire_name(method: &Method) -> &'static str {
         Method::Backup { .. } => "backup",
         Method::BackupStream { .. } => "backup_stream",
         Method::Restore { .. } => "restore",
+        Method::PortableBackupStream { .. } => "portable_backup_stream",
+        Method::PortableRestoreStream { .. } => "portable_restore_stream",
+        Method::BackupSchedule { .. } => "backup_schedule",
         Method::CloudSignIn { .. } => "cloud_sign_in",
         Method::CloudSignUp { .. } => "cloud_sign_up",
         Method::CloudSetEndpoint { .. } => "cloud_set_endpoint",
@@ -135,6 +139,7 @@ fn catalog() -> Vec<Value> {
         json!({"method":"set_spoiler_revealed","params":{"id":"item","revealed":true}}),
         json!({"method":"unlock_secrets"}),
         json!({"method":"lock_secrets"}),
+        json!({"method":"app_lock","params":{"action":"activity"}}),
         json!({"method":"reorder_pinned","params":{"ids":["item"]}}),
         json!({"method":"pair_create_invite"}),
         json!({"method":"pair_nearby","params":{"addr":"127.0.0.1:1"}}),
@@ -157,6 +162,9 @@ fn catalog() -> Vec<Value> {
         json!({"method":"backup","params":{"dest_path":"backup.db"}}),
         json!({"method":"backup_stream","params":{"dest_path":"backup.db"}}),
         json!({"method":"restore","params":{"src_path":"backup.db","confirm":true}}),
+        json!({"method":"portable_backup_stream","params":{"dest_path":"history.copypaste-history","passphrase":"phrase"}}),
+        json!({"method":"portable_restore_stream","params":{"src_path":"history.copypaste-history","passphrase":"phrase"}}),
+        json!({"method":"backup_schedule","params":{}}),
         json!({"method":"cloud_sign_in","params":{"email":"a@example.com","password":"secret","passphrase":"phrase"}}),
         json!({"method":"cloud_sign_up","params":{"email":"a@example.com","password":"secret","passphrase":"phrase"}}),
         json!({"method":"cloud_set_endpoint","params":{"url":"https://example.supabase.co","anon_key":"anon"}}),
@@ -195,7 +203,7 @@ fn every_ipc_method_has_one_executable_wire_contract() {
     }
     assert_eq!(
         names.len(),
-        76,
+        80,
         "a Method has no wire fixture, or this count was not bumped with it"
     );
 }
@@ -250,6 +258,8 @@ fn caller(method: &Method) -> Caller {
         Method::SetSpoilerRevealed { .. } => Anyone,
         Method::UnlockSecrets => App,
         Method::LockSecrets => Anyone,
+        // Only the app verifies the device owner, so only it may say so.
+        Method::AppLock { .. } => App,
         Method::ReorderPinned { .. } => Anyone,
         Method::PairCreateInvite => Anyone,
         Method::PairJoin { .. } => Anyone,
@@ -272,6 +282,9 @@ fn caller(method: &Method) -> Caller {
         Method::Backup { .. } => Anyone,
         Method::BackupStream { .. } => Anyone,
         Method::Restore { .. } => Anyone,
+        Method::PortableBackupStream { .. } => Anyone,
+        Method::PortableRestoreStream { .. } => Anyone,
+        Method::BackupSchedule { .. } => Anyone,
         // These choose the backend, account or key that receives this
         // device's history.
         Method::CloudSignIn { .. } => App,
@@ -316,7 +329,7 @@ fn every_method_has_its_reviewed_privilege() {
             "{method:?}"
         );
     }
-    assert_eq!(names.len(), 76, "every Method has a sample above");
+    assert_eq!(names.len(), 80, "every Method has a sample above");
 }
 
 #[test]

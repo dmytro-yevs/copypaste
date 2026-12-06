@@ -32,6 +32,7 @@ pub mod p2p;
 pub mod p2p_contract;
 pub mod peer_store;
 mod peer_sync;
+mod portable_backup;
 pub mod settings;
 mod space;
 

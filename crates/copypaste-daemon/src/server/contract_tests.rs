@@ -64,9 +64,14 @@ fn expected(method: &Method) -> Expected {
         Method::GetSpoilerState
         | Method::SetSpoilerRevealed { .. }
         | Method::UnlockSecrets
-        | Method::LockSecrets => {
+        | Method::LockSecrets
+        | Method::AppLock { .. } => {
             Expected::Data(|data| matches!(data, ResponseData::SpoilerState { .. }))
         }
+        Method::BackupSchedule { .. } => {
+            Expected::Data(|data| matches!(data, ResponseData::BackupSchedule(_)))
+        }
+        Method::PortableRestoreStream { .. } => Expected::Error(ErrorCode::NotFound),
         Method::Add { .. } => Expected::Data(|data| matches!(data, ResponseData::Item(_))),
         Method::DeleteAll { .. } | Method::ReorderPinned { .. } | Method::HistoryCeiling => {
             Expected::Data(|data| matches!(data, ResponseData::Count(_)))
@@ -138,6 +143,7 @@ fn expected(method: &Method) -> Expected {
         Method::ImportFile { .. }
         | Method::Import { .. }
         | Method::Restore { .. }
+        | Method::PortableBackupStream { .. }
         | Method::CloudSyncNow => Expected::Error(ErrorCode::InvalidRequest),
         // Privileged, so refused above; listed so a new method is classified.
         Method::CloudSetEndpoint { .. }
@@ -193,6 +199,9 @@ fn cases(root: &Path) -> Vec<Method> {
         },
         Method::UnlockSecrets,
         Method::LockSecrets,
+        Method::AppLock {
+            action: copypaste_ipc::AppLockAction::Activity,
+        },
         Method::Copy {
             id: "missing".into(),
         },
@@ -287,6 +296,19 @@ fn cases(root: &Path) -> Vec<Method> {
             src_path: root.join("missing.db").display().to_string(),
             confirm: false,
         },
+        // Refused before any key is derived: the passphrase is too short.
+        Method::PortableBackupStream {
+            dest_path: root
+                .join("contract.copypaste-history")
+                .display()
+                .to_string(),
+            passphrase: "short".into(),
+        },
+        Method::PortableRestoreStream {
+            src_path: root.join("missing.copypaste-history").display().to_string(),
+            passphrase: "correct horse battery staple".into(),
+        },
+        Method::BackupSchedule { change: None },
         Method::CloudSignIn {
             email: "person@example.com".into(),
             password: "secret".into(),
@@ -416,7 +438,7 @@ async fn every_method_crosses_the_platform_transport_with_a_typed_outcome() {
     let methods = cases(dir.path());
     assert_eq!(
         methods.len(),
-        70,
+        74,
         "a Method has no contract case, or this count was not bumped with it"
     );
 

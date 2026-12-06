@@ -60,6 +60,10 @@ fn fail_closed(field: &str) -> ConfigPatch {
             secret_unlock: Some(copypaste_ipc::SecretUnlock::Always),
             ..Default::default()
         },
+        "app_lock" => ConfigPatch {
+            app_lock: Some(copypaste_ipc::config::AppLock::Immediately),
+            ..Default::default()
+        },
         _ => ConfigPatch::default(),
     }
 }
@@ -75,6 +79,7 @@ pub fn all_closed() -> ConfigData {
         notification_preview: false,
         excluded_app_bundle_ids: Vec::new(),
         secret_unlock: copypaste_ipc::SecretUnlock::Always,
+        app_lock: copypaste_ipc::config::AppLock::Immediately,
         ..ConfigData::default()
     }
 }

@@ -348,6 +348,17 @@ impl Store {
         self.versions_projected(item_columns!(), ids)
     }
 
+    /// Live clips and organization records, as a sync peer would count them.
+    pub(crate) fn live_record_count(&self) -> Result<u64, StoreError> {
+        let conn = self.conn()?;
+        let live: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM sync_records WHERE deleted = 0",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok(u64::try_from(live).unwrap_or(0))
+    }
+
     /// [`Store::versions`] in the same order, with [`HEADER_COLUMNS`] only.
     pub fn version_headers(&self, ids: &[String]) -> Result<Vec<StoredItem>, StoreError> {
         self.versions_projected(HEADER_COLUMNS, ids)

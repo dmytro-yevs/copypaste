@@ -316,7 +316,7 @@ impl Runtime {
                     ),
                 }
             }
-            Method::GetSpoilerState => spoiler_reply(
+            Method::GetSpoilerState => self.spoiler_reply(
                 id,
                 self.spoilers
                     .snapshot(self.settings.get().secret_unlock, Instant::now()),
@@ -327,6 +327,7 @@ impl Runtime {
             } => self.set_spoiler_revealed(id, item_id.as_deref(), revealed),
             Method::UnlockSecrets => self.unlock_spoilers(id),
             Method::LockSecrets => self.lock_spoilers(id),
+            Method::AppLock { action } => self.app_lock(id, action),
             Method::Copy { id: item_id } => self.copy(id, &item_id, false),
             Method::CopyPlainText { id: item_id } => self.copy(id, &item_id, true),
             Method::CopyText { id: item_id, text } => self.copy_text(id, &item_id, &text),
@@ -460,9 +461,13 @@ impl Runtime {
             ),
             Method::Import { items } => self.import(id, items),
             Method::Backup { dest_path } => self.backup(id, &dest_path, |_| true),
-            Method::ExportStream | Method::BackupStream { .. } => {
+            Method::ExportStream
+            | Method::BackupStream { .. }
+            | Method::PortableBackupStream { .. }
+            | Method::PortableRestoreStream { .. } => {
                 Response::err(id, ErrorCode::InvalidRequest, MSG_TRANSPORT_ONLY)
             }
+            Method::BackupSchedule { change } => self.backup_schedule(id, change),
             Method::Restore { src_path, confirm } => {
                 let started = now_ms();
                 match copypaste_core::history_backup::restore(
@@ -560,6 +565,18 @@ impl Runtime {
                 }),
             ),
             Method::BackupStream { dest_path } => self.backup(id, &dest_path, |progress| {
+                emit(Response::ok(id, ResponseData::Progress(progress)))
+            }),
+            Method::PortableBackupStream {
+                dest_path,
+                passphrase,
+            } => self.portable_backup(id, &dest_path, &passphrase, |progress| {
+                emit(Response::ok(id, ResponseData::Progress(progress)))
+            }),
+            Method::PortableRestoreStream {
+                src_path,
+                passphrase,
+            } => self.portable_restore(id, &src_path, &passphrase, |progress| {
                 emit(Response::ok(id, ResponseData::Progress(progress)))
             }),
             method => self.request_blocking(id, method),
@@ -1167,7 +1184,7 @@ impl Runtime {
         if changed {
             self.note_remote_change();
         }
-        spoiler_reply(id, snapshot)
+        self.spoiler_reply(id, snapshot)
     }
 
     /// The app verified the device owner. A timed unlock locks itself again,
@@ -1188,7 +1205,27 @@ impl Runtime {
                 }
             });
         }
-        spoiler_reply(id, snapshot)
+        self.spoiler_reply(id, snapshot)
+    }
+
+    /// The spoiler state with the app lock read under the current setting.
+    pub(crate) fn spoiler_reply(
+        &self,
+        id: u64,
+        snapshot: copypaste_core::spoiler::SpoilerSnapshot,
+    ) -> Response {
+        let app_locked = self
+            .spoilers
+            .app_locked(self.settings.get().app_lock, Instant::now());
+        Response::ok(
+            id,
+            ResponseData::SpoilerState {
+                revision: snapshot.revision,
+                revealed_ids: snapshot.revealed_ids,
+                locked: snapshot.locked,
+                app_locked,
+            },
+        )
     }
 
     fn lock_spoilers(&self, id: u64) -> Response {
@@ -1198,7 +1235,7 @@ impl Runtime {
         if changed {
             self.note_remote_change();
         }
-        spoiler_reply(id, snapshot)
+        self.spoiler_reply(id, snapshot)
     }
 
     /// An own write of a stored item: written, then promoted (K33).
@@ -1249,7 +1286,7 @@ impl Runtime {
         }
     }
 
-    fn set_config(&self, id: u64, patch: &ConfigPatch) -> Response {
+    pub(crate) fn set_config(&self, id: u64, patch: &ConfigPatch) -> Response {
         self.set_config_with(id, patch, |_| {})
     }
 
@@ -1699,17 +1736,6 @@ fn changed_settings(before: &ConfigData, after: &ConfigData) -> Vec<&'static str
         .map(|(field, _)| *field)
         .filter(|field| before.get(*field) != after.get(*field))
         .collect()
-}
-
-fn spoiler_reply(id: u64, snapshot: copypaste_core::spoiler::SpoilerSnapshot) -> Response {
-    Response::ok(
-        id,
-        ResponseData::SpoilerState {
-            revision: snapshot.revision,
-            revealed_ids: snapshot.revealed_ids,
-            locked: snapshot.locked,
-        },
-    )
 }
 
 fn settings_error(id: u64, error: &SettingsError) -> Response {

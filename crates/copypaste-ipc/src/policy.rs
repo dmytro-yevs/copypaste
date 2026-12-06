@@ -192,7 +192,11 @@ impl Method {
             Self::Export { .. } | Self::ImportFile { .. } => P::STORE.weighs(frame_weight_units(2)),
             Self::Import { .. } => P::STORE.weighs(frame_weight_units(2)).long(),
             Self::SaveFile { .. } | Self::Backup { .. } | Self::Restore { .. } => P::STORE.long(),
-            Self::BackupStream { .. } => P::STORE.long().streamed(),
+            Self::BackupStream { .. }
+            | Self::PortableBackupStream { .. }
+            | Self::PortableRestoreStream { .. } => P::STORE.long().streamed(),
+            // Deriving a new key takes a deliberate second.
+            Self::BackupSchedule { .. } => P::STORE.long(),
             Self::Copy { .. }
             | Self::CopyPlainText { .. }
             | Self::CopyText { .. }
@@ -229,7 +233,7 @@ impl Method {
             // history, so another local client must not choose them.
             Self::CloudSetEndpoint { .. } => P::REACTOR.app_only(),
             // Only the app verifies the device owner, so only it may say so.
-            Self::UnlockSecrets => P::STORE.app_only(),
+            Self::UnlockSecrets | Self::AppLock { .. } => P::STORE.app_only(),
             Self::CloudSignIn { .. }
             | Self::CloudSignUp { .. }
             | Self::CloudChangePassphrase { .. } => P::REACTOR.app_only().long(),

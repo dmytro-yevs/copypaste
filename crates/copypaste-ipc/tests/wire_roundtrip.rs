@@ -139,6 +139,7 @@ fn variant_tag(data: &ResponseData) -> &'static str {
         ResponseData::SkipLog(_) => "skip_log",
         ResponseData::StorageFootprint(_) => "storage_footprint",
         ResponseData::UpgradeBackups(_) => "upgrade_backups",
+        ResponseData::BackupSchedule(_) => "backup_schedule",
         ResponseData::Empty {} => "empty",
     }
 }
@@ -285,6 +286,7 @@ fn every_response_data_variant_has_a_distinct_round_trip() {
             revision: 7,
             revealed_ids: vec!["item-1".into()],
             locked: false,
+            app_locked: false,
         },
         ResponseData::ImagePreview(ImagePreview {
             png_base64: "iVBORw0KGgo=".into(),
@@ -350,10 +352,11 @@ fn every_response_data_variant_has_a_distinct_round_trip() {
         }),
         ResponseData::StorageFootprint(Default::default()),
         ResponseData::UpgradeBackups(vec![]),
+        ResponseData::BackupSchedule(copypaste_ipc::BackupScheduleState::default()),
         ResponseData::Empty {},
     ];
 
-    assert_eq!(variants.len(), 36);
+    assert_eq!(variants.len(), 37);
     for variant in variants {
         assert_tagged_round_trip(variant);
     }
@@ -431,6 +434,7 @@ fn collection_variants_round_trip_when_empty() {
             revision: 8,
             revealed_ids: Vec::new(),
             locked: true,
+            app_locked: true,
         },
     ] {
         assert_tagged_round_trip(variant);
