@@ -316,11 +316,11 @@ impl Runtime {
                     ),
                 }
             }
-            Method::GetSpoilerState => self.spoiler_reply(
-                id,
-                self.spoilers
-                    .snapshot(self.settings.get().secret_unlock, Instant::now()),
-            ),
+            Method::GetSpoilerState => {
+                // Bound first: the reply reads the settings again.
+                let unlock = self.settings.get().secret_unlock;
+                self.spoiler_reply(id, self.spoilers.snapshot(unlock, Instant::now()))
+            }
             Method::SetSpoilerRevealed {
                 id: item_id,
                 revealed,

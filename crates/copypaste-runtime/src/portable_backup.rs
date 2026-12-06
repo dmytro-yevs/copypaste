@@ -251,11 +251,8 @@ impl Runtime {
         if action != AppLockAction::Lock {
             self.arm_app_lock_expiry();
         }
-        self.spoiler_reply(
-            id,
-            self.spoilers
-                .snapshot(self.settings.get().secret_unlock, now),
-        )
+        let unlock = self.settings.get().secret_unlock;
+        self.spoiler_reply(id, self.spoilers.snapshot(unlock, now))
     }
 }
 

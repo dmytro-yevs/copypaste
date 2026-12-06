@@ -35,7 +35,9 @@ class AppLockController extends ChangeNotifier {
   final ValueListenable<bool> _visible;
   AppLock _mode = AppLock.off;
   bool _locked = false;
-  bool _checking = false;
+
+  /// Starts true so history never shows before the first read.
+  bool _checking = true;
   bool _unlocking = false;
   bool _disposed = false;
   DateTime? _reported;
