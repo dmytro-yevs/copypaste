@@ -225,7 +225,7 @@ impl CloudSource for FakeSource {
             // Strict `>`: equal keeps local, which is what makes a replay
             // free (INV-I1).
             Some(local) if incoming.created_at <= local.created_at => {
-                Ok(Applied::Declined(incoming))
+                Ok(Applied::Declined(Box::new(incoming)))
             }
             _ => {
                 stored.insert(incoming.item_id.clone(), incoming);

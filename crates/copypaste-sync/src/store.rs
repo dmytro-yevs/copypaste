@@ -363,7 +363,7 @@ impl StoreView {
             answers[position] = Some(outcome);
         }
         for (position, item) in refused {
-            answers[position] = Some(Applied::Declined(item));
+            answers[position] = Some(Applied::Declined(Box::new(item)));
         }
         Ok(answers.into_iter().flatten().collect())
     }
@@ -417,7 +417,7 @@ impl StoreView {
                 if stored {
                     Applied::Merged
                 } else {
-                    Applied::Declined(item)
+                    Applied::Declined(Box::new(item))
                 }
             })
             .collect())

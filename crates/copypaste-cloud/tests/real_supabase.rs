@@ -34,7 +34,7 @@ impl CloudSource for Source {
     }
 
     fn apply_remote(&self, item: LocalItem) -> Result<Applied, copypaste_cloud::SyncError> {
-        Ok(Applied::Declined(item))
+        Ok(Applied::Declined(Box::new(item)))
     }
 
     fn pull_cursor(&self) -> Result<PullCursor, copypaste_cloud::SyncError> {

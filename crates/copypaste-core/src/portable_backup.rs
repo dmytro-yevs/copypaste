@@ -706,7 +706,10 @@ mod tests {
         assert!(copy.pinned);
         let opened = crate::sync::open_version(&target.keyring, &copy).unwrap();
         assert_eq!(opened.as_str(), "the text clip");
-        let tags = target.store.history_tags(&[text.id.clone()]).unwrap();
+        let tags = target
+            .store
+            .history_tags(std::slice::from_ref(&text.id))
+            .unwrap();
         assert_eq!(tags.tags[0].name, "work");
         assert_eq!(tags.assignments.get(&text.id), Some(&vec![tag]));
 

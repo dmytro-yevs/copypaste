@@ -92,7 +92,7 @@ pub enum Applied {
     Merged,
     /// The local copy won, or the two were equal on every ordering key. The
     /// local history is unchanged (INV-I1).
-    Declined(LocalItem),
+    Declined(Box<LocalItem>),
 }
 
 /// Where the download has reached, in the order the backend assigns.
