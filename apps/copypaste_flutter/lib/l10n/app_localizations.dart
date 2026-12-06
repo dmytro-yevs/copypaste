@@ -9771,6 +9771,24 @@ abstract class AppLocalizations {
   /// **'How much detail is recorded on this device.'**
   String get diagnosticsLogLevelDescription;
 
+  /// Heading of the Diagnostics group that lists failures reported since the app started.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent problems'**
+  String get diagnosticsRecentProblemsTitle;
+
+  /// One-line description of the Diagnostics recent problems group.
+  ///
+  /// In en, this message translates to:
+  /// **'Failures since CopyPaste started, newest first.'**
+  String get diagnosticsRecentProblemsDescription;
+
+  /// Shown in the Diagnostics recent problems group when nothing has failed.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems since CopyPaste started'**
+  String get diagnosticsRecentProblemsEmpty;
+
   /// Heading above the choice of how Android background capture detects copies.
   ///
   /// In en, this message translates to:

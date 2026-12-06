@@ -6127,6 +6127,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'How much detail is recorded on this device.';
 
   @override
+  String get diagnosticsRecentProblemsTitle => 'Recent problems';
+
+  @override
+  String get diagnosticsRecentProblemsDescription =>
+      'Failures since CopyPaste started, newest first.';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty =>
+      'No problems since CopyPaste started';
+
+  @override
   String get onboardingAndroidCaptureMethod => 'Detection method';
 
   @override

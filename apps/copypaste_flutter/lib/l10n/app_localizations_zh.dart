@@ -5736,6 +5736,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get diagnosticsLogLevelDescription => '此设备记录的详细程度。';
 
   @override
+  String get diagnosticsRecentProblemsTitle => '最近的问题';
+
+  @override
+  String get diagnosticsRecentProblemsDescription => 'CopyPaste 启动以来的失败，最新的在前。';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty => 'CopyPaste 启动以来没有问题';
+
+  @override
   String get onboardingAndroidCaptureMethod => '检测方式';
 
   @override

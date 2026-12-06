@@ -6151,6 +6151,17 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu cihazda ne kadar ayrıntı kaydedileceği.';
 
   @override
+  String get diagnosticsRecentProblemsTitle => 'Son sorunlar';
+
+  @override
+  String get diagnosticsRecentProblemsDescription =>
+      'CopyPaste açıldığından beri hatalar, en yenisi önce.';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty =>
+      'CopyPaste açıldığından beri sorun yok';
+
+  @override
   String get onboardingAndroidCaptureMethod => 'Algılama yöntemi';
 
   @override

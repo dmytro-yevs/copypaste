@@ -7534,6 +7534,18 @@
   "@diagnosticsLogLevelDescription": {
     "description": "One-line description of the Diagnostics log level setting."
   },
+  "diagnosticsRecentProblemsTitle": "Recent problems",
+  "@diagnosticsRecentProblemsTitle": {
+    "description": "Heading of the Diagnostics group that lists failures reported since the app started."
+  },
+  "diagnosticsRecentProblemsDescription": "Failures since CopyPaste started, newest first.",
+  "@diagnosticsRecentProblemsDescription": {
+    "description": "One-line description of the Diagnostics recent problems group."
+  },
+  "diagnosticsRecentProblemsEmpty": "No problems since CopyPaste started",
+  "@diagnosticsRecentProblemsEmpty": {
+    "description": "Shown in the Diagnostics recent problems group when nothing has failed."
+  },
   "onboardingAndroidCaptureMethod": "Detection method",
   "@onboardingAndroidCaptureMethod": {
     "description": "Heading above the choice of how Android background capture detects copies."

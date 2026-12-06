@@ -6310,6 +6310,17 @@ class AppLocalizationsUk extends AppLocalizations {
       'Скільки подробиць записується на цьому пристрої.';
 
   @override
+  String get diagnosticsRecentProblemsTitle => 'Останні проблеми';
+
+  @override
+  String get diagnosticsRecentProblemsDescription =>
+      'Збої від запуску CopyPaste, нові першими.';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty =>
+      'Жодних проблем від запуску CopyPaste';
+
+  @override
   String get onboardingAndroidCaptureMethod => 'Спосіб виявлення';
 
   @override

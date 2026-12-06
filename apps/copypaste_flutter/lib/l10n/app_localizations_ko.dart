@@ -5854,6 +5854,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get diagnosticsLogLevelDescription => '이 기기에서 기록하는 세부 정보의 양입니다.';
 
   @override
+  String get diagnosticsRecentProblemsTitle => '최근 문제';
+
+  @override
+  String get diagnosticsRecentProblemsDescription =>
+      'CopyPaste 시작 이후의 오류(최신순).';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty => 'CopyPaste 시작 이후 문제 없음';
+
+  @override
   String get onboardingAndroidCaptureMethod => '감지 방법';
 
   @override

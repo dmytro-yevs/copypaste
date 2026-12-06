@@ -5876,6 +5876,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get diagnosticsLogLevelDescription => 'このデバイスで記録する詳細の量。';
 
   @override
+  String get diagnosticsRecentProblemsTitle => '最近の問題';
+
+  @override
+  String get diagnosticsRecentProblemsDescription => 'CopyPaste 起動後のエラー（新しい順）。';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty => 'CopyPaste 起動後の問題はありません';
+
+  @override
   String get onboardingAndroidCaptureMethod => '検出方法';
 
   @override
