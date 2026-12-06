@@ -60,6 +60,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get commonChoose => 'Scegli';
 
   @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
+
+  @override
   String get settingsLanguageTitle => 'Lingua';
 
   @override
@@ -4389,7 +4395,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return 'Saltati di recente ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Saltati di recente ($count)',
+      many: 'Saltati di recente ($count)',
+      one: 'Saltato di recente ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4546,7 +4559,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'Passaggi: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count passaggi',
+      many: '$count passaggi',
+      one: '$count passaggio',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5836,7 +5856,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Sono stati controllati solo gli ultimi $count elementi.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sono stati controllati solo gli ultimi $count elementi.',
+      many: 'Sono stati controllati solo gli ultimi $count elementi.',
+      one: 'È stato controllato solo l\'ultimo elemento.',
+    );
+    return '$_temp0';
   }
 
   @override

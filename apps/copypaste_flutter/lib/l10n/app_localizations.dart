@@ -220,6 +220,18 @@ abstract class AppLocalizations {
   /// **'Choose'**
   String get commonChoose;
 
+  /// Placed between items of one list, such as tag names. Keep any spaces.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get commonListSeparator;
+
+  /// Placed between separate details on one line, such as a version and a size. Keep any spaces.
+  ///
+  /// In en, this message translates to:
+  /// **' · '**
+  String get commonDetailSeparator;
+
   /// Settings row title for choosing the interface language.
   ///
   /// In en, this message translates to:
@@ -7170,7 +7182,7 @@ abstract class AppLocalizations {
   /// Tray submenu listing captures that content rules did not save, with their number.
   ///
   /// In en, this message translates to:
-  /// **'Recently skipped ({count})'**
+  /// **'{count, plural, other{Recently skipped ({count})}}'**
   String trayRecentlySkipped(int count);
 
   /// Item in the Recently skipped submenu that opens the content rules settings.
@@ -7458,7 +7470,7 @@ abstract class AppLocalizations {
   /// Number of steps of a pipeline.
   ///
   /// In en, this message translates to:
-  /// **'Steps: {count}'**
+  /// **'{count, plural, =1{1 step} other{{count} steps}}'**
   String transformsPipelineSteps(int count);
 
   /// Name of a duplicated pipeline.
@@ -9246,7 +9258,7 @@ abstract class AppLocalizations {
   /// Preview note: older clips past the limit were not checked.
   ///
   /// In en, this message translates to:
-  /// **'Only the latest {count} clips were checked.'**
+  /// **'{count, plural, =1{Only the latest clip was checked.} other{Only the latest {count} clips were checked.}}'**
   String rulesPreviewTruncated(int count);
 
   /// Preview list note: more matching clips than the list shows.

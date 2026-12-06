@@ -60,6 +60,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonChoose => '选择';
 
   @override
+  String get commonListSeparator => '、';
+
+  @override
+  String get commonDetailSeparator => ' · ';
+
+  @override
   String get settingsLanguageTitle => '语言';
 
   @override
@@ -3967,7 +3973,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return '最近跳过 ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '最近跳过 ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4119,7 +4130,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return '步骤：$count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个步骤',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5310,7 +5326,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return '仅检查了最近的 $count 个剪贴项。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '仅检查了最近的 $count 个剪贴项。',
+    );
+    return '$_temp0';
   }
 
   @override

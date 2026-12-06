@@ -60,6 +60,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get commonChoose => 'Seç';
 
   @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
+
+  @override
   String get settingsLanguageTitle => 'Dil';
 
   @override
@@ -4285,7 +4291,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return 'Son atlananlar ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Son atlananlar ($count)',
+      one: 'Son atlanan ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4442,7 +4454,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'Adımlar: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count adım',
+      one: '$count adım',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5702,7 +5720,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Yalnızca son $count öğe denetlendi.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Yalnızca son $count öğe denetlendi.',
+      one: 'Yalnızca son öğe denetlendi.',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -60,6 +60,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get commonChoose => 'Auswählen';
 
   @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
+
+  @override
   String get settingsLanguageTitle => 'Sprache';
 
   @override
@@ -4361,7 +4367,12 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return 'Kürzlich übersprungen ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Kürzlich übersprungen ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4520,7 +4531,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'Schritte: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Schritte',
+      one: '1 Schritt',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5817,7 +5834,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Nur die letzten $count Einträge wurden geprüft.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Nur die letzten $count Einträge wurden geprüft.',
+      one: 'Nur der letzte Eintrag wurde geprüft.',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -60,6 +60,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get commonChoose => 'Вибрати';
 
   @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
+
+  @override
   String get settingsLanguageTitle => 'Мова';
 
   @override
@@ -4380,7 +4386,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return 'Нещодавно пропущені ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Нещодавно пропущені ($count)',
+      many: 'Нещодавно пропущені ($count)',
+      few: 'Нещодавно пропущені ($count)',
+      one: 'Нещодавно пропущений ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4536,7 +4550,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'Кроків: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count кроку',
+      many: '$count кроків',
+      few: '$count кроки',
+      one: '$count крок',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5835,7 +5857,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Перевірено лише останні $count кліпів.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Перевірено лише останні $count кліпу.',
+      many: 'Перевірено лише останні $count кліпів.',
+      few: 'Перевірено лише останні $count кліпи.',
+      one: 'Перевірено лише останній $count кліп.',
+    );
+    return '$_temp0';
   }
 
   @override

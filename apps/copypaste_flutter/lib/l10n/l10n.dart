@@ -63,6 +63,16 @@ class AppStringsLocale extends StatelessWidget {
   }
 }
 
+/// Joins in the separators of the interface language.
+extension AppListFormat on AppLocalizations {
+  /// Items of one list, such as tag names.
+  String joinList(Iterable<String> items) => items.join(commonListSeparator);
+
+  /// Separate details on one line, such as a version and a size.
+  String joinDetails(Iterable<String> parts) =>
+      parts.join(commonDetailSeparator);
+}
+
 extension AppLocalizationsContext on BuildContext {
   /// Strings for the nearest [Localizations], falling back to [AppStrings].
   AppLocalizations get l10n =>

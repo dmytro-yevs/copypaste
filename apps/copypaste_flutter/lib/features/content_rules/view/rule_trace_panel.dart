@@ -135,7 +135,7 @@ class RuleTracePanel extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(start: _nestedInset),
               child: Text(
-                step.actions.map(l10n.rulesActionType).join(', '),
+                l10n.joinList(step.actions.map(l10n.rulesActionType)),
               ).xSmall().muted(),
             ),
           ],
@@ -184,16 +184,16 @@ class RuleTracePanel extends StatelessWidget {
         line(
           RuleIcons.action(RuleActionType.addTags),
           l10n.rulesTraceTags(
-            trace.tagIds.map((id) => options.tagName(id) ?? id).join(', '),
+            l10n.joinList(trace.tagIds.map((id) => options.tagName(id) ?? id)),
           ),
         ),
       if (trace.transformIds.isNotEmpty)
         line(
           RuleIcons.action(RuleActionType.transform),
           l10n.rulesTraceTransforms(
-            trace.transformIds
-                .map((id) => options.transform(id)?.name ?? id)
-                .join(', '),
+            l10n.joinList(
+              trace.transformIds.map((id) => options.transform(id)?.name ?? id),
+            ),
           ),
         ),
       if (transformedOutput case final output?) ...[

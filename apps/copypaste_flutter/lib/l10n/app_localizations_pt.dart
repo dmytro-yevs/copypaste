@@ -60,6 +60,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commonChoose => 'Escolher';
 
   @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
+
+  @override
   String get settingsLanguageTitle => 'Idioma';
 
   @override
@@ -4376,7 +4382,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return 'Ignorados recentemente ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ignorados recentemente ($count)',
+      many: 'Ignorados recentemente ($count)',
+      one: 'Ignorado recentemente ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4533,7 +4546,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'Etapas: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count etapas',
+      many: '$count etapas',
+      one: '$count etapa',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5827,7 +5847,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Somente os últimos $count clipes foram verificados.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Somente os últimos $count clipes foram verificados.',
+      many: 'Somente os últimos $count clipes foram verificados.',
+      one: 'Somente o último clipe foi verificado.',
+    );
+    return '$_temp0';
   }
 
   @override

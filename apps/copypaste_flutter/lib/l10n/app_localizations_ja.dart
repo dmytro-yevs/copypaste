@@ -60,6 +60,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get commonChoose => '選択';
 
   @override
+  String get commonListSeparator => '、';
+
+  @override
+  String get commonDetailSeparator => ' · ';
+
+  @override
   String get settingsLanguageTitle => '言語';
 
   @override
@@ -4083,7 +4089,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return '最近スキップ ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '最近スキップ ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4236,7 +4247,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'ステップ: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count ステップ',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5448,7 +5464,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return '確認したのは最新の $count 件のクリップだけです。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '確認したのは最新の $count 件のクリップだけです。',
+    );
+    return '$_temp0';
   }
 
   @override

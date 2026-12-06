@@ -60,6 +60,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get commonChoose => 'Wybierz';
 
   @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
+
+  @override
   String get settingsLanguageTitle => 'Język';
 
   @override
@@ -4393,7 +4399,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return 'Ostatnio pominięte ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ostatnio pominięte ($count)',
+      many: 'Ostatnio pominięte ($count)',
+      few: 'Ostatnio pominięte ($count)',
+      one: 'Ostatnio pominięty ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4548,7 +4562,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'Kroki: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kroku',
+      many: '$count kroków',
+      few: '$count kroki',
+      one: '$count krok',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5841,7 +5863,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Sprawdzono tylko ostatnie $count wpisów.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sprawdzono tylko ostatnie $count wpisu.',
+      many: 'Sprawdzono tylko ostatnich $count wpisów.',
+      few: 'Sprawdzono tylko ostatnie $count wpisy.',
+      one: 'Sprawdzono tylko ostatni wpis.',
+    );
+    return '$_temp0';
   }
 
   @override

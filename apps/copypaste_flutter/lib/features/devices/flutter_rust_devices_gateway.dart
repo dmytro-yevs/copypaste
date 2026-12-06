@@ -135,7 +135,9 @@ class FlutterRustDevicesGateway
     ];
     if (failed.isNotEmpty) {
       throw DevicesSyncException(
-        AppStrings.current.devicesSyncFailedWith(failed.join(', ')),
+        AppStrings.current.devicesSyncFailedWith(
+          AppStrings.current.joinList(failed),
+        ),
       );
     }
   }

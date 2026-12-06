@@ -68,6 +68,14 @@
   "@commonChoose": {
     "description": "Placeholder of an empty multi-choice field, whatever it lists (languages, content kinds, time windows)."
   },
+  "commonListSeparator": ", ",
+  "@commonListSeparator": {
+    "description": "Placed between items of one list, such as tag names. Keep any spaces."
+  },
+  "commonDetailSeparator": " · ",
+  "@commonDetailSeparator": {
+    "description": "Placed between separate details on one line, such as a version and a size. Keep any spaces."
+  },
   "settingsLanguageTitle": "Language",
   "@settingsLanguageTitle": {
     "description": "Settings row title for choosing the interface language."
@@ -5331,7 +5339,7 @@
       }
     }
   },
-  "trayRecentlySkipped": "Recently skipped ({count})",
+  "trayRecentlySkipped": "{count, plural, other{Recently skipped ({count})}}",
   "@trayRecentlySkipped": {
     "description": "Tray submenu listing captures that content rules did not save, with their number.",
     "placeholders": {
@@ -5550,7 +5558,7 @@
       }
     }
   },
-  "transformsPipelineSteps": "Steps: {count}",
+  "transformsPipelineSteps": "{count, plural, =1{1 step} other{{count} steps}}",
   "@transformsPipelineSteps": {
     "description": "Number of steps of a pipeline.",
     "placeholders": {
@@ -7079,7 +7087,7 @@
       }
     }
   },
-  "rulesPreviewTruncated": "Only the latest {count} clips were checked.",
+  "rulesPreviewTruncated": "{count, plural, =1{Only the latest clip was checked.} other{Only the latest {count} clips were checked.}}",
   "@rulesPreviewTruncated": {
     "description": "Preview note: older clips past the limit were not checked.",
     "placeholders": {
