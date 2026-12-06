@@ -819,7 +819,7 @@ mod file_tests {
             path: reference,
             metadata,
             ..
-        } = file_reference(&[path.clone()])
+        } = file_reference(std::slice::from_ref(&path))
         else {
             panic!("a local file reference must be accepted without touching the file");
         };

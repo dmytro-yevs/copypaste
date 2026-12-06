@@ -349,7 +349,7 @@ pub async fn watch_events(
     watch_with(connect_default(), method, REQUEST_TIMEOUT, &mut on_frame).await
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 async fn watch_at(
     path: &Path,
     handshake_timeout: Duration,

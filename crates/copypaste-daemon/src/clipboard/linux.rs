@@ -1395,7 +1395,7 @@ impl Transfer<'_> {
             .collect();
         let spill_cap = usize::try_from(super::spill::Spill::limit(settings)).unwrap_or(usize::MAX);
         let forms = formats::read_forms(
-            |name| offered.iter().any(|known| *known == name),
+            |name| offered.contains(&name),
             settings,
             spill_cap,
             |name, cap| {
