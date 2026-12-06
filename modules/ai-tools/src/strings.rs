@@ -4,7 +4,7 @@
 pub(crate) const LOCALES: [&str; 12] = [
     "en", "de", "es", "fr", "it", "ja", "ko", "pl", "pt", "tr", "uk", "zh",
 ];
-const TEXT_COUNT: usize = 33;
+const TEXT_COUNT: usize = 34;
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Text {
@@ -34,6 +34,7 @@ pub(crate) enum Text {
     ServedMessage,
     ApprovalTitle,
     ApprovalNote,
+    NameNote,
     AllowOnce,
     AlwaysAllow,
     Allow,
@@ -444,18 +445,33 @@ const TABLE: [[&str; LOCALES.len()]; TEXT_COUNT] = [
     ],
     // ApprovalNote
     [
-        "Allow only tools you started yourself. Without an answer, the request is denied in 2 minutes.",
-        "Erlaube nur Tools, die du selbst gestartet hast. Ohne Antwort wird die Anfrage nach 2 Minuten abgelehnt.",
-        "Permite solo herramientas que hayas iniciado tú. Sin respuesta, la solicitud se rechaza en 2 minutos.",
-        "N’autorisez que des outils que vous avez lancés vous-même. Sans réponse, la demande est refusée au bout de 2 minutes.",
-        "Consenti solo strumenti che hai avviato tu. Senza risposta, la richiesta viene negata dopo 2 minuti.",
-        "自分で起動したツールだけを許可してください。応答がない場合、リクエストは 2 分後に拒否されます。",
-        "직접 실행한 도구만 허용하세요. 응답이 없으면 요청은 2분 후에 거부됩니다.",
-        "Zezwalaj tylko narzędziom uruchomionym przez Ciebie. Bez odpowiedzi żądanie zostanie odrzucone po 2 minutach.",
-        "Permita apenas ferramentas que você mesmo abriu. Sem resposta, a solicitação é negada em 2 minutos.",
-        "Yalnızca kendi başlattığınız araçlara izin verin. Yanıt verilmezse istek 2 dakika içinde reddedilir.",
-        "Дозволяйте лише інструменти, які ви запустили самі. Без відповіді запит буде відхилено через 2 хвилини.",
-        "只允许你自己启动的工具。如果不回应，请求将在 2 分钟后被拒绝。",
+        "The tool reports this name itself; CopyPaste cannot verify it. Allow only tools you started yourself. Without an answer, the request is denied in 2 minutes.",
+        "Das Tool gibt diesen Namen selbst an; CopyPaste kann ihn nicht überprüfen. Erlaube nur Tools, die du selbst gestartet hast. Ohne Antwort wird die Anfrage nach 2 Minuten abgelehnt.",
+        "La herramienta indica este nombre por sí misma; CopyPaste no puede verificarlo. Permite solo herramientas que hayas iniciado tú. Sin respuesta, la solicitud se rechaza en 2 minutos.",
+        "L’outil indique lui-même ce nom ; CopyPaste ne peut pas le vérifier. N’autorisez que des outils que vous avez lancés vous-même. Sans réponse, la demande est refusée au bout de 2 minutes.",
+        "Lo strumento dichiara da sé questo nome; CopyPaste non può verificarlo. Consenti solo strumenti che hai avviato tu. Senza risposta, la richiesta viene negata dopo 2 minuti.",
+        "この名前はツール自身が申告したもので、CopyPaste では確認できません。自分で起動したツールだけを許可してください。応答がない場合、リクエストは 2 分後に拒否されます。",
+        "이 이름은 도구가 직접 알려 준 것으로, CopyPaste가 확인할 수 없습니다. 직접 실행한 도구만 허용하세요. 응답이 없으면 요청은 2분 후에 거부됩니다.",
+        "Narzędzie samo podaje tę nazwę; CopyPaste nie może jej zweryfikować. Zezwalaj tylko narzędziom uruchomionym przez Ciebie. Bez odpowiedzi żądanie zostanie odrzucone po 2 minutach.",
+        "A ferramenta informa esse nome por conta própria; o CopyPaste não pode verificá-lo. Permita apenas ferramentas que você mesmo abriu. Sem resposta, a solicitação é negada em 2 minutos.",
+        "Bu adı aracın kendisi bildirir; CopyPaste bunu doğrulayamaz. Yalnızca kendi başlattığınız araçlara izin verin. Yanıt verilmezse istek 2 dakika içinde reddedilir.",
+        "Цю назву повідомляє сам інструмент; CopyPaste не може її перевірити. Дозволяйте лише інструменти, які ви запустили самі. Без відповіді запит буде відхилено через 2 хвилини.",
+        "此名称由工具自行报告，CopyPaste 无法验证。只允许你自己启动的工具。如果不回应，请求将在 2 分钟后被拒绝。",
+    ],
+    // NameNote
+    [
+        "Tools report their own names; CopyPaste cannot verify them.",
+        "Tools geben ihre Namen selbst an; CopyPaste kann sie nicht überprüfen.",
+        "Las herramientas indican su propio nombre; CopyPaste no puede verificarlo.",
+        "Les outils indiquent eux-mêmes leur nom ; CopyPaste ne peut pas le vérifier.",
+        "Gli strumenti dichiarano da sé il proprio nome; CopyPaste non può verificarlo.",
+        "ツール名は各ツールが申告したもので、CopyPaste では確認できません。",
+        "도구 이름은 각 도구가 직접 알려 준 것으로, CopyPaste가 확인할 수 없습니다.",
+        "Narzędzia same podają swoje nazwy; CopyPaste nie może ich zweryfikować.",
+        "As ferramentas informam o próprio nome; o CopyPaste não pode verificá-lo.",
+        "Araçlar adlarını kendileri bildirir; CopyPaste bunları doğrulayamaz.",
+        "Інструменти самі повідомляють свої назви; CopyPaste не може їх перевірити.",
+        "工具名称由各工具自行报告，CopyPaste 无法验证。",
     ],
     // AllowOnce
     [

@@ -9,7 +9,10 @@ Install it from **Settings → Modules**, confirm its permissions, then open
 **Connect AI tool** and add the shown configuration to your AI tool. The tool
 starts `copypaste module connect copypaste.ai-tools mcp`, which carries MCP
 over the module's `mcp` endpoint. The first connection of a tool asks you in
-CopyPaste: **Allow once**, **Always allow**, or **Deny**. New connections can
+CopyPaste: **Allow once**, **Always allow**, or **Deny**. The name in the
+prompt is the one the tool reports about itself, and CopyPaste cannot verify
+it: **Always allow** trusts any program that connects under that name, and
+the prompt and **Connected tools** say so. New connections can
 only read; **Allow changes** in **Connected tools** adds clipboard writes,
 pins and new snippets. **Revoke** works from any of your devices.
 

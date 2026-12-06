@@ -196,6 +196,30 @@ fn approvals_remember_a_client_and_repeated_denials_stop_prompting() {
 }
 
 #[test]
+fn the_reported_client_name_is_shown_as_unverified() {
+    let h = Harness::new();
+    h.authorized("Claude", false);
+    // Any local program can claim a remembered name, so the user must not
+    // take it for an identity CopyPaste checked.
+    let body = h.fake.state().prompts[0].body.clone();
+    assert!(body.contains("cannot verify"), "{body}");
+    let view = run(
+        Some(&h.service),
+        &ModuleInvocation {
+            command: "connections".into(),
+            arguments: BTreeMap::new(),
+            preferences: BTreeMap::new(),
+        },
+    )
+    .unwrap();
+    assert!(matches!(
+        view.sections[0].items.last(),
+        Some(ViewItem::Row { title, actions, .. })
+            if title == text("en", Text::NameNote) && actions.is_empty()
+    ));
+}
+
+#[test]
 fn hidden_items_answer_like_missing_ones_and_the_log_holds_no_content() {
     let h = Harness::new();
     let hidden = h.fake.capture("alpha vault entry", LOCAL, 0);

@@ -92,13 +92,16 @@ pub(crate) fn connections(service: &Service, locale: &str) -> Result<ModuleView,
         .rev()
         .map(|grant| grant_row(locale, grant))
         .collect();
-    if items.is_empty() {
-        items.push(ViewItem::row(
+    // Rows are titled with the name each tool reported, which grants match on.
+    items.push(if items.is_empty() {
+        ViewItem::row(
             text(locale, Text::NoConnections).to_owned(),
             Some(text(locale, endpoint_hint()).to_owned()),
             Vec::new(),
-        ));
-    }
+        )
+    } else {
+        ViewItem::row(text(locale, Text::NameNote).to_owned(), None, Vec::new())
+    });
     Ok(ModuleView {
         sections: vec![ViewSection::new(
             Some(text(locale, Text::ConnectionsTitle).to_owned()),
