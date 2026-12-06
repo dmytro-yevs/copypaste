@@ -153,9 +153,21 @@ class _HistoryScreenState extends State<HistoryScreen> {
   }
 
   List<(String, double)> _mutationAnchors = const [];
+  bool _keepsListTop = false;
   int _restoreGeneration = 0;
 
+  /// Whether the list shows its first row, within a pixel.
+  bool get _atListTop {
+    final scroll = _scrollController;
+    if (scroll == null || !scroll.hasClients) return false;
+    final position = scroll.position;
+    return position.pixels <= position.minScrollExtent + 1;
+  }
+
   Future<Set<String>> _captureMutationAnchor() async {
+    // A list at its top stays there, so a clip that arrives above the first
+    // row shows whole instead of pushing the list down.
+    _keepsListTop = _atListTop;
     final list = _listKey.currentState;
     final extent = list?.visibleExtent;
     if (list == null || extent == null) return const {};
@@ -173,8 +185,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
 
   void _restoreMutationAnchor() {
     final anchors = _mutationAnchors;
-    if (anchors.isEmpty) return;
+    final keepsTop = _keepsListTop;
+    if (anchors.isEmpty && !keepsTop) return;
     _mutationAnchors = const [];
+    _keepsListTop = false;
     final generation = ++_restoreGeneration;
     void restore() {
       final list = _listKey.currentState;
@@ -188,10 +202,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
         }
         return;
       }
+      final position = scroll!.position;
+      if (keepsTop) {
+        if (position.pixels > position.minScrollExtent) {
+          scroll.jumpTo(position.minScrollExtent);
+        }
+        return;
+      }
       for (final (id, top) in anchors) {
         final span = list.rowSpan(id);
         if (span == null) continue;
-        final position = scroll!.position;
         scroll.jumpTo(
           (position.pixels + span.$1 - top).clamp(
             position.minScrollExtent,
@@ -212,8 +232,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final controller = _scrollController;
     if (controller == null || !controller.hasClients) return;
     final position = controller.position;
-    if (position.pixels <= position.minScrollExtent + 1 &&
-        widget.controller.window.canLoadPrevious) {
+    if (_atListTop && widget.controller.window.canLoadPrevious) {
       unawaited(widget.controller.window.loadPrevious());
     } else if (position.pixels >= position.maxScrollExtent - 360) {
       unawaited(widget.controller.window.loadMore());
