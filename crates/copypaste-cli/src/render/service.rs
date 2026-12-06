@@ -6,8 +6,8 @@
 //! label per line and reads top to bottom.
 
 use copypaste_ipc::{
-    CloudStatusData, CloudSyncData, ConfigApplied, EventData, EventKind, ExportData, StatusData,
-    PROTOCOL_VERSION,
+    CloudStatusData, CloudSyncData, ConfigApplied, EventData, EventKind, ExportData,
+    RuntimeEventData, StatusData, PROTOCOL_VERSION,
 };
 
 use super::relative_time;
@@ -94,7 +94,7 @@ fn yes_no(value: bool) -> String {
     if value { "on" } else { "off" }.to_string()
 }
 
-/// One line per change event, for `copypaste watch`.
+/// One line per change event, for `copypaste-cli watch`.
 pub fn event_text(event: &EventData) -> String {
     match event.event {
         // The capture case is called out because it is the one a person
@@ -116,6 +116,30 @@ pub fn event_text(event: &EventData) -> String {
             event.module_prompts.unwrap_or(0)
         ),
     }
+}
+
+/// One line per frame of `copypaste-cli watch --kind`.
+pub fn runtime_event_text(event: &RuntimeEventData) -> String {
+    let mut parts = Vec::new();
+    if let Some(change) = &event.change {
+        parts.push(event_text(change));
+    }
+    if let Some(status) = &event.capture {
+        parts.push(
+            if status.private_mode {
+                "private mode is on; nothing is captured"
+            } else if status.capture_running {
+                "capturing"
+            } else {
+                "capture stopped"
+            }
+            .to_string(),
+        );
+    }
+    if event.file_operation.is_some() || event.progress.is_some() {
+        parts.push("file transfers changed".to_string());
+    }
+    parts.join("; ")
 }
 
 /// Render `status` as an aligned key/value block.

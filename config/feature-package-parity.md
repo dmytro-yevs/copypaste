@@ -161,7 +161,7 @@ The owning work package (WP) follows the plan's section 8.
 | 45, 46 | U | No network crate in the transform dependency tree; log assertions |
 | 47 | N | Screen readers (T6, A2) |
 | Desktop selection hotkey and Services | X | Decision T2 |
-| CLI `copypaste transform` | X | Decision T4 |
+| CLI `copypaste-cli transform` | U | `list`, `pipelines` and `run`, which prints the result and copies or saves nothing (replaces the decision T4 exclusion) |
 | Tier 2 transforms | X | Decision T1 |
 
 ### 2.4 Content Rules (spec section 7)
