@@ -19,7 +19,8 @@ you already use, not an AI model of its own.
    permissions.
 2. In the module settings, open **Connect AI tool** and add the shown
    configuration to your AI tool (MCP JSON, Claude Code, Codex or VS Code).
-   The configuration starts the CopyPaste command-line tool with
+   The configuration starts the CopyPaste command-line tool, `copypaste-cli`,
+   by its full path in the installed app, with
    `module connect copypaste.ai-tools mcp`.
 3. Restart the AI tool or open a new session.
 4. The first time the tool connects, CopyPaste asks: **Allow once**,
@@ -75,6 +76,9 @@ one-time codes from the text it returns.
   approve again when CopyPaste asks.
 - **On Android, Connect AI tool shows no configuration**: connect your AI tool
   on a Mac, Windows or Linux computer instead.
+- **Linux AppImage**: the AppImage has no fixed path, so the configuration
+  names `copypaste-cli` on `PATH`. Install the deb or rpm package, which adds
+  `/usr/bin/copypaste-cli`.
 
 ## For developers
 
