@@ -172,6 +172,26 @@ class MainActivity : FlutterActivity() {
             }
         }
 
+        /** A copy's forms in one clip; see [AndroidClipboardWriter.writeForms]. */
+        @Keep
+        @JvmStatic
+        fun writeClipboardForms(
+            text: String?,
+            html: String?,
+            image: ByteArray?,
+            imageName: String?,
+            imageType: String?,
+            secret: Boolean,
+            transient: Boolean,
+        ): Boolean {
+            val context = instance ?: return false
+            return AndroidClipboardWriter.writeForms(context, text, html, image, imageName, imageType, secret).also { written ->
+                if (written && ClipboardWriteFeedback.of(received = false, transient) == ClipboardWriteFeedback.Copied) {
+                    runCatching { AndroidCaptureFeedback.onCopied() }
+                }
+            }
+        }
+
         @Keep
         @JvmStatic
         fun writeClipboardBinary(

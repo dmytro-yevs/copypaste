@@ -1001,6 +1001,48 @@ impl copypaste_runtime::ClipboardWriter for AndroidClipboard {
         self.write_native(payload, content_type, false, options)
     }
 
+    /// Plain text or an image offered with HTML and one image in one clip
+    /// item. Android has no clipboard convention for RTF or link lists, so
+    /// those extras stay in history only.
+    fn write_with_extras(
+        &self,
+        payload: &copypaste_core::ClipboardPayload,
+        content_type: &str,
+        extras: &[copypaste_core::Representation],
+        options: copypaste_runtime::WriteOptions,
+    ) -> Result<(), copypaste_core::ClipboardWriteError> {
+        let html = extras
+            .iter()
+            .find(|rep| rep.content_type == copypaste_ipc::content_type::HTML)
+            .and_then(copypaste_core::Representation::text);
+        let image = extras
+            .iter()
+            .find(|rep| rep.content_type.starts_with("image/"))
+            .map(|rep| (rep.content_type.as_str(), rep.bytes.as_slice()));
+        let (text, image) = match payload {
+            copypaste_core::ClipboardPayload::Text(text)
+                if content_type == copypaste_ipc::content_type::TEXT
+                    && (html.is_some() || image.is_some()) =>
+            {
+                (Some(text.as_str()), image)
+            }
+            copypaste_core::ClipboardPayload::Image {
+                content_type,
+                bytes,
+            } if html.is_some() => (None, Some((content_type.as_str(), bytes.as_slice()))),
+            _ => return self.write(payload, content_type, options),
+        };
+        let vm = JAVA_VM
+            .get()
+            .ok_or(copypaste_core::ClipboardWriteError::Failed)?;
+        let mut env = vm
+            .attach_current_thread()
+            .map_err(|_| copypaste_core::ClipboardWriteError::Failed)?;
+        call_forms(&mut env, text, html, image, options)
+            .then_some(())
+            .ok_or(copypaste_core::ClipboardWriteError::Failed)
+    }
+
     fn write_received(
         &self,
         payload: &copypaste_core::ClipboardPayload,
@@ -1087,11 +1129,7 @@ impl AndroidClipboard {
             } => call_binary(
                 &mut env,
                 bytes,
-                match content_type.as_str() {
-                    "image/png" => "copypaste-image.png",
-                    "image/tiff" => "copypaste-image.tiff",
-                    _ => "copypaste-image",
-                },
+                image_filename(content_type),
                 content_type,
                 received,
                 options,
@@ -1195,6 +1233,78 @@ fn string_array<'local>(
 
 fn jni_bool(value: bool) -> JValue<'static, 'static> {
     JValue::Bool(if value { JNI_TRUE } else { JNI_FALSE })
+}
+
+/// The name an image is published under, so receiving apps see its type.
+fn image_filename(content_type: &str) -> &'static str {
+    use copypaste_ipc::content_type::{
+        IMAGE_BMP, IMAGE_GIF, IMAGE_JPEG, IMAGE_PNG, IMAGE_TIFF, IMAGE_WEBP,
+    };
+    match content_type {
+        IMAGE_PNG => "copypaste-image.png",
+        IMAGE_JPEG => "copypaste-image.jpg",
+        IMAGE_GIF => "copypaste-image.gif",
+        IMAGE_WEBP => "copypaste-image.webp",
+        IMAGE_TIFF => "copypaste-image.tiff",
+        IMAGE_BMP => "copypaste-image.bmp",
+        _ => "copypaste-image",
+    }
+}
+
+fn optional_string<'local>(
+    env: &JNIEnv<'local>,
+    value: Option<&str>,
+) -> jni::errors::Result<JObject<'local>> {
+    value.map_or(Ok(JObject::null()), |value| {
+        env.new_string(value).map(JObject::from)
+    })
+}
+
+/// One clip item with plain text, HTML and an image; absent forms are null.
+fn call_forms(
+    env: &mut JNIEnv,
+    text: Option<&str>,
+    html: Option<&str>,
+    image: Option<(&str, &[u8])>,
+    options: copypaste_runtime::WriteOptions,
+) -> bool {
+    let Some(class) = CLIPBOARD_HOST_CLASS.get() else {
+        return false;
+    };
+    let image_type = image.map(|(content_type, _)| content_type);
+    let (Ok(text), Ok(html), Ok(name), Ok(image_type)) = (
+        optional_string(env, text),
+        optional_string(env, html),
+        optional_string(env, image_type.map(image_filename)),
+        optional_string(env, image_type),
+    ) else {
+        return false;
+    };
+    let bytes = match image.map(|(_, bytes)| env.byte_array_from_slice(bytes)) {
+        Some(Ok(bytes)) => JObject::from(bytes),
+        Some(Err(_)) => return false,
+        None => JObject::null(),
+    };
+    let written = env
+        .call_static_method(
+            class,
+            "writeClipboardForms",
+            "(Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;ZZ)Z",
+            &[
+                JValue::Object(&text),
+                JValue::Object(&html),
+                JValue::Object(&bytes),
+                JValue::Object(&name),
+                JValue::Object(&image_type),
+                jni_bool(options.secret),
+                jni_bool(options.transient),
+            ],
+        )
+        .and_then(|value| value.z());
+    if written.is_err() {
+        let _ = env.exception_clear();
+    }
+    written.unwrap_or(false)
 }
 
 fn call_text(

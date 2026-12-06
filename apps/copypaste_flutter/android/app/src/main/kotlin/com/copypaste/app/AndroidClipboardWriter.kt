@@ -59,17 +59,59 @@ internal object AndroidClipboardWriter {
         // Each published URI must keep its bytes when another clip arrives.
         var staged: File? = null
         val written = runCatching {
-            val directory = File(context.cacheDir, "clipboard/${UUID.randomUUID()}").also { it.mkdirs() }
-            val file = File(directory, safeFileName(filename, fallback = "copypaste"))
-            staged = file
+            val file = stagedFile(context, filename).also { staged = it }
             file.writeBytes(bytes)
-            val uri = FileProvider.getUriForFile(context, "${context.packageName}.clipboard", file)
-            ClipData(ClipDescription(label, arrayOf(mimeType)), ClipData.Item(uri))
+            ClipData(ClipDescription(label, arrayOf(mimeType)), ClipData.Item(publishedUri(context, file)))
         }.getOrNull()?.let { clip -> write(context, clip, SharedPreferencesClipboardOwnerReceiptStore, staged, secret) } == true
         if (!written) staged?.parentFile?.deleteRecursively()
         AndroidClipboardCache.scheduleCleanup(context)
         return written
     }
+
+    /**
+     * One item offering [text], [html] and an image together, so the target
+     * takes the richest form it supports. Without [text] the item's text is
+     * derived from [html]; HTML holding nothing but the image is left out.
+     */
+    fun writeForms(
+        context: Context,
+        text: String?,
+        html: String?,
+        image: ByteArray?,
+        imageName: String?,
+        imageType: String?,
+        secret: Boolean = false,
+    ): Boolean {
+        var staged: File? = null
+        val written = runCatching {
+            val plain = text ?: html?.let { plainText(it) }?.takeIf { it.isNotBlank() }
+            val rich = html?.takeIf { plain != null }
+            val uri = if (image == null || imageType == null) null else {
+                val file = stagedFile(context, imageName.orEmpty()).also { staged = it }
+                file.writeBytes(image)
+                publishedUri(context, file)
+            }
+            require(plain != null || uri != null)
+            val types = listOfNotNull(
+                if (rich != null) ClipDescription.MIMETYPE_TEXT_HTML else plain?.let { ClipDescription.MIMETYPE_TEXT_PLAIN },
+                imageType?.takeIf { uri != null },
+            )
+            ClipData(ClipDescription(label, types.toTypedArray()), ClipData.Item(plain, rich, null, uri))
+        }.getOrNull()?.let { clip -> write(context, clip, SharedPreferencesClipboardOwnerReceiptStore, staged, secret) } == true
+        if (!written) staged?.parentFile?.deleteRecursively()
+        AndroidClipboardCache.scheduleCleanup(context)
+        return written
+    }
+
+    /** The text [html] shows, without the placeholders of its images. */
+    fun plainText(html: String): String =
+        Html.fromHtml(html, Html.FROM_HTML_MODE_LEGACY).toString().replace("\uFFFC", "").trim()
+
+    private fun stagedFile(context: Context, filename: String): File =
+        File(File(context.cacheDir, "clipboard/${UUID.randomUUID()}").also { it.mkdirs() }, safeFileName(filename, fallback = "copypaste"))
+
+    private fun publishedUri(context: Context, file: File): Uri =
+        FileProvider.getUriForFile(context, "${context.packageName}.clipboard", file)
 
     fun writeFile(context: Context, path: String, filename: String, mimeType: String, secret: Boolean = false): Boolean =
         writeFiles(context, listOf(path), filename, mimeType, secret)
