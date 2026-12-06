@@ -68,6 +68,7 @@ class SettingsScreen extends StatefulWidget {
     this.windowMaterial,
     this.appearance,
     this.storage,
+    this.onClearHistory,
   });
 
   final SettingsController controller;
@@ -85,6 +86,9 @@ class SettingsScreen extends StatefulWidget {
   /// The theme mode and accent of every window.
   final AppAppearance? appearance;
   final StorageMaintenanceController? storage;
+
+  /// Deletes every unpinned clip, offered in Settings > Data.
+  final Future<bool> Function()? onClearHistory;
 
   /// Feature-owned section content, in the order it renders.
   final List<SettingsFeatureSection> featureSections;
@@ -198,6 +202,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         controller: widget.controller,
         storage: widget.storage,
         devicePreferences: widget.devicePreferences,
+        onClearHistory: widget.onClearHistory,
       ),
       ModulesSettingsSection(
         keys: _keys,

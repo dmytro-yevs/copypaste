@@ -19,6 +19,7 @@ import '../features/history/controller/history_controller.dart';
 import '../features/history/view/history_screen.dart';
 import '../features/settings/controller/quick_paste_settings_controller.dart';
 import '../features/settings/controller/settings_controller.dart';
+import '../features/settings/controller/settings_navigation_state.dart';
 import '../features/settings/controller/launch_at_login_controller.dart';
 import '../features/settings/controller/storage_maintenance_controller.dart';
 import 'device_preferences.dart';
@@ -238,6 +239,12 @@ class CopyPasteApp extends StatelessWidget {
                       : HistoryScreen(
                           controller: historyController!,
                           findRequests: navigation.historyFindRequests,
+                          onOpenTransforms: features == null
+                              ? null
+                              : () => features!.openSettings(
+                                  SettingsSectionId.transforms,
+                                ),
+                          quickPasteShortcut: features?.quickPasteShortcut,
                           onDrawerVisibilityChanged:
                               navigation.handleDrawerVisibilityChanged,
                         ),
@@ -274,6 +281,8 @@ class CopyPasteApp extends StatelessWidget {
                           moduleServices: features?.moduleServices,
                           storage: storage,
                           devicePreferences: devicePreferences,
+                          onClearHistory:
+                              historyController?.mutations.deleteAll,
                           appearance: appearance,
                           windowMaterial: windowMaterial,
                         ),
