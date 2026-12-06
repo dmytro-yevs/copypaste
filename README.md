@@ -65,6 +65,18 @@ it. CopyPaste is not on Google Play, so the device's protection may step in:
 - **CopyPaste SMS.** In some countries Play Protect blocks apps that read SMS when
   they come from a browser, messenger, or file manager, so the SMS companion app
   cannot be installed there that way. Only the SMS Codes module needs it.
+- **CopyPaste Access.** An optional second app from the same release,
+  `CopyPaste-v<version>-android-access.apk`, signed with the same key. It is one more
+  background capture method next to ADB/Shizuku and polling: its accessibility
+  service notices copies, so CopyPaste saves them with their source app and an
+  excluded app is skipped instead of pausing capture. It reads only the app in
+  front, the label of a tapped control, and "copied" notices, and keeps nothing.
+  On Android 13 and later, turning it on may be blocked for an app installed from a
+  file: open **Settings → Apps → CopyPaste Access → ⋮ → Allow restricted settings**,
+  then turn it on in **Settings → Accessibility**. In some countries Play Protect
+  blocks accessibility apps installed from a browser, messenger, or file manager, and
+  Android's Advanced Protection turns off accessibility services that are not
+  accessibility tools; use ADB, Shizuku, or polling capture there.
 
 ## History organization
 
