@@ -55,6 +55,7 @@ class AndroidQuickAccessState {
     required this.widgetCount,
     this.shortcutPinSupported = false,
     required this.panelOptions,
+    this.shareTargetEnabled = true,
   });
 
   /// The clips keyboard is turned on in the system keyboard settings.
@@ -74,6 +75,9 @@ class AndroidQuickAccessState {
   /// The launcher accepts pinned shortcut requests.
   final bool shortcutPinSupported;
   final Map<AndroidPanelOption, bool> panelOptions;
+
+  /// The share sheet offers "Add to Paste Queue".
+  final bool shareTargetEnabled;
 
   bool option(AndroidPanelOption option) =>
       panelOptions[option] ?? option.defaultValue;
@@ -100,6 +104,8 @@ abstract interface class AndroidQuickAccessGateway {
     AndroidPanelOption option,
     bool enabled,
   );
+
+  Future<AndroidQuickAccessState> setShareTarget(bool enabled);
 }
 
 class MethodChannelAndroidQuickAccessGateway
@@ -147,6 +153,10 @@ class MethodChannelAndroidQuickAccessGateway
     bool enabled,
   ) => _state('setPanelOption', {'option': option.wire, 'enabled': enabled});
 
+  @override
+  Future<AndroidQuickAccessState> setShareTarget(bool enabled) =>
+      _state('setShareTarget', {'enabled': enabled});
+
   Future<AndroidQuickAccessState> _state(
     String method, [
     Map<String, Object?>? arguments,
@@ -175,6 +185,7 @@ class MethodChannelAndroidQuickAccessGateway
         for (final option in AndroidPanelOption.values)
           option: options[option.wire] as bool? ?? option.defaultValue,
       }),
+      shareTargetEnabled: raw['shareTargetEnabled'] as bool? ?? true,
     );
   }
 }

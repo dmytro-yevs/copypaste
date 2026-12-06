@@ -5070,6 +5070,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'écran d\'accueil widget lanceur récents';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue dans le menu Partager';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Affiche « Ajouter à la file de collage » quand vous partagez du texte ou des images.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'partager menu envoyer file collage paste queue ajouter';
+
+  @override
   String get snippetsClipTooLarge =>
       'Trop volumineux pour être modifié. Cet élément s\'ouvre en lecture seule.';
 

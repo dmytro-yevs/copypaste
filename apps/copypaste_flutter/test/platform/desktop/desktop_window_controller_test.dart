@@ -383,6 +383,23 @@ void main() {
       expect(host.showAndFocusCalls, 1);
     });
 
+    test('hides to the tray for a paste only when the tray is ready', () async {
+      final host = _FakeDesktopWindowHost(failedTrayInitializations: 1);
+      final controller = DesktopWindowController(
+        host: host,
+        geometryStore: _FakeGeometryStore(),
+      );
+
+      await controller.initialize();
+      expect(await controller.hideToTray(), isFalse);
+      expect(host.hideCalls, 0);
+
+      await controller.retry();
+      expect(await controller.hideToTray(), isTrue);
+      expect(host.hideCalls, 1);
+      expect(controller.isVisible.value, isFalse);
+    });
+
     test('retries tray setup without duplicating window setup', () async {
       final host = _FakeDesktopWindowHost(failedTrayInitializations: 1);
       final controller = DesktopWindowController(

@@ -13,6 +13,7 @@ class QuickAccessSettingsTargets {
   static const autoReturnId = 'result-quick-access-auto-return';
   static const tilesId = 'result-quick-access-tiles';
   static const widgetId = 'result-quick-access-widget';
+  static const shareTargetId = 'result-quick-access-share-target';
   static const shortcutsId = 'result-quick-access-shortcuts';
 
   final keyboard = GlobalKey(debugLabel: keyboardId);
@@ -20,6 +21,7 @@ class QuickAccessSettingsTargets {
   final autoReturn = GlobalKey(debugLabel: autoReturnId);
   final tiles = GlobalKey(debugLabel: tilesId);
   final widget = GlobalKey(debugLabel: widgetId);
+  final shareTarget = GlobalKey(debugLabel: shareTargetId);
   final shortcuts = GlobalKey(debugLabel: shortcutsId);
 
   List<SettingsSearchTarget> searchTargets(BuildContext context) {
@@ -73,6 +75,13 @@ class QuickAccessSettingsTargets {
         l10n.quickAccessWidgetTitle,
         l10n.quickAccessWidgetDescription,
         l10n.quickAccessWidgetKeywords,
+      ),
+      target(
+        shareTargetId,
+        shareTarget,
+        l10n.quickAccessShareTargetTitle,
+        l10n.quickAccessShareTargetDescription,
+        l10n.quickAccessShareTargetKeywords,
       ),
       target(
         shortcutsId,

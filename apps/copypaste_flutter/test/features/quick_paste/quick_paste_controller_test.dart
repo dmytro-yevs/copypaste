@@ -3803,7 +3803,10 @@ void main() {
         createQueue: (hideWindow) => PasteQueueController(
           repository: FakePasteQueueRepository(),
           pasteHost: FakeForegroundPasteHost(),
-          hideWindow: hideWindow,
+          hideWindow: () async {
+            await hideWindow();
+            return true;
+          },
         ),
       );
       addTearDown(controller.dispose);

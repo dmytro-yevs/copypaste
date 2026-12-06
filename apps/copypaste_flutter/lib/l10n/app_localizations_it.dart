@@ -5069,6 +5069,17 @@ class AppLocalizationsIt extends AppLocalizations {
       'schermata home widget launcher recenti';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue nel menu Condividi';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Mostra «Aggiungi alla coda di incolla» quando condividi testo o immagini.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'condividi menu invia coda incolla paste queue aggiungi';
+
+  @override
   String get snippetsClipTooLarge =>
       'Troppo grande per essere modificato. Questo elemento si apre in sola lettura.';
 

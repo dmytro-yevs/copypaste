@@ -5051,6 +5051,17 @@ class AppLocalizationsUk extends AppLocalizations {
       'головний екран віджет лаунчер останні';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue у меню «Поділитися»';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Показує «Додати до черги вставлення», коли ви ділитеся текстом або зображенням.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'поділитися меню надіслати черга вставлення paste queue додати';
+
+  @override
   String get snippetsClipTooLarge =>
       'Завеликий для редагування. Цей кліп відкривається лише для читання.';
 

@@ -4588,6 +4588,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickAccessWidgetKeywords => '主屏幕 小组件 启动器 最近';
 
   @override
+  String get quickAccessShareTargetTitle => '分享菜单中的 Paste Queue';
+
+  @override
+  String get quickAccessShareTargetDescription => '分享文本或图片时显示“添加到粘贴队列”。';
+
+  @override
+  String get quickAccessShareTargetKeywords => '分享 菜单 发送 队列 粘贴 paste queue 添加';
+
+  @override
   String get snippetsClipTooLarge => '内容过大，无法编辑。此剪贴项以只读方式打开。';
 
   @override

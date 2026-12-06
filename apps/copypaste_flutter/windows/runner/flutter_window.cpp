@@ -432,6 +432,9 @@ bool FlutterWindow::OnCreate() {
           } else if (call.method_name() == "accessibilityGranted" ||
                      call.method_name() == "requestAccessibility") {
             result->Success(flutter::EncodableValue(true));
+          } else if (call.method_name() == "activatePreviousApp") {
+            // Hiding the foreground window already activated the one below it.
+            result->Success(flutter::EncodableValue(true));
           } else if (call.method_name() == "dispose") {
             CloseQuickPasteContext();
             result->Success(flutter::EncodableValue(true));

@@ -13,6 +13,27 @@ where
     u32::deserialize(deserializer).map(Some)
 }
 
+/// Skips capability kinds this build does not know, so a daemon that still
+/// reports a retired kind, or one added later, keeps its status readable.
+fn deserialize_known_capabilities<'de, D>(
+    deserializer: D,
+) -> Result<BTreeMap<PlatformCapability, CapabilityStatus>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::{value, IntoDeserializer};
+    let reported = BTreeMap::<String, CapabilityStatus>::deserialize(deserializer)?;
+    Ok(reported
+        .into_iter()
+        .filter_map(|(kind, status)| {
+            let kind: value::StringDeserializer<value::Error> = kind.into_deserializer();
+            PlatformCapability::deserialize(kind)
+                .ok()
+                .map(|kind| (kind, status))
+        })
+        .collect())
+}
+
 mod cloud;
 mod device;
 
@@ -497,8 +518,6 @@ pub enum PlatformCapability {
     GlobalShortcuts,
     QuickPaste,
     SecureStorage,
-    DesktopIntegration,
-    Updates,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -547,7 +566,11 @@ pub struct StatusData {
     #[serde(default)]
     pub capture_revision: u64,
     /// Current platform probes. Empty means an older daemon did not report them.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        deserialize_with = "deserialize_known_capabilities"
+    )]
     pub platform_capabilities: BTreeMap<PlatformCapability, CapabilityStatus>,
     #[serde(default)]
     pub sync_status: crate::SyncStatus,

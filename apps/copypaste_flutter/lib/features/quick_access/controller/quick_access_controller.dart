@@ -68,6 +68,12 @@ class QuickAccessController extends ChangeNotifier {
         return true;
       });
 
+  Future<void> setShareTarget(bool enabled) => _perform(() async {
+    final next = await _gateway.setShareTarget(enabled);
+    if (!_disposed) _state = next;
+    return true;
+  });
+
   Future<void> _perform(Future<bool> Function() action) async {
     if (_busy || _disposed) return;
     _busy = true;

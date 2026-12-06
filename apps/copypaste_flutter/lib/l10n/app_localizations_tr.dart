@@ -4947,6 +4947,17 @@ class AppLocalizationsTr extends AppLocalizations {
   String get quickAccessWidgetKeywords => 'ana ekran widget başlatıcı son';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paylaş menüsünde Paste Queue';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Metin veya görsel paylaşırken “Yapıştırma kuyruğuna ekle” seçeneğini gösterir.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'paylaş menü gönder kuyruk yapıştırma paste queue ekle';
+
+  @override
   String get snippetsClipTooLarge =>
       'Düzenlemek için çok büyük. Bu öğe salt okunur açılır.';
 

@@ -18,8 +18,6 @@ enum LinuxCapabilityKind {
   globalShortcuts,
   quickPaste,
   secureStorage,
-  desktopIntegration,
-  updates,
 }
 
 enum LinuxCapabilityState {
@@ -352,8 +350,6 @@ class MethodChannelLinuxIntegrationPort implements LinuxIntegrationPort {
           'global_shortcuts' => LinuxCapabilityKind.globalShortcuts,
           'quick_paste' => LinuxCapabilityKind.quickPaste,
           'secure_storage' => LinuxCapabilityKind.secureStorage,
-          'desktop_integration' => LinuxCapabilityKind.desktopIntegration,
-          'updates' => LinuxCapabilityKind.updates,
           _ => null,
         };
         // An unknown or invalid entry is skipped without losing the report.

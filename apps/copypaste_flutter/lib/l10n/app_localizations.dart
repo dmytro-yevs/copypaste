@@ -8343,6 +8343,24 @@ abstract class AppLocalizations {
   /// **'home screen widget launcher recent'**
   String get quickAccessWidgetKeywords;
 
+  /// Setting row title: whether the Android Share menu offers Add to Paste Queue. Keep 'Paste Queue' as the feature name.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste Queue in Share menu'**
+  String get quickAccessShareTargetTitle;
+
+  /// Setting row description; quote the Android share entry label 'Add to Paste Queue' as it appears in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows Add to Paste Queue when you share text or images.'**
+  String get quickAccessShareTargetDescription;
+
+  /// Space-separated search keywords for the Share menu row; translate and add local synonyms.
+  ///
+  /// In en, this message translates to:
+  /// **'share sheet menu send paste queue add'**
+  String get quickAccessShareTargetKeywords;
+
   /// Notice in the clip editor for clips over 256 KB.
   ///
   /// In en, this message translates to:

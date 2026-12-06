@@ -4714,6 +4714,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get quickAccessWidgetKeywords => 'ホーム画面 ウィジェット ランチャー 最近';
 
   @override
+  String get quickAccessShareTargetTitle => '共有メニューの Paste Queue';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'テキストや画像を共有するときに「貼り付けキューに追加」を表示します。';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      '共有 メニュー 送信 キュー 貼り付け paste queue 追加';
+
+  @override
   String get snippetsClipTooLarge => '大きすぎるため編集できません。このクリップは読み取り専用で開きます。';
 
   @override

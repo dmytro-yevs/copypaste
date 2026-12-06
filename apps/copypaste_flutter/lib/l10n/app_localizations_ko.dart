@@ -4693,6 +4693,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickAccessWidgetKeywords => '홈 화면 위젯 런처 최근';
 
   @override
+  String get quickAccessShareTargetTitle => '공유 메뉴의 Paste Queue';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      '텍스트나 이미지를 공유할 때 ‘붙여넣기 대기열에 추가’를 표시합니다.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      '공유 메뉴 보내기 대기열 붙여넣기 paste queue 추가';
+
+  @override
   String get snippetsClipTooLarge => '너무 커서 편집할 수 없습니다. 이 클립은 읽기 전용으로 열립니다.';
 
   @override
