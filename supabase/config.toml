@@ -66,6 +66,12 @@ double_confirm_changes = true
 # unverified address can hold an account.
 enable_confirmations = false
 
+# The app has no web page to land on, so the reset mail carries the code the
+# user types into "Reset password". A hosted project needs the same template.
+[auth.email.template.recovery]
+subject = "Your CopyPaste password reset code"
+content_path = "./supabase/templates/recovery.html"
+
 [auth.sms]
 enable_signup = false
 enable_confirmations = false

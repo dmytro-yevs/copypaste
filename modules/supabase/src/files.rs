@@ -7,11 +7,14 @@ use copypaste_clock::now_ms;
 use copypaste_cloud::credentials::CredentialState;
 use copypaste_cloud::crypto::file::{FileKeys, FileManifest, OBJECT_PLAINTEXT_BYTES};
 use copypaste_cloud::storage::{object_path, StorageError, SupabaseStorage};
+use copypaste_cloud::SupabaseRest;
 use copypaste_sync::host::{CloudFileFetch, CloudFileUpload, FileBytes, SyncHostRequest};
 use serde_json::{json, Value};
 
 /// Objects follow the cloud row TTL.
 const TTL_MS: i64 = 24 * 60 * 60 * 1000;
+/// Names per Storage delete request.
+const DELETE_BATCH: usize = 256;
 /// The bucket policy refuses an account's 513th object.
 const MAX_OBJECTS: u64 = 512;
 /// Bounds the plaintext a round uploads.
@@ -376,6 +379,34 @@ impl FileStore {
             }
         }
         Ledger(Vec::new()).save(host);
+    }
+
+    /// Removes every file object of the account, other devices' uploads
+    /// included, and forgets this device's record of them.
+    pub async fn delete_account_objects(
+        &self,
+        host: &HostStore,
+        rest: &SupabaseRest,
+        token: &str,
+    ) -> Result<(), String> {
+        // An upload that lands during the first pass is caught by the second.
+        for _ in 0..2 {
+            let names = rest
+                .cloud_file_names(token)
+                .await
+                .map_err(crate::rest_error)?;
+            if names.is_empty() {
+                break;
+            }
+            for batch in names.chunks(DELETE_BATCH) {
+                self.storage
+                    .delete(token, batch)
+                    .await
+                    .map_err(|_| "Cloud files could not be deleted. Try again.")?;
+            }
+        }
+        Ledger(Vec::new()).save(host);
+        Ok(())
     }
 }
 
