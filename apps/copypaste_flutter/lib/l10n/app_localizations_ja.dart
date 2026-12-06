@@ -664,6 +664,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get platformFilesOnlyRegular => 'インポートできるのは通常のファイルのみです。';
 
   @override
+  String get platformFilePickerBusy => 'ファイル選択画面はすでに開いています。';
+
+  @override
+  String get platformFilePickerClosed => 'ファイル選択画面が閉じられました。';
+
+  @override
+  String get platformFolderSelectionFailed => 'フォルダを選択できませんでした。';
+
+  @override
+  String get platformFolderUnavailable => '選択したフォルダを使用できませんでした。';
+
+  @override
+  String get platformFileOverSizeLimit => 'ファイルが設定のサイズ上限を超えています。';
+
+  @override
+  String get platformFileReadFailed => 'ファイルを読み取れませんでした。アクセス権と空き容量を確認してください。';
+
+  @override
+  String get platformSelectedFilesUnreadable => '選択したファイルを読み取れませんでした。';
+
+  @override
   String get platformModulesUnavailable => 'このデバイスではモジュールを利用できません。';
 
   @override
@@ -671,6 +692,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get platformSmsAccessVerifyFailed => 'SMS へのアクセスを確認できませんでした。';
+
+  @override
+  String get platformSmsAppMissing => '先に CopyPaste SMS をインストールしてください。';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Shizuku を起動するか、ADB の設定コマンドを使用してください。';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'SMS へのアクセスが許可されませんでした。権限を確認するか、ADB で設定してください。';
+
+  @override
+  String get platformSmsAppDownloadFailed => 'CopyPaste SMS のダウンロードを開けませんでした。';
 
   @override
   String get platformUpdatesUnavailableHere => 'ここではアプリのアップデートを利用できません。';
@@ -691,6 +726,32 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get platformUpdateMacosUnsupported => 'この macOS 環境では自動アップデートできません。';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'ここでアップデートするには、署名済みの CopyPaste をインストールしてください。';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'ここでアップデートするには、書き込み可能な AppImage として CopyPaste をインストールしてください。';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'このアーキテクチャでは自動アップデートを利用できません。';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'このインストールには信頼できるパッケージの提供元がありません。';
+
+  @override
+  String get platformUpdatePackageSourceInvalid => 'このインストールのパッケージ情報が無効です。';
+
+  @override
+  String get platformUpdatePackageKitUnavailable => 'PackageKit サービスを利用できません。';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'このシステムの PackageKit はローカルパッケージをインストールできません。';
 
   @override
   String get platformUpdateStartFailed => 'CopyPaste はアップデートを開始できませんでした。';

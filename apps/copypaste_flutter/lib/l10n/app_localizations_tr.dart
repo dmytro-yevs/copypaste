@@ -708,6 +708,29 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yalnızca normal dosyalar içe aktarılabilir.';
 
   @override
+  String get platformFilePickerBusy => 'Dosya seçici zaten açık.';
+
+  @override
+  String get platformFilePickerClosed => 'Dosya seçici kapatıldı.';
+
+  @override
+  String get platformFolderSelectionFailed => 'Klasör seçilemedi.';
+
+  @override
+  String get platformFolderUnavailable => 'Seçilen klasör kullanılamadı.';
+
+  @override
+  String get platformFileOverSizeLimit =>
+      'Dosya, Ayarlar\'daki boyut sınırını aşıyor.';
+
+  @override
+  String get platformFileReadFailed =>
+      'Dosya okunamadı. Erişimi ve boş alanı kontrol edin.';
+
+  @override
+  String get platformSelectedFilesUnreadable => 'Seçilen dosyalar okunamadı.';
+
+  @override
   String get platformModulesUnavailable =>
       'Modüller bu cihazda kullanılamıyor.';
 
@@ -717,6 +740,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get platformSmsAccessVerifyFailed => 'SMS erişimi doğrulanamadı.';
+
+  @override
+  String get platformSmsAppMissing => 'Önce CopyPaste SMS\'i yükleyin.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Shizuku\'yu başlatın veya ADB kurulum komutlarını kullanın.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'SMS erişimi verilmedi. İzinleri kontrol edin veya ADB kurulumunu kullanın.';
+
+  @override
+  String get platformSmsAppDownloadFailed =>
+      'CopyPaste SMS indirmesi açılamadı.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -741,6 +779,34 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       'Bu macOS kurulumu otomatik olarak güncellenemez.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'Buradan güncellemek için imzalı bir CopyPaste sürümü yükleyin.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'Buradan güncellemek için CopyPaste\'i yazılabilir AppImage olarak yükleyin.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'Bu mimari için otomatik güncellemeler kullanılamıyor.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'Bu kurulumun güvenilir bir paket kaynağı yok.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid =>
+      'Bu kurulumun paket bilgileri geçersiz.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'PackageKit hizmeti kullanılamıyor.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'PackageKit bu sistemde yerel paket yükleyemiyor.';
 
   @override
   String get platformUpdateStartFailed => 'CopyPaste güncellemeyi başlatamadı.';

@@ -726,6 +726,32 @@ class AppLocalizationsIt extends AppLocalizations {
       'È possibile importare solo file normali.';
 
   @override
+  String get platformFilePickerBusy => 'Il selettore di file è già aperto.';
+
+  @override
+  String get platformFilePickerClosed => 'Il selettore di file è stato chiuso.';
+
+  @override
+  String get platformFolderSelectionFailed =>
+      'Impossibile selezionare una cartella.';
+
+  @override
+  String get platformFolderUnavailable =>
+      'Impossibile usare la cartella selezionata.';
+
+  @override
+  String get platformFileOverSizeLimit =>
+      'Il file supera il limite di dimensione delle Impostazioni.';
+
+  @override
+  String get platformFileReadFailed =>
+      'Impossibile leggere il file. Controlla l\'accesso e lo spazio libero.';
+
+  @override
+  String get platformSelectedFilesUnreadable =>
+      'Impossibile leggere i file selezionati.';
+
+  @override
   String get platformModulesUnavailable =>
       'I moduli non sono disponibili su questo dispositivo.';
 
@@ -736,6 +762,21 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get platformSmsAccessVerifyFailed =>
       'Impossibile verificare l\'accesso agli SMS.';
+
+  @override
+  String get platformSmsAppMissing => 'Installa prima CopyPaste SMS.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Avvia Shizuku o usa i comandi di configurazione ADB.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'Accesso agli SMS non concesso. Controlla i permessi o usa ADB.';
+
+  @override
+  String get platformSmsAppDownloadFailed =>
+      'Impossibile aprire il download di CopyPaste SMS.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -760,6 +801,34 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       'Questa installazione macOS non può aggiornarsi automaticamente.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'Installa una versione firmata di CopyPaste per aggiornarla qui.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'Installa CopyPaste come AppImage scrivibile per aggiornarlo qui.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'Gli aggiornamenti automatici non sono disponibili per questa architettura.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'Questa installazione non ha un\'origine del pacchetto attendibile.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid =>
+      'I dati del pacchetto di questa installazione non sono validi.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'Il servizio PackageKit non è disponibile.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'PackageKit non può installare pacchetti locali su questo sistema.';
 
   @override
   String get platformUpdateStartFailed =>

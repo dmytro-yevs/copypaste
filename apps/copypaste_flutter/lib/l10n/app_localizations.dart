@@ -1276,6 +1276,48 @@ abstract class AppLocalizations {
   /// **'Only regular files can be imported.'**
   String get platformFilesOnlyRegular;
 
+  /// Error shown when the user opens the system file picker while it is already open.
+  ///
+  /// In en, this message translates to:
+  /// **'The file picker is already open.'**
+  String get platformFilePickerBusy;
+
+  /// Error shown when the system file picker closed before the user chose a file.
+  ///
+  /// In en, this message translates to:
+  /// **'The file picker was closed.'**
+  String get platformFilePickerClosed;
+
+  /// Error shown when the system folder picker cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t select a folder.'**
+  String get platformFolderSelectionFailed;
+
+  /// Error shown when the app cannot keep access to the folder the user chose.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t use the selected folder.'**
+  String get platformFolderUnavailable;
+
+  /// Error shown when a chosen file is larger than the maximum file size set in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is over the size limit set in Settings.'**
+  String get platformFileOverSizeLimit;
+
+  /// Error shown when a chosen file cannot be copied into the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the file. Check file access and free space.'**
+  String get platformFileReadFailed;
+
+  /// Error shown when the details of the files the user chose cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the selected files.'**
+  String get platformSelectedFilesUnreadable;
+
   /// Error when optional modules are not supported on this processor architecture.
   ///
   /// In en, this message translates to:
@@ -1293,6 +1335,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t verify SMS access.'**
   String get platformSmsAccessVerifyFailed;
+
+  /// Error shown when SMS access is set up before the companion app is installed. CopyPaste SMS is an app name.
+  ///
+  /// In en, this message translates to:
+  /// **'Install CopyPaste SMS first.'**
+  String get platformSmsAppMissing;
+
+  /// Error shown when SMS access needs Shizuku but it is not running. Shizuku and ADB are tool names.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Shizuku, or use the ADB setup commands.'**
+  String get platformSmsShizukuUnavailable;
+
+  /// Error shown when Android did not grant SMS access to the companion app. ADB is a tool name.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS access wasn\'t granted. Check permissions or use ADB setup.'**
+  String get platformSmsAccessDenied;
+
+  /// Error shown when the download page of the companion app cannot be opened. CopyPaste SMS is an app name.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the CopyPaste SMS download.'**
+  String get platformSmsAppDownloadFailed;
 
   /// Update error on an operating system without application update support.
   ///
@@ -1329,6 +1395,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This macOS installation can\'t update automatically.'**
   String get platformUpdateMacosUnsupported;
+
+  /// Shown when automatic updates are unavailable because the installed Windows build is not signed.
+  ///
+  /// In en, this message translates to:
+  /// **'Install a signed CopyPaste release to update it here.'**
+  String get platformUpdateUnsignedInstallation;
+
+  /// Shown when automatic updates are unavailable because the Linux AppImage cannot be replaced. AppImage is a package format name.
+  ///
+  /// In en, this message translates to:
+  /// **'Install CopyPaste as a writable AppImage to update it here.'**
+  String get platformUpdateAppImageNotWritable;
+
+  /// Shown when the Linux build's processor architecture has no update packages.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic updates aren\'t available for this architecture.'**
+  String get platformUpdateArchitectureUnsupported;
+
+  /// Shown when the Linux installation did not come from a trusted CopyPaste package, so it cannot update itself.
+  ///
+  /// In en, this message translates to:
+  /// **'This installation has no trusted package source.'**
+  String get platformUpdatePackageSourceMissing;
+
+  /// Shown when the package details recorded for the Linux installation cannot be trusted.
+  ///
+  /// In en, this message translates to:
+  /// **'This installation\'s package details are invalid.'**
+  String get platformUpdatePackageSourceInvalid;
+
+  /// Shown when Linux updates need the PackageKit system service and it cannot be reached. PackageKit is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'The PackageKit service is unavailable.'**
+  String get platformUpdatePackageKitUnavailable;
+
+  /// Shown when the PackageKit service on Linux cannot install a downloaded package file. PackageKit is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'PackageKit can\'t install local packages on this system.'**
+  String get platformUpdatePackageKitUnsupported;
 
   /// Update error when installing a downloaded update cannot start. CopyPaste is the product name.
   ///

@@ -662,6 +662,27 @@ class AppLocalizationsKo extends AppLocalizations {
   String get platformFilesOnlyRegular => '일반 파일만 가져올 수 있습니다.';
 
   @override
+  String get platformFilePickerBusy => '파일 선택기가 이미 열려 있습니다.';
+
+  @override
+  String get platformFilePickerClosed => '파일 선택기가 닫혔습니다.';
+
+  @override
+  String get platformFolderSelectionFailed => '폴더를 선택할 수 없습니다.';
+
+  @override
+  String get platformFolderUnavailable => '선택한 폴더를 사용할 수 없습니다.';
+
+  @override
+  String get platformFileOverSizeLimit => '파일이 설정의 크기 한도를 초과합니다.';
+
+  @override
+  String get platformFileReadFailed => '파일을 읽을 수 없습니다. 접근 권한과 여유 공간을 확인하세요.';
+
+  @override
+  String get platformSelectedFilesUnreadable => '선택한 파일을 읽을 수 없습니다.';
+
+  @override
   String get platformModulesUnavailable => '이 기기에서는 모듈을 사용할 수 없습니다.';
 
   @override
@@ -669,6 +690,20 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get platformSmsAccessVerifyFailed => 'SMS 접근 권한을 확인할 수 없습니다.';
+
+  @override
+  String get platformSmsAppMissing => '먼저 CopyPaste SMS를 설치하세요.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Shizuku를 시작하거나 ADB 설정 명령을 사용하세요.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'SMS 접근 권한이 부여되지 않았습니다. 권한을 확인하거나 ADB 설정을 사용하세요.';
+
+  @override
+  String get platformSmsAppDownloadFailed => 'CopyPaste SMS 다운로드를 열 수 없습니다.';
 
   @override
   String get platformUpdatesUnavailableHere => '여기에서는 앱 업데이트를 사용할 수 없습니다.';
@@ -691,6 +726,33 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       '이 macOS 설치본은 자동으로 업데이트할 수 없습니다.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      '여기서 업데이트하려면 서명된 CopyPaste 릴리스를 설치하세요.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      '여기서 업데이트하려면 CopyPaste를 쓰기 가능한 AppImage로 설치하세요.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      '이 아키텍처에서는 자동 업데이트를 사용할 수 없습니다.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      '이 설치본에는 신뢰할 수 있는 패키지 출처가 없습니다.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid => '이 설치본의 패키지 정보가 잘못되었습니다.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'PackageKit 서비스를 사용할 수 없습니다.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      '이 시스템의 PackageKit은 로컬 패키지를 설치할 수 없습니다.';
 
   @override
   String get platformUpdateStartFailed => 'CopyPaste가 업데이트를 시작할 수 없습니다.';

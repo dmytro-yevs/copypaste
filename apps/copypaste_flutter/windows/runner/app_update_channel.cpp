@@ -113,8 +113,8 @@ AppUpdateChannel::AppUpdateChannel(flutter::BinaryMessenger* messenger,
       response[flutter::EncodableValue("available")] =
           flutter::EncodableValue(available);
       if (!available) {
-        response[flutter::EncodableValue("reason")] = flutter::EncodableValue(
-            "Install a signed CopyPaste release to update it here.");
+        response[flutter::EncodableValue("reason")] =
+            flutter::EncodableValue("unsigned_installation");
       }
       result->Success(flutter::EncodableValue(response));
       return;

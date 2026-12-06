@@ -15,6 +15,4 @@
     <string name="chooser_open_file">CopyPaste-Datei öffnen</string>
     <string name="pairing_invalid_qr">Einen QR-Code zur CopyPaste-Kopplung scannen.</string>
     <string name="pairing_scanner_unavailable">Der Google-Scanner konnte nicht geöffnet werden. Stattdessen den Kopplungscode eingeben.</string>
-    <string name="files_read_failed">Die ausgewählte Datei konnte nicht gelesen werden. Dateizugriff und freien Speicherplatz prüfen.</string>
-    <string name="files_picker_closed">Die Dateiauswahl wurde geschlossen.</string>
 </resources>

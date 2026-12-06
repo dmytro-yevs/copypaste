@@ -635,6 +635,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get platformFilesOnlyRegular => '只能导入普通文件。';
 
   @override
+  String get platformFilePickerBusy => '文件选择器已打开。';
+
+  @override
+  String get platformFilePickerClosed => '文件选择器已关闭。';
+
+  @override
+  String get platformFolderSelectionFailed => '无法选择文件夹。';
+
+  @override
+  String get platformFolderUnavailable => '无法使用所选文件夹。';
+
+  @override
+  String get platformFileOverSizeLimit => '文件超出设置中的大小限制。';
+
+  @override
+  String get platformFileReadFailed => '无法读取文件。请检查访问权限和可用空间。';
+
+  @override
+  String get platformSelectedFilesUnreadable => '无法读取所选文件。';
+
+  @override
   String get platformModulesUnavailable => '模块在此设备上不可用。';
 
   @override
@@ -642,6 +663,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get platformSmsAccessVerifyFailed => '无法验证短信访问权限。';
+
+  @override
+  String get platformSmsAppMissing => '请先安装 CopyPaste SMS。';
+
+  @override
+  String get platformSmsShizukuUnavailable => '请启动 Shizuku，或使用 ADB 设置命令。';
+
+  @override
+  String get platformSmsAccessDenied => '未授予短信访问权限。请检查权限或使用 ADB 设置。';
+
+  @override
+  String get platformSmsAppDownloadFailed => '无法打开 CopyPaste SMS 下载。';
 
   @override
   String get platformUpdatesUnavailableHere => '此处无法使用应用更新。';
@@ -661,6 +694,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get platformUpdateMacosUnsupported => '此 macOS 安装无法自动更新。';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      '请安装已签名的 CopyPaste 版本，以便在此更新。';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      '请将 CopyPaste 安装为可写的 AppImage，以便在此更新。';
+
+  @override
+  String get platformUpdateArchitectureUnsupported => '此架构不支持自动更新。';
+
+  @override
+  String get platformUpdatePackageSourceMissing => '此安装没有可信的软件包来源。';
+
+  @override
+  String get platformUpdatePackageSourceInvalid => '此安装的软件包信息无效。';
+
+  @override
+  String get platformUpdatePackageKitUnavailable => 'PackageKit 服务不可用。';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      '此系统上的 PackageKit 无法安装本地软件包。';
 
   @override
   String get platformUpdateStartFailed => 'CopyPaste 无法开始更新。';

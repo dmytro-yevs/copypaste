@@ -15,6 +15,4 @@
     <string name="chooser_open_file">Відкрити файл CopyPaste</string>
     <string name="pairing_invalid_qr">Відскануйте QR-код сполучення CopyPaste.</string>
     <string name="pairing_scanner_unavailable">Не вдалося відкрити сканер Google. Натомість введіть код сполучення.</string>
-    <string name="files_read_failed">Не вдалося прочитати вибраний файл. Перевірте доступ до файлу й вільне місце на диску.</string>
-    <string name="files_picker_closed">Вікно вибору файлів закрито.</string>
 </resources>

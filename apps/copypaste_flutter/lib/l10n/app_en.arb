@@ -857,6 +857,34 @@
   "@platformFilesOnlyRegular": {
     "description": "Error when the user tries to add a folder or another non-file item to the clipboard history."
   },
+  "platformFilePickerBusy": "The file picker is already open.",
+  "@platformFilePickerBusy": {
+    "description": "Error shown when the user opens the system file picker while it is already open."
+  },
+  "platformFilePickerClosed": "The file picker was closed.",
+  "@platformFilePickerClosed": {
+    "description": "Error shown when the system file picker closed before the user chose a file."
+  },
+  "platformFolderSelectionFailed": "Couldn't select a folder.",
+  "@platformFolderSelectionFailed": {
+    "description": "Error shown when the system folder picker cannot be opened."
+  },
+  "platformFolderUnavailable": "Couldn't use the selected folder.",
+  "@platformFolderUnavailable": {
+    "description": "Error shown when the app cannot keep access to the folder the user chose."
+  },
+  "platformFileOverSizeLimit": "The file is over the size limit set in Settings.",
+  "@platformFileOverSizeLimit": {
+    "description": "Error shown when a chosen file is larger than the maximum file size set in Settings."
+  },
+  "platformFileReadFailed": "Couldn't read the file. Check file access and free space.",
+  "@platformFileReadFailed": {
+    "description": "Error shown when a chosen file cannot be copied into the app."
+  },
+  "platformSelectedFilesUnreadable": "Couldn't read the selected files.",
+  "@platformSelectedFilesUnreadable": {
+    "description": "Error shown when the details of the files the user chose cannot be read."
+  },
   "platformModulesUnavailable": "Modules are unavailable on this device.",
   "@platformModulesUnavailable": {
     "description": "Error when optional modules are not supported on this processor architecture."
@@ -868,6 +896,22 @@
   "platformSmsAccessVerifyFailed": "Couldn't verify SMS access.",
   "@platformSmsAccessVerifyFailed": {
     "description": "Android error when the SMS access state reported by the system is invalid."
+  },
+  "platformSmsAppMissing": "Install CopyPaste SMS first.",
+  "@platformSmsAppMissing": {
+    "description": "Error shown when SMS access is set up before the companion app is installed. CopyPaste SMS is an app name."
+  },
+  "platformSmsShizukuUnavailable": "Start Shizuku, or use the ADB setup commands.",
+  "@platformSmsShizukuUnavailable": {
+    "description": "Error shown when SMS access needs Shizuku but it is not running. Shizuku and ADB are tool names."
+  },
+  "platformSmsAccessDenied": "SMS access wasn't granted. Check permissions or use ADB setup.",
+  "@platformSmsAccessDenied": {
+    "description": "Error shown when Android did not grant SMS access to the companion app. ADB is a tool name."
+  },
+  "platformSmsAppDownloadFailed": "Couldn't open the CopyPaste SMS download.",
+  "@platformSmsAppDownloadFailed": {
+    "description": "Error shown when the download page of the companion app cannot be opened. CopyPaste SMS is an app name."
   },
   "platformUpdatesUnavailableHere": "App updates are unavailable here.",
   "@platformUpdatesUnavailableHere": {
@@ -892,6 +936,34 @@
   "platformUpdateMacosUnsupported": "This macOS installation can't update automatically.",
   "@platformUpdateMacosUnsupported": {
     "description": "Update message when the macOS installation type does not support automatic updates."
+  },
+  "platformUpdateUnsignedInstallation": "Install a signed CopyPaste release to update it here.",
+  "@platformUpdateUnsignedInstallation": {
+    "description": "Shown when automatic updates are unavailable because the installed Windows build is not signed."
+  },
+  "platformUpdateAppImageNotWritable": "Install CopyPaste as a writable AppImage to update it here.",
+  "@platformUpdateAppImageNotWritable": {
+    "description": "Shown when automatic updates are unavailable because the Linux AppImage cannot be replaced. AppImage is a package format name."
+  },
+  "platformUpdateArchitectureUnsupported": "Automatic updates aren't available for this architecture.",
+  "@platformUpdateArchitectureUnsupported": {
+    "description": "Shown when the Linux build's processor architecture has no update packages."
+  },
+  "platformUpdatePackageSourceMissing": "This installation has no trusted package source.",
+  "@platformUpdatePackageSourceMissing": {
+    "description": "Shown when the Linux installation did not come from a trusted CopyPaste package, so it cannot update itself."
+  },
+  "platformUpdatePackageSourceInvalid": "This installation's package details are invalid.",
+  "@platformUpdatePackageSourceInvalid": {
+    "description": "Shown when the package details recorded for the Linux installation cannot be trusted."
+  },
+  "platformUpdatePackageKitUnavailable": "The PackageKit service is unavailable.",
+  "@platformUpdatePackageKitUnavailable": {
+    "description": "Shown when Linux updates need the PackageKit system service and it cannot be reached. PackageKit is a product name."
+  },
+  "platformUpdatePackageKitUnsupported": "PackageKit can't install local packages on this system.",
+  "@platformUpdatePackageKitUnsupported": {
+    "description": "Shown when the PackageKit service on Linux cannot install a downloaded package file. PackageKit is a product name."
   },
   "platformUpdateStartFailed": "Couldn't start the update.",
   "@platformUpdateStartFailed": {

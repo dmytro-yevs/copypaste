@@ -718,6 +718,31 @@ class AppLocalizationsUk extends AppLocalizations {
       'Можна імпортувати лише звичайні файли.';
 
   @override
+  String get platformFilePickerBusy => 'Вікно вибору файлів уже відкрите.';
+
+  @override
+  String get platformFilePickerClosed => 'Вікно вибору файлів закрито.';
+
+  @override
+  String get platformFolderSelectionFailed => 'Не вдалося вибрати папку.';
+
+  @override
+  String get platformFolderUnavailable =>
+      'Не вдалося використати вибрану папку.';
+
+  @override
+  String get platformFileOverSizeLimit =>
+      'Файл перевищує ліміт розміру, заданий у Налаштуваннях.';
+
+  @override
+  String get platformFileReadFailed =>
+      'Не вдалося прочитати файл. Перевірте доступ і вільне місце.';
+
+  @override
+  String get platformSelectedFilesUnreadable =>
+      'Не вдалося прочитати вибрані файли.';
+
+  @override
   String get platformModulesUnavailable =>
       'Модулі недоступні на цьому пристрої.';
 
@@ -728,6 +753,21 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get platformSmsAccessVerifyFailed =>
       'Не вдалося перевірити доступ до SMS.';
+
+  @override
+  String get platformSmsAppMissing => 'Спершу встановіть CopyPaste SMS.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Запустіть Shizuku або скористайтеся командами ADB.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'Доступ до SMS не надано. Перевірте дозволи або скористайтеся ADB.';
+
+  @override
+  String get platformSmsAppDownloadFailed =>
+      'Не вдалося відкрити завантаження CopyPaste SMS.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -752,6 +792,34 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       'Це встановлення для macOS не оновлюється автоматично.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'Встановіть підписаний випуск CopyPaste, щоб оновлювати його тут.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'Встановіть CopyPaste як AppImage із правом запису, щоб оновлювати тут.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'Автоматичні оновлення недоступні для цієї архітектури.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'Це встановлення не має довіреного джерела пакета.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid =>
+      'Дані пакета цього встановлення недійсні.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'Служба PackageKit недоступна.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'PackageKit не може встановлювати локальні пакети в цій системі.';
 
   @override
   String get platformUpdateStartFailed =>
