@@ -75,7 +75,6 @@
   "snippetsFieldRequired": "이 필드를 입력하세요.",
   "snippetsFieldType": "유형",
   "snippetsFieldTypeName": "{kind, select, text{한 줄} multiline{여러 줄} choice{선택} other{한 줄}}",
-  "snippetsFormattingNotice": "저장하면 서식이 제거됩니다.",
   "snippetsGoToSnippet": "스니펫으로 이동",
   "snippetsImport": "가져오기",
   "snippetsImportAbbreviationPolicy": "이미 사용 중인 약어",

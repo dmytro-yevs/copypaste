@@ -75,7 +75,6 @@
   "snippetsFieldRequired": "Заповніть це поле.",
   "snippetsFieldType": "Тип",
   "snippetsFieldTypeName": "{kind, select, text{Один рядок} multiline{Кілька рядків} choice{Вибір} other{Один рядок}}",
-  "snippetsFormattingNotice": "Форматування буде вилучено під час збереження.",
   "snippetsGoToSnippet": "Перейти до фрагмента",
   "snippetsImport": "Імпортувати",
   "snippetsImportAbbreviationPolicy": "Скорочення вже використовується",

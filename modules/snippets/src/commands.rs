@@ -421,12 +421,6 @@ impl State {
                 NoticeTone::Warning,
             ));
         }
-        if body.rich_html.is_some() && !meta.template {
-            notices.push((
-                context.strings.get("snippetsFormattingNotice").to_owned(),
-                NoticeTone::Info,
-            ));
-        }
         let mut errors = BTreeMap::new();
         if let Some(expansion) = render::stored(
             id,
@@ -492,7 +486,6 @@ impl State {
             title: editor.title.clone(),
             abbreviation: wanted.map(str::to_owned),
             body_text: editor.body.clone(),
-            body_rich: None,
             template: editor.template,
             pinned: editor.pinned,
             concealed: editor.concealed,

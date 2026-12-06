@@ -75,8 +75,6 @@ pub(crate) struct BundleSnippet {
     #[serde(default)]
     pub(crate) concealed: bool,
     pub(crate) body_text: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub(crate) body_rich: Option<String>,
 }
 
 #[derive(Debug)]

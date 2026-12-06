@@ -75,7 +75,6 @@
   "snippetsFieldRequired": "Bu alanı doldurun.",
   "snippetsFieldType": "Tür",
   "snippetsFieldTypeName": "{kind, select, text{Tek satır} multiline{Birden çok satır} choice{Seçim} other{Tek satır}}",
-  "snippetsFormattingNotice": "Kaydettiğinizde biçimlendirme kaldırılır.",
   "snippetsGoToSnippet": "Parçacığa git",
   "snippetsImport": "İçe aktar",
   "snippetsImportAbbreviationPolicy": "Kısaltma zaten kullanılıyor",

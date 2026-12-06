@@ -57,8 +57,6 @@ pub(crate) struct Body {
     pub(crate) text: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub(crate) secret_text: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub(crate) rich_html: Option<String>,
 }
 
 impl Body {
@@ -66,7 +64,6 @@ impl Body {
         revision: String,
         ancestors: Vec<String>,
         text: String,
-        rich_html: Option<String>,
         concealed: bool,
     ) -> Self {
         let (text, secret_text) = if concealed {
@@ -79,7 +76,6 @@ impl Body {
             ancestors,
             text,
             secret_text,
-            rich_html,
         }
     }
 
@@ -95,7 +91,6 @@ impl Body {
             revision: &self.revision,
             ancestors: &self.ancestors,
             text: self.content(),
-            rich_html: self.rich_html.as_deref(),
         }
     }
 }

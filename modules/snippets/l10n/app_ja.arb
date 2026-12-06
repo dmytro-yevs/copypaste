@@ -75,7 +75,6 @@
   "snippetsFieldRequired": "この項目を入力してください。",
   "snippetsFieldType": "種類",
   "snippetsFieldTypeName": "{kind, select, text{1 行} multiline{複数行} choice{選択} other{1 行}}",
-  "snippetsFormattingNotice": "保存すると書式は削除されます。",
   "snippetsGoToSnippet": "スニペットへ移動",
   "snippetsImport": "読み込む",
   "snippetsImportAbbreviationPolicy": "略語が使用済み",

@@ -75,7 +75,6 @@
   "snippetsFieldRequired": "Fülle dieses Feld aus.",
   "snippetsFieldType": "Typ",
   "snippetsFieldTypeName": "{kind, select, text{Eine Zeile} multiline{Mehrere Zeilen} choice{Auswahl} other{Eine Zeile}}",
-  "snippetsFormattingNotice": "Die Formatierung wird beim Speichern entfernt.",
   "snippetsGoToSnippet": "Zum Textbaustein",
   "snippetsImport": "Importieren",
   "snippetsImportAbbreviationPolicy": "Kürzel bereits verwendet",

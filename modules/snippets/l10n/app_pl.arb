@@ -75,7 +75,6 @@
   "snippetsFieldRequired": "Wypełnij to pole.",
   "snippetsFieldType": "Typ",
   "snippetsFieldTypeName": "{kind, select, text{Jeden wiersz} multiline{Wiele wierszy} choice{Wybór} other{Jeden wiersz}}",
-  "snippetsFormattingNotice": "Formatowanie zostanie usunięte przy zapisie.",
   "snippetsGoToSnippet": "Przejdź do fragmentu",
   "snippetsImport": "Importuj",
   "snippetsImportAbbreviationPolicy": "Skrót już używany",

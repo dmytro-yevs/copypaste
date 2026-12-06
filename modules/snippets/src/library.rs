@@ -20,8 +20,6 @@ use crate::ranking::{self, RankSignals, SearchTier};
 
 pub(crate) const MAX_TITLE_CHARS: usize = 200;
 pub(crate) const MAX_BODY_BYTES: usize = 64 * 1024;
-/// Plain and rich representations together.
-pub(crate) const MAX_BODY_WITH_RICH_BYTES: usize = 256 * 1024;
 /// Above this many snippets the library shows a warning.
 pub(crate) const SOFT_SNIPPET_LIMIT: usize = 10_000;
 pub(crate) const MAX_SNIPPETS: usize = 20_000;
@@ -130,7 +128,6 @@ pub(crate) struct Draft {
     pub(crate) title: String,
     pub(crate) abbreviation: Option<String>,
     pub(crate) body_text: String,
-    pub(crate) body_rich: Option<String>,
     pub(crate) template: bool,
     pub(crate) pinned: bool,
     pub(crate) concealed: bool,
@@ -769,7 +766,6 @@ impl Library {
         id: &str,
         current: Option<&Body>,
         text: String,
-        rich_html: Option<String>,
         base: Option<&str>,
         concealed: bool,
     ) -> Result<()> {
@@ -779,13 +775,7 @@ impl Library {
         let ancestors = base.map_or_else(Vec::new, |base| {
             conflict::ancestors_from(base, current_revision)
         });
-        let body = Body::new(
-            conflict::new_revision(),
-            ancestors,
-            text,
-            rich_html,
-            concealed,
-        );
+        let body = Body::new(conflict::new_revision(), ancestors, text, concealed);
         host::put(self.host(), &format!("{BODY}{id}"), &body)?;
         Ok(())
     }
@@ -836,23 +826,7 @@ impl Library {
         } else {
             None
         };
-        let unchanged_text = current
-            .as_ref()
-            .is_some_and(|current| current.content() == text);
-        let rich_html = if draft.template {
-            None
-        } else if unchanged_text {
-            draft.body_rich.clone().or_else(|| {
-                current
-                    .as_ref()
-                    .and_then(|current| current.rich_html.clone())
-            })
-        } else {
-            draft.body_rich.clone()
-        };
-        if text.len() > MAX_BODY_BYTES
-            || text.len() + rich_html.as_ref().map_or(0, String::len) > MAX_BODY_WITH_RICH_BYTES
-        {
+        if text.len() > MAX_BODY_BYTES {
             return Err(LibraryError::TooLarge);
         }
 
@@ -872,16 +846,13 @@ impl Library {
             None => (model::now_ms(), self.device()?),
         };
         let stored_unchanged = current.as_ref().is_some_and(|current| {
-            current.content() == text
-                && current.rich_html == rich_html
-                && current.secret_text.is_some() == draft.concealed
+            current.content() == text && current.secret_text.is_some() == draft.concealed
         });
         if !stored_unchanged {
             self.write_body(
                 &id,
                 current.as_ref(),
                 text.clone(),
-                rich_html,
                 draft.base_revision.as_deref(),
                 draft.concealed,
             )?;
@@ -1173,14 +1144,7 @@ impl Library {
                     return Err(LibraryError::TooLarge);
                 }
                 let concealed = body.secret_text.is_some();
-                self.write_body(
-                    &reference,
-                    Some(&body),
-                    updated.clone(),
-                    None,
-                    None,
-                    concealed,
-                )?;
+                self.write_body(&reference, Some(&body), updated.clone(), None, concealed)?;
                 if let Some(meta) = self.meta(&reference).cloned() {
                     let preview = model::preview(&updated, meta.concealed);
                     self.write_meta(&reference, Meta { preview, ..meta })?;
@@ -1384,13 +1348,7 @@ impl Library {
         let original = self.entries.get(id).map(|entry| entry.meta.clone());
         let concealed = original.as_ref().is_none_or(|meta| meta.concealed);
         let text = losing.content().to_owned();
-        let body = Body::new(
-            losing.revision.clone(),
-            Vec::new(),
-            text.clone(),
-            losing.rich_html.clone(),
-            concealed,
-        );
+        let body = Body::new(losing.revision.clone(), Vec::new(), text.clone(), concealed);
         host::put(self.host(), &format!("{BODY}{copy_id}"), &body)?;
         let device = self.device()?;
         self.write_meta(

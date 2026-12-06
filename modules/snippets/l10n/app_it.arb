@@ -75,7 +75,6 @@
   "snippetsFieldRequired": "Compila questo campo.",
   "snippetsFieldType": "Tipo",
   "snippetsFieldTypeName": "{kind, select, text{Una riga} multiline{Più righe} choice{Scelta} other{Una riga}}",
-  "snippetsFormattingNotice": "La formattazione verrà rimossa al salvataggio.",
   "snippetsGoToSnippet": "Vai al frammento",
   "snippetsImport": "Importa",
   "snippetsImportAbbreviationPolicy": "Abbreviazione già in uso",

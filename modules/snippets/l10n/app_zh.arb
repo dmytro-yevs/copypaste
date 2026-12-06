@@ -75,7 +75,6 @@
   "snippetsFieldRequired": "请填写此字段。",
   "snippetsFieldType": "类型",
   "snippetsFieldTypeName": "{kind, select, text{单行} multiline{多行} choice{选择} other{单行}}",
-  "snippetsFormattingNotice": "保存时将移除格式。",
   "snippetsGoToSnippet": "转到片段",
   "snippetsImport": "导入",
   "snippetsImportAbbreviationPolicy": "缩写已被使用",

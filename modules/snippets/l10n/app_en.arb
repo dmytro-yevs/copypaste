@@ -373,10 +373,6 @@
       }
     }
   },
-  "snippetsFormattingNotice": "Formatting will be removed when you save.",
-  "@snippetsFormattingNotice": {
-    "description": "Notice when editing text that has rich formatting."
-  },
   "snippetsGoToSnippet": "Go to snippet",
   "@snippetsGoToSnippet": {
     "description": "Link to the snippet that already uses an abbreviation."
