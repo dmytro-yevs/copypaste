@@ -1458,6 +1458,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pausar o reanudar la captura del portapapeles.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Permite que CopyPaste guarde copias de otras apps.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Estado no disponible';
 
   @override
@@ -1466,6 +1470,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste no está recibiendo los cambios del portapapeles en este dispositivo.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Acceso al portapapeles';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Listo.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Volver a comprobar';
 
   @override
   String get settingsRetentionTitle => 'Conservación';
@@ -3374,6 +3387,28 @@ class AppLocalizationsEs extends AppLocalizations {
       'Opcional para el pegado automático';
 
   @override
+  String get sharedPasteAccessTitle => 'Pegar desde otras apps';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Permitido: CopyPaste guarda cada copia';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'Si macOS pregunta, elige Permitir';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS pregunta en cada copia. Pon CopyPaste en Permitir';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'No se guardan copias. Pon CopyPaste en Permitir';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'No se pudieron abrir los ajustes de Privacidad y seguridad.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Disponible en la app CopyPaste instalada.';
 
@@ -3471,6 +3506,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'No se detectó ninguna sesión de escritorio X11 o Wayland compatible.';
+
+  @override
+  String get onboardingLinuxCapture => 'Captura del portapapeles';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Lista.';
 
   @override
   String get onboardingLinuxCompanion => 'Complemento de GNOME o KDE';
@@ -4018,6 +4059,50 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'El acceso al portapapeles no está disponible en esta sesión Wayland. Activa el complemento firmado de GNOME o KDE y vuelve a comprobarlo.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'No se puede acceder a la pantalla Wayland. Reinicia CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Solo se puede acceder a XWayland. Abre CopyPaste desde el escritorio.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Este compositor bloquea el acceso al portapapeles. Usa una sesión X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'La captura necesita el complemento del escritorio. Abre la configuración para añadirlo.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'El complemento del escritorio está desactualizado. Abre la configuración para actualizarlo.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'El compositor no informa de ningún puesto de entrada. Cierra sesión y vuelve a entrar.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'El entorno aislado oculta el portapapeles. Instala el paquete deb o la AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'No se puede abrir la pantalla X11. Reinicia CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'Al servidor X le falta XFixes 2. Actualízalo o usa Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Se perdió la conexión con el portapapeles. Reconectando…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'La captura del portapapeles no está disponible. Vuelve a comprobarlo.';
 
   @override
   String get historyMoreActions => 'Más acciones';

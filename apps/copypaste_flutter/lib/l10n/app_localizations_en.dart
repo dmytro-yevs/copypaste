@@ -1425,6 +1425,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pause or resume clipboard capture.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Let CopyPaste save copies from other apps.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'State unavailable';
 
   @override
@@ -1433,6 +1437,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste is not currently receiving clipboard changes on this device.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Clipboard access';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Ready.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Check again';
 
   @override
   String get settingsRetentionTitle => 'Retention';
@@ -3269,6 +3282,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAutoPasteOptional => 'Optional for auto-paste';
 
   @override
+  String get sharedPasteAccessTitle => 'Paste from other apps';
+
+  @override
+  String get sharedPasteAccessAllowed => 'Allowed: CopyPaste saves every copy';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'If macOS asks, choose Allow';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS asks on each copy. Set CopyPaste to Allow';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Copies aren\'t saved. Set CopyPaste to Allow';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Couldn\'t open Privacy & Security settings.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Available in the installed CopyPaste app.';
 
@@ -3364,6 +3398,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'No supported X11 or Wayland desktop session was detected.';
+
+  @override
+  String get onboardingLinuxCapture => 'Clipboard capture';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Ready.';
 
   @override
   String get onboardingLinuxCompanion => 'GNOME or KDE companion';
@@ -3900,6 +3940,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'Clipboard access is unavailable in this Wayland session. Enable the signed GNOME or KDE companion, then check again.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Can\'t reach the Wayland display. Restart CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Only XWayland is reachable. Start CopyPaste from the desktop.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'This compositor blocks clipboard access. Use an X11 session.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Capture needs the desktop companion. Open setup to add it.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'The desktop companion is outdated. Open setup to update it.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'The compositor reports no input seat. Sign out and back in.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'The sandbox hides the clipboard. Install the deb or AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Can\'t open the X11 display. Restart CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'The X server lacks XFixes 2. Update it or use Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Clipboard connection lost. Reconnecting…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Clipboard capture is unavailable. Check again.';
 
   @override
   String get historyMoreActions => 'More actions';

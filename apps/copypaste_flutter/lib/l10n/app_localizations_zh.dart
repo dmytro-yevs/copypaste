@@ -1311,6 +1311,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsClipboardCaptureSearchDescription => '暂停或恢复剪贴板捕获。';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      '允许 CopyPaste 保存来自其他 App 的拷贝。';
+
+  @override
   String get settingsCaptureStateUnavailable => '状态不可用';
 
   @override
@@ -1318,6 +1322,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsCaptureStoppedMessage => 'CopyPaste 目前未在此设备上接收剪贴板更改。';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => '剪贴板访问';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => '已就绪。';
+
+  @override
+  String get settingsCaptureCheckAgain => '再次检查';
 
   @override
   String get settingsRetentionTitle => '保留期限';
@@ -3059,6 +3072,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingAutoPasteOptional => '可选，用于自动粘贴';
 
   @override
+  String get sharedPasteAccessTitle => '从其他 App 粘贴';
+
+  @override
+  String get sharedPasteAccessAllowed => '已允许：CopyPaste 会保存每次拷贝';
+
+  @override
+  String get sharedPasteAccessNotAsked => '如果 macOS 询问，请选择“允许”';
+
+  @override
+  String get sharedPasteAccessAsk => 'macOS 每次拷贝都会询问。请将 CopyPaste 设为“允许”';
+
+  @override
+  String get sharedPasteAccessDenied => '拷贝不会被保存。请将 CopyPaste 设为“允许”';
+
+  @override
+  String get sharedPasteAccessOpenFailed => '无法打开“隐私与安全性”设置。';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable => '在已安装的 CopyPaste 应用中可用。';
 
   @override
@@ -3142,6 +3173,12 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       '未检测到受支持的 X11 或 Wayland 桌面会话。';
+
+  @override
+  String get onboardingLinuxCapture => '剪贴板捕获';
+
+  @override
+  String get onboardingLinuxCaptureReady => '已就绪。';
 
   @override
   String get onboardingLinuxCompanion => 'GNOME 或 KDE 配套组件';
@@ -3623,6 +3660,42 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       '此 Wayland 会话无法访问剪贴板。请启用已签名的 GNOME 或 KDE 配套组件，然后再次检查。';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      '无法连接 Wayland 显示。请重新启动 CopyPaste。';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      '只能连接 XWayland。请从桌面启动 CopyPaste。';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing => '此合成器阻止访问剪贴板。请使用 X11 会话。';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired => '捕获需要桌面配套组件。请打开设置向导进行添加。';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated => '桌面配套组件已过时。请打开设置向导进行更新。';
+
+  @override
+  String get sharedLinuxCaptureNoSeat => '合成器未报告输入座席。请注销后重新登录。';
+
+  @override
+  String get sharedLinuxCaptureSandboxed => '沙盒隐藏了剪贴板。请安装 deb 或 AppImage 版本。';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable => '无法打开 X11 显示。请重新启动 CopyPaste。';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'X 服务器缺少 XFixes 2。请更新或改用 Wayland。';
+
+  @override
+  String get sharedLinuxCaptureReconnecting => '剪贴板连接已断开。正在重新连接…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable => '剪贴板捕获不可用。请再次检查。';
 
   @override
   String get historyMoreActions => '更多操作';

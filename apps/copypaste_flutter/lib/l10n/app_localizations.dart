@@ -2488,6 +2488,12 @@ abstract class AppLocalizations {
   /// **'Pause or resume clipboard capture.'**
   String get settingsClipboardCaptureSearchDescription;
 
+  /// Search result description on macOS for the row that shows whether macOS lets CopyPaste read what other apps copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Let CopyPaste save copies from other apps.'**
+  String get settingsPasteAccessSearchDescription;
+
   /// Clipboard capture row description when the capture state is unknown.
   ///
   /// In en, this message translates to:
@@ -2505,6 +2511,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'CopyPaste is not currently receiving clipboard changes on this device.'**
   String get settingsCaptureStoppedMessage;
+
+  /// Title of the Linux row in Clipboard settings that shows whether the clipboard service can read the system clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard access'**
+  String get settingsLinuxClipboardAccessTitle;
+
+  /// Status under the Linux Clipboard access row in Settings when capture reads the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready.'**
+  String get settingsLinuxClipboardAccessReady;
+
+  /// Button on the Linux Clipboard access row in Settings that reads the capture status again.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get settingsCaptureCheckAgain;
 
   /// Settings row title for how long clipboard history is kept. Noun.
   ///
@@ -5643,6 +5667,42 @@ abstract class AppLocalizations {
   /// **'Optional for auto-paste'**
   String get onboardingAutoPasteOptional;
 
+  /// Row title on macOS (setup step and Settings) for the per-app system setting that lets CopyPaste read what other apps copy. Mirrors the macOS Privacy & Security pane 'Paste from Other Apps'.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste from other apps'**
+  String get sharedPasteAccessTitle;
+
+  /// macOS paste access row description when the system setting is Allow (or the macOS version has no such setting).
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed: CopyPaste saves every copy'**
+  String get sharedPasteAccessAllowed;
+
+  /// macOS paste access row description before macOS has ever asked: when macOS shows its paste alert for CopyPaste, the user should choose Allow.
+  ///
+  /// In en, this message translates to:
+  /// **'If macOS asks, choose Allow'**
+  String get sharedPasteAccessNotAsked;
+
+  /// macOS paste access row description when the system setting is Ask: macOS would alert on every copy, so CopyPaste does not read copies until the user sets it to Allow in System Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'macOS asks on each copy. Set CopyPaste to Allow'**
+  String get sharedPasteAccessAsk;
+
+  /// macOS paste access row description when the system setting is Deny: copies from other apps are not saved until the user sets CopyPaste to Allow in System Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies aren\'t saved. Set CopyPaste to Allow'**
+  String get sharedPasteAccessDenied;
+
+  /// Error shown on macOS when the Privacy & Security settings page could not be opened from the paste access row.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Privacy & Security settings.'**
+  String get sharedPasteAccessOpenFailed;
+
   /// Description of the Start at login row on macOS when the app runs from a location that cannot register a login item.
   ///
   /// In en, this message translates to:
@@ -5798,6 +5858,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No supported X11 or Wayland desktop session was detected.'**
   String get onboardingLinuxSessionUnsupported;
+
+  /// Title of the Linux setup row that shows whether CopyPaste can read the system clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard capture'**
+  String get onboardingLinuxCapture;
+
+  /// Status under the Linux clipboard capture row when the daemon reads the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready.'**
+  String get onboardingLinuxCaptureReady;
 
   /// Title of the Linux setup row for the desktop extension that integrates with GNOME or KDE (desktop environment names).
   ///
@@ -6698,6 +6770,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clipboard access is unavailable in this Wayland session. Enable the signed GNOME or KDE companion, then check again.'**
   String get onboardingLinuxWaylandClipboardUnavailable;
+
+  /// Linux capture problem shown in setup and Settings: the clipboard service cannot connect to the Wayland display. Wayland is a display server name; CopyPaste is the product name.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the Wayland display. Restart CopyPaste.'**
+  String get sharedLinuxCaptureWaylandUnreachable;
+
+  /// Linux capture problem: in a Wayland session CopyPaste only reached the XWayland compatibility server, which misses copies from Wayland apps. XWayland is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'Only XWayland is reachable. Start CopyPaste from the desktop.'**
+  String get sharedLinuxCaptureXwaylandOnly;
+
+  /// Linux capture problem: the Wayland compositor offers no clipboard-manager protocol (data-control). X11 is a display server name.
+  ///
+  /// In en, this message translates to:
+  /// **'This compositor blocks clipboard access. Use an X11 session.'**
+  String get sharedLinuxCaptureDataControlMissing;
+
+  /// Linux capture problem: this desktop (GNOME) only shares the clipboard through the CopyPaste desktop companion, which is not running. Shown next to an Open setup action.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture needs the desktop companion. Open setup to add it.'**
+  String get sharedLinuxCaptureCompanionRequired;
+
+  /// Linux capture problem: the installed CopyPaste desktop companion speaks an older protocol version. Shown next to an Open setup action.
+  ///
+  /// In en, this message translates to:
+  /// **'The desktop companion is outdated. Open setup to update it.'**
+  String get sharedLinuxCaptureCompanionOutdated;
+
+  /// Linux capture problem: the Wayland compositor reports no input seat, so there is no clipboard to watch.
+  ///
+  /// In en, this message translates to:
+  /// **'The compositor reports no input seat. Sign out and back in.'**
+  String get sharedLinuxCaptureNoSeat;
+
+  /// Linux capture problem: CopyPaste runs in a Flatpak or Snap sandbox that hides clipboard-manager access. deb and AppImage are package format names.
+  ///
+  /// In en, this message translates to:
+  /// **'The sandbox hides the clipboard. Install the deb or AppImage.'**
+  String get sharedLinuxCaptureSandboxed;
+
+  /// Linux capture problem: the clipboard service cannot open or lost the X11 display. X11 is a display server name.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t open the X11 display. Restart CopyPaste.'**
+  String get sharedLinuxCaptureX11Unreachable;
+
+  /// Linux capture problem: the X server lacks the XFixes 2 extension that reports clipboard changes. XFixes and Wayland are technical names.
+  ///
+  /// In en, this message translates to:
+  /// **'The X server lacks XFixes 2. Update it or use Wayland.'**
+  String get sharedLinuxCaptureXfixesMissing;
+
+  /// Linux capture status: the clipboard connection dropped and CopyPaste is reconnecting on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard connection lost. Reconnecting…'**
+  String get sharedLinuxCaptureReconnecting;
+
+  /// Linux capture problem without a known cause, for example when the clipboard service did not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard capture is unavailable. Check again.'**
+  String get sharedLinuxCaptureUnavailable;
 
   /// Tooltip and accessible name of the icon button on a History row that opens a menu with more clip actions.
   ///

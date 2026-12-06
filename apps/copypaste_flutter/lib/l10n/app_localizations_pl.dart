@@ -1464,6 +1464,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wstrzymuj lub wznawiaj przechwytywanie schowka.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Pozwól CopyPaste zapisywać kopie z innych aplikacji.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Stan niedostępny';
 
   @override
@@ -1472,6 +1476,15 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste nie odbiera obecnie zmian schowka na tym urządzeniu.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Dostęp do schowka';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Gotowy.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Sprawdź ponownie';
 
   @override
   String get settingsRetentionTitle => 'Przechowywanie';
@@ -3384,6 +3397,28 @@ class AppLocalizationsPl extends AppLocalizations {
       'Opcjonalne, do automatycznego wklejania';
 
   @override
+  String get sharedPasteAccessTitle => 'Wklejanie z innych aplikacji';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Zezwolono: CopyPaste zapisuje każdą kopię';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'Gdy macOS zapyta, wybierz Zezwól';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS pyta przy każdej kopii. Ustaw CopyPaste na Zezwól';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Kopie nie są zapisywane. Ustaw CopyPaste na Zezwól';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Nie można otworzyć ustawień Prywatność i ochrona.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Dostępne w zainstalowanej aplikacji CopyPaste.';
 
@@ -3481,6 +3516,12 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Nie wykryto obsługiwanej sesji pulpitu X11 ani Wayland.';
+
+  @override
+  String get onboardingLinuxCapture => 'Przechwytywanie schowka';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Gotowe.';
 
   @override
   String get onboardingLinuxCompanion => 'Komponent towarzyszący GNOME lub KDE';
@@ -4025,6 +4066,50 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'Dostęp do schowka jest niedostępny w tej sesji Wayland. Włącz podpisany komponent towarzyszący dla GNOME lub KDE, a następnie sprawdź ponownie.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Brak dostępu do ekranu Wayland. Uruchom ponownie CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Dostępny jest tylko XWayland. Uruchom CopyPaste z pulpitu.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Ten kompozytor blokuje dostęp do schowka. Użyj sesji X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Przechwytywanie wymaga komponentu towarzyszącego. Otwórz konfigurację, aby go dodać.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Komponent towarzyszący jest nieaktualny. Otwórz konfigurację, aby go zaktualizować.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Kompozytor nie zgłasza stanowiska wejścia. Wyloguj się i zaloguj ponownie.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Piaskownica ukrywa schowek. Zainstaluj pakiet deb lub AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Nie można otworzyć ekranu X11. Uruchom ponownie CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'Serwer X nie obsługuje XFixes 2. Zaktualizuj go lub użyj Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Utracono połączenie ze schowkiem. Ponowne łączenie…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Przechwytywanie schowka jest niedostępne. Sprawdź ponownie.';
 
   @override
   String get historyMoreActions => 'Więcej działań';

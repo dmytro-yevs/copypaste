@@ -1439,6 +1439,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Pano yakalamayı duraklatın veya sürdürün.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'CopyPaste\'in diğer uygulamalardaki kopyaları kaydetmesine izin verin.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Durum kullanılamıyor';
 
   @override
@@ -1447,6 +1451,15 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste şu anda bu cihazda pano değişikliklerini almıyor.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Pano erişimi';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Hazır.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Yeniden denetle';
 
   @override
   String get settingsRetentionTitle => 'Saklama süresi';
@@ -3304,6 +3317,28 @@ class AppLocalizationsTr extends AppLocalizations {
       'Otomatik yapıştırma için isteğe bağlı';
 
   @override
+  String get sharedPasteAccessTitle => 'Diğer uygulamalardan yapıştırma';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'İzin verildi: CopyPaste her kopyayı kaydeder';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'macOS sorarsa İzin ver\'i seçin';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS her kopyada sorar. CopyPaste\'i İzin ver olarak ayarlayın';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Kopyalar kaydedilmiyor. CopyPaste\'i İzin ver olarak ayarlayın';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Gizlilik ve Güvenlik ayarları açılamadı.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Yüklü CopyPaste uygulamasında kullanılabilir.';
 
@@ -3400,6 +3435,12 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Desteklenen bir X11 veya Wayland masaüstü oturumu algılanmadı.';
+
+  @override
+  String get onboardingLinuxCapture => 'Pano yakalama';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Hazır.';
 
   @override
   String get onboardingLinuxCompanion => 'GNOME veya KDE yardımcısı';
@@ -3933,6 +3974,50 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'Bu Wayland oturumunda pano erişimi kullanılamıyor. İmzalı GNOME veya KDE yardımcısını etkinleştirin, ardından yeniden denetleyin.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Wayland ekranına ulaşılamıyor. CopyPaste\'i yeniden başlatın.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Yalnızca XWayland\'e ulaşılabiliyor. CopyPaste\'i masaüstünden başlatın.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Bu birleştirici pano erişimini engelliyor. Bir X11 oturumu kullanın.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Yakalama için masaüstü yardımcısı gerekiyor. Eklemek için kurulumu açın.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Masaüstü yardımcısı eski. Güncellemek için kurulumu açın.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Birleştirici giriş koltuğu bildirmiyor. Oturumu kapatıp yeniden açın.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Korumalı alan panoyu gizliyor. deb paketini veya AppImage\'ı yükleyin.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'X11 ekranı açılamıyor. CopyPaste\'i yeniden başlatın.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'X sunucusunda XFixes 2 yok. Güncelleyin veya Wayland kullanın.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Pano bağlantısı koptu. Yeniden bağlanılıyor…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Pano yakalama kullanılamıyor. Yeniden denetleyin.';
 
   @override
   String get historyMoreActions => 'Diğer işlemler';

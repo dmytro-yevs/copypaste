@@ -1351,6 +1351,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '클립보드 수집을 일시 정지하거나 재개합니다.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'CopyPaste가 다른 앱의 복사 내용을 저장하도록 허용합니다.';
+
+  @override
   String get settingsCaptureStateUnavailable => '상태를 알 수 없음';
 
   @override
@@ -1359,6 +1363,15 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       '현재 CopyPaste가 이 기기에서 클립보드 변경 사항을 받고 있지 않습니다.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => '클립보드 접근';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => '준비되었습니다.';
+
+  @override
+  String get settingsCaptureCheckAgain => '다시 확인';
 
   @override
   String get settingsRetentionTitle => '보관 기간';
@@ -3128,6 +3141,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboardingAutoPasteOptional => '자동 붙여넣기용 선택 사항';
 
   @override
+  String get sharedPasteAccessTitle => '다른 앱에서 붙여넣기';
+
+  @override
+  String get sharedPasteAccessAllowed => '허용됨: CopyPaste가 모든 복사를 저장합니다';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'macOS가 물으면 허용을 선택하십시오';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      '복사할 때마다 macOS가 묻습니다. CopyPaste를 허용으로 설정하십시오';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      '복사 내용이 저장되지 않습니다. CopyPaste를 허용으로 설정하십시오';
+
+  @override
+  String get sharedPasteAccessOpenFailed => '개인정보 보호 및 보안 설정을 열 수 없습니다.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       '설치된 CopyPaste 앱에서 사용할 수 있습니다.';
 
@@ -3220,6 +3253,12 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       '지원되는 X11 또는 Wayland 데스크톱 세션이 감지되지 않았습니다.';
+
+  @override
+  String get onboardingLinuxCapture => '클립보드 수집';
+
+  @override
+  String get onboardingLinuxCaptureReady => '준비되었습니다.';
 
   @override
   String get onboardingLinuxCompanion => 'GNOME 또는 KDE 컴패니언';
@@ -3718,6 +3757,48 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       '이 Wayland 세션에서는 클립보드 접근을 사용할 수 없습니다. 서명된 GNOME 또는 KDE 컴패니언을 켠 다음 다시 확인하십시오.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Wayland 디스플레이에 연결할 수 없습니다. CopyPaste를 다시 시작하십시오.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'XWayland에만 연결할 수 있습니다. 데스크톱에서 CopyPaste를 시작하십시오.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      '이 컴포지터는 클립보드 접근을 차단합니다. X11 세션을 사용하십시오.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      '수집하려면 데스크톱 컴패니언이 필요합니다. 설정을 열어 추가하십시오.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      '데스크톱 컴패니언이 오래되었습니다. 설정을 열어 업데이트하십시오.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      '컴포지터가 입력 시트를 보고하지 않습니다. 로그아웃한 후 다시 로그인하십시오.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      '샌드박스가 클립보드를 숨깁니다. deb 패키지나 AppImage를 설치하십시오.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'X11 디스플레이를 열 수 없습니다. CopyPaste를 다시 시작하십시오.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'X 서버에 XFixes 2가 없습니다. 업데이트하거나 Wayland를 사용하십시오.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting => '클립보드 연결이 끊겼습니다. 다시 연결하는 중…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable => '클립보드 수집을 사용할 수 없습니다. 다시 확인하십시오.';
 
   @override
   String get historyMoreActions => '추가 작업';

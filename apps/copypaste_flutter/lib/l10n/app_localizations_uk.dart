@@ -1461,6 +1461,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Призупинити або відновити запис буфера обміну.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Дозвольте CopyPaste зберігати копії з інших програм.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Стан недоступний';
 
   @override
@@ -1469,6 +1473,15 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'Зараз CopyPaste не отримує змін буфера обміну на цьому пристрої.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Доступ до буфера обміну';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Готово.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Перевірити знову';
 
   @override
   String get settingsRetentionTitle => 'Зберігання';
@@ -3377,6 +3390,29 @@ class AppLocalizationsUk extends AppLocalizations {
   String get onboardingAutoPasteOptional => 'Необов’язково, для автовставлення';
 
   @override
+  String get sharedPasteAccessTitle => 'Вставлення з інших програм';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Дозволено: CopyPaste зберігає кожну копію';
+
+  @override
+  String get sharedPasteAccessNotAsked =>
+      'Коли macOS запитає, виберіть «Дозволити»';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS питає при кожній копії. Встановіть для CopyPaste «Дозволити»';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Копії не зберігаються. Встановіть для CopyPaste «Дозволити»';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Не вдалося відкрити налаштування «Конфіденційність і безпека».';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Доступно у встановленій програмі CopyPaste.';
 
@@ -3474,6 +3510,12 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Не виявлено підтримуваного сеансу X11 або Wayland.';
+
+  @override
+  String get onboardingLinuxCapture => 'Запис буфера обміну';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Готово.';
 
   @override
   String get onboardingLinuxCompanion => 'Супровідний компонент GNOME або KDE';
@@ -4012,6 +4054,50 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'У цьому сеансі Wayland немає доступу до буфера обміну. Увімкніть підписаний супровідний компонент для GNOME або KDE, а потім перевірте знову.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Немає доступу до дисплея Wayland. Перезапустіть CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Доступний лише XWayland. Запустіть CopyPaste зі стільниці.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Цей композитор блокує доступ до буфера обміну. Використайте сеанс X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Для запису потрібен супровідний компонент. Відкрийте налаштування, щоб додати його.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Супровідний компонент застарів. Відкрийте налаштування, щоб оновити його.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Композитор не повідомляє про місце введення. Вийдіть і увійдіть знову.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Пісочниця приховує буфер обміну. Установіть пакет deb або AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Не вдається відкрити дисплей X11. Перезапустіть CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'X-сервер не підтримує XFixes 2. Оновіть його або використайте Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'З’єднання з буфером обміну втрачено. Повторне підключення…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Запис буфера обміну недоступний. Перевірте знову.';
 
   @override
   String get historyMoreActions => 'Інші дії';

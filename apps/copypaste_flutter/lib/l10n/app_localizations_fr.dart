@@ -1463,6 +1463,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Suspendre ou reprendre la capture du presse-papiers.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Permettre à CopyPaste d’enregistrer les copies d’autres apps.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'État indisponible';
 
   @override
@@ -1471,6 +1475,15 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste ne reçoit actuellement pas les modifications du presse-papiers sur cet appareil.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Accès au presse-papiers';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Prêt.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Vérifier à nouveau';
 
   @override
   String get settingsRetentionTitle => 'Conservation';
@@ -3378,6 +3391,29 @@ class AppLocalizationsFr extends AppLocalizations {
       'Facultatif pour le collage automatique';
 
   @override
+  String get sharedPasteAccessTitle => 'Coller depuis d’autres apps';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Autorisé : CopyPaste enregistre chaque copie';
+
+  @override
+  String get sharedPasteAccessNotAsked =>
+      'Si macOS demande, choisissez Autoriser';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS demande à chaque copie. Réglez CopyPaste sur Autoriser';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Les copies ne sont pas enregistrées. Réglez CopyPaste sur Autoriser';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Impossible d’ouvrir les réglages Confidentialité et sécurité.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Disponible dans l’app CopyPaste installée.';
 
@@ -3475,6 +3511,12 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Aucune session de bureau X11 ou Wayland prise en charge n’a été détectée.';
+
+  @override
+  String get onboardingLinuxCapture => 'Capture du presse-papiers';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Prête.';
 
   @override
   String get onboardingLinuxCompanion => 'Compagnon GNOME ou KDE';
@@ -4027,6 +4069,50 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'L’accès au presse-papiers n’est pas disponible dans cette session Wayland. Activez le compagnon signé GNOME ou KDE, puis vérifiez à nouveau.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Affichage Wayland inaccessible. Redémarrez CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Seul XWayland est accessible. Lancez CopyPaste depuis le bureau.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Ce compositeur bloque l’accès au presse-papiers. Utilisez une session X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'La capture nécessite le compagnon du bureau. Ouvrez la configuration pour l’ajouter.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Le compagnon du bureau est obsolète. Ouvrez la configuration pour le mettre à jour.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Le compositeur ne signale aucun poste d’entrée. Déconnectez-vous puis reconnectez-vous.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Le bac à sable masque le presse-papiers. Installez le paquet deb ou l’AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Impossible d’ouvrir l’affichage X11. Redémarrez CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'Le serveur X ne prend pas en charge XFixes 2. Mettez-le à jour ou utilisez Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Connexion au presse-papiers perdue. Reconnexion…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'La capture du presse-papiers est indisponible. Vérifiez à nouveau.';
 
   @override
   String get historyMoreActions => 'Plus d’actions';

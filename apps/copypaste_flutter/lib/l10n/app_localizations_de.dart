@@ -1459,6 +1459,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Erfassung der Zwischenablage pausieren oder fortsetzen.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'CopyPaste Kopien aus anderen Apps speichern lassen.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Status nicht verfügbar';
 
   @override
@@ -1467,6 +1471,16 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste empfängt auf diesem Gerät derzeit keine Änderungen der Zwischenablage.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle =>
+      'Zugriff auf die Zwischenablage';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Bereit.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Erneut prüfen';
 
   @override
   String get settingsRetentionTitle => 'Aufbewahrung';
@@ -3359,6 +3373,28 @@ class AppLocalizationsDe extends AppLocalizations {
       'Optional für automatisches Einfügen';
 
   @override
+  String get sharedPasteAccessTitle => 'Einfügen aus anderen Apps';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Erlaubt: CopyPaste speichert jede Kopie';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'Wenn macOS fragt, „Erlauben“ wählen';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS fragt bei jeder Kopie. CopyPaste auf „Erlauben“ setzen';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Kopien werden nicht gespeichert. CopyPaste auf „Erlauben“ setzen';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Die Einstellungen „Datenschutz & Sicherheit“ konnten nicht geöffnet werden.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'In der installierten CopyPaste-App verfügbar.';
 
@@ -3455,6 +3491,12 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Keine unterstützte X11- oder Wayland-Desktopsitzung erkannt.';
+
+  @override
+  String get onboardingLinuxCapture => 'Erfassung der Zwischenablage';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Bereit.';
 
   @override
   String get onboardingLinuxCompanion =>
@@ -4005,6 +4047,50 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'In dieser Wayland-Sitzung ist kein Zugriff auf die Zwischenablage verfügbar. Die signierte Begleiterweiterung für GNOME oder KDE aktivieren, dann erneut prüfen.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Wayland-Anzeige nicht erreichbar. CopyPaste neu starten.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Nur XWayland erreichbar. CopyPaste über den Desktop starten.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Dieser Compositor sperrt den Zugriff auf die Zwischenablage. X11-Sitzung verwenden.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Für die Erfassung ist die Begleiterweiterung nötig. Zum Hinzufügen die Einrichtung öffnen.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Die Begleiterweiterung ist veraltet. Zum Aktualisieren die Einrichtung öffnen.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Der Compositor meldet keinen Eingabeplatz. Ab- und wieder anmelden.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Die Sandbox verbirgt die Zwischenablage. Das deb-Paket oder AppImage installieren.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'X11-Anzeige kann nicht geöffnet werden. CopyPaste neu starten.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'Dem X-Server fehlt XFixes 2. Aktualisieren oder Wayland verwenden.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Verbindung zur Zwischenablage verloren. Wird neu verbunden …';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Die Erfassung der Zwischenablage ist nicht verfügbar. Erneut prüfen.';
 
   @override
   String get historyMoreActions => 'Weitere Aktionen';

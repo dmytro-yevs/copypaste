@@ -1458,6 +1458,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Pausar ou retomar a captura da área de transferência.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Permita que o CopyPaste guarde cópias de outros apps.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Estado indisponível';
 
   @override
@@ -1466,6 +1470,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'No momento, o CopyPaste não está recebendo alterações da área de transferência neste dispositivo.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle =>
+      'Acesso à área de transferência';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Pronto.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Verificar novamente';
 
   @override
   String get settingsRetentionTitle => 'Retenção';
@@ -3372,6 +3386,29 @@ class AppLocalizationsPt extends AppLocalizations {
       'Opcional para a colagem automática';
 
   @override
+  String get sharedPasteAccessTitle => 'Colar de outros apps';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Permitido: o CopyPaste guarda cada cópia';
+
+  @override
+  String get sharedPasteAccessNotAsked =>
+      'Se o macOS perguntar, escolha Permitir';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'O macOS pergunta a cada cópia. Defina o CopyPaste como Permitir';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'As cópias não são guardadas. Defina o CopyPaste como Permitir';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Não foi possível abrir os ajustes de Privacidade e Segurança.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Disponível no app CopyPaste instalado.';
 
@@ -3469,6 +3506,12 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Nenhuma sessão de área de trabalho X11 ou Wayland compatível foi detectada.';
+
+  @override
+  String get onboardingLinuxCapture => 'Captura da área de transferência';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Pronta.';
 
   @override
   String get onboardingLinuxCompanion => 'Complemento para GNOME ou KDE';
@@ -4013,6 +4056,50 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'O acesso à área de transferência não está disponível nesta sessão Wayland. Ative o complemento assinado para GNOME ou KDE e verifique novamente.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Não é possível acessar a tela Wayland. Reinicie o CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Só o XWayland está acessível. Abra o CopyPaste pela área de trabalho.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Este compositor bloqueia o acesso à área de transferência. Use uma sessão X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'A captura precisa do complemento da área de trabalho. Abra a configuração para adicioná-lo.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'O complemento da área de trabalho está desatualizado. Abra a configuração para atualizá-lo.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'O compositor não informa nenhum posto de entrada. Saia e entre novamente.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'A sandbox oculta a área de transferência. Instale o pacote deb ou o AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Não é possível abrir a tela X11. Reinicie o CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'O servidor X não tem XFixes 2. Atualize-o ou use o Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'A conexão com a área de transferência caiu. Reconectando…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'A captura da área de transferência não está disponível. Verifique novamente.';
 
   @override
   String get historyMoreActions => 'Mais ações';
