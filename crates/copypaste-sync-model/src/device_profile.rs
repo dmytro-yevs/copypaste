@@ -143,15 +143,7 @@ impl DeviceProfile {
 
     #[must_use]
     pub fn current() -> Self {
-        let os = os_info::get();
-        let detected_os_name = match os.os_type() {
-            os_info::Type::Unknown => None,
-            known => bounded_text(known.to_string(), 64),
-        };
-        let detected_os_version = match os.version() {
-            os_info::Version::Unknown => None,
-            known => bounded_text(known.to_string(), 64),
-        };
+        let (detected_os_name, detected_os_version) = detected_os();
         let native = native_metadata();
         Self {
             app_version: Some(env!("CARGO_PKG_VERSION").to_string()),
@@ -175,6 +167,29 @@ impl DeviceProfile {
             model: profile.model.and_then(|value| bounded_text(value, 128)),
         });
     }
+}
+
+/// The operating system's name and version, read once. `os_info` starts
+/// helper processes for them on Linux and macOS, and a profile is built for
+/// every handshake, probe and discovery record; an upgrade shows after a
+/// restart.
+fn detected_os() -> (Option<String>, Option<String>) {
+    static DETECTED: std::sync::OnceLock<(Option<String>, Option<String>)> =
+        std::sync::OnceLock::new();
+    DETECTED
+        .get_or_init(|| {
+            let os = os_info::get();
+            let name = match os.os_type() {
+                os_info::Type::Unknown => None,
+                known => bounded_text(known.to_string(), 64),
+            };
+            let version = match os.version() {
+                os_info::Version::Unknown => None,
+                known => bounded_text(known.to_string(), 64),
+            };
+            (name, version)
+        })
+        .clone()
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
