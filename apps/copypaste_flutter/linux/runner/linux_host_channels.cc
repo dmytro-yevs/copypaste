@@ -962,10 +962,8 @@ FlValue* integration_status() {
                  quick_paste ? nullptr : "Focus restoration or input access is unavailable.",
                  wayland && companion && !remote_active && remote_available
                      ? "remoteDesktop" : nullptr);
-  for (const char* key : {"secureStorage", "desktopIntegration", "updates"}) {
-    add_capability(capabilities, key, "error", nullptr, "none",
-                   "No native capability probe is registered.");
-  }
+  add_capability(capabilities, "secureStorage", "error", nullptr, "none",
+                 "No native capability probe is registered.");
   fl_value_set_string_take(response, "capabilities", capabilities);
   return response;
 }

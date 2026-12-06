@@ -30,7 +30,7 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
         names = (
             "clipboard_capture", "clipboard_read_write", "source_attribution",
             "privacy_enforcement", "global_shortcuts", "quick_paste",
-            "secure_storage", "desktop_integration", "updates",
+            "secure_storage",
         )
         unavailable = {"state": "error", "backend": None, "guarantee": "none",
                        "reason": "No probe is registered.", "permissions": []}
