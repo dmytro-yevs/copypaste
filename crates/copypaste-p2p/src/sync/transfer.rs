@@ -7,6 +7,8 @@ use crate::protocol::{
     ItemSummary, SyncItem, SyncMessage, MAX_CONTENT_BYTES, MAX_ITEMS_PER_MESSAGE,
     MAX_ITEM_BYTES_PER_MESSAGE,
 };
+use copypaste_ipc::MAX_REPRESENTATION_BYTES;
+use copypaste_sync_model::protocol::REPRESENTATIONS_PROTOCOL_VERSION;
 
 pub(super) async fn receive_request<C: SyncChannel>(
     chan: &mut C,
@@ -23,12 +25,14 @@ pub(super) async fn receive_request<C: SyncChannel>(
 }
 
 /// Serves only ids present in this session's authenticated summary and closes
-/// the stream with `Done`.
+/// the stream with `Done`. Items carry their extra representations only when
+/// `version` is one that knows them; an older peer gets the primary payload.
 pub(super) async fn serve_items<C: SyncChannel, S: SyncSource>(
     chan: &mut C,
     source: &S,
     advertised: &HashMap<String, ItemSummary>,
     requested: Vec<String>,
+    version: u32,
     stats: &mut SyncStats,
 ) -> Result<(), SyncError> {
     let mut seen: HashSet<String> = HashSet::new();
@@ -45,6 +49,8 @@ pub(super) async fn serve_items<C: SyncChannel, S: SyncSource>(
 
     let mut batch: Vec<SyncItem> = Vec::new();
     let mut batch_bytes = 0usize;
+    let mut batch_extras = 0usize;
+    let with_extras = version >= REPRESENTATIONS_PROTOCOL_VERSION;
     let mut unavailable: HashSet<&str> = allowed.iter().map(String::as_str).collect();
 
     // Each fetch holds at most one message's worth of stored bytes, so the
@@ -66,6 +72,16 @@ pub(super) async fn serve_items<C: SyncChannel, S: SyncSource>(
             if item.deleted {
                 item.content.clear();
                 item.binary_content.clear();
+                item.representations.clear();
+            } else if with_extras {
+                item.representations = source.representations(&item.item_id).unwrap_or_else(|_| {
+                    tracing::warn!(
+                        "an item's extra formats were unavailable; sending it without them"
+                    );
+                    Vec::new()
+                });
+            } else {
+                item.representations.clear();
             }
             let content_bytes = item.content.len().saturating_add(item.binary_content.len());
             if content_bytes > MAX_CONTENT_BYTES {
@@ -89,10 +105,12 @@ pub(super) async fn serve_items<C: SyncChannel, S: SyncSource>(
             unavailable.remove(item.item_id.as_str());
             let message_bytes =
                 content_bytes.saturating_add(item.payload_metadata.as_ref().map_or(0, String::len));
+            let extra_bytes = item.representation_bytes();
 
             if !batch.is_empty()
                 && (batch.len() == MAX_ITEMS_PER_MESSAGE
-                    || batch_bytes.saturating_add(message_bytes) > MAX_ITEM_BYTES_PER_MESSAGE)
+                    || batch_bytes.saturating_add(message_bytes) > MAX_ITEM_BYTES_PER_MESSAGE
+                    || batch_extras.saturating_add(extra_bytes) > MAX_REPRESENTATION_BYTES)
             {
                 stats.sent += batch.len();
                 chan.send(SyncMessage::Items {
@@ -100,9 +118,11 @@ pub(super) async fn serve_items<C: SyncChannel, S: SyncSource>(
                 })
                 .await?;
                 batch_bytes = 0;
+                batch_extras = 0;
             }
 
             batch_bytes += message_bytes;
+            batch_extras += extra_bytes;
             batch.push(item);
         }
     }
@@ -153,6 +173,7 @@ mod tests {
             &source,
             &HashMap::new(),
             vec!["secret".into()],
+            crate::protocol::PROTOCOL_VERSION,
             &mut stats,
         )
         .await
@@ -178,6 +199,7 @@ mod tests {
             &source,
             &advertised,
             vec!["missing".into(), "valid".into()],
+            crate::protocol::PROTOCOL_VERSION,
             &mut stats,
         )
         .await
@@ -203,6 +225,7 @@ mod tests {
             &source,
             &advertised,
             vec!["public".into()],
+            crate::protocol::PROTOCOL_VERSION,
             &mut stats,
         )
         .await
@@ -234,6 +257,7 @@ mod tests {
             &source,
             &advertised,
             vec!["oversized".into(), "valid".into()],
+            crate::protocol::PROTOCOL_VERSION,
             &mut stats,
         )
         .await
@@ -269,6 +293,7 @@ mod tests {
             &source,
             &advertised,
             vec!["at-content-cap".into()],
+            crate::protocol::PROTOCOL_VERSION,
             &mut stats,
         )
         .await
@@ -317,6 +342,7 @@ mod tests {
                 &source,
                 &advertised,
                 vec!["oversized".into(), "valid".into()],
+                crate::protocol::PROTOCOL_VERSION,
                 &mut stats,
             )
             .await
@@ -403,9 +429,16 @@ mod tests {
         let mut channel = ScriptChannel::new(vec![]);
         let mut stats = SyncStats::default();
 
-        serve_items(&mut channel, &source, &advertised, requested, &mut stats)
-            .await
-            .unwrap();
+        serve_items(
+            &mut channel,
+            &source,
+            &advertised,
+            requested,
+            crate::protocol::PROTOCOL_VERSION,
+            &mut stats,
+        )
+        .await
+        .unwrap();
 
         assert_eq!(stats.sent, 13);
         assert!(source.largest_fetch.load(Ordering::SeqCst) <= MAX_ITEM_BYTES_PER_MESSAGE);
@@ -444,6 +477,7 @@ mod tests {
             &source,
             &advertised,
             vec!["gone".into(), "valid".into()],
+            crate::protocol::PROTOCOL_VERSION,
             &mut stats,
         )
         .await

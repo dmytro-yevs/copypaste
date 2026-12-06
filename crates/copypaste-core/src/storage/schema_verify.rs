@@ -25,6 +25,7 @@ const CURRENT_TABLES: &[&str] = &[
     "file_references",
     "file_download_partials",
     "file_copies",
+    "clip_representations",
     "file_operations",
     "copypaste_schema_migrations",
     "module_search_documents",

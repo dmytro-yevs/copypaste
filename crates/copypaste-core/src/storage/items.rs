@@ -12,6 +12,7 @@ use super::model::{
     is_constraint_violation, item_columns, row_to_item, Ingest, ItemColumns, NewItem, StoreError,
     StoredItem,
 };
+use super::representations::SealedRepresentation;
 use super::retention::{bump_in_tx, find_in_bucket, live_count, newest_live_with_representation};
 use super::search::{delete_fts_row_in_tx, insert_fts_in_tx};
 use super::store::Store;
@@ -19,6 +20,25 @@ use crate::ingest::DuplicatePayload;
 
 /// Runs on a row a capture just stored or promoted, inside its transaction.
 pub(crate) type AfterWrite<'a> = &'a dyn Fn(&rusqlite::Connection, &str) -> Result<(), StoreError>;
+
+/// Seals a capture's extra representations for the row id that keeps them:
+/// the new row, or the existing one a duplicate promotes.
+pub(crate) type RepresentationSeal<'a, E> =
+    &'a dyn Fn(&str) -> Result<Vec<SealedRepresentation>, E>;
+
+/// A capture replaces the extras of the row it promotes; other writers leave
+/// them alone.
+fn replace_representations<E: From<StoreError>>(
+    seal: Option<RepresentationSeal<'_, E>>,
+    tx: &rusqlite::Connection,
+    id: &str,
+) -> Result<(), E> {
+    let Some(seal) = seal else {
+        return Ok(());
+    };
+    let sealed = seal(id)?;
+    super::representations::replace_in_tx(tx, id, &sealed).map_err(E::from)
+}
 
 fn run_after<E: From<StoreError>>(
     after: Option<AfterWrite<'_>>,
@@ -258,6 +278,7 @@ impl Store {
             search_text.as_deref(),
             move || Ok(sealed),
             None,
+            None,
             DuplicatePayload::Load,
         )
         .map(|(ingested, _)| ingested)
@@ -273,6 +294,7 @@ impl Store {
         search_text: Option<&str>,
         seal: F,
         after: Option<AfterWrite<'_>>,
+        representations: Option<RepresentationSeal<'_, E>>,
         duplicate_payload: DuplicatePayload,
     ) -> Result<(Ingest, bool), E>
     where
@@ -327,6 +349,7 @@ impl Store {
                 .map_err(StoreError::from)?;
             super::source_icons::release_unused(&tx, source_icon_id.as_deref())
                 .map_err(StoreError::from)?;
+            replace_representations(representations, &tx, &bumped.id)?;
             if duplicate_payload == DuplicatePayload::Load {
                 load_payload(&tx, &mut bumped).map_err(StoreError::from)?;
             }
@@ -338,6 +361,10 @@ impl Store {
         }
 
         let (nonce, content_ciphertext) = seal()?;
+        let extras = match representations {
+            Some(seal) => seal(&id)?,
+            None => Vec::new(),
+        };
         let fts_rowid = match search_text {
             Some(text) => {
                 insert_fts_in_tx(&tx, &id, text, &item.content_type).map_err(StoreError::from)?
@@ -354,7 +381,7 @@ impl Store {
                   pinned, pin_order, created_at, deleted, app_bundle_id, app_name, payload_metadata, \
                   fts_rowid, source_icon_id, content_bytes) \
              VALUES (?1, ?2, ?3, ?4, ?5, 0, NULL, ?6, 0, ?7, ?8, ?9, ?10, ?11, \
-                     LENGTH(COALESCE(?2, X'')) + LENGTH(COALESCE(?9, '')))",
+                     LENGTH(COALESCE(?2, X'')) + LENGTH(COALESCE(?9, '')) + ?12)",
             params![
                 &id,
                 &content_ciphertext,
@@ -367,11 +394,15 @@ impl Store {
                 &item.payload_metadata,
                 fts_rowid,
                 &source_icon_id,
+                super::representations::sealed_len(&extras),
             ],
         );
 
         let (created_at, pin_updated_at) = match insert {
-            Ok(_) => (item.created_at, 0),
+            Ok(_) => {
+                super::representations::insert_in_tx(&tx, &id, &extras).map_err(E::from)?;
+                (item.created_at, 0)
+            }
             Err(e) if is_constraint_violation(&e) => {
                 // The dedup backstop fired: a concurrent capture of the same
                 // content committed between the probe above and this INSERT.
@@ -399,6 +430,7 @@ impl Store {
                         .map_err(StoreError::from)?;
                     refresh_privacy(&tx, &mut bumped, privacy, credentials, search_text)
                         .map_err(StoreError::from)?;
+                    replace_representations(representations, &tx, &bumped.id)?;
                     if duplicate_payload == DuplicatePayload::Load {
                         load_payload(&tx, &mut bumped).map_err(StoreError::from)?;
                     }
@@ -420,7 +452,11 @@ impl Store {
                 )
                 .map_err(StoreError::from)?;
                 match revived {
-                    Some(stamps) => stamps,
+                    Some(stamps) => {
+                        super::representations::replace_in_tx(&tx, &id, &extras)
+                            .map_err(E::from)?;
+                        stamps
+                    }
                     None => return Err(StoreError::from(e).into()),
                 }
             }
@@ -714,6 +750,7 @@ mod tests {
                 item("same bytes", created_at),
                 Some("same bytes"),
                 || panic!("a duplicate must not be sealed"),
+                None,
                 None,
                 load,
             )

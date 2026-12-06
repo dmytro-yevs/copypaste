@@ -18,6 +18,7 @@ import com.copypaste.app.RuntimeAccess
 import com.copypaste.app.RuntimeAccessWorker
 import com.copypaste.app.RuntimeErrorCode
 import com.copypaste.app.RuntimeReply
+import com.copypaste.app.utf8Length
 import org.json.JSONArray
 import org.json.JSONObject
 import org.json.JSONTokener
@@ -600,26 +601,6 @@ internal class PanelTransforms(
             val id = ((reply as? RuntimeReply.Ok)?.data as? String) ?: return null
             val pipelines = (access.request("transforms", JSONObject().put("op", opOf("pipelines"))) as? RuntimeReply.Ok)?.arrayData()
             return pipelines.objects().mapNotNull(TransformChoice::pipeline).firstOrNull { it.id == id }?.let { id to it.name }
-        }
-
-        /** UTF-8 size without encoding a copy of a possibly multi-megabyte result. */
-        fun utf8Length(text: CharSequence): Int {
-            var bytes = 0
-            var index = 0
-            while (index < text.length) {
-                val char = text[index]
-                bytes += when {
-                    char.code < 0x80 -> 1
-                    char.code < 0x800 -> 2
-                    Character.isHighSurrogate(char) && index + 1 < text.length && Character.isLowSurrogate(text[index + 1]) -> {
-                        index += 1
-                        4
-                    }
-                    else -> 3
-                }
-                index += 1
-            }
-            return bytes
         }
     }
 }

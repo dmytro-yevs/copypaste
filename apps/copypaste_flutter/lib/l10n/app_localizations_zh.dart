@@ -612,6 +612,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get platformCaptureNotificationBody => '新的剪贴项已添加到 CopyPaste。';
 
   @override
+  String get captureTooLargeTitle => '复制内容过大，未保存';
+
+  @override
   String get platformPairingNotificationTitle => '配对请求';
 
   @override
@@ -2830,6 +2833,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyMetadataType => '类型';
 
   @override
+  String get historyMetadataFormats => '格式';
+
+  @override
+  String get historyFormatLinks => '链接';
+
+  @override
   String get historyMetadataPath => '路径';
 
   @override
@@ -4141,6 +4150,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get transformsNotTextMessage => '此剪贴项是图片、文件或颜色。请选择文本剪贴项或复制一些文本。';
+
+  @override
+  String get transformsPlainTextHint => '结果为不含格式的纯文本。';
 
   @override
   String get transformsNothingTitle => '没有可转换的内容';
@@ -5638,6 +5650,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get diagnosticsLogLevelDescription => '此设备记录的详细程度。';
+
+  @override
+  String get diagnosticsTooLargeTitle => '过大未保存的复制';
+
+  @override
+  String get diagnosticsTooLargeDescription => '自上次启动以来因大小限制被拒绝的数量。';
 
   @override
   String get onboardingAndroidCaptureMethod => '检测方式';

@@ -683,6 +683,9 @@ class AppLocalizationsTr extends AppLocalizations {
       'CopyPaste\'e yeni bir öğe eklendi.';
 
   @override
+  String get captureTooLargeTitle => 'Kopya kaydedilmedi: çok büyük';
+
+  @override
   String get platformPairingNotificationTitle => 'Eşleme isteği';
 
   @override
@@ -3059,6 +3062,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historyMetadataType => 'Tür';
 
   @override
+  String get historyMetadataFormats => 'Biçimler';
+
+  @override
+  String get historyFormatLinks => 'Bağlantılar';
+
+  @override
   String get historyMetadataPath => 'Yol';
 
   @override
@@ -4466,6 +4475,9 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get transformsNotTextMessage =>
       'Bu öğe bir görsel, dosya veya renk. Bir metin öğesi seçin ya da metin kopyalayın.';
+
+  @override
+  String get transformsPlainTextHint => 'Sonuç, biçimlendirmesiz düz metindir.';
 
   @override
   String get transformsNothingTitle => 'Dönüştürülecek bir şey yok';
@@ -6044,6 +6056,14 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get diagnosticsLogLevelDescription =>
       'Bu cihazda ne kadar ayrıntı kaydedileceği.';
+
+  @override
+  String get diagnosticsTooLargeTitle =>
+      'Kaydedilemeyecek kadar büyük kopyalar';
+
+  @override
+  String get diagnosticsTooLargeDescription =>
+      'Son başlatmadan beri boyut sınırı nedeniyle reddedildi.';
 
   @override
   String get onboardingAndroidCaptureMethod => 'Algılama yöntemi';

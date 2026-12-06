@@ -112,7 +112,8 @@ fn apply_page(
     for _ in 0..SNAPSHOT_ATTEMPTS {
         let (prepared, slots, pin_only) = prepare(keyring, here, incoming, pins, &snapshot)?;
         let writes: Vec<IncomingItem<'_>> = prepared.iter().map(Prepared::as_incoming).collect();
-        match store.merge_page(&ids, &snapshot, &writes) {
+        let extras: Vec<_> = prepared.iter().map(Prepared::representations).collect();
+        match store.merge_page(&ids, &snapshot, &writes, &extras) {
             Ok(written) => {
                 if written.len() != prepared.len() {
                     warn!("the database did not answer for every row of a merged page");

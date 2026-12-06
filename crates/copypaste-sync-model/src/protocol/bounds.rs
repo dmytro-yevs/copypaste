@@ -104,7 +104,33 @@ impl SyncItem {
                 max: MAX_CONTENT_BYTES,
             });
         }
+        if item.deleted && !item.representations.is_empty() {
+            return Err(ProtocolError::Decode(
+                "a tombstone carries extra representations".into(),
+            ));
+        }
+        check_count(
+            "representations",
+            item.representations.len(),
+            copypaste_ipc::MAX_REPRESENTATIONS,
+        )?;
+        for rep in &item.representations {
+            check_len("content_type", &rep.content_type, MAX_CONTENT_TYPE_BYTES)?;
+        }
+        let extras = item.representation_bytes();
+        if extras > copypaste_ipc::MAX_REPRESENTATION_BYTES {
+            return Err(ProtocolError::ContentTooLarge {
+                bytes: extras,
+                max: copypaste_ipc::MAX_REPRESENTATION_BYTES,
+            });
+        }
         Ok(())
+    }
+
+    /// The summed size of this item's extra representations.
+    #[must_use]
+    pub fn representation_bytes(&self) -> usize {
+        self.representations.iter().map(|rep| rep.bytes.len()).sum()
     }
 }
 

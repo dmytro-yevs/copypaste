@@ -52,7 +52,18 @@ impl RuntimeHost for DaemonHost {
         content_type: &str,
         options: WriteOptions,
     ) -> Result<(), ClipboardWriteError> {
-        lock(&self.clipboard).write_payload(item_id, payload, content_type, options)
+        lock(&self.clipboard).write_payload(item_id, payload, content_type, &[], options)
+    }
+
+    fn write_with_extras(
+        &self,
+        item_id: &str,
+        payload: &ClipboardPayload,
+        content_type: &str,
+        extras: &[copypaste_core::Representation],
+        options: WriteOptions,
+    ) -> Result<(), ClipboardWriteError> {
+        lock(&self.clipboard).write_payload(item_id, payload, content_type, extras, options)
     }
 
     fn copy_feedback(&self) {

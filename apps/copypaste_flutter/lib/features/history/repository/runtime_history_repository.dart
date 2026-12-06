@@ -667,6 +667,23 @@ HistoryClip _fromRuntimeClip(clips.Clip clip, {bool includeBody = false}) {
             sizeBytes: imageDetails.sizeBytes.toInt(),
           ),
     annotations: _fromRuntimeAnnotations(clip.annotations),
+    formats: clip.formats,
+    richPreview: switch (clip.richPreview) {
+      final runs? when includeBody => [
+        for (final run in runs)
+          HistoryRichRun(
+            run.text,
+            bold: run.bold,
+            italic: run.italic,
+            underline: run.underline,
+            strike: run.strike,
+            code: run.code,
+            link: run.link,
+            heading: run.heading,
+          ),
+      ],
+      _ => null,
+    },
   );
 }
 

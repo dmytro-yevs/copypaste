@@ -1323,6 +1323,9 @@ class _QuickPasteViewState extends State<QuickPasteView>
 
   Widget _item(HistoryClip clip) {
     final shortcut = controller.shortcutFor(clip);
+    final formats = clip.masked || controller.maskedMode
+        ? null
+        : HistoryClipPresentation.formats(context.l10n, clip.formats);
     return KeyedSubtree(
       key: ValueKey('quick-paste-${clip.id}'),
       child: Builder(
@@ -1392,6 +1395,15 @@ class _QuickPasteViewState extends State<QuickPasteView>
                   ),
                 ),
                 const Gap(AppSpacing.sm),
+                if (formats != null) ...[
+                  Text(
+                    formats,
+                    key: ValueKey('quick-paste-formats-${clip.id}'),
+                    maxLines: 1,
+                    style: AppTheme.clipboardHintTextStyle(context),
+                  ),
+                  const Gap(AppSpacing.sm),
+                ],
                 ListenableBuilder(
                   listenable:
                       controller.history.transfers.downloadProgressChanges,

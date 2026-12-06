@@ -44,6 +44,15 @@ class AndroidClipboardBufferTest {
         assertFalse(ordinary(png(animated = true)))
     }
 
+    // Plain text is the searched, synced primary; formatting is the extra to lose.
+    @Test fun formattingIsGivenUpFirstWhenTheTextBudgetCannotHoldBoth() {
+        val pending = AndroidClipboardReader.Pending(AndroidClipboardReader.Host(1))
+        val textual = AndroidClipboardReader.boundedTexts("plain", "<b>plain</b>", 4096, pending, CaptureBytes(8L * "plain".length))
+        assertEquals("plain", textual.text)
+        assertEquals(null, textual.html)
+        assertFalse(textual.tooLarge)
+    }
+
     @Test fun encodedPayloadRejectsBytesBeyondLimit() {
         val output = AndroidClipboardReader.BoundedOutputStream(3)
         output.write(byteArrayOf(1, 2, 3))

@@ -40,6 +40,9 @@ pub struct CaptureSubject<'a> {
     /// The producer's privacy markers.
     pub privacy: ClipboardPrivacy,
     pub created_at: i64,
+    /// The copy also carries HTML or RTF, so a "rich text" condition holds
+    /// whatever its plain-text primary is.
+    pub formatted: bool,
 }
 
 #[derive(Debug)]
@@ -84,6 +87,20 @@ impl CapturePlan {
     #[must_use]
     pub fn text<'a>(&'a self, captured: &'a str) -> &'a str {
         self.text.as_deref().unwrap_or(captured)
+    }
+
+    /// The copy's other forms that still describe the stored text: none once
+    /// a rule has transformed it.
+    #[must_use]
+    pub fn extras<'a>(
+        &self,
+        captured: &'a [copypaste_core::Representation],
+    ) -> &'a [copypaste_core::Representation] {
+        if self.text.is_some() {
+            &[]
+        } else {
+            captured
+        }
     }
 
     #[must_use]
@@ -138,7 +155,12 @@ impl Runtime {
         let outcome = rules.set.evaluate(
             &EvaluationInput {
                 text: subject.text,
-                content_types: ContentTypes::from_content_type(subject.content_type),
+                content_types: if subject.formatted {
+                    ContentTypes::from_content_type(subject.content_type)
+                        .with(copypaste_core::rules::model::ContentTypeKind::RichText)
+                } else {
+                    ContentTypes::from_content_type(subject.content_type)
+                },
                 byte_len: subject.byte_len,
                 source_app: subject.source_app,
                 markers,

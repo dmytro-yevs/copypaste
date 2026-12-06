@@ -442,6 +442,18 @@ impl SyncServices {
                 }
                 Ok(Value::Bool(stamp.is_some()))
             }
+            SyncHostRequest::AttachRepresentations { set } => {
+                self.require_enabled()?;
+                let stamp = set.created_at;
+                let attached = self
+                    .view
+                    .attach_representations(set)
+                    .map_err(|_| ModuleError::State)?;
+                if attached {
+                    (self.remote_change)(stamp);
+                }
+                Ok(Value::Bool(attached))
+            }
             SyncHostRequest::CommitUpload { started_ms } => {
                 self.require_enabled()?;
                 let progress = self.progress.lock().map_err(|_| ModuleError::State)?;

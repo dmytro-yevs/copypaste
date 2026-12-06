@@ -162,6 +162,7 @@ fn sync(from: &Device, to: &Device) {
             target.keyring(),
             to.name,
             &RemoteVersion {
+                representations: &[],
                 item_id: &row.id,
                 content: if binary {
                     ""

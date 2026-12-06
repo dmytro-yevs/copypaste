@@ -218,6 +218,7 @@ class RuntimeSettingsRepository
         syncStatus: _syncStatus(state.syncStatus),
         captureWatch: state.captureWatch && state.runtimeWatch,
         captureRevision: state.captureRevision.toInt(),
+        rejectedTooLarge: state.rejectedTooLarge.toInt(),
         running: state.running,
         paused: state.paused,
         epoch: state.privateModeEpoch.toInt(),

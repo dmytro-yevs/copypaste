@@ -25,6 +25,12 @@ pub const HTML: &str = "text/html";
 pub const IMAGE_PNG: &str = "image/png";
 /// A TIFF image (`public.tiff`), macOS's fallback screenshot representation.
 pub const IMAGE_TIFF: &str = "image/tiff";
+pub const IMAGE_JPEG: &str = "image/jpeg";
+pub const IMAGE_GIF: &str = "image/gif";
+pub const IMAGE_WEBP: &str = "image/webp";
+pub const IMAGE_BMP: &str = "image/bmp";
+/// Links as a `text/uri-list` body, one URI per line.
+pub const URI_LIST: &str = "text/uri-list";
 /// A reference to a file on disk, not the file's bytes.
 pub const FILE: &str = "file";
 /// Synchronized pin organization, an internal record rather than a clip.
@@ -35,7 +41,10 @@ pub const ORGANIZATION: &str = "application/vnd.copypaste.organization+json";
 /// A row whose type is not in here is still stored and still listed — an
 /// unknown type is a peer running a newer build, not a corrupt row — but a
 /// client should render it as "unsupported" rather than guess.
-pub const KNOWN: &[&str] = &[TEXT, RICH_TEXT, HTML, IMAGE_PNG, IMAGE_TIFF, FILE];
+pub const KNOWN: &[&str] = &[
+    TEXT, RICH_TEXT, HTML, URI_LIST, IMAGE_PNG, IMAGE_TIFF, IMAGE_JPEG, IMAGE_GIF, IMAGE_WEBP,
+    IMAGE_BMP, FILE,
+];
 
 /// The authoritative presentation and capture-limit class for a content type.
 ///
@@ -99,7 +108,8 @@ pub fn label(content_type: &str) -> &'static str {
         TEXT => "text",
         RICH_TEXT => "rich text",
         HTML => "HTML",
-        IMAGE_PNG | IMAGE_TIFF => "image",
+        URI_LIST => "links",
+        IMAGE_PNG | IMAGE_TIFF | IMAGE_JPEG | IMAGE_GIF | IMAGE_WEBP | IMAGE_BMP => "image",
         FILE => "file",
         _ => "unsupported",
     }

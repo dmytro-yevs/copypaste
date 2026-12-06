@@ -650,6 +650,12 @@ abstract final class AppTheme {
         context,
       ).copyWith(fontSize: AppTypographySize.menuMetadata);
 
+  /// A quiet note beside a clipboard menu row, such as the formats it keeps.
+  static TextStyle clipboardHintTextStyle(BuildContext context) =>
+      clipboardMetadataTextStyle(
+        context,
+      ).copyWith(color: Theme.of(context).colorScheme.mutedForeground);
+
   static TextStyle deviceCardTextStyle(
     BuildContext context, {
     bool muted = false,

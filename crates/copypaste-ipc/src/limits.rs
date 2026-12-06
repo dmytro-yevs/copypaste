@@ -14,6 +14,13 @@ pub use export::{ExportFrameBudget, ExportFrameBudgetExceeded};
 /// is also transportable to a peer.
 pub const MAX_CONTENT_BYTES: usize = 4 * 1024 * 1024;
 
+/// The other forms one copy carries beside its primary payload (formatted
+/// text, an image, links), summed. Each also stays within
+/// [`MAX_CONTENT_BYTES`], and a clip never carries more than
+/// [`MAX_REPRESENTATIONS`] of them.
+pub const MAX_REPRESENTATION_BYTES: usize = MAX_CONTENT_BYTES;
+pub const MAX_REPRESENTATIONS: usize = 4;
+
 /// A normalized source-app PNG is identity metadata, never clipboard content.
 pub const MAX_SOURCE_APP_ICON_BYTES: usize = 32 * 1024;
 pub const SOURCE_APP_ICON_EDGE: u32 = 128;

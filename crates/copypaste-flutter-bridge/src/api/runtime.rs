@@ -75,6 +75,8 @@ pub struct CaptureState {
     pub paused: bool,
     pub private_mode_epoch: u64,
     pub settings_health: Option<RuntimeSettingsHealth>,
+    /// Copies refused for their size since the runtime started.
+    pub rejected_too_large: u64,
 }
 
 /// Starts an app-owned desktop daemon in an explicit application data directory.
@@ -169,6 +171,7 @@ pub(crate) fn runtime_capture_state(status: copypaste_ipc::StatusData) -> Captur
         paused: status.private_mode,
         private_mode_epoch: status.private_mode_epoch,
         settings_health: status.settings_health.map(runtime_settings_health),
+        rejected_too_large: status.counters.rejected_too_large,
     }
 }
 
@@ -189,6 +192,7 @@ pub async fn set_capture_paused(paused: bool) -> Result<CaptureState, RuntimeErr
         paused: applied.private_mode,
         private_mode_epoch: applied.private_mode_epoch,
         settings_health: None,
+        rejected_too_large: 0,
     }))
 }
 

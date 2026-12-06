@@ -77,6 +77,7 @@ fn incoming_credentials_are_classified_even_without_new_sender_metadata() {
     let keys = Keyring::from_secret(&[82; 32]);
     let store = Store::open_in_memory(&keys.db_key()).unwrap();
     let incoming = RemoteVersion {
+        representations: &[],
         item_id: "incoming-key",
         content: KEY,
         binary_content: None,

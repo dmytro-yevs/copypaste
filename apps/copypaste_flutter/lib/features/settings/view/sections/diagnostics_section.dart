@@ -20,6 +20,7 @@ class DiagnosticsSettingsSection extends BuiltInSettingsSection {
   });
 
   static const _logLevel = 'result-log-level';
+  static const _tooLarge = 'result-too-large-copies';
 
   final SettingsController controller;
 
@@ -39,6 +40,12 @@ class DiagnosticsSettingsSection extends BuiltInSettingsSection {
       label: context.l10n.diagnosticsLogLevelTitle,
       description: context.l10n.diagnosticsLogLevelDescription,
     ),
+    if (controller.capture != null)
+      target(
+        _tooLarge,
+        label: context.l10n.diagnosticsTooLargeTitle,
+        description: context.l10n.diagnosticsTooLargeDescription,
+      ),
   ];
 
   @override
@@ -87,6 +94,17 @@ class DiagnosticsSettingsSection extends BuiltInSettingsSection {
             itemBuilder: (context, level) => Text(label(level)),
           ),
         ),
+        if (controller.capture case final capture?)
+          SettingRow(
+            key: keys[_tooLarge],
+            highlighted: scope.isHighlighted(_tooLarge),
+            title: l10n.diagnosticsTooLargeTitle,
+            description: l10n.diagnosticsTooLargeDescription,
+            trailing: Text(
+              '${capture.rejectedTooLarge}',
+              key: const ValueKey('settings-too-large-copies'),
+            ),
+          ),
       ],
     );
   }

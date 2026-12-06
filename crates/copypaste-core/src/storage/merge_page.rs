@@ -4,8 +4,11 @@ use std::collections::HashMap;
 
 use super::connection::write_tx;
 use super::model::StoreError;
+use super::representations::SealedRepresentation;
 use super::store::Store;
-use super::versions::{upsert_in_tx, version_summaries_on, IncomingItem, Version};
+use super::versions::{
+    upsert_with_representations_in_tx, version_summaries_on, IncomingItem, Version,
+};
 
 /// The snapshot the caller planned from has changed under the write lock.
 ///
@@ -49,6 +52,7 @@ impl Store {
         ids: &[&str],
         expected: &HashMap<String, Version>,
         writes: &[IncomingItem<'_>],
+        representations: &[&[SealedRepresentation]],
     ) -> Result<Vec<bool>, MergePageError> {
         let mut conn = self.conn()?;
         let mut tx = write_tx(&mut conn)?;
@@ -57,9 +61,10 @@ impl Store {
             return Err(MergePageError::SnapshotChanged(summaries));
         }
         let mut stored = Vec::with_capacity(writes.len());
-        for item in writes {
+        for (index, item) in writes.iter().enumerate() {
             let mut savepoint = tx.savepoint()?;
-            let written = upsert_in_tx(&savepoint, item)?;
+            let extras = representations.get(index).copied().unwrap_or_default();
+            let written = upsert_with_representations_in_tx(&savepoint, item, extras)?;
             if written {
                 savepoint.commit()?;
             } else {

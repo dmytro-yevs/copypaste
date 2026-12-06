@@ -330,7 +330,7 @@ impl Runtime {
             Method::Copy { id: item_id } => self.copy(id, &item_id, false),
             Method::CopyPlainText { id: item_id } => self.copy(id, &item_id, true),
             Method::CopyText { id: item_id, text } => self.copy_text(id, &item_id, &text),
-            Method::Get { id: item_id } => self.get(id, &item_id),
+            Method::Get { id: item_id } => self.with_formats(self.get(id, &item_id)),
             Method::ImagePreview {
                 id: item_id,
                 max_edge,
@@ -447,7 +447,7 @@ impl Runtime {
                             Instant::now(),
                         );
                         self.note_local_change_since(started);
-                        self.mutated_item(id, &item_id)
+                        self.with_formats(self.mutated_item(id, &item_id))
                     }
                     Ok(false) => Response::err(id, ErrorCode::NotFound, MSG_NOT_FOUND),
                     Err(error) => storage_error(id, "set_secret", &error),
@@ -1623,6 +1623,7 @@ impl Runtime {
                 None => page.skipped_undecryptable += 1,
             }
         }
+        self.name_formats(&mut page.items);
         page
     }
 
@@ -1659,6 +1660,7 @@ impl Runtime {
                 }
             }
         }
+        self.name_formats(&mut page.items);
         page
     }
 }

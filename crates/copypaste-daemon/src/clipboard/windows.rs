@@ -9,7 +9,10 @@
 //! The state machine is [`super::change`], covered on every host. The ignored
 //! tests below drive the real Windows clipboard and are release-gate tests.
 
+use std::borrow::Cow;
+
 use clipboard_win::{raw, Clipboard};
+use copypaste_core::ClipboardWriteError;
 use tracing::{debug, warn};
 
 mod attribution;
@@ -21,9 +24,10 @@ mod transcode;
 mod two_writers;
 
 use super::change::{Change, ChangeTracker};
+use super::spill::Spill;
 use super::windows_attribution::{is_excluded, Attribution};
 use super::{Capture, CapturePolicy, ClipboardSource, WriteOptions};
-use read::{Reading, Representation};
+use read::{Reading, Source};
 
 /// `OpenClipboard` fails while another process holds the clipboard open, which
 /// is ordinary on a machine running a second clipboard tool. Retried inside the
@@ -32,7 +36,8 @@ use read::{Reading, Representation};
 /// is the outcome the privacy contract ranks worst.
 const OPEN_ATTEMPTS: usize = 10;
 
-/// The largest sequence-number delta a write of ours may claim as its own.
+/// The largest sequence-number delta a one-format write of ours may claim as
+/// its own; each further format it places widens the claim by one.
 ///
 /// `GetClipboardSequenceNumber` counts representation changes, not logical
 /// writes. A real Windows run observed five increments from `set_string` as
@@ -46,6 +51,7 @@ pub struct WindowsClipboard {
     rejected_too_large: u64,
     formats: read::RegisteredFormats,
     staging: Option<staging::StagingArea>,
+    spill: Option<Spill>,
     attribution: Attribution,
     sequence_unavailable_logged: bool,
     notifications: Option<notifications::ClipboardNotifications>,
@@ -65,6 +71,7 @@ impl WindowsClipboard {
             rejected_too_large: 0,
             formats: read::RegisteredFormats::register(),
             staging: None,
+            spill: None,
             attribution: Attribution::default(),
             sequence_unavailable_logged: false,
             notifications,
@@ -74,6 +81,7 @@ impl WindowsClipboard {
     pub fn with_data_dir(data_dir: &std::path::Path) -> std::io::Result<Self> {
         let mut clipboard = Self::new()?;
         clipboard.staging = Some(staging::StagingArea::new(data_dir)?);
+        clipboard.spill = Some(Spill::new(data_dir));
         Ok(clipboard)
     }
 
@@ -127,14 +135,14 @@ impl WindowsClipboard {
     /// between: `AppState::clipboard` hands out one mutex guard, and the caller
     /// holds it for the whole of `set_contents`. Do not move this behind a
     /// second lock without restoring the ordering.
-    fn arm_self_write(&mut self, before: Option<i64>) {
+    fn arm_self_write(&mut self, before: Option<i64>, allowance: i64) {
         let Some(after) = self.sequence_number() else {
             // §3.3 step 5: better to re-capture our own paste-back once than to
             // leave a cell armed at a count that may swallow a real copy.
             self.tracker.sentinel.clear();
             return;
         };
-        if before.is_some_and(|before| after - before > MAX_SELF_WRITE_DELTA) {
+        if before.is_some_and(|before| after - before > allowance) {
             // Another application wrote during ours, so the change now on the
             // clipboard is theirs. Reported, not corrected: correcting it is
             // what would drop their copy (CopyPaste-8yzf).
@@ -145,12 +153,14 @@ impl WindowsClipboard {
         self.tracker.sentinel.arm(after);
     }
 
-    fn write(&mut self, set: impl FnOnce() -> clipboard_win::SysResult<()>) -> anyhow::Result<()> {
+    /// Write `forms` as one clipboard generation: empty, each format in
+    /// order, then the markers `options` asks for.
+    fn write(&mut self, forms: &[Outgoing<'_>], options: WriteOptions) -> anyhow::Result<()> {
         let before = self.sequence_number();
         let clipboard = Clipboard::new_attempts(OPEN_ATTEMPTS)
             // I-9 / the privacy contract: no paths, no content, no user name.
             .map_err(|_| anyhow::anyhow!("the clipboard could not be opened"))?;
-        let written = set();
+        let written = place(forms, options);
         drop(clipboard);
         // The sequence number is read after `CloseClipboard`, which is where
         // Windows has finished publishing the change.
@@ -161,9 +171,151 @@ impl WindowsClipboard {
             // polled yet — which is how a genuine copy gets swallowed.
             return Err(anyhow::anyhow!("the clipboard rejected the write"));
         }
-        self.arm_self_write(before);
+        let extra_formats = i64::try_from(forms.len().saturating_sub(1)).unwrap_or(i64::MAX);
+        self.arm_self_write(before, MAX_SELF_WRITE_DELTA.saturating_add(extra_formats));
         Ok(())
     }
+
+    /// One copy's forms as a capture: assembled when any fits inline, else its
+    /// first oversized form kept as a file, else counted as rejected.
+    fn assembled(
+        &mut self,
+        count: i64,
+        policy: CapturePolicy<'_>,
+        privacy: copypaste_ipc::ClipboardPrivacy,
+        forms: read::Forms,
+    ) -> Option<Capture> {
+        let read::Forms {
+            read,
+            oversized,
+            decoded_too_large,
+        } = forms;
+        let limits = copypaste_core::representations::Limits::new(policy.settings);
+        if let Some(assembled) = copypaste_core::representations::assemble(read, limits) {
+            return Some(Capture::from_assembled(assembled, privacy));
+        }
+        let Some(mut oversized) = oversized else {
+            if let Some(megabytes) = decoded_too_large {
+                self.reject_decoded_too_large(megabytes);
+            }
+            return None;
+        };
+        let bytes = match oversized.bytes.take() {
+            Some(bytes) => Some(bytes),
+            None => self.read_again(count, &oversized, policy),
+        };
+        let kept = bytes.and_then(|bytes| {
+            self.spill
+                .as_ref()?
+                .store(oversized.content_type(), &bytes, policy.settings)
+        });
+        match kept {
+            Some(capture) => Some(capture.with_privacy(privacy)),
+            None => {
+                self.reject_too_large(oversized.size, oversized.cap);
+                None
+            }
+        }
+    }
+
+    /// Copy a form refused inline once more, to keep it as a file. Only from
+    /// the change being captured: a newer one is the next poll's.
+    fn read_again(
+        &mut self,
+        count: i64,
+        oversized: &read::Oversized,
+        policy: CapturePolicy<'_>,
+    ) -> Option<Vec<u8>> {
+        self.spill.as_ref()?;
+        let clipboard = Clipboard::new_attempts(OPEN_ATTEMPTS).ok()?;
+        if self.sequence_number() != Some(count) {
+            return None;
+        }
+        read::copy_for_file(oversized, Spill::limit(policy.settings), clipboard)
+    }
+}
+
+/// One clipboard format of a write, prepared before the clipboard is opened
+/// so that no decode or transcode holds it.
+enum Outgoing<'a> {
+    Text(Cow<'a, str>),
+    /// `raw::set_html` builds the CF_HTML byte-offset header around it.
+    Html(u32, Cow<'a, str>),
+    Native(u32, Cow<'a, [u8]>),
+    /// A bitmap for applications without the image's encoded formats.
+    Bitmap(Vec<u8>),
+    Files(Vec<String>),
+}
+
+impl Outgoing<'_> {
+    /// Add this format to the open, already emptied clipboard.
+    fn set(&self) -> clipboard_win::SysResult<()> {
+        match self {
+            Self::Text(text) => raw::set_string_with(text, clipboard_win::options::NoClear),
+            Self::Html(format, html) => raw::set_html(*format, html),
+            Self::Native(format, bytes) => raw::set_without_clear(*format, bytes),
+            Self::Bitmap(bitmap) => raw::set_bitmap(bitmap),
+            Self::Files(paths) => raw::set_file_list(paths.as_slice()),
+        }
+    }
+}
+
+fn place(forms: &[Outgoing<'_>], options: WriteOptions) -> clipboard_win::SysResult<()> {
+    // The writes below add to the clipboard without clearing it, so the
+    // previous owner's other representations would survive beside ours.
+    raw::empty()?;
+    for form in forms {
+        form.set()?;
+    }
+    mark(options)
+}
+
+/// The clipboard formats one stored form is offered as: plain text as
+/// `CF_UNICODETEXT`, HTML as CF_HTML, RTF NUL-terminated as its readers
+/// expect, the first link as `UniformResourceLocatorW`, and an image in each
+/// encoding Windows names followed by a bitmap.
+fn outgoing<'a>(
+    formats: &read::RegisteredFormats,
+    content_type: &str,
+    bytes: &'a [u8],
+) -> Result<Vec<Outgoing<'a>>, ClipboardWriteError> {
+    use copypaste_ipc::content_type as kind;
+    let format = |source| formats.format(source).ok_or(ClipboardWriteError::Failed);
+    Ok(match content_type {
+        kind::TEXT => vec![Outgoing::Text(String::from_utf8_lossy(bytes))],
+        kind::HTML => vec![Outgoing::Html(
+            format(Source::Html)?,
+            String::from_utf8_lossy(bytes),
+        )],
+        kind::RICH_TEXT => vec![Outgoing::Native(
+            format(Source::RichText)?,
+            Cow::Owned([bytes, b"\0"].concat()),
+        )],
+        kind::URI_LIST => {
+            let link = read::link_native(bytes).ok_or(ClipboardWriteError::Failed)?;
+            vec![Outgoing::Native(format(Source::Link)?, Cow::Owned(link))]
+        }
+        _ if matches!(
+            kind::classify(content_type),
+            copypaste_ipc::ContentClass::Image
+        ) =>
+        {
+            let image =
+                transcode::paste_image(bytes, content_type, copypaste_ipc::MAX_DECODED_IMAGE_MB)
+                    .ok_or(ClipboardWriteError::Failed)?;
+            let mut forms = image
+                .encoded
+                .into_iter()
+                .map(|(encoding, encoded)| {
+                    let source = read::source(encoding).ok_or(ClipboardWriteError::Failed)?;
+                    Ok(Outgoing::Native(format(source)?, encoded))
+                })
+                .collect::<Result<Vec<_>, ClipboardWriteError>>()?;
+            forms.push(Outgoing::Bitmap(image.bitmap));
+            forms
+        }
+        _ => return Err(ClipboardWriteError::UnsupportedContent),
+    })
 }
 
 /// The documented monitor, history and cloud clipboard exclusion formats.
@@ -280,68 +432,30 @@ impl ClipboardSource for WindowsClipboard {
         }
 
         // The reader releases the global clipboard before decoding its bytes.
-        let reading = read::representation(policy, &self.formats, clipboard);
-
-        let representation = match reading {
-            Reading::Got(representation) => representation,
+        let mut capture = match read::representations(policy, &self.formats, clipboard) {
+            Reading::Files {
+                path,
+                metadata,
+                more,
+            } => {
+                let mut capture = Capture::text(String::new()).with_privacy(privacy);
+                capture.content_type = copypaste_ipc::content_type::FILE.to_string();
+                capture.file_path = Some(path);
+                capture.file_metadata = Some(metadata);
+                capture.more_files = more;
+                capture
+            }
+            Reading::Forms(forms) => self.assembled(count, policy, privacy, forms)?,
             Reading::TooLarge { bytes, cap } => {
                 self.reject_too_large(bytes, cap);
                 return None;
             }
-            Reading::DecodedTooLarge { megabytes } => {
-                self.reject_decoded_too_large(megabytes);
-                return None;
-            }
             Reading::Nothing => return None,
         };
-        match representation {
-            Representation::Text {
-                content,
-                content_type,
-            } => Some(Capture {
-                privacy,
-                content,
-                binary_content: None,
-                file_path: None,
-                file_metadata: None,
-                more_files: Vec::new(),
-                content_type: content_type.to_string(),
-                app_bundle_id,
-                app_name,
-                source_policy: super::SourcePolicyEvidence::Legacy,
-            }),
-            Representation::Image {
-                bytes,
-                content_type,
-            } => Some(Capture {
-                privacy,
-                content: String::new(),
-                binary_content: Some(bytes),
-                file_path: None,
-                file_metadata: None,
-                more_files: Vec::new(),
-                content_type: content_type.to_string(),
-                app_bundle_id,
-                app_name,
-                source_policy: super::SourcePolicyEvidence::Legacy,
-            }),
-            Representation::File {
-                path,
-                metadata,
-                more,
-            } => Some(Capture {
-                privacy,
-                content: String::new(),
-                binary_content: None,
-                file_path: Some(path),
-                file_metadata: Some(metadata),
-                more_files: more,
-                content_type: copypaste_ipc::content_type::FILE.to_string(),
-                app_bundle_id,
-                app_name,
-                source_policy: super::SourcePolicyEvidence::Legacy,
-            }),
-        }
+        capture.app_bundle_id = app_bundle_id;
+        capture.app_name = app_name;
+        capture.source_policy = super::SourcePolicyEvidence::Legacy;
+        Some(capture)
     }
 
     fn changed(&mut self) -> bool {
@@ -358,10 +472,7 @@ impl ClipboardSource for WindowsClipboard {
     }
 
     fn set_contents(&mut self, text: &str, options: WriteOptions) -> anyhow::Result<()> {
-        self.write(|| {
-            raw::set_string(text)?;
-            mark(options)
-        })
+        self.write(&[Outgoing::Text(Cow::Borrowed(text))], options)
     }
 
     fn set_binary_contents(
@@ -371,76 +482,55 @@ impl ClipboardSource for WindowsClipboard {
         bytes: &[u8],
         metadata: Option<&copypaste_core::FileMetadata>,
         options: WriteOptions,
-    ) -> Result<(), copypaste_core::ClipboardWriteError> {
-        use copypaste_core::ClipboardWriteError;
-
-        if matches!(
-            content_type,
-            copypaste_ipc::content_type::HTML | copypaste_ipc::content_type::RICH_TEXT
-        ) {
-            let name = if content_type == copypaste_ipc::content_type::HTML {
-                "HTML Format"
-            } else {
-                "Rich Text Format"
-            };
-            let html = if content_type == copypaste_ipc::content_type::HTML {
-                Some(std::str::from_utf8(bytes).map_err(|_| ClipboardWriteError::Failed)?)
-            } else {
-                None
-            };
-            let format = raw::register_format(name)
-                .ok_or(ClipboardWriteError::Failed)?
-                .get();
-            return self
-                .write(|| {
-                    raw::empty()?;
-                    if let Some(html) = html {
-                        raw::set_html(format, html)?;
-                    } else {
-                        raw::set_without_clear(format, bytes)?;
-                    }
-                    mark(options)
-                })
-                .map_err(|_| ClipboardWriteError::Failed);
-        }
-        if content_type == copypaste_ipc::content_type::FILE {
+    ) -> Result<(), ClipboardWriteError> {
+        let forms = if content_type == copypaste_ipc::content_type::FILE {
             let metadata = metadata.ok_or(ClipboardWriteError::Failed)?;
             let staging = self.staging.as_ref().ok_or(ClipboardWriteError::Failed)?;
-            let paths: Vec<String> = staging
+            let paths = staging
                 .materialize_all(bytes, metadata)
                 .map_err(|_| ClipboardWriteError::Failed)?
                 .iter()
                 .map(|path| staging::shell_path(path).to_string_lossy().into_owned())
                 .collect();
-            return self
-                .write(move || {
-                    raw::empty()?;
-                    raw::set_file_list(paths.as_slice())?;
-                    mark(options)
-                })
-                .map_err(|_| ClipboardWriteError::Failed);
-        }
-        if !matches!(
-            copypaste_ipc::content_type::classify(content_type),
-            copypaste_ipc::ContentClass::Image
-        ) {
+            vec![Outgoing::Files(paths)]
+        } else {
+            outgoing(&self.formats, content_type, bytes)?
+        };
+        self.write(&forms, options)
+            .map_err(|_| ClipboardWriteError::Failed)
+    }
+
+    fn set_representations(
+        &mut self,
+        _item_id: &str,
+        forms: &[(&str, &[u8])],
+        options: WriteOptions,
+    ) -> Result<(), ClipboardWriteError> {
+        use copypaste_ipc::content_type::{FILE, TEXT};
+        let Some((&(primary, bytes), extras)) = forms.split_first() else {
+            return Err(ClipboardWriteError::UnsupportedContent);
+        };
+        if primary == FILE {
             return Err(ClipboardWriteError::UnsupportedContent);
         }
-        let image =
-            transcode::paste_image(bytes, content_type, copypaste_ipc::MAX_DECODED_IMAGE_MB)
-                .ok_or(ClipboardWriteError::Failed)?;
-        let format = raw::register_format(image.format)
-            .ok_or(ClipboardWriteError::Failed)?
-            .get();
-        self.write(move || {
-            // `set_bitmap` does not clear, so the previous owner's other
-            // representations would survive beside ours.
-            raw::empty()?;
-            raw::set_bitmap(&image.bitmap)?;
-            raw::set_without_clear(format, &image.encoded)?;
-            mark(options)
-        })
-        .map_err(|_| ClipboardWriteError::Failed)
+        let primary_forms = outgoing(&self.formats, primary, bytes)?;
+        // An extra that can no longer be offered is left out rather than
+        // failing the paste of everything else.
+        let extras = extras
+            .iter()
+            .filter(|(kind, _)| *kind != FILE && *kind != primary)
+            .filter_map(|&(kind, bytes)| outgoing(&self.formats, kind, bytes).ok())
+            .flatten();
+        // Richer formats first, as Office and browsers order theirs: an
+        // application that takes the first format it understands gets the
+        // formatted one, and plain text stays there for every other.
+        let offered: Vec<Outgoing<'_>> = if primary == TEXT {
+            extras.chain(primary_forms).collect()
+        } else {
+            primary_forms.into_iter().chain(extras).collect()
+        };
+        self.write(&offered, options)
+            .map_err(|_| ClipboardWriteError::Failed)
     }
 
     fn backend_name(&self) -> &'static str {
@@ -708,6 +798,15 @@ mod tests {
         let capture = clipboard.poll().expect("text must win");
         assert_eq!(capture.content, "plain fallback");
         assert_eq!(capture.binary_content, None);
+        assert_eq!(
+            capture
+                .extras
+                .iter()
+                .map(|form| (form.content_type.as_str(), form.bytes.as_slice()))
+                .collect::<Vec<_>>(),
+            [(copypaste_ipc::content_type::IMAGE_PNG, image.as_slice())],
+            "the registered PNG rides along, not the bitmap"
+        );
 
         write_formats(&[(png_format(), &image), (formats::CF_DIB, &bitmap[14..])]);
         let capture = clipboard.poll().expect("PNG must win over DIB");
@@ -767,29 +866,35 @@ mod tests {
         assert_eq!(clipboard.rejected_too_large_count(), 1);
     }
 
+    fn extra(capture: &Capture, content_type: &str) -> Option<String> {
+        capture
+            .extras
+            .iter()
+            .find(|form| form.content_type == content_type)
+            .and_then(|form| form.text().map(str::to_owned))
+    }
+
     #[test]
     #[ignore = "drives the real Windows clipboard"]
-    fn rich_text_and_html_are_text_fallbacks_after_unicode_text() {
+    fn formatted_text_alone_is_kept_beside_its_plain_text() {
         let _lock = serialised();
         let mut clipboard = WindowsClipboard::new().unwrap();
         let rtf = br"{\rtf1\ansi formatted}";
 
         write_formats(&[(rtf_format(), rtf)]);
         let capture = clipboard.poll().expect("RTF must be captured without text");
-        assert_eq!(capture.content, "{\\rtf1\\ansi formatted}");
-        assert_eq!(capture.content_type, copypaste_ipc::content_type::RICH_TEXT);
+        assert_eq!(capture.content_type, copypaste_ipc::content_type::TEXT);
+        assert_eq!(capture.content.trim(), "formatted");
+        assert_eq!(
+            extra(&capture, copypaste_ipc::content_type::RICH_TEXT).as_deref(),
+            Some("{\\rtf1\\ansi formatted}")
+        );
 
         {
             let _clipboard = Clipboard::new_attempts(OPEN_ATTEMPTS).expect("open the clipboard");
             raw::empty().expect("empty the clipboard");
             raw::set_html(html_format(), "<strong>formatted</strong>").expect("set test HTML");
         }
-        let capture = clipboard
-            .poll()
-            .expect("HTML must be captured without text");
-        assert_eq!(capture.content, "<strong>formatted</strong>");
-        assert_eq!(capture.content_type, copypaste_ipc::content_type::HTML);
-
         {
             let _clipboard = Clipboard::new_attempts(OPEN_ATTEMPTS).expect("open the clipboard");
             let mut payload = Vec::new();
@@ -801,14 +906,86 @@ mod tests {
         let capture = clipboard
             .poll()
             .expect("HTML allocation padding must be ignored");
-        assert_eq!(capture.content, "<strong>formatted</strong>");
-        assert_eq!(capture.content_type, copypaste_ipc::content_type::HTML);
-
-        let text = utf16("plain fallback");
-        write_formats(&[(formats::CF_UNICODETEXT, &text), (rtf_format(), rtf)]);
-        let capture = clipboard.poll().expect("Unicode text must win");
-        assert_eq!(capture.content, "plain fallback");
         assert_eq!(capture.content_type, copypaste_ipc::content_type::TEXT);
+        assert_eq!(capture.content.trim(), "formatted");
+        assert_eq!(
+            extra(&capture, copypaste_ipc::content_type::HTML).as_deref(),
+            Some("<strong>formatted</strong>")
+        );
+    }
+
+    /// Every form of one copy is captured together, and pasting it back offers
+    /// every form again in one write that is not captured as a new copy.
+    #[test]
+    #[ignore = "drives the real Windows clipboard"]
+    fn every_form_of_a_copy_round_trips_through_one_write() {
+        use copypaste_ipc::content_type::{HTML, IMAGE_PNG, RICH_TEXT, TEXT, URI_LIST};
+        let _lock = serialised();
+        let html = "<p>Привіт, <b>світе</b> 🦀</p>";
+        let rtf = br"{\rtf1\ansi formatted}";
+        let image = png(8, 8);
+        let link_format = raw::register_format("UniformResourceLocatorW")
+            .expect("register the link format")
+            .get();
+        {
+            let _clipboard = Clipboard::new_attempts(OPEN_ATTEMPTS).expect("open the clipboard");
+            raw::empty().expect("empty the clipboard");
+            raw::set_html(html_format(), html).expect("set test HTML");
+            for (format, bytes) in [
+                (rtf_format(), rtf.to_vec()),
+                (link_format, utf16("https://example.test/шлях")),
+                (png_format(), image.clone()),
+                (formats::CF_UNICODETEXT, utf16("Привіт, світе")),
+            ] {
+                raw::set_without_clear(format, &bytes).expect("set a test representation");
+            }
+        }
+        let mut reader = WindowsClipboard::new().unwrap();
+        let captured = reader.poll().expect("the copy must be captured");
+        assert_eq!(captured.content_type, TEXT);
+        assert_eq!(captured.content, "Привіт, світе");
+        assert_eq!(
+            captured
+                .extras
+                .iter()
+                .map(|form| form.content_type.as_str())
+                .collect::<Vec<_>>(),
+            [HTML, RICH_TEXT, URI_LIST, IMAGE_PNG]
+        );
+        assert_eq!(extra(&captured, HTML).as_deref(), Some(html));
+        assert_eq!(
+            extra(&captured, URI_LIST).as_deref(),
+            Some("https://example.test/шлях\r\n")
+        );
+
+        let mut writer = WindowsClipboard::new().unwrap();
+        let _ = writer.poll();
+        let forms: Vec<(&str, &[u8])> = std::iter::once((TEXT, captured.content.as_bytes()))
+            .chain(
+                captured
+                    .extras
+                    .iter()
+                    .map(|form| (form.content_type.as_str(), form.bytes.as_slice())),
+            )
+            .collect();
+        writer
+            .set_representations("item-id", &forms, WriteOptions::default())
+            .expect("every form must be offered");
+        assert!(
+            writer.poll().is_none(),
+            "a write of every form must stay within the self-write claim"
+        );
+        let pasted = WindowsClipboard::new()
+            .unwrap()
+            .poll()
+            .expect("another reader sees the written forms");
+        assert_eq!(pasted.content, captured.content);
+        assert_eq!(pasted.extras, captured.extras);
+        let _clipboard = Clipboard::new_attempts(OPEN_ATTEMPTS).expect("open the clipboard");
+        assert!(
+            raw::is_format_avail(formats::CF_DIB),
+            "the bitmap fallback is missing"
+        );
     }
 
     #[test]

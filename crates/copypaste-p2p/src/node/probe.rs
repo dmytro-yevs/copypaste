@@ -472,7 +472,7 @@ mod tests {
     use crate::discovery::{DiscoveredPeer, Discovery};
     use crate::node::listen;
     use crate::peers::PeerStore;
-    use crate::protocol::PROTOCOL_VERSION;
+    use crate::protocol::{MIN_PROTOCOL_VERSION, PROTOCOL_VERSION};
     use crate::sync::testutil::TestSource;
     use crate::transport::PairingToken;
     use std::sync::atomic::{AtomicUsize, Ordering};
@@ -559,7 +559,7 @@ mod tests {
         let trusted = peer(&token, Some(listener.local_addr().unwrap()));
         client.peers().upsert(trusted.clone()).unwrap();
         let server = tokio::spawn(async move {
-            for version in [PROTOCOL_VERSION - 1, PROTOCOL_VERSION] {
+            for version in [MIN_PROTOCOL_VERSION - 1, PROTOCOL_VERSION] {
                 let (socket, _) = listener.accept().await.unwrap();
                 let mut session = Session::accept(socket, &token.psk()).await.unwrap();
                 let bytes = session.recv_bytes().await.unwrap().unwrap();

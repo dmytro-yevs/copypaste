@@ -59,7 +59,17 @@ pub async fn send_offer<C: SyncChannel, S: SyncSource>(
         .map(|item| (item.item_id.clone(), item))
         .collect();
     let mut stats = SyncStats::default();
-    serve_items(chan, source, &advertised, requested, &mut stats).await?;
+    // The sender never learns the receiver's range, so it sends what every
+    // supported peer reads.
+    serve_items(
+        chan,
+        source,
+        &advertised,
+        requested,
+        crate::protocol::MIN_PROTOCOL_VERSION,
+        &mut stats,
+    )
+    .await?;
     Ok(stats)
 }
 

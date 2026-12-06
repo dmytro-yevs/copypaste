@@ -5,6 +5,9 @@ use image::{GenericImageView, ImageFormat, ImageReader, Limits};
 use serde::{Deserialize, Serialize};
 use std::io::Cursor;
 
+mod representation;
+pub use representation::Representation;
+
 /// User-facing attributes of an opaque file payload.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]

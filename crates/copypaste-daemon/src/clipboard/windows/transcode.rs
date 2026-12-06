@@ -19,8 +19,10 @@ pub(super) enum CapturedImage {
 /// Windows applications. The bitmap alone loses alpha, colour depth and TIFF
 /// metadata that the macOS paste-back preserves.
 pub(super) struct PasteImage<'a> {
-    pub(super) format: &'static str,
-    pub(super) encoded: Cow<'a, [u8]>,
+    /// Encodings by content type, the stored one first when Windows names it.
+    /// A PNG is always among them, so applications that read only PNG keep
+    /// transparency.
+    pub(super) encoded: Vec<(&'static str, Cow<'a, [u8]>)>,
     pub(super) bitmap: Vec<u8>,
 }
 
@@ -29,29 +31,31 @@ pub(super) fn paste_image<'a>(
     content_type: &str,
     decoded_memory_mb: u32,
 ) -> Option<PasteImage<'a>> {
+    use copypaste_ipc::content_type::{IMAGE_GIF, IMAGE_JPEG, IMAGE_PNG, IMAGE_TIFF};
     let format = image::guess_format(encoded).ok()?;
-    if matches!(content_type, copypaste_ipc::content_type::IMAGE_PNG) && format != ImageFormat::Png
-        || matches!(content_type, copypaste_ipc::content_type::IMAGE_TIFF)
-            && format != ImageFormat::Tiff
-    {
-        return None;
-    }
-    let image = guess_and_decode(encoded, decoded_memory_mb)?;
-    let (format, native) = match content_type {
-        copypaste_ipc::content_type::IMAGE_PNG => ("PNG", Cow::Borrowed(encoded)),
-        copypaste_ipc::content_type::IMAGE_TIFF => ("TIFF", Cow::Borrowed(encoded)),
-        _ => {
-            let mut native = Vec::new();
-            image
-                .write_to(&mut Cursor::new(&mut native), ImageFormat::Png)
-                .ok()?;
-            ("PNG", Cow::Owned(native))
-        }
+    let stored = match (content_type, format) {
+        (IMAGE_PNG, ImageFormat::Png) => Some(IMAGE_PNG),
+        (IMAGE_TIFF, ImageFormat::Tiff) => Some(IMAGE_TIFF),
+        (IMAGE_GIF, ImageFormat::Gif) => Some(IMAGE_GIF),
+        (IMAGE_JPEG, ImageFormat::Jpeg) => Some(IMAGE_JPEG),
+        (IMAGE_PNG | IMAGE_TIFF, _) => return None,
+        _ => None,
     };
+    let image = guess_and_decode(encoded, decoded_memory_mb)?;
+    let mut offered: Vec<(&'static str, Cow<'a, [u8]>)> = stored
+        .map(|kind| (kind, Cow::Borrowed(encoded)))
+        .into_iter()
+        .collect();
+    if stored != Some(IMAGE_PNG) {
+        let mut png = Vec::new();
+        image
+            .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
+            .ok()?;
+        offered.push((IMAGE_PNG, Cow::Owned(png)));
+    }
     let bitmap = encode_bitmap(image.into_rgb8())?;
     Some(PasteImage {
-        format,
-        encoded: native,
+        encoded: offered,
         bitmap,
     })
 }
@@ -395,10 +399,15 @@ mod tests {
         let encoded = encode(DynamicImage::ImageRgba8(image), ImageFormat::Png).unwrap();
         let prepared = paste_image(&encoded, copypaste_ipc::content_type::IMAGE_PNG, 50)
             .expect("prepare the native image and bitmap fallback");
-        assert_eq!(prepared.format, "PNG");
-        assert_eq!(prepared.encoded, encoded);
         assert_eq!(
-            image::load_from_memory(&prepared.encoded)
+            prepared.encoded,
+            [(
+                copypaste_ipc::content_type::IMAGE_PNG,
+                Cow::Borrowed(&encoded[..])
+            )]
+        );
+        assert_eq!(
+            image::load_from_memory(&prepared.encoded[0].1)
                 .unwrap()
                 .into_rgba8()
                 .get_pixel(0, 0)
@@ -416,10 +425,15 @@ mod tests {
         let encoded = encode(DynamicImage::ImageRgba16(image), ImageFormat::Tiff).unwrap();
         let prepared = paste_image(&encoded, copypaste_ipc::content_type::IMAGE_TIFF, 50)
             .expect("prepare the native TIFF and bitmap fallback");
-        assert_eq!(prepared.format, "TIFF");
-        assert_eq!(prepared.encoded, encoded);
         assert_eq!(
-            image::load_from_memory(&prepared.encoded)
+            prepared.encoded[0],
+            (
+                copypaste_ipc::content_type::IMAGE_TIFF,
+                Cow::Borrowed(&encoded[..])
+            )
+        );
+        assert_eq!(
+            image::load_from_memory(&prepared.encoded[0].1)
                 .unwrap()
                 .into_rgba16()
                 .get_pixel(0, 0)
@@ -447,20 +461,30 @@ mod tests {
 
     #[test]
     fn synced_jpeg_gif_and_webp_images_can_be_pasted_on_windows() {
-        for (format, content_type) in [
-            (ImageFormat::Jpeg, "image/jpeg"),
-            (ImageFormat::Gif, "image/gif"),
-            (ImageFormat::WebP, "image/webp"),
+        use copypaste_ipc::content_type::{IMAGE_GIF, IMAGE_JPEG, IMAGE_PNG};
+        for (format, content_type, offered) in [
+            (ImageFormat::Jpeg, IMAGE_JPEG, &[IMAGE_JPEG, IMAGE_PNG][..]),
+            (ImageFormat::Gif, IMAGE_GIF, &[IMAGE_GIF, IMAGE_PNG][..]),
+            (ImageFormat::WebP, "image/webp", &[IMAGE_PNG][..]),
         ] {
             let image = DynamicImage::ImageRgb8(ImageBuffer::from_pixel(3, 2, Rgb([17u8, 34, 51])));
             let encoded = encode(image, format).expect("encode the interoperability fixture");
             let prepared = paste_image(&encoded, content_type, 50)
                 .expect("every image kind supported by macOS paste-back must work on Windows");
-            assert_eq!(prepared.format, "PNG");
-            for representation in [&prepared.encoded[..], &prepared.bitmap[..]] {
+            assert_eq!(
+                prepared
+                    .encoded
+                    .iter()
+                    .map(|(kind, _)| *kind)
+                    .collect::<Vec<_>>(),
+                offered
+            );
+            for (_, representation) in &prepared.encoded {
                 let decoded = image::load_from_memory(representation).unwrap();
                 assert_eq!((decoded.width(), decoded.height()), (3, 2));
             }
+            let fallback = image::load_from_memory(&prepared.bitmap).unwrap();
+            assert_eq!((fallback.width(), fallback.height()), (3, 2));
         }
     }
 

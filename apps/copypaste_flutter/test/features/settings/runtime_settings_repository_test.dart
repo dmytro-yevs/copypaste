@@ -36,6 +36,7 @@ class _PreviewApi implements RustLibApi {
       originDeviceClass: DeviceClass.unknown,
       truncated: true,
       tooLargeToSync: false,
+      formats: const [],
     );
   }
 

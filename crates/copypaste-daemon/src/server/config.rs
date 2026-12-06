@@ -97,6 +97,7 @@ mod tests {
             }
             cursor.payload_reads += 1;
             Some(crate::clipboard::Capture {
+                extras: Vec::new(),
                 privacy: Default::default(),
                 content: cursor.value.into(),
                 binary_content: None,

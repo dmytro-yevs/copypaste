@@ -89,6 +89,11 @@ const MIGRATIONS: &[Migration] = &[
         sql: include_str!("migrations/015_module_search_item_index.sql"),
         transform: |_| Ok(()),
     },
+    Migration {
+        version: 16,
+        sql: include_str!("migrations/016_clip_representations.sql"),
+        transform: |_| Ok(()),
+    },
 ];
 
 pub(super) fn upgrade(conn: &mut Connection) -> Result<(), StoreError> {
@@ -287,6 +292,44 @@ mod tests {
     }
 
     #[test]
+    fn a_version_15_history_gains_extras_that_follow_their_clip() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(&schema_at(15)).unwrap();
+        record_versions(&conn, &(1..=15).collect::<Vec<_>>()).unwrap();
+        conn.pragma_update(None, "user_version", 15).unwrap();
+        conn.execute(
+            "INSERT INTO clipboard_items (id, content_ciphertext, nonce, content_type, content_hash, created_at) \
+             VALUES ('kept', X'01', X'02', 'text', 'h', 1)",
+            [],
+        )
+        .unwrap();
+        upgrade(&mut conn).unwrap();
+        assert_eq!(
+            conn.pragma_query_value(None, "user_version", |r| r.get::<_, u32>(0))
+                .unwrap(),
+            LATEST_VERSION
+        );
+        conn.execute(
+            "INSERT INTO clip_representations VALUES ('kept', 'text/html', X'0102')",
+            [],
+        )
+        .unwrap();
+        let extras = |conn: &Connection| -> u32 {
+            conn.query_row("SELECT COUNT(*) FROM clip_representations", [], |r| {
+                r.get(0)
+            })
+            .unwrap()
+        };
+        assert_eq!(extras(&conn), 1);
+        conn.execute(
+            "UPDATE clipboard_items SET content_ciphertext = X'03' WHERE id = 'kept'",
+            [],
+        )
+        .unwrap();
+        assert_eq!(extras(&conn), 0, "an edited clip keeps no stale formatting");
+    }
+
+    #[test]
     fn failed_data_transformation_rolls_back_ddl_and_version() {
         let mut conn = Connection::open_in_memory().unwrap();
         conn.execute_batch(INITIAL_SCHEMA).unwrap();
@@ -330,7 +373,7 @@ mod tests {
     #[test]
     fn version_one_history_survives_upgrade_to_the_current_version() {
         use super::super::{connection::apply_key, Store};
-        assert_eq!(LATEST_VERSION, 15);
+        assert_eq!(LATEST_VERSION, 16);
         let keyring = crate::Keyring::from_secret(&[37; 32]);
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("history.db");

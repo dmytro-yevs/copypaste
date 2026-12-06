@@ -1234,6 +1234,12 @@ abstract class AppLocalizations {
   /// **'A new clip was added to CopyPaste.'**
   String get platformCaptureNotificationBody;
 
+  /// Notice shown when a copy was not saved because it exceeds the size limit.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy not saved: too large'**
+  String get captureTooLargeTitle;
+
   /// Operating system notification title: another device asks to connect to this one.
   ///
   /// In en, this message translates to:
@@ -5235,6 +5241,18 @@ abstract class AppLocalizations {
   /// **'Type'**
   String get historyMetadataType;
 
+  /// Clip details row label for the other forms the clip keeps beside its text, such as HTML, RTF, links or an image.
+  ///
+  /// In en, this message translates to:
+  /// **'Formats'**
+  String get historyMetadataFormats;
+
+  /// Name of a clip's link-list form (text/uri-list) in the History row hint and the Formats row, beside HTML, RTF and Image.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get historyFormatLinks;
+
   /// Clip details row label for the original location of a file on the source device.
   ///
   /// In en, this message translates to:
@@ -7497,6 +7515,12 @@ abstract class AppLocalizations {
   /// **'This clip is an image, a file or a color. Pick a text clip or copy some text.'**
   String get transformsNotTextMessage;
 
+  /// One-line note in the transform palette when the clip also keeps formatted forms (HTML, RTF, image) that the transformed result drops.
+  ///
+  /// In en, this message translates to:
+  /// **'The result is plain text without formatting.'**
+  String get transformsPlainTextHint;
+
   /// Title shown when there is no source text for the palette.
   ///
   /// In en, this message translates to:
@@ -9728,6 +9752,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How much detail is recorded on this device.'**
   String get diagnosticsLogLevelDescription;
+
+  /// Title of the Diagnostics row counting clipboard copies that were not saved because they exceed the size limit. The count is shown beside it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies too large to save'**
+  String get diagnosticsTooLargeTitle;
+
+  /// One-line description of the Diagnostics row counting copies refused for the size limit since CopyPaste last started.
+  ///
+  /// In en, this message translates to:
+  /// **'Refused for the size limit since the last start.'**
+  String get diagnosticsTooLargeDescription;
 
   /// Heading above the choice of how Android background capture detects copies.
   ///

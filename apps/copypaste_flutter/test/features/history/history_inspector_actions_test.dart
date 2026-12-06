@@ -14,6 +14,7 @@ import 'package:copypaste_flutter/features/history/repository/history_repository
 import 'package:copypaste_flutter/features/history/repository/runtime_history_repository.dart';
 import 'package:copypaste_flutter/features/history/view/history_clip_menu.dart';
 import 'package:copypaste_flutter/features/history/view/history_inspector.dart';
+import 'package:copypaste_flutter/features/history/view/history_selectable_text.dart';
 import 'package:copypaste_flutter/features/history/view/history_screen.dart';
 import 'package:copypaste_flutter/features/history/repository/clip_edit_preferences.dart';
 import 'package:copypaste_flutter/features/history/repository/clip_edit_repository.dart';
@@ -339,6 +340,47 @@ void main() {
     expect(find.text(l10n.historyDeletesInHours(2)), findsOneWidget);
   });
 
+  testWidgets('a formatted clip names its forms and shows its styled text', (
+    tester,
+  ) async {
+    final clip = HistoryClip(
+      id: 'f',
+      contentType: 'text',
+      preview: 'Hello world',
+      body: 'Hello world',
+      createdAt: now,
+      pinned: false,
+      formats: const ['text/html', 'image/png'],
+      richPreview: const [
+        HistoryRichRun('Hello', bold: true),
+        HistoryRichRun(' world'),
+      ],
+    );
+    final controller = await pumpScreen(tester, _FeatureRepository([clip]));
+    await controller.selection.select('f');
+    await _settle(tester);
+
+    final formats = 'HTML · ${AppStrings.current.historyKindImage}';
+    final meta = tester.widget<RichText>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('history-clip-meta-f')),
+            matching: find.byType(RichText),
+          )
+          .first,
+    );
+    expect(meta.text.toPlainText(), contains(formats));
+    expect(find.text(formats), findsWidgets);
+    final body = tester.widget<HistorySelectableText>(
+      find.byWidgetPredicate(
+        (widget) => widget is HistorySelectableText && widget.span != null,
+      ),
+    );
+    expect(body.span!.toPlainText(), 'Hello world');
+    final bold = body.span!.children!.first as TextSpan;
+    expect(bold.style?.fontWeight, AppTheme.light.typography.bold.fontWeight);
+  });
+
   testWidgets('Send to sends the clip to the chosen devices', (tester) async {
     final repository = _FeatureRepository([textClip('a')]);
     final controller = await pumpScreen(tester, repository);
@@ -496,6 +538,7 @@ void main() {
         originDeviceClass: runtime.DeviceClass.unknown,
         truncated: false,
         tooLargeToSync: false,
+        formats: const [],
         annotations: clip_api.ClipAnnotationState(
           expiresAtMs: 60000,
           ruleSecret: true,
