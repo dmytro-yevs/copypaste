@@ -52,7 +52,9 @@ set -uo pipefail
 CERT_CN="CopyPaste Local Signing"
 BUNDLE_ID="com.copypaste.app"
 CERT_DAYS=3650
-INNER_BINARIES="copypaste-cli copypaste-daemon copypaste-keychain"
+# The Keychain helper carries the daemon's former identifier so that protocol
+# v1, which accepts only that, lets v2 move the key across.
+HELPER_IDENTIFIER="com.copypaste.copypaste-daemon"
 
 APP="${1:-}"
 if [ -z "$APP" ]; then
@@ -136,7 +138,8 @@ case "$DATA_DIR" in
     *) echo "ERROR: the signing support directory must be absolute." >&2; exit 2 ;;
 esac
 SUPPORT="${DATA_DIR}/signing"
-PERSISTENT_KEYCHAIN_HELPER="${SUPPORT}/copypaste-keychain-v1"
+# v1 stays beside it, untouched, until v2 has moved its key.
+PERSISTENT_KEYCHAIN_HELPER="${SUPPORT}/copypaste-keychain-v2"
 KEYCHAIN_STEM="${SUPPORT}/copypaste-signing.keychain"
 PASSFILE="${SUPPORT}/keychain-password"
 FINGERPRINT_FILE="${SUPPORT}/certificate-sha1"
@@ -144,9 +147,10 @@ FINGERPRINT_FILE="${SUPPORT}/certificate-sha1"
 # ---------------------------------------------------------------------------
 # 2. Signing
 # ---------------------------------------------------------------------------
-# Inner Mach-O binaries first, then the bundle. NOT `--deep`: Apple deprecated
+# The Keychain helper first, then the bundle. NOT `--deep`: Apple deprecated
 # it, and it re-signs nested code with no identifier of its own, which is how
-# identifiers end up rotating. `--identifier` pins one per binary so the
+# identifiers end up rotating; it would also re-sign the daemon, whose release
+# cdhash the Keychain helper trusts. `--identifier` pins each identifier so the
 # designated requirement's identifier clause is stable too.
 #
 # --timestamp=none: a secure timestamp needs Apple's timestamp server. Requiring
@@ -175,26 +179,21 @@ sign_bundle() (
         /usr/bin/security list-keychains -d user -s "$keychain" || return 1
     fi
 
-    # Hardened runtime on every executable: dyld ignores DYLD_* variables and
-    # no debugger can attach. The flag is not part of the designated
-    # requirement, so TCC grants and the Keychain helper's checks still match.
-    # Entitlements come from the release build (Runner/*.entitlements): only the
-    # daemon and the app have any, and re-signing keeps exactly those. The CLI
-    # and the Keychain helper are signed with none.
-    for bin in $INNER_BINARIES; do
-        [ -f "${APP}/Contents/MacOS/${bin}" ] || continue
-        local -a options
-        options=(--options runtime)
-        if [ "$bin" = copypaste-daemon ]; then
-            options+=(--preserve-metadata=entitlements)
-        fi
+    # The daemon and the CLI keep the release signature: the Keychain helper
+    # trusts the daemon by the cdhash the bundle's release-signed manifest
+    # lists. Hardened runtime on what is signed here: dyld ignores DYLD_*
+    # variables and no debugger can attach. The flag is not part of the
+    # designated requirement, so TCC grants still match. The app keeps its
+    # release entitlements; the helper has none.
+    local helper="${APP}/Contents/MacOS/copypaste-keychain"
+    if [ -f "$helper" ]; then
         /usr/bin/codesign --force --sign "$identity" \
-            --identifier "com.copypaste.${bin}" \
+            --identifier "$HELPER_IDENTIFIER" \
             --timestamp=none \
-            "${options[@]}" \
+            --options runtime \
             ${keychain_args[@]+"${keychain_args[@]}"} \
-            "${APP}/Contents/MacOS/${bin}" 2>&1 || return 1
-    done
+            "$helper" 2>&1 || return 1
+    fi
 
     /usr/bin/codesign --force --sign "$identity" \
         --identifier "$BUNDLE_ID" \
@@ -466,7 +465,7 @@ if [ -x "$SOURCE_KEYCHAIN_HELPER" ]; then
             exit 1
         fi
     else
-        # Never replace v1 on an ordinary upgrade: its cdhash owns the grant.
+        # Never replace v2 on an ordinary upgrade: its cdhash owns its item.
         HELPER_STAGE="$(mktemp "${SUPPORT}/.keychain-helper.XXXXXX")" || exit 1
         if ! install -m 700 "$SOURCE_KEYCHAIN_HELPER" "$HELPER_STAGE" || \
             ! mv -n "$HELPER_STAGE" "$PERSISTENT_KEYCHAIN_HELPER"; then

@@ -122,6 +122,7 @@ cask "copypaste" do
         args:         [
           "-c",
           "/usr/bin/security delete-generic-password -s com.copypaste.daemon -a device-secret-key >/dev/null 2>&1; " \
+          "/usr/bin/security delete-generic-password -s com.copypaste.daemon -a device-secret-key-v2 >/dev/null 2>&1; " \
           "/usr/bin/tccutil reset All com.copypaste.app >/dev/null 2>&1; exit 0",
         ],
         must_succeed: false,

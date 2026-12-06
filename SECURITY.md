@@ -51,17 +51,21 @@ app's code signature, on Windows the app's signer and location, and on Linux
 only its location. Code running as you can defeat each of these, so the rules
 guard against mistakes and casual misuse, not against malware.
 
-On macOS there is no Apple Developer ID. The installer re-signs CopyPaste on
-your Mac with a certificate created there, so Accessibility and the keychain
-entry that holds your history key keep working across updates. The app, the
-daemon and the command-line tool run with the hardened runtime, which makes
-macOS ignore `DYLD_*` injection variables and refuse debuggers. With no Team
-ID, library validation is off for the app and the daemon, which load Flutter,
-plugin and module libraries. The signing keychain's password is stored in a
-file your account can read, so updates can sign without asking you. Any
-program running as you can therefore sign code as CopyPaste, obtain the
-history key through the keychain helper, and likely inherit CopyPaste's
-Accessibility permission.
+On macOS there is no Apple Developer ID. The installer re-signs the app and
+its keychain helper on your Mac with a certificate created there, so
+Accessibility and the keychain entry that holds your history key keep working
+across updates. The helper gives the history key only to a daemon whose code
+is listed in a manifest that each release signs and ships inside the app; the
+daemon keeps the signature the release gave it. The app, the daemon and the
+command-line tool run with the hardened runtime, which makes macOS ignore
+`DYLD_*` injection variables and refuse debuggers. With no Team ID, library
+validation is off for the app and the daemon, which load Flutter, plugin and
+module libraries. The signing keychain's password is stored in a file your
+account can read, so updates can sign without asking you. Any program running
+as you can therefore sign code that the daemon accepts as the CopyPaste app
+and that likely inherits its Accessibility permission, but not code that
+receives the history key. A daemon from an older release still receives the
+key when run from that release's app.
 
 Modules run inside the daemon with its rights. AI tools connected through
 AI Tools report their own names, which CopyPaste cannot verify.

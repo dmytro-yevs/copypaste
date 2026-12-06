@@ -90,7 +90,8 @@ class ReleasePipelineTest(unittest.TestCase):
         require = load("preflight-sources.py")["require_secrets"]
         base = {name: "value" for name in ("ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD",
                                            "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD",
-                                           "TAURI_SIGNING_PRIVATE_KEY")}
+                                           "TAURI_SIGNING_PRIVATE_KEY",
+                                           "KEYCHAIN_TRUST_SIGNING_KEY")}
         external = {"SIGNPATH_API_TOKEN": "token", "SIGNPATH_ORGANIZATION_ID": "org",
                     "SIGNPATH_PROJECT_SLUG": "copypaste", "SIGNPATH_SIGNING_POLICY_SLUG": "release",
                     "SIGNPATH_CERTIFICATE_THUMBPRINT": "ab:" + "cd" * 19}

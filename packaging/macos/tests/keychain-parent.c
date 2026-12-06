@@ -1,4 +1,4 @@
-// Native caller fixture. Its two builds share a signing identity, not a cdhash.
+// Native caller fixture standing in for the daemon; each build has its own cdhash.
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>

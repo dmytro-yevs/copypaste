@@ -47,9 +47,36 @@ install -m 755 "$ROOT/target/release/copypaste" \
 
 install -m 755 "$ROOT/packaging/macos/selfsign.sh" \
     "$SOURCE_APP/Contents/Resources/selfsign.sh"
+
+# The Keychain helper gives the history key only to a daemon the bundle's
+# release-signed trust manifest lists. Installed helpers keep the public key
+# they were built with, so releases must use the committed one.
+TRUST_DIR="$(mktemp -d)"
+trap 'rm -rf "$TRUST_DIR"' EXIT
+TRUST_KEY="$TRUST_DIR/signing.pem"
+TRUST_PUBLIC="$ROOT/packaging/macos/keychain-trust.pem"
+if [[ -n "${KEYCHAIN_TRUST_SIGNING_KEY:-}" ]]; then
+    [[ -f "$TRUST_PUBLIC" ]] || {
+        echo "ERROR: packaging/macos/keychain-trust.pem is missing; create it with" \
+            "scripts/release/keychain_trust.py new-key" >&2
+        exit 1
+    }
+    ( umask 077; printf '%s\n' "$KEYCHAIN_TRUST_SIGNING_KEY" > "$TRUST_KEY" )
+elif [[ "${COPYPASTE_KEYCHAIN_TRUST_EPHEMERAL:-}" == 1 ]]; then
+    # A throwaway key: no released helper trusts such a build.
+    TRUST_PUBLIC="$TRUST_DIR/public.pem"
+    python3 "$ROOT/scripts/release/keychain_trust.py" new-key \
+        --private "$TRUST_KEY" --public "$TRUST_PUBLIC" >/dev/null
+else
+    echo "ERROR: KEYCHAIN_TRUST_SIGNING_KEY is not set. Set COPYPASTE_KEYCHAIN_TRUST_EPHEMERAL=1" \
+        "for a local build that released helpers must not trust." >&2
+    exit 1
+fi
 /bin/bash "$ROOT/scripts/release/build-macos-keychain-helper.sh" \
-    "$SOURCE_APP/Contents/MacOS/copypaste-keychain"
-# Hardened runtime. selfsign.sh keeps these entitlements when it re-signs.
+    "$SOURCE_APP/Contents/MacOS/copypaste-keychain" "$TRUST_PUBLIC"
+# Hardened runtime. selfsign.sh re-signs only the helper and the app and keeps
+# these entitlements; the daemon and the CLI keep this signature, so the
+# daemon's cdhash below is the one installed systems run.
 /usr/bin/codesign --force --sign - --timestamp=none --options runtime \
     "$SOURCE_APP/Contents/MacOS/copypaste-keychain"
 /usr/bin/codesign --force --sign - --timestamp=none --options runtime \
@@ -57,6 +84,10 @@ install -m 755 "$ROOT/packaging/macos/selfsign.sh" \
     "$SOURCE_APP/Contents/MacOS/copypaste-daemon"
 /usr/bin/codesign --force --sign - --timestamp=none --options runtime \
     "$SOURCE_APP/Contents/MacOS/copypaste-cli"
+python3 "$ROOT/scripts/release/keychain_trust.py" manifest \
+    --daemon "$SOURCE_APP/Contents/MacOS/copypaste-daemon" --version "$VERSION" \
+    --key "$TRUST_KEY" --public "$TRUST_PUBLIC" --resources "$SOURCE_APP/Contents/Resources"
+rm -f "$TRUST_KEY"
 /usr/bin/codesign --force --sign - --timestamp=none --options runtime \
     --entitlements "$APP_ROOT/macos/Runner/Release.entitlements" \
     "$SOURCE_APP"

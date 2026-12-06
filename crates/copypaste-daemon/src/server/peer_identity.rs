@@ -178,8 +178,9 @@ mod macos {
     use core_foundation::base::TCFType;
     use core_foundation::data::CFData;
     use core_foundation::string::CFString;
+    use core_foundation::url::CFURL;
     use security_framework::os::macos::code_signing::{
-        Flags, GuestAttributes, SecCode, SecRequirement,
+        Flags, GuestAttributes, SecCode, SecRequirement, SecStaticCode,
     };
 
     use super::{app_paths, is_app_path, Expected};
@@ -276,6 +277,11 @@ mod macos {
     }
 
     pub(super) fn expected() -> Expected {
+        // A release daemon keeps its release signature, so the app's local
+        // identity is read from the bundle it runs in.
+        if let Some(app) = bundle_requirement() {
+            return Expected::Requirement(app);
+        }
         match own_requirement() {
             Ok(Some(own)) if !own.starts_with("cdhash ") => {
                 super::app_requirement(&own, APP_IDENTIFIER)
@@ -293,19 +299,33 @@ mod macos {
         contents.parent().map(Path::to_path_buf)
     }
 
+    /// The designated requirement of the bundle this daemon runs in, when it
+    /// names the app and the local signing identity.
+    fn bundle_requirement() -> Option<String> {
+        let executable = std::env::current_exe().ok()?;
+        let bundle = bundle_of(executable.parent()?)?;
+        let url = CFURL::from_path(&bundle, true)?;
+        let code = SecStaticCode::from_path(&url, Flags::NONE).ok()?;
+        let text = designated_requirement(code.as_concrete_TypeRef().cast_const().cast())
+            .ok()
+            .flatten()?;
+        (text.contains(&format!("identifier \"{APP_IDENTIFIER}\""))
+            && text.contains("certificate root = H\""))
+        .then_some(text)
+    }
+
     /// The daemon's own designated requirement; `None` when it is unsigned.
     pub(super) fn own_requirement() -> Result<Option<String>, ()> {
         let code = SecCode::for_self(Flags::NONE).map_err(drop)?;
+        // A `SecCodeRef` is accepted where a static code is expected.
+        designated_requirement(code.as_concrete_TypeRef().cast_const().cast())
+    }
+
+    fn designated_requirement(code: *const c_void) -> Result<Option<String>, ()> {
         let mut requirement = std::ptr::null();
-        // SAFETY: a `SecCodeRef` is accepted where a static code is expected,
-        // and the out pointer is written only on success.
-        let status = unsafe {
-            SecCodeCopyDesignatedRequirement(
-                code.as_concrete_TypeRef().cast_const().cast(),
-                0,
-                &mut requirement,
-            )
-        };
+        // SAFETY: `code` is a live static or dynamic code reference, and the
+        // out pointer is written only on success.
+        let status = unsafe { SecCodeCopyDesignatedRequirement(code, 0, &mut requirement) };
         if status == ERR_SEC_CS_UNSIGNED {
             return Ok(None);
         }
