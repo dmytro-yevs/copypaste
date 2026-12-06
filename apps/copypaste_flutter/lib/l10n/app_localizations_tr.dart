@@ -2242,6 +2242,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingSendingRequest => 'Eşleme isteği gönderiliyor…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Diğer cihazda “Cihaz ekle”yi açıp yeniden deneyin.';
+
+  @override
   String get pairingCreatingInvitation => 'Eşleme daveti oluşturuluyor.';
 
   @override
@@ -6304,6 +6308,17 @@ class AppLocalizationsTr extends AppLocalizations {
   String get devicesSpaceWaitingForKey => 'Yeni anahtar gerekli';
 
   @override
+  String get devicesNewBadge => 'Yeni';
+
+  @override
+  String devicesAddedBy(String name) {
+    return '$name ekledi';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => 'Bulut hesabıyla katıldı';
+
+  @override
   String get devicesSpaceRemovedTitle => 'Bir alanda değil';
 
   @override
@@ -6326,12 +6341,17 @@ class AppLocalizationsTr extends AppLocalizations {
       'Tüm cihazlarınızdan kaldırılır ve bundan sonra eşitlenen hiçbir şeyi okuyamaz.';
 
   @override
+  String devicesRemoveAlsoRemoves(String names) {
+    return 'Yalnızca bu cihazın onayladığı $names de kaldırılır.';
+  }
+
+  @override
   String get devicesRemoveNewPassphrase =>
-      'Yeni eşitleme parolası (isteğe bağlı)';
+      'Yeni eşitleme parolası, örneğin rastgele dört kelime';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'Kaldırılan cihaz mevcut parolayı biliyor. Yenisi olmadan cihazları yalnızca davetle ekleyin.';
+      'Kaldırılan cihaz parolanızı ve oturumunuzu biliyor.';
 
   @override
   String get devicesRemoveSignOutOthers =>

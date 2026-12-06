@@ -41,9 +41,11 @@ pub struct SyncServices {
     round: Mutex<Option<Option<copypaste_sync::host::RoundFailure>>>,
 }
 type ApplyGroup = dyn Fn(&str, &str) -> Result<(), String> + Send + Sync;
+type ExportGroup = dyn Fn() -> Result<Option<String>, String> + Send + Sync;
 struct GroupServices {
     revision: Box<dyn Fn() -> u64 + Send + Sync>,
-    snapshot: Box<dyn Fn() -> Result<Option<String>, String> + Send + Sync>,
+    snapshot: Box<ExportGroup>,
+    endorsed: Option<Box<ExportGroup>>,
     apply: Box<ApplyGroup>,
 }
 #[derive(Default)]
@@ -78,9 +80,21 @@ impl SyncServices {
     ) -> Self {
         self.group = Some(GroupServices {
             snapshot: Box::new(snapshot),
+            endorsed: None,
             apply: Box::new(apply),
             revision: Box::new(revision),
         });
+        self
+    }
+    /// The roster with its admission signatures, for the second roster row.
+    /// Applies to the services set by [`Self::with_group`].
+    pub fn with_endorsed_group(
+        mut self,
+        endorsed: impl Fn() -> Result<Option<String>, String> + Send + Sync + 'static,
+    ) -> Self {
+        if let Some(group) = &mut self.group {
+            group.endorsed = Some(Box::new(endorsed));
+        }
         self
     }
     pub fn with_space(
@@ -322,6 +336,18 @@ impl SyncServices {
                     .map_err(|_| ModuleError::State)?
                     .flatten();
                 serde_json::to_value(snapshot).map_err(|_| ModuleError::State)
+            }
+            SyncHostRequest::GroupEndorsed => {
+                self.require_enabled()?;
+                let endorsed = self
+                    .group
+                    .as_ref()
+                    .and_then(|group| group.endorsed.as_ref())
+                    .map(|endorsed| endorsed())
+                    .transpose()
+                    .map_err(|_| ModuleError::State)?
+                    .flatten();
+                serde_json::to_value(endorsed).map_err(|_| ModuleError::State)
             }
             SyncHostRequest::GroupApply {
                 device_id,

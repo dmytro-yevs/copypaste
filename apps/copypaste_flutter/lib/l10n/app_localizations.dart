@@ -3880,6 +3880,12 @@ abstract class AppLocalizations {
   /// **'Sending pairing request…'**
   String get pairingSendingRequest;
 
+  /// Shown when a nearby pairing request fails: a device answers nearby requests only while it shows Add device.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Add device on the other device, then try again.'**
+  String get pairingNearbyOpenAddDevice;
+
   /// Loading message while a pairing code and QR code are created.
   ///
   /// In en, this message translates to:
@@ -10155,6 +10161,24 @@ abstract class AppLocalizations {
   /// **'Needs new key'**
   String get devicesSpaceWaitingForKey;
 
+  /// Badge on a device another device or the cloud account added, until the user opens it.
+  ///
+  /// In en, this message translates to:
+  /// **'New'**
+  String get devicesNewBadge;
+
+  /// Which device added a device to the space.
+  ///
+  /// In en, this message translates to:
+  /// **'Added by {name}'**
+  String devicesAddedBy(String name);
+
+  /// A device that joined the space by signing in to the cloud account.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined with the cloud account'**
+  String get devicesJoinedWithAccount;
+
   /// Device space UI text.
   ///
   /// In en, this message translates to:
@@ -10191,16 +10215,22 @@ abstract class AppLocalizations {
   /// **'It is removed on all your devices and can\'t read anything synced from now on.'**
   String get devicesRemoveDialogMessage;
 
+  /// Removal dialog: devices that leave the space with the removed device because no other device confirmed them.
+  ///
+  /// In en, this message translates to:
+  /// **'Also removes {names}, confirmed only by this device.'**
+  String devicesRemoveAlsoRemoves(String names);
+
   /// Device space UI text.
   ///
   /// In en, this message translates to:
-  /// **'New sync passphrase (optional)'**
+  /// **'New sync passphrase, such as four random words'**
   String get devicesRemoveNewPassphrase;
 
   /// Device space UI text.
   ///
   /// In en, this message translates to:
-  /// **'The removed device knows the current passphrase. Without a new one, add devices only by invitation.'**
+  /// **'The removed device knows your passphrase and session.'**
   String get devicesRemoveNewPassphraseHint;
 
   /// Device space UI text.

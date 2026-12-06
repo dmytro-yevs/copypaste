@@ -71,6 +71,10 @@ impl std::fmt::Debug for RelayConfig {
 pub enum RelayConfigError {
     #[error("Enter a ws:// or wss:// relay address.")]
     Invalid,
+    /// `ws://` would send the relay token and every connection's metadata
+    /// in clear; only this computer may be reached that way.
+    #[error("Use a wss:// address for a relay on another computer.")]
+    Insecure,
 }
 
 impl RelayConfig {
@@ -88,7 +92,8 @@ impl RelayConfig {
     /// # Errors
     ///
     /// [`RelayConfigError::Invalid`] unless `value` is a `ws://` or `wss://`
-    /// URL with a host and no credentials.
+    /// URL with a host and no credentials; [`RelayConfigError::Insecure`] for
+    /// `ws://` to anything but this computer.
     pub fn parse(value: &str) -> Result<Self, RelayConfigError> {
         let mut url = Url::parse(value.trim()).map_err(|_| RelayConfigError::Invalid)?;
         if !matches!(url.scheme(), "ws" | "wss")
@@ -97,6 +102,15 @@ impl RelayConfig {
             || url.password().is_some()
         {
             return Err(RelayConfigError::Invalid);
+        }
+        let loopback = match url.host() {
+            Some(url::Host::Domain(domain)) => domain.eq_ignore_ascii_case("localhost"),
+            Some(url::Host::Ipv4(ip)) => ip.is_loopback(),
+            Some(url::Host::Ipv6(ip)) => ip.is_loopback(),
+            None => false,
+        };
+        if url.scheme() == "ws" && !loopback {
+            return Err(RelayConfigError::Insecure);
         }
         let token = url
             .query_pairs()
@@ -857,6 +871,24 @@ mod tests {
             "relay",
         ] {
             assert_eq!(RelayConfig::parse(invalid), Err(RelayConfigError::Invalid));
+        }
+    }
+
+    #[test]
+    fn config_refuses_plain_ws_except_to_this_computer() {
+        for local in [
+            "ws://localhost:8080",
+            "ws://127.0.0.1:8080",
+            "ws://[::1]:8080",
+        ] {
+            assert!(RelayConfig::parse(local).is_ok(), "{local}");
+        }
+        for remote in ["ws://relay.example.com", "ws://192.168.1.20:8080"] {
+            assert_eq!(
+                RelayConfig::parse(remote),
+                Err(RelayConfigError::Insecure),
+                "{remote}"
+            );
         }
     }
 

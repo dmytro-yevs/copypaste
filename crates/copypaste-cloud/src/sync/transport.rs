@@ -91,6 +91,13 @@ pub trait RestApi: Send + Sync {
     {
         async { Ok(Vec::new()) }
     }
+    /// The highest epoch any envelope names; `None` without envelopes.
+    fn newest_space_epoch(
+        &self,
+        _token: &str,
+    ) -> impl Future<Output = Result<Option<u64>, TransportFault>> + Send {
+        async { Ok(None) }
+    }
     fn insert_space_envelopes(
         &self,
         _token: &str,

@@ -124,6 +124,11 @@ pub trait CloudSource: Send + Sync {
     fn group_snapshot(&self) -> Result<Option<String>, SyncError> {
         Ok(None)
     }
+    /// The roster with its admission signatures, published as a second row
+    /// beside the plain one. `None` publishes only the plain row.
+    fn group_endorsed(&self) -> Result<Option<String>, SyncError> {
+        Ok(None)
+    }
     fn apply_group(&self, _device_id: &str, _snapshot: &str) -> Result<(), SyncError> {
         Ok(())
     }
@@ -235,6 +240,13 @@ pub trait CloudSource: Send + Sync {
     /// The tie-break half of [`upload_floor`](Self::upload_floor).
     fn upload_floor_item_id(&self) -> Result<Option<String>, SyncError> {
         Ok(None)
+    }
+
+    /// Offers again every local version from `floor_ms` on when the floor is
+    /// past it. Rows written under a key the space has since replaced are
+    /// refused by members that hold the new one; they go up again under it.
+    fn lower_upload_floor(&self, _floor_ms: i64) -> Result<(), SyncError> {
+        Ok(())
     }
 
     /// Schedule a local LWW winner for upload after an incoming cloud row was

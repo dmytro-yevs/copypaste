@@ -66,7 +66,7 @@ pub use payload::{
     ExternalNetworkObservation, FileDetails, FileMember, HistoryCountRange, HistoryDeviceFacet,
     HistoryFacets, HistoryGroupCounts, HistoryQuery, HistorySort, HistorySourceAppFacet,
     ImageDetails, ImagePreview, ImagePreviewBounds, ImportData, Item, ItemAnnotations, ItemPage,
-    PairingInviteData, PairingProgressData, PairingRole, PairingState, PeerInfo,
+    PairingInviteData, PairingProgressData, PairingRole, PairingState, PeerAdmission, PeerInfo,
     PlatformCapability, PrivateModeData, StatusData, SyncResult, TransferProgress,
     MAX_HISTORY_COUNT_RANGES,
 };

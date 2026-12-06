@@ -2277,6 +2277,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pairingSendingRequest => 'Надсилання запиту на сполучення…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Відкрийте «Додати пристрій» на іншому пристрої та спробуйте ще раз.';
+
+  @override
   String get pairingCreatingInvitation => 'Створення запрошення до сполучення.';
 
   @override
@@ -6465,6 +6469,18 @@ class AppLocalizationsUk extends AppLocalizations {
   String get devicesSpaceWaitingForKey => 'Потрібен новий ключ';
 
   @override
+  String get devicesNewBadge => 'Новий';
+
+  @override
+  String devicesAddedBy(String name) {
+    return 'Додав $name';
+  }
+
+  @override
+  String get devicesJoinedWithAccount =>
+      'Приєднався через хмарний обліковий запис';
+
+  @override
   String get devicesSpaceRemovedTitle => 'Не в просторі';
 
   @override
@@ -6487,12 +6503,17 @@ class AppLocalizationsUk extends AppLocalizations {
       'Його буде видалено на всіх ваших пристроях, і він не зможе прочитати нічого синхронізованого відтепер.';
 
   @override
+  String devicesRemoveAlsoRemoves(String names) {
+    return 'Також видаляє $names, які підтвердив лише цей пристрій.';
+  }
+
+  @override
   String get devicesRemoveNewPassphrase =>
-      'Нова фраза синхронізації (необов\'язково)';
+      'Нова фраза синхронізації, напр. чотири випадкові слова';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'Видалений пристрій знає поточну фразу. Без нової додавайте пристрої лише через запрошення.';
+      'Видалений пристрій знає вашу фразу й сеанс.';
 
   @override
   String get devicesRemoveSignOutOthers =>

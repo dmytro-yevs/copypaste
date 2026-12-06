@@ -77,6 +77,7 @@ pub mod handle;
 pub mod key;
 pub mod representations;
 pub mod row;
+pub mod row_id;
 pub mod sealed;
 pub mod sign;
 
@@ -86,7 +87,8 @@ mod testkit;
 pub use error::CloudCryptoError;
 pub use handle::CloudCrypto;
 pub use key::{
-    derive_sync_key, SyncKey, ARGON2_M_COST_KIB, ARGON2_P_COST, ARGON2_T_COST, KEY_LEN,
+    check_new_passphrase, derive_sync_key, derive_sync_key_with, key_check, verifies_key_check,
+    Kdf, PassphraseProblem, SyncKey, ARGON2_M_COST_KIB, ARGON2_P_COST, ARGON2_T_COST, KEY_LEN,
     MIN_PASSPHRASE_CHARS,
 };
 pub use representations::{
@@ -94,5 +96,21 @@ pub use representations::{
     ParentVersion, REPRESENTATIONS_CONTENT_TYPE,
 };
 pub use row::{decrypt_row, encrypt_row, NONCE_LEN, TAG_LEN};
-pub use sealed::{open_item, seal_item, SealedMetadata, SEALED_CONTENT_TYPE};
+pub use sealed::{
+    open_item, open_padded_item, seal_item, seal_padded_item, SealedMetadata, SEALED_CONTENT_TYPE,
+};
 pub use sign::{sign_metadata, verify_metadata, RowMetadata, SIGNATURE_LEN};
+
+/// [`open_item`] over an authentic plaintext of any shape: a key holder, not
+/// only an honest sealer, chooses the framed header and payload.
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub fn open_sealed_plaintext(
+    framed: &[u8],
+) -> Result<(SealedMetadata, zeroize::Zeroizing<Vec<u8>>), CloudCryptoError> {
+    const ITEM: &str = "fuzz-item";
+    let key = SyncKey::from_bytes([7; KEY_LEN]);
+    let aad = row::versioned_aad(ITEM, row::SEALED_AAD_SCHEMA_VERSION);
+    let (nonce, ciphertext) = row::seal(framed, &key, &aad)?;
+    open_item(&ciphertext, &nonce, &key, ITEM)
+}

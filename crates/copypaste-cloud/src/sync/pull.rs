@@ -30,8 +30,8 @@ use super::source::{Applied, CloudSource, LocalItem, PullCursor, VersionRepresen
 use super::space::RowKey;
 use super::transport::{AuthApi, RestApi};
 use crate::crypto::{
-    decrypt_row, open_item, open_representations, representations_parent, ParentVersion,
-    REPRESENTATIONS_CONTENT_TYPE, SEALED_CONTENT_TYPE,
+    decrypt_row, open_item, open_padded_item, open_representations, representations_parent, row_id,
+    ParentVersion, REPRESENTATIONS_CONTENT_TYPE, SEALED_CONTENT_TYPE,
 };
 use crate::rest::body::MAX_PAYLOAD_B64_BYTES;
 use crate::rest::{CloudItem, RowListing, RowPage, MAX_PAGE_LIMIT, REST_TIMEOUT};
@@ -590,11 +590,34 @@ fn open_row(
     if !row.deleted && row.ciphertext.len() > MAX_PAYLOAD_B64_BYTES {
         return Err(Refusal::TooLarge);
     }
+    // The signed id decides the format: a row id names a padded sealed row,
+    // a companion or a tombstone, and only this key opens it to the item id.
+    let item_id = row_id::is_row_id(&row.item_id)
+        .then(|| row_id::open_id(&row_key.key, &row.item_id))
+        .transpose()
+        .map_err(|_| Refusal::Undecryptable)?;
     if row.content_type == REPRESENTATIONS_CONTENT_TYPE {
-        return open_representations_row(row, row_key).map(Opened::Representations);
+        return open_representations_row(row, item_id, row_key).map(Opened::Representations);
     }
     if row.content_type == SEALED_CONTENT_TYPE {
-        return open_sealed_row(row, row_key).map(Opened::Item);
+        return open_sealed_row(row, item_id, row_key).map(Opened::Item);
+    }
+    if let Some(item_id) = item_id {
+        if !row.deleted {
+            return Err(Refusal::Undecryptable);
+        }
+        return Ok(Opened::Item(LocalItem {
+            item_id,
+            content: Zeroizing::new(Vec::new()),
+            content_type: row.content_type,
+            payload_metadata: None,
+            source_app_bundle_id: None,
+            source_app_name: None,
+            created_at: row.created_at,
+            deleted: true,
+            origin_device_id: row.origin_device_id,
+            representations: Vec::new(),
+        }));
     }
     // A format-1 row, as clients before sealed rows write: metadata in the
     // clear beside a payload sealed alone.
@@ -626,6 +649,7 @@ fn open_row(
 /// no plaintext metadata.
 fn open_representations_row(
     row: CloudItem,
+    companion_id: Option<String>,
     row_key: &RowKey,
 ) -> Result<Option<VersionRepresentations>, Refusal> {
     if row.deleted {
@@ -637,7 +661,8 @@ fn open_representations_row(
     {
         return Err(Refusal::Undecryptable);
     }
-    let item_id = representations_parent(&row.item_id).ok_or(Refusal::Undecryptable)?;
+    let companion_id = companion_id.as_deref().unwrap_or(&row.item_id);
+    let item_id = representations_parent(companion_id).ok_or(Refusal::Undecryptable)?;
     let parent = ParentVersion {
         item_id,
         created_at: row.created_at,
@@ -658,7 +683,11 @@ fn open_representations_row(
 /// A verified sealed row: everything but the columns the merge orders on comes
 /// out of the ciphertext. The writer never marks a tombstone sealed or puts
 /// plaintext metadata beside a sealed payload, so such a row is not opened.
-fn open_sealed_row(row: CloudItem, row_key: &RowKey) -> Result<LocalItem, Refusal> {
+fn open_sealed_row(
+    row: CloudItem,
+    item_id: Option<String>,
+    row_key: &RowKey,
+) -> Result<LocalItem, Refusal> {
     if row.deleted
         || row.payload_metadata.is_some()
         || row.source_app_bundle_id.is_some()
@@ -666,13 +695,17 @@ fn open_sealed_row(row: CloudItem, row_key: &RowKey) -> Result<LocalItem, Refusa
     {
         return Err(Refusal::Undecryptable);
     }
-    let (metadata, content) = open_item(&row.ciphertext, &row.nonce, &row_key.key, &row.item_id)
-        .map_err(|_| Refusal::Undecryptable)?;
+    let opened = if item_id.is_some() {
+        open_padded_item(&row.ciphertext, &row.nonce, &row_key.key, &row.item_id)
+    } else {
+        open_item(&row.ciphertext, &row.nonce, &row_key.key, &row.item_id)
+    };
+    let (metadata, content) = opened.map_err(|_| Refusal::Undecryptable)?;
     if super::too_large_to_sync(&metadata.content_type, content.len()) {
         return Err(Refusal::TooLarge);
     }
     Ok(LocalItem {
-        item_id: row.item_id,
+        item_id: item_id.unwrap_or(row.item_id),
         content,
         content_type: metadata.content_type,
         payload_metadata: metadata.payload_metadata,
@@ -905,17 +938,16 @@ mod tests {
         // The receiver already holds a newer `b`, so the forms of the old one
         // name a version that is not here.
         let receiver = FakeSource::with_local(item("b", 5_000, "newer here"));
-        let sync = driver(
-            FakeRest::seeded(sender.rest.sorted_rows()),
-            FakeAuth::default(),
-        );
+        let rows = sender.rest.sorted_rows();
+        let last = rows.last().map(|row| row.item_id.clone());
+        let sync = driver(FakeRest::seeded(rows), FakeAuth::default());
 
         let stats = sync.pull(&receiver).await.unwrap();
 
         assert_eq!(stats.applied, 1, "only the clip `a` is a merged clip");
         assert_eq!(receiver.get("a").unwrap().representations, [html("fresh")]);
         assert!(receiver.get("b").unwrap().representations.is_empty());
-        assert_eq!(reached(&receiver).as_deref(), Some("reps_b"));
+        assert_eq!(reached(&receiver), last);
     }
 
     #[tokio::test]

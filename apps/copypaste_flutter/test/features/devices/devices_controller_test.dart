@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:copypaste_flutter/features/devices/admission_acknowledgements.dart';
 import 'package:copypaste_flutter/features/devices/devices.dart';
 import 'package:copypaste_flutter/platform/camera/system_pairing_scanner.dart';
 import 'package:flutter/services.dart';
@@ -861,7 +862,7 @@ void main() {
   );
 
   test(
-    'removing from the space revokes first, then changes the passphrase',
+    'removing from the space revokes, ends other sessions, then rekeys',
     () async {
       controller.dispose();
       final spaces = _SpaceGateway();
@@ -880,7 +881,7 @@ void main() {
       );
 
       expect(spaces.revokedIds, ['peer-id']);
-      expect(spaces.calls, ['passphrase', 'sign-out-others']);
+      expect(spaces.calls, ['sign-out-others', 'passphrase']);
       expect(await controller.leaveSpace(), isTrue);
       expect(spaces.calls.last, 'leave');
     },
@@ -947,6 +948,33 @@ void main() {
 
     expect(blocked.pairingEntryMode, isNull);
     expect(blocked.errorMessage, 'Secure pairing presentation is unavailable.');
+  });
+
+  test('a device added elsewhere stays new until it is opened here', () async {
+    final store = MemoryAdmissionAcknowledgementStore();
+    final peer = DevicePeer(
+      id: 'added-pairing',
+      deviceId: 'added',
+      name: 'Added',
+      lastSeen: DateTime.utc(2026, 10, 3),
+      online: false,
+      admittedBy: const DeviceAdmission(admission: 0, by: 'Laptop'),
+    );
+    gateway.snapshot = _snapshot(peers: [peer]);
+    final admissions = DevicesController(
+      gateway: gateway,
+      captureProtection: captureProtection,
+      admissionAcknowledgements: store,
+    );
+    addTearDown(admissions.dispose);
+    await admissions.start();
+    expect(admissions.newAdmissions, [peer]);
+
+    admissions.openPeerDetails(peer.id);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(admissions.isNewAdmission(peer), isFalse);
+    expect(await store.load(), {'added:0'});
   });
 }
 

@@ -2271,6 +2271,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pairingSendingRequest => 'Kopplungsanfrage wird gesendet …';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Öffne „Gerät hinzufügen“ auf dem anderen Gerät und versuche es erneut.';
+
+  @override
   String get pairingCreatingInvitation => 'Kopplungseinladung wird erstellt.';
 
   @override
@@ -6434,6 +6438,17 @@ class AppLocalizationsDe extends AppLocalizations {
   String get devicesSpaceWaitingForKey => 'Neuer Schlüssel nötig';
 
   @override
+  String get devicesNewBadge => 'Neu';
+
+  @override
+  String devicesAddedBy(String name) {
+    return 'Hinzugefügt von $name';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => 'Über das Cloud-Konto beigetreten';
+
+  @override
   String get devicesSpaceRemovedTitle => 'In keinem Space';
 
   @override
@@ -6456,11 +6471,17 @@ class AppLocalizationsDe extends AppLocalizations {
       'Es wird auf allen deinen Geräten entfernt und kann ab jetzt nichts Synchronisiertes mehr lesen.';
 
   @override
-  String get devicesRemoveNewPassphrase => 'Neue Sync-Passphrase (optional)';
+  String devicesRemoveAlsoRemoves(String names) {
+    return 'Entfernt auch $names, die nur dieses Gerät bestätigt hat.';
+  }
+
+  @override
+  String get devicesRemoveNewPassphrase =>
+      'Neue Sync-Passphrase, etwa vier zufällige Wörter';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'Das entfernte Gerät kennt die aktuelle Passphrase. Ohne neue Passphrase füge Geräte nur per Einladung hinzu.';
+      'Das entfernte Gerät kennt Passphrase und Sitzung.';
 
   @override
   String get devicesRemoveSignOutOthers =>

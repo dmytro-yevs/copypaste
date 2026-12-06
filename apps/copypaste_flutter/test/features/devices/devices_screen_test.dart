@@ -1532,6 +1532,52 @@ void main() {
     );
   });
 
+  testWidgets('removal with a cloud account rekeys and ends other sessions', (
+    tester,
+  ) async {
+    final gateway = _SpaceScreenGateway();
+    final controller = DevicesController(
+      gateway: gateway,
+      captureProtection: _CaptureProtection(),
+    );
+    addTearDown(controller.dispose);
+
+    await _pumpDevices(tester, controller);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('peer-device-card-peer')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(Button, 'Remove from space'));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(AlertDialog);
+    final confirm = find.descendant(
+      of: dialog,
+      matching: find.widgetWithText(Button, 'Remove from space'),
+    );
+    expect(
+      tester
+          .widget<Checkbox>(
+            find.descendant(of: dialog, matching: find.byType(Checkbox)),
+          )
+          .state,
+      CheckboxState.checked,
+    );
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(gateway.calls, isEmpty);
+
+    await tester.enterText(
+      find.descendant(of: dialog, matching: find.byType(TextField)),
+      'four random words here',
+    );
+    await tester.pump();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    expect(gateway.calls, ['revoke', 'sign-out-others', 'passphrase']);
+  });
+
   testWidgets('sets what a device syncs from its details', (tester) async {
     final gateway = _ScreenGateway(
       peers: [
@@ -2703,4 +2749,24 @@ Uint8List _testPng() => base64Decode(
 class _CaptureProtection implements PairingCaptureProtection {
   @override
   Future<bool> setEnabled(bool enabled) async => true;
+}
+
+class _SpaceScreenGateway extends _ScreenGateway implements SpaceGateway {
+  final List<String> calls = [];
+
+  @override
+  Future<void> revoke(String peerId) async => calls.add('revoke');
+
+  @override
+  Future<bool> cloudSignedIn() async => true;
+
+  @override
+  Future<void> changeSyncPassphrase(String passphrase) async =>
+      calls.add('passphrase');
+
+  @override
+  Future<void> signOutOtherDevices() async => calls.add('sign-out-others');
+
+  @override
+  Future<void> leaveSpace() async => calls.add('leave');
 }

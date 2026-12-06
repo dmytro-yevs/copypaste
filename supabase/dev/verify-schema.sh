@@ -83,8 +83,9 @@ db=("${psql[@]}" -d copypaste)
 echo "verify-schema: stubbing auth.uid(), auth.users and the API roles"
 "${db[@]}" -f "$here/harness/00-supabase-stubs.sql"
 
-# One WARNING is expected here and is not a failure: pg_cron does not exist on a
-# stock server, so the retention job is created but not scheduled.
+# One WARNING is expected here: the first retention migration looks for the
+# pg_cron extension, which the stub is not. A later migration schedules the job
+# through the stub's functions, and the audit fails if no job runs retention.
 echo "verify-schema: applying migrations"
 for migration in "$root"/supabase/migrations/*.sql; do
     echo "  - $(basename "$migration")"

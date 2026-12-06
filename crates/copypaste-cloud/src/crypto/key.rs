@@ -20,14 +20,17 @@
 //!   reproducible on a single-threaded or WASM target. Parallelism would also not
 //!   help much here: it does not change the memory an attacker must commit.
 //!
-//! Raising any of these is a key change: every existing account's ciphertext
-//! becomes unreadable, exactly as a passphrase change would. There is no
-//! parameter field on the wire and no trial decryption — see "fail closed" in
-//! the module docs.
+//! Raising any of these is a key change, so the parameters are versioned
+//! ([`Kdf`]). [`Kdf::V1`] is the set above; [`Kdf::V2`] follows the
+//! memory-constrained profile of RFC 9106 §4 (`m = 64 MiB`, `t = 3`), still
+//! with `p = 1`. An account says which one its passphrase uses in a small
+//! descriptor next to [`key_check`]; an account without one is `V1`. There is
+//! still no trial decryption — see "fail closed" in the module docs.
 
 use argon2::{Algorithm, Argon2, Params, Version};
 use hkdf::Hkdf;
 use sha2::Sha256;
+use subtle::ConstantTimeEq;
 use zeroize::Zeroizing;
 
 use super::error::CloudCryptoError;
@@ -43,6 +46,59 @@ pub const ARGON2_T_COST: u32 = 2;
 
 /// Argon2id parallelism. Pinned at 1 for cross-platform reproducibility.
 pub const ARGON2_P_COST: u32 = 1;
+
+/// [`Kdf::V2`] memory cost in KiB: 64 MiB, RFC 9106's memory-constrained
+/// choice. Held only while a key is derived, at sign-in or a change.
+pub const ARGON2_V2_M_COST_KIB: u32 = 65_536;
+
+/// [`Kdf::V2`] time cost.
+pub const ARGON2_V2_T_COST: u32 = 3;
+
+/// The Argon2id parameter set a passphrase is stretched with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Kdf {
+    /// 19 MiB, `t = 2`: every account created before descriptors existed.
+    V1,
+    /// 64 MiB, `t = 3`: new accounts and every passphrase change.
+    V2,
+}
+
+impl Kdf {
+    /// What a new passphrase is stretched with.
+    pub const CURRENT: Self = Self::V2;
+
+    /// The number an account descriptor stores.
+    pub const fn id(self) -> u16 {
+        match self {
+            Self::V1 => 1,
+            Self::V2 => 2,
+        }
+    }
+
+    /// `None` for a version this build does not know, which a caller must
+    /// refuse rather than guess.
+    pub const fn from_id(id: u16) -> Option<Self> {
+        match id {
+            1 => Some(Self::V1),
+            2 => Some(Self::V2),
+            _ => None,
+        }
+    }
+
+    const fn costs(self) -> (u32, u32) {
+        match self {
+            Self::V1 => (ARGON2_M_COST_KIB, ARGON2_T_COST),
+            Self::V2 => (ARGON2_V2_M_COST_KIB, ARGON2_V2_T_COST),
+        }
+    }
+}
+
+/// HKDF `info` of the key-check value, completed with the [`Kdf`] id.
+const INFO_KEY_CHECK: &str = "copypaste/v2/cloud-sync-key/check/kdf=";
+
+/// Lowest strength score a new passphrase needs, on the 0–100 scale of the
+/// `passwords` scorer, where 80 starts "good".
+const MIN_PASSPHRASE_SCORE: f64 = 80.0;
 
 /// Minimum passphrase length, counted in `chars()` rather than bytes so that a
 /// twelve-character passphrase in a non-Latin script is not rejected for being
@@ -68,11 +124,8 @@ const INFO_PER_ACCOUNT_SALT: &[u8] = b"copypaste/v2/cloud-sync-key/per-account-a
 /// (manifest 02, I-12): a `Debug` ends up in a log file, and a `Clone` makes it
 /// impossible to reason about how many copies are in memory.
 ///
-/// It also has no `PartialEq`. There is no comparison to get wrong, and none is
-/// needed — nothing in v2 rotates or re-provisions this key in place, so the
-/// constant-time-comparison hazard of manifest 02 I-13 does not arise. If a
-/// rotation flow is added later, add a `subtle::ConstantTimeEq`-backed
-/// `ct_eq` and no plain `==`.
+/// It also has no `PartialEq`: a passphrase change compares keys only through
+/// the constant-time [`SyncKey::ct_eq`] (manifest 02 I-13).
 pub struct SyncKey {
     material: Zeroizing<[u8; KEY_LEN]>,
     /// The row-signing subkey, derived once here rather than per row.
@@ -124,6 +177,67 @@ impl SyncKey {
     pub(super) fn row_signing_key(&self) -> &[u8] {
         self.row_signing.as_ref()
     }
+
+    /// Whether both are the same key, in constant time.
+    pub fn ct_eq(&self, other: &SyncKey) -> bool {
+        self.material().ct_eq(other.material()).into()
+    }
+}
+
+/// A value stored beside the account's [`Kdf`] id: a derived key that
+/// reproduces it is the account's current passphrase key. It also binds the
+/// id, so a server that rewrites the descriptor to a weaker [`Kdf`] makes the
+/// check fail rather than the key weaker. Like any row signed under the key it
+/// lets a guess be tested, at the cost of one derivation.
+pub fn key_check(key: &SyncKey, kdf: Kdf) -> String {
+    let hk = Hkdf::<Sha256>::from_prk(key.material())
+        .expect("a 32-byte PRK is at least the hash output length");
+    let mut okm = Zeroizing::new([0u8; KEY_LEN]);
+    hk.expand(
+        format!("{INFO_KEY_CHECK}{}", kdf.id()).as_bytes(),
+        okm.as_mut(),
+    )
+    .expect("HKDF expand of 32 bytes cannot fail");
+    hex::encode(okm.as_ref())
+}
+
+/// [`key_check`] compared in constant time.
+pub fn verifies_key_check(key: &SyncKey, kdf: Kdf, check: &str) -> bool {
+    key_check(key, kdf)
+        .as_bytes()
+        .ct_eq(check.as_bytes())
+        .into()
+}
+
+/// Why a new sync passphrase is refused. Checked before any Argon2id work.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PassphraseProblem {
+    TooShort,
+    /// Equal to the account password, which the account service receives.
+    SameAsPassword,
+    /// A common password, or too short and simple for its length.
+    TooWeak,
+}
+
+/// Checks a passphrase that is about to protect an account: its length, that
+/// it is not the account password, and its estimated strength. Common
+/// passwords are looked up in a static list, so nothing stays allocated.
+pub fn check_new_passphrase(
+    passphrase: &str,
+    password: Option<&str>,
+) -> Result<(), PassphraseProblem> {
+    if passphrase.chars().count() < MIN_PASSPHRASE_CHARS {
+        return Err(PassphraseProblem::TooShort);
+    }
+    if password.is_some_and(|password| bool::from(passphrase.as_bytes().ct_eq(password.as_bytes())))
+    {
+        return Err(PassphraseProblem::SameAsPassword);
+    }
+    let analyzed = passwords::analyzer::analyze(passphrase);
+    if analyzed.is_common() || passwords::scorer::score(&analyzed) < MIN_PASSPHRASE_SCORE {
+        return Err(PassphraseProblem::TooWeak);
+    }
+    Ok(())
 }
 
 /// Derive the sync key from a passphrase and an account id.
@@ -154,6 +268,16 @@ impl SyncKey {
 /// which cannot happen for the constants above and is therefore a build
 /// problem, not a runtime one.
 pub fn derive_sync_key(passphrase: &str, account_id: &str) -> Result<SyncKey, CloudCryptoError> {
+    derive_sync_key_with(passphrase, account_id, Kdf::V1)
+}
+
+/// [`derive_sync_key`] with the parameter set an account's descriptor names.
+/// [`Kdf::V2`] holds 64 MiB for the duration of the call.
+pub fn derive_sync_key_with(
+    passphrase: &str,
+    account_id: &str,
+    kdf: Kdf,
+) -> Result<SyncKey, CloudCryptoError> {
     if passphrase.chars().count() < MIN_PASSPHRASE_CHARS {
         return Err(CloudCryptoError::PassphraseTooShort);
     }
@@ -163,13 +287,9 @@ pub fn derive_sync_key(passphrase: &str, account_id: &str) -> Result<SyncKey, Cl
 
     let salt = per_account_salt(account_id);
 
-    let params = Params::new(
-        ARGON2_M_COST_KIB,
-        ARGON2_T_COST,
-        ARGON2_P_COST,
-        Some(KEY_LEN),
-    )
-    .map_err(|_| CloudCryptoError::Internal("Argon2 rejected the pinned parameters"))?;
+    let (memory, time) = kdf.costs();
+    let params = Params::new(memory, time, ARGON2_P_COST, Some(KEY_LEN))
+        .map_err(|_| CloudCryptoError::Internal("Argon2 rejected the pinned parameters"))?;
     let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
 
     let mut okm = Zeroizing::new([0u8; KEY_LEN]);
@@ -300,6 +420,10 @@ mod tests {
         assert_eq!(ARGON2_M_COST_KIB, 19_456);
         assert_eq!(ARGON2_T_COST, 2);
         assert_eq!(ARGON2_P_COST, 1);
+        assert_eq!((ARGON2_V2_M_COST_KIB, ARGON2_V2_T_COST), (65_536, 3));
+        assert_eq!(Kdf::CURRENT, Kdf::V2);
+        assert_eq!(Kdf::from_id(Kdf::V1.id()), Some(Kdf::V1));
+        assert_eq!(Kdf::from_id(3), None);
         assert_eq!(MIN_PASSPHRASE_CHARS, 12);
         assert_eq!(KEY_LEN, 32);
         assert_eq!(NONCE_LEN, 24);
@@ -313,6 +437,40 @@ mod tests {
             Some(KEY_LEN)
         )
         .is_ok());
+    }
+
+    #[test]
+    fn the_key_check_tells_a_wrong_passphrase_and_a_downgraded_descriptor() {
+        let v1 = derive_sync_key(PASS, ACCOUNT).unwrap();
+        let v2 = derive_sync_key_with(PASS, ACCOUNT, Kdf::V2).unwrap();
+        assert!(!v1.ct_eq(&v2));
+        assert!(v1.ct_eq(&SyncKey::from_bytes(*v1.to_bytes())));
+        let check = key_check(&v2, Kdf::V2);
+        assert!(verifies_key_check(&v2, Kdf::V2, &check));
+        // A descriptor rewritten to V1 derives another key and fails.
+        assert!(!verifies_key_check(&v1, Kdf::V1, &check));
+        let wrong = derive_sync_key("another long sync passphrase", ACCOUNT).unwrap();
+        assert!(!verifies_key_check(
+            &wrong,
+            Kdf::V1,
+            &key_check(&v1, Kdf::V1)
+        ));
+    }
+
+    #[test]
+    fn a_new_passphrase_is_long_strong_and_not_the_password() {
+        use PassphraseProblem::*;
+        assert_eq!(check_new_passphrase("short", None), Err(TooShort));
+        let passphrase = "correct horse battery staple";
+        assert_eq!(
+            check_new_passphrase(passphrase, Some(passphrase)),
+            Err(SameAsPassword)
+        );
+        for weak in ["aaaaaaaaaaaa", "123456789012", "qwertyuiopasdf"] {
+            assert_eq!(check_new_passphrase(weak, None), Err(TooWeak), "{weak}");
+        }
+        assert_eq!(check_new_passphrase(passphrase, Some("hunter2")), Ok(()));
+        assert_eq!(check_new_passphrase("лютий сніг над Києвом", None), Ok(()));
     }
 
     #[test]

@@ -2277,6 +2277,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pairingSendingRequest => 'Envoi de la demande d’association…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Ouvrez « Ajouter un appareil » sur l’autre appareil, puis réessayez.';
+
+  @override
   String get pairingCreatingInvitation =>
       'Création d’une invitation d’association.';
 
@@ -6461,6 +6465,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get devicesSpaceWaitingForKey => 'Nouvelle clé requise';
 
   @override
+  String get devicesNewBadge => 'Nouveau';
+
+  @override
+  String devicesAddedBy(String name) {
+    return 'Ajouté par $name';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => 'Ajouté via le compte cloud';
+
+  @override
   String get devicesSpaceRemovedTitle => 'Hors espace';
 
   @override
@@ -6483,12 +6498,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'Il sera retiré de tous vos appareils et ne pourra plus rien lire de ce qui est synchronisé désormais.';
 
   @override
+  String devicesRemoveAlsoRemoves(String names) {
+    return 'Retire aussi $names, confirmés uniquement par cet appareil.';
+  }
+
+  @override
   String get devicesRemoveNewPassphrase =>
-      'Nouvelle phrase de synchronisation (facultatif)';
+      'Nouvelle phrase de synchronisation, p. ex. quatre mots au hasard';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'L\'appareil retiré connaît la phrase actuelle. Sans nouvelle phrase, ajoutez des appareils uniquement par invitation.';
+      'L\'appareil retiré connaît votre phrase et votre session.';
 
   @override
   String get devicesRemoveSignOutOthers =>

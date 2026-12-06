@@ -168,6 +168,7 @@ impl SyncMessage {
                 protocol_version,
                 max_protocol_version,
                 snapshot,
+                endorsements,
             } => {
                 check_protocol_version(*protocol_version, *max_protocol_version)?;
                 snapshot
@@ -176,6 +177,13 @@ impl SyncMessage {
                 snapshot
                     .encode()
                     .map_err(|_| ProtocolError::Decode("invalid device group".into()))?;
+                if endorsements.len() > crate::group::MAX_ENDORSEMENTS
+                    || endorsements
+                        .iter()
+                        .any(|endorsement| endorsement.validate().is_err())
+                {
+                    return Err(ProtocolError::Decode("invalid device group".into()));
+                }
             }
             Self::Probe {
                 protocol_version,
@@ -883,6 +891,7 @@ mod tests {
                     protocol_version: 11,
                     max_protocol_version: None,
                     snapshot: snapshot.clone(),
+                    endorsements: Vec::new(),
                 },
                 format!(
                     r#"{{"t":"group","protocol_version":11,"snapshot":{}}}"#,

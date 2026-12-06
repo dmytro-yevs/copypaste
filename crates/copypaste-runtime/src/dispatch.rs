@@ -1446,12 +1446,27 @@ impl Runtime {
         let discovered = node.find(&peer.pairing_id);
         let authenticated = node.authenticated_profile(&peer.pairing_id);
         let reachability = node.authenticated_reachability(&peer.pairing_id);
-        p2p_contract::peer_info(
+        let mut info = p2p_contract::peer_info(
             peer,
             discovered.as_ref(),
             authenticated.as_ref(),
             reachability.as_ref(),
-        )
+        );
+        // Devices this one did not pair with itself carry who admitted them,
+        // so a device added elsewhere is visible on every device.
+        info.admitted_by = peer.device_id.as_deref().and_then(|id| {
+            let admitted = node.peers().admitted_members().remove(id)?;
+            Some(copypaste_ipc::PeerAdmission {
+                admission: admitted.admission,
+                by: admitted.by_name,
+            })
+        });
+        info.removes_with = peer
+            .device_id
+            .as_deref()
+            .map(|id| node.peers().removal_cascade(id))
+            .unwrap_or_default();
+        info
     }
 
     /// LAN devices, paired or not. `paired` is resolved locally, because

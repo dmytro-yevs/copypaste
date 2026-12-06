@@ -2277,6 +2277,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get pairingSendingRequest => 'Wysyłanie prośby o parowanie…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Otwórz „Dodaj urządzenie” na drugim urządzeniu i spróbuj ponownie.';
+
+  @override
   String get pairingCreatingInvitation => 'Tworzenie zaproszenia do parowania.';
 
   @override
@@ -6471,6 +6475,17 @@ class AppLocalizationsPl extends AppLocalizations {
   String get devicesSpaceWaitingForKey => 'Wymaga nowego klucza';
 
   @override
+  String get devicesNewBadge => 'Nowe';
+
+  @override
+  String devicesAddedBy(String name) {
+    return 'Dodane przez $name';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => 'Dołączyło przez konto w chmurze';
+
+  @override
   String get devicesSpaceRemovedTitle => 'Poza przestrzenią';
 
   @override
@@ -6493,12 +6508,17 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zostanie usunięte ze wszystkich Twoich urządzeń i nie odczyta niczego, co zostanie zsynchronizowane od teraz.';
 
   @override
+  String devicesRemoveAlsoRemoves(String names) {
+    return 'Usuwa też $names, potwierdzone tylko przez to urządzenie.';
+  }
+
+  @override
   String get devicesRemoveNewPassphrase =>
-      'Nowe hasło synchronizacji (opcjonalnie)';
+      'Nowe hasło synchronizacji, np. cztery losowe słowa';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'Usunięte urządzenie zna obecne hasło. Bez nowego dodawaj urządzenia tylko przez zaproszenie.';
+      'Usunięte urządzenie zna hasło i sesję.';
 
   @override
   String get devicesRemoveSignOutOthers =>

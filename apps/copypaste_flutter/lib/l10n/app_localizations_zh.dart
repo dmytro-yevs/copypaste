@@ -2061,6 +2061,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingSendingRequest => '正在发送配对请求…';
 
   @override
+  String get pairingNearbyOpenAddDevice => '请在另一台设备上打开“添加设备”，然后重试。';
+
+  @override
   String get pairingCreatingInvitation => '正在创建配对邀请。';
 
   @override
@@ -5876,6 +5879,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get devicesSpaceWaitingForKey => '需要新密钥';
 
   @override
+  String get devicesNewBadge => '新';
+
+  @override
+  String devicesAddedBy(String name) {
+    return '由 $name 添加';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => '通过云账户加入';
+
+  @override
   String get devicesSpaceRemovedTitle => '未加入空间';
 
   @override
@@ -5896,11 +5910,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get devicesRemoveDialogMessage => '它将在你的所有设备上被移除，并且无法读取此后同步的任何内容。';
 
   @override
-  String get devicesRemoveNewPassphrase => '新的同步口令（可选）';
+  String devicesRemoveAlsoRemoves(String names) {
+    return '也会移除仅由此设备确认的 $names。';
+  }
 
   @override
-  String get devicesRemoveNewPassphraseHint =>
-      '被移除的设备知道当前口令。如果不设置新口令，只能通过邀请添加设备。';
+  String get devicesRemoveNewPassphrase => '新的同步口令，例如四个随机单词';
+
+  @override
+  String get devicesRemoveNewPassphraseHint => '被移除的设备知道你的口令和会话。';
 
   @override
   String get devicesRemoveSignOutOthers => '让其他设备退出云账户';

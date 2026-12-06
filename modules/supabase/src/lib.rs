@@ -5,7 +5,11 @@ mod realtime;
 use copypaste_clock::now_ms;
 use copypaste_cloud::{
     credentials::{AccountChange, CloudStateKey, CredentialState, CredentialStore},
-    derive_sync_key, CloudConfig, CloudSync, HttpClient, SupabaseAuth, SupabaseRest,
+    crypto::key::{
+        check_new_passphrase, derive_sync_key_with, verifies_key_check, Kdf, PassphraseProblem,
+    },
+    rest::key::KeyDescriptor,
+    CloudConfig, CloudSync, HttpClient, RestError, SupabaseAuth, SupabaseRest, SyncKey,
 };
 use copypaste_ipc::{CloudStatusData, CloudSyncData};
 use copypaste_module_sdk::{
@@ -286,7 +290,10 @@ impl State {
         CloudStatusData {
             configured: self.config.is_some(),
             signed_in: self.account.is_some(),
-            key_ready: self.account.is_some(),
+            key_ready: self
+                .account
+                .as_ref()
+                .is_some_and(|account| !account.driver.key_outdated()),
             email: self.account.as_ref().map(|a| a.email.clone()),
             last_sync_ms: self
                 .host
@@ -391,23 +398,40 @@ impl State {
                 // A space member may leave it empty and receive the key from
                 // its other devices; a new account needs it.
                 let passphrase = Zeroizing::new(optional_argument(&invocation, "passphrase"));
-                if (!passphrase.is_empty() || invocation.command == "sign-up")
-                    && passphrase.chars().count()
-                        < copypaste_cloud::crypto::key::MIN_PASSPHRASE_CHARS
-                {
-                    return Err("Use a sync passphrase of at least 12 characters.".into());
+                let new_account = invocation.command == "sign-up";
+                if new_account || !passphrase.is_empty() {
+                    // An existing passphrase is not judged for strength again,
+                    // but one the account service receives protects nothing.
+                    match check_new_passphrase(&passphrase, Some(&password)) {
+                        Err(PassphraseProblem::SameAsPassword) if !new_account => {
+                            return Err("The sync passphrase matches the account password. Change it on a signed-in device.".into());
+                        }
+                        Err(PassphraseProblem::TooWeak) if !new_account => {}
+                        result => result.map_err(passphrase_error)?,
+                    }
                 }
                 let auth = SupabaseAuth::with_client(config.clone(), self.http());
-                let session = if invocation.command == "sign-up" {
+                let session = if new_account {
                     auth.sign_up(&email, &password).await
                 } else {
                     auth.sign_in(&email, &password).await
                 }
                 .map_err(auth_error)?;
-                let key = (!passphrase.is_empty())
-                    .then(|| derive_sync_key(&passphrase, &session.user_id))
-                    .transpose()
-                    .map_err(|_| "The sync key could not be derived.")?;
+                let key = if passphrase.is_empty() {
+                    None
+                } else {
+                    let rest = SupabaseRest::with_client(config.clone(), self.http());
+                    Some(
+                        account_passphrase_key(
+                            &rest,
+                            &session.access_token,
+                            &session.user_id,
+                            &passphrase,
+                            new_account,
+                        )
+                        .await?,
+                    )
+                };
                 let owner = self
                     .host
                     .state(CloudStateKey::CursorUserId.as_str())
@@ -436,13 +460,30 @@ impl State {
                     .ok_or("Configure the Supabase project first.")?;
                 let account = self.account.as_ref().ok_or("Sign in first.")?;
                 let passphrase = Zeroizing::new(argument(&invocation, "passphrase")?);
-                if passphrase.chars().count() < copypaste_cloud::crypto::key::MIN_PASSPHRASE_CHARS {
-                    return Err("Use a sync passphrase of at least 12 characters.".into());
-                }
+                check_new_passphrase(&passphrase, None).map_err(passphrase_error)?;
                 let email = account.email.clone();
-                let session = account.driver.inspect_session(Clone::clone);
-                let key = derive_sync_key(&passphrase, &session.user_id)
-                    .map_err(|_| "The sync key could not be derived.")?;
+                let driver = Arc::clone(&account.driver);
+                if driver.inspect_session(|s| s.needs_refresh(now_ms())) {
+                    driver
+                        .refresh_session()
+                        .await
+                        .map_err(|error| describe(&error))?;
+                }
+                let session = driver.inspect_session(Clone::clone);
+                let stored = self
+                    .host
+                    .cloud_credentials()
+                    .map_err(state_error)?
+                    .and_then(|credentials| credentials.sync_key);
+                let rest = SupabaseRest::with_client(config.clone(), self.http());
+                let key = replacement_passphrase_key(
+                    &rest,
+                    &session.access_token,
+                    &session.user_id,
+                    &passphrase,
+                    stored.as_ref(),
+                )
+                .await?;
                 // Recovery uses the new passphrase from the current epoch on;
                 // a removed device that knew the old one cannot open it.
                 self.host
@@ -506,7 +547,10 @@ impl State {
                     "Uploaded: {}. Downloaded: {}. Applied: {}.",
                     stats.uploaded, stats.downloaded, stats.applied
                 );
-                if stats.skipped_undecryptable + stats.skipped_forged > 0 {
+                if let Some(error) = &self.last_error {
+                    message.push(' ');
+                    message.push_str(error);
+                } else if stats.skipped_undecryptable + stats.skipped_forged > 0 {
                     message.push_str(" Some remote items could not be verified or decrypted. Check the sync passphrase.");
                 }
                 if stats.skipped_future > 0 {
@@ -553,6 +597,12 @@ impl State {
             .map_err(state_error)?;
         self.host.report_round(outcome.as_ref().err());
         match outcome {
+            // Nothing went up under the older key, so the upload floor and
+            // file copies wait for the current one.
+            Ok(stats) if driver.key_outdated() => {
+                self.last_error = Some(KEY_OUTDATED.into());
+                Ok(to_wire(stats))
+            }
             Ok(stats) => {
                 self.host
                     .commit(started_ms)
@@ -654,6 +704,132 @@ fn file_keys<R: copypaste_cloud::sync::RestApi, A: copypaste_cloud::sync::AuthAp
         epoch,
         keys: copypaste_cloud::crypto::file::file_keys(&base, epoch),
     })
+}
+/// Shown while the space has a newer key than this device holds.
+const KEY_OUTDATED: &str = "Sync key outdated. Enter the current passphrase or pair.";
+const UNREACHABLE: &str = "The Supabase project could not be reached.";
+
+/// How the account says its passphrase is stretched.
+enum Descriptor {
+    /// The project predates the descriptor table: [`Kdf::V1`], unchecked.
+    Unsupported,
+    /// An account from before descriptors: [`Kdf::V1`], unchecked.
+    Absent,
+    Present(KeyDescriptor, Kdf),
+}
+
+async fn descriptor(rest: &SupabaseRest, token: &str) -> Result<Descriptor, String> {
+    match rest.fetch_key_descriptor(token).await {
+        Ok(Some(descriptor)) => match Kdf::from_id(descriptor.kdf) {
+            Some(kdf) => Ok(Descriptor::Present(descriptor, kdf)),
+            None => Err("Update CopyPaste to use this account's sync passphrase.".into()),
+        },
+        Ok(None) => Ok(Descriptor::Absent),
+        Err(RestError::Rejected { status: 404 }) => Ok(Descriptor::Unsupported),
+        Err(_) => Err(UNREACHABLE.into()),
+    }
+}
+
+/// Argon2id is CPU-bound and holds up to 64 MiB, so it stays off the reactor.
+async fn derive(
+    passphrase: &Zeroizing<String>,
+    account_id: &str,
+    kdf: Kdf,
+) -> Result<SyncKey, String> {
+    let (passphrase, account_id) = (passphrase.clone(), account_id.to_owned());
+    tokio::task::spawn_blocking(move || derive_sync_key_with(&passphrase, &account_id, kdf))
+        .await
+        .ok()
+        .and_then(Result::ok)
+        .ok_or_else(|| "The sync key could not be derived.".into())
+}
+
+/// The key `passphrase` gives the account at sign-in. A descriptor makes a
+/// wrong passphrase an error instead of a second key; a new account gets one.
+async fn account_passphrase_key(
+    rest: &SupabaseRest,
+    token: &str,
+    account_id: &str,
+    passphrase: &Zeroizing<String>,
+    new_account: bool,
+) -> Result<SyncKey, String> {
+    match descriptor(rest, token).await? {
+        Descriptor::Present(descriptor, kdf) => {
+            let key = derive(passphrase, account_id, kdf).await?;
+            if !verifies_key_check(&key, kdf, &descriptor.key_check) {
+                return Err("The sync passphrase is incorrect.".into());
+            }
+            Ok(key)
+        }
+        Descriptor::Absent if new_account => {
+            let key = derive(passphrase, account_id, Kdf::CURRENT).await?;
+            rest.put_key_descriptor(token, &KeyDescriptor::new(&key, Kdf::CURRENT), false)
+                .await
+                .map_err(|_| UNREACHABLE)?;
+            Ok(key)
+        }
+        Descriptor::Absent | Descriptor::Unsupported => {
+            derive(passphrase, account_id, Kdf::V1).await
+        }
+    }
+}
+
+/// The key a new passphrase gives the account, stretched with [`Kdf::CURRENT`]
+/// and recorded in its descriptor. The current passphrase is refused: the
+/// new epoch would be sealed under a key a removed device may hold.
+async fn replacement_passphrase_key(
+    rest: &SupabaseRest,
+    token: &str,
+    account_id: &str,
+    passphrase: &Zeroizing<String>,
+    stored: Option<&SyncKey>,
+) -> Result<SyncKey, String> {
+    let current = descriptor(rest, token).await?;
+    let current_kdf = match &current {
+        Descriptor::Present(_, kdf) => *kdf,
+        Descriptor::Absent | Descriptor::Unsupported => Kdf::V1,
+    };
+    let candidate = derive(passphrase, account_id, current_kdf).await?;
+    if is_current_passphrase(&candidate, &current, stored) {
+        return Err("This is the current sync passphrase. Choose a new one.".into());
+    }
+    if matches!(current, Descriptor::Unsupported) {
+        return Ok(candidate);
+    }
+    let key = if current_kdf == Kdf::CURRENT {
+        candidate
+    } else {
+        derive(passphrase, account_id, Kdf::CURRENT).await?
+    };
+    rest.put_key_descriptor(token, &KeyDescriptor::new(&key, Kdf::CURRENT), true)
+        .await
+        .map_err(|_| UNREACHABLE)?;
+    Ok(key)
+}
+
+/// `candidate` is stretched with the account's current [`Kdf`]; it matches the
+/// account's check value or the key this device stores.
+fn is_current_passphrase(
+    candidate: &SyncKey,
+    current: &Descriptor,
+    stored: Option<&SyncKey>,
+) -> bool {
+    matches!(current, Descriptor::Present(descriptor, kdf)
+            if verifies_key_check(candidate, *kdf, &descriptor.key_check))
+        || stored.is_some_and(|key| key.ct_eq(candidate))
+}
+
+fn passphrase_error(problem: PassphraseProblem) -> String {
+    match problem {
+        PassphraseProblem::TooShort => "Use a sync passphrase of at least 12 characters.",
+        PassphraseProblem::SameAsPassword => {
+            "Use a sync passphrase that differs from the account password."
+        }
+        PassphraseProblem::TooWeak => {
+            "This sync passphrase is easy to guess. Try four or more random words."
+        }
+    }
+    .into()
 }
 fn optional_argument(invocation: &ModuleInvocation, id: &str) -> String {
     invocation
@@ -918,6 +1094,24 @@ mod tests {
             data_dir: "unused".into()
         })
         .is_err());
+    }
+
+    #[test]
+    fn a_passphrase_change_refuses_the_current_passphrase() {
+        let current = SyncKey::from_bytes([7; 32]);
+        let again = SyncKey::from_bytes([7; 32]);
+        let fresh = SyncKey::from_bytes([8; 32]);
+        let descriptor =
+            Descriptor::Present(KeyDescriptor::new(&current, Kdf::CURRENT), Kdf::CURRENT);
+        // The account's check value catches it on a device that stores no key.
+        assert!(is_current_passphrase(&again, &descriptor, None));
+        // An account from before descriptors compares with the stored key.
+        assert!(is_current_passphrase(
+            &again,
+            &Descriptor::Absent,
+            Some(&current)
+        ));
+        assert!(!is_current_passphrase(&fresh, &descriptor, Some(&current)));
     }
 
     #[test]

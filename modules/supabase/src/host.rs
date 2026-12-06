@@ -102,6 +102,14 @@ impl CloudSource for HostStore {
             .request(&SyncHostRequest::GroupSnapshot)
             .map_err(source_error)
     }
+    fn group_endorsed(&self) -> Result<Option<String>, SyncError> {
+        // An older application refuses the request: publish the plain row.
+        Ok(self
+            .0
+            .request::<_, Option<String>>(&SyncHostRequest::GroupEndorsed)
+            .ok()
+            .flatten())
+    }
     fn apply_group(&self, device_id: &str, snapshot: &str) -> Result<(), SyncError> {
         self.0
             .request(&SyncHostRequest::GroupApply {
@@ -282,6 +290,17 @@ impl CloudSource for HostStore {
     fn upload_floor_item_id(&self) -> Result<Option<String>, SyncError> {
         self.state(CloudStateKey::UploadFloorItemId.as_str())
             .map_err(source_error)
+    }
+    fn lower_upload_floor(&self, floor_ms: i64) -> Result<(), SyncError> {
+        let floor_ms = floor_ms.max(0);
+        if self.upload_floor()? <= floor_ms {
+            return Ok(());
+        }
+        self.set_state_all(&[
+            (CloudStateKey::UploadFloorMs.as_str(), &floor_ms.to_string()),
+            (CloudStateKey::UploadFloorItemId.as_str(), ""),
+        ])
+        .map_err(source_error)
     }
     fn requeue_local_winner(&self, incoming: &LocalItem) -> Result<bool, SyncError> {
         self.0

@@ -176,14 +176,17 @@ impl Runs {
         if self.bytes > MAX_RICH_PREVIEW_TEXT_BYTES {
             return false;
         }
-        match self.runs.last_mut() {
-            Some(last) if last.style == style => last.text.push_str(text),
-            _ if self.runs.len() == MAX_RICH_PREVIEW_RUNS => return false,
-            _ => self.runs.push(RichRun {
-                text: text.to_owned(),
-                style,
-            }),
+        if let Some(last) = self.runs.last_mut().filter(|last| last.style == style) {
+            last.text.push_str(text);
+            return true;
         }
+        if self.runs.len() == MAX_RICH_PREVIEW_RUNS {
+            return false;
+        }
+        self.runs.push(RichRun {
+            text: text.to_owned(),
+            style,
+        });
         true
     }
 

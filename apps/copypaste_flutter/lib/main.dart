@@ -44,6 +44,7 @@ import 'features/content_rules/controller/content_rules_controller.dart';
 import 'features/content_rules/repository/runtime_content_rule_repository.dart';
 import 'features/diagnostics/controller/diagnostics_controller.dart';
 import 'features/diagnostics/repository/diagnostics_repository.dart';
+import 'features/devices/admission_acknowledgements.dart';
 import 'features/devices/devices.dart';
 import 'features/notifications/notifications_controller.dart';
 import 'platform/notifications/pairing_notification_port.dart';
@@ -527,6 +528,8 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
         _devicesController = DevicesController(
           gateway: _devicesGateway!,
           captureProtection: MethodChannelPairingCaptureProtection(),
+          admissionAcknowledgements:
+              SharedPreferencesAdmissionAcknowledgementStore(),
         )..setPresentationActive(_visibility.value);
         _onboarding?.attachPairing(
           DevicesOnboardingPairing(_devicesController!),

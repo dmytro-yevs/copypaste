@@ -53,7 +53,7 @@ where
 {
     let mut session = handshake(framed, false).await?;
     // Reserve only after the bounded cryptographic exchange. The manager
-    // permits one ceremony and rate-limits unsolicited requests.
+    // answers only while its user shows an invitation, rate-limited.
     let candidate = reserve().ok_or(TransportError::Handshake)?;
     session
         .send(&Token {

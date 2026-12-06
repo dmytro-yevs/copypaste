@@ -25,7 +25,16 @@ pub(super) struct SpaceRound {
     fetch: bool,
     /// Envelopes are published only after the roster or the key changed.
     publish: bool,
+    /// The highest epoch an envelope named when envelopes were last fetched.
+    /// Above the held key it means the space moved on without this device.
+    newest: Option<u64>,
+    /// `row` came from the application, not from the passphrase at start.
+    known: bool,
 }
+
+/// How far back a replaced key sends local rows up again: the backend keeps
+/// rows for 24 hours, so older ones reach no device either way.
+const REUPLOAD_WINDOW_MS: i64 = 24 * 60 * 60 * 1000;
 
 impl SpaceRound {
     pub(super) fn new(passphrase: Option<&SyncKey>) -> Self {
@@ -41,7 +50,13 @@ impl SpaceRound {
             cleaned: None,
             fetch: true,
             publish: true,
+            newest: None,
+            known: false,
         }
+    }
+    fn outdated(&self) -> bool {
+        self.newest
+            .is_some_and(|newest| self.row.as_ref().is_some_and(|row| newest > row.epoch))
     }
 }
 
@@ -76,6 +91,12 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
     pub(super) fn space_active(&self) -> bool {
         self.lock_space().active
     }
+    /// The account holds an envelope of a later epoch than this device's key.
+    /// Nothing is uploaded under the older key, which a removed device may
+    /// hold; the device needs the current passphrase or one of its devices.
+    pub fn key_outdated(&self) -> bool {
+        self.lock_space().outdated()
+    }
     fn lock_space(&self) -> std::sync::MutexGuard<'_, SpaceRound> {
         self.space.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -83,14 +104,17 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         let fallback = self.key.as_ref().map(SyncKey::to_bytes);
         let current = source.space_key(fallback.as_deref())?;
         let mut round = self.lock_space();
+        let mut replaced = false;
         match current {
             Some(space) => {
                 round.active = space.active;
+                let known = std::mem::replace(&mut round.known, true);
                 if round
                     .row
                     .as_ref()
                     .is_none_or(|row| row.epoch != space.epoch || *row.key.to_bytes() != *space.key)
                 {
+                    replaced = known;
                     round.row = Some(Arc::new(RowKey {
                         epoch: space.epoch,
                         key: SyncKey::from_bytes(*space.key),
@@ -105,6 +129,11 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             }
             // An application without spaces keeps the passphrase key.
             None => round.active = true,
+        }
+        drop(round);
+        if replaced {
+            source
+                .lower_upload_floor(copypaste_clock::now_ms().saturating_sub(REUPLOAD_WINDOW_MS))?;
         }
         Ok(())
     }
@@ -170,12 +199,20 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 }
             }
         }
-        self.refresh_row_key(source)
+        self.refresh_row_key(source)?;
+        let newest = self
+            .execute(|token| async move { self.rest.newest_space_epoch(&token).await })
+            .await?;
+        let mut round = self.lock_space();
+        round.newest = newest;
+        // A device behind the space looks for the newer key every round.
+        round.fetch |= round.outdated();
+        Ok(())
     }
 
     /// Returns whether this round rotated the key.
     pub(super) async fn publish_space(&self, source: &dyn CloudSource) -> Result<bool, SyncError> {
-        if !self.lock_space().supported || !self.space_active() {
+        if !self.lock_space().supported || !self.space_active() || self.key_outdated() {
             return Ok(false);
         }
         let rotated = source.rotate_space()?;
@@ -271,6 +308,7 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::crypto::row_id;
     use crate::rest::{group::GroupVersion, space::SpaceIndexEntry, CloudItem, GroupRow};
     use crate::sync::{
         fakes::{config, item, key, session, FakeAuth, FakeRest},
@@ -398,6 +436,9 @@ mod tests {
             }
             Ok(())
         }
+        async fn newest_space_epoch(&self, _: &str) -> Result<Option<u64>, TransportFault> {
+            Ok(self.envelopes.lock().unwrap().iter().map(|e| e.epoch).max())
+        }
         async fn delete_space_envelopes(
             &self,
             _: &str,
@@ -419,6 +460,7 @@ mod tests {
         id: String,
         items: Mutex<BTreeMap<String, LocalItem>>,
         cursor: Mutex<PullCursor>,
+        floor: Mutex<i64>,
     }
     fn convert<T: serde::Serialize, U: serde::de::DeserializeOwned>(value: &T) -> U {
         serde_json::from_value(serde_json::to_value(value).unwrap()).unwrap()
@@ -442,6 +484,7 @@ mod tests {
                 id: id.into(),
                 items: Mutex::default(),
                 cursor: Mutex::default(),
+                floor: Mutex::default(),
             }
         }
         fn copy(&self, id: &str, at: i64, text: &str) {
@@ -561,6 +604,14 @@ mod tests {
                 .cloned()
                 .collect())
         }
+        fn upload_floor(&self) -> Result<i64, SyncError> {
+            Ok(*self.floor.lock().unwrap())
+        }
+        fn lower_upload_floor(&self, floor_ms: i64) -> Result<(), SyncError> {
+            let mut floor = self.floor.lock().unwrap();
+            *floor = (*floor).min(floor_ms);
+            Ok(())
+        }
         fn apply_remote(&self, incoming: LocalItem) -> Result<Applied, SyncError> {
             self.items
                 .lock()
@@ -644,6 +695,63 @@ mod tests {
         assert_eq!(stats.applied, 1);
         assert_eq!(device.text("real").as_deref(), Some("genuine"));
         assert_eq!(device.text("forged"), None);
+    }
+
+    /// Two members on epoch 0, then the Mac starts epoch 1 under a new
+    /// passphrase and seals it to the Android.
+    async fn moved_on(backend: &Backend, a: &Device, b: &Device) -> CloudSync<Backend, FakeAuth> {
+        let (da, db) = (driver(backend), driver(backend));
+        for _ in 0..2 {
+            da.sync(a).await.unwrap();
+            db.sync(b).await.unwrap();
+        }
+        assert!(a.node.peers().allow_space_recovery().unwrap());
+        driver_with(backend, 2).sync(a).await.unwrap();
+        db
+    }
+
+    #[tokio::test]
+    async fn a_device_behind_the_space_uploads_nothing_under_its_older_key() {
+        let backend = Backend::default();
+        moved_on(&backend, &Device::new("mac"), &Device::new("android")).await;
+        // A new device signs in with the passphrase the space has replaced.
+        let stale = Device::new("pixel");
+        stale.copy(
+            "secret",
+            copypaste_clock::now_ms() - 1_000,
+            "current members only",
+        );
+        let sync = driver(&backend);
+
+        sync.sync(&stale).await.unwrap();
+
+        assert!(sync.key_outdated());
+        // Row ids are keyed, so look for any row at all.
+        assert!(backend.items.rows.lock().unwrap().is_empty());
+        assert!(!backend.groups.lock().unwrap().contains_key("pixel"));
+    }
+
+    #[tokio::test]
+    async fn a_replaced_key_sends_recent_rows_up_again_under_it() {
+        let backend = Backend::default();
+        let (a, b) = (Device::new("mac"), Device::new("android"));
+        let now = copypaste_clock::now_ms();
+        b.copy("late", now - 1_000, "written just before the change");
+        let db = moved_on(&backend, &a, &b).await;
+        // The row went up under epoch 0 and its round moved the floor on.
+        *b.floor.lock().unwrap() = now;
+        // Each epoch names the row anew.
+        let late = || {
+            let space = b.node.peers().space_key().unwrap();
+            let id = row_id::seal_id(&SyncKey::from_bytes(*space.key), "late").unwrap();
+            backend.items.rows.lock().unwrap()[&id].key_epoch()
+        };
+        assert_eq!(late(), Some(0));
+
+        db.sync(&b).await.unwrap();
+
+        assert_eq!(b.node.peers().space_info().unwrap().epoch, 1);
+        assert_eq!(late(), Some(1));
     }
 
     #[tokio::test]
@@ -743,7 +851,9 @@ mod tests {
         assert_eq!(a.text("after").as_deref(), Some("only for current members"));
         let _ = dc.sync(&c).await;
         assert_eq!(c.text("after"), None);
-        let row = backend.items.rows.lock().unwrap()["after"].clone();
+        let current = SyncKey::from_bytes(*b.node.peers().space_key().unwrap().key);
+        let row = backend.items.rows.lock().unwrap()[&row_id::seal_id(&current, "after").unwrap()]
+            .clone();
         assert_eq!(row.key_epoch(), Some(1));
         assert!(row.verify_epoch(&key()).is_err());
         assert!(
@@ -759,7 +869,13 @@ mod tests {
         // What it might still write under the old key is refused.
         c.copy("forged", 3_000, "from the removed device");
         let _ = dc.sync(&c).await;
-        let forged = backend.items.rows.lock().unwrap().get("forged").cloned();
+        let forged = backend
+            .items
+            .rows
+            .lock()
+            .unwrap()
+            .get(&row_id::seal_id(&key(), "forged").unwrap())
+            .cloned();
         if forged.is_none() {
             let mut row = CloudItem::from_sealed_b64(
                 "forged",

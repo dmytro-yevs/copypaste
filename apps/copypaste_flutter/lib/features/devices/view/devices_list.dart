@@ -235,11 +235,20 @@ class DevicesList extends StatelessWidget {
     final state = controller.peerConnectionState(peer);
     // Only devices that still need the rotated key say so.
     final waiting = controller.space?.waitingPeerIds.contains(peer.id) ?? false;
+    // A device added elsewhere stays marked until the user opens it here.
+    final admitted = controller.isNewAdmission(peer) ? peer.admittedBy : null;
     return _deviceCard(
       context,
       key: ValueKey<String>('peer-device-card-${peer.id}'),
       name: peer.name,
       details: peer.details,
+      badge: admitted == null ? null : context.l10n.devicesNewBadge,
+      summary: admitted == null
+          ? null
+          : switch (admitted.by) {
+              final by? => context.l10n.devicesAddedBy(by),
+              null => context.l10n.devicesJoinedWithAccount,
+            },
       statusLabel: waiting
           ? context.l10n.devicesSpaceWaitingForKey
           : DevicePresentation.connectionLabel(state),
@@ -290,6 +299,8 @@ class DevicesList extends StatelessWidget {
     required String statusLabel,
     AppStatusTone? statusTone,
     String? ping,
+    String? badge,
+    String? summary,
     required bool selected,
     required VoidCallback? onPressed,
   }) {
@@ -350,11 +361,15 @@ class DevicesList extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ).semiBold(),
                           ),
+                          if (badge != null) ...[
+                            const Gap(AppSpacing.xs),
+                            SecondaryBadge(child: Text(badge)),
+                          ],
                         ],
                       ),
                       const Gap(AppSpacing.xs),
                       Text(
-                        DevicePresentation.summary(details),
+                        summary ?? DevicePresentation.summary(details),
                         style: AppTheme.deviceCardTextStyle(
                           context,
                           muted: true,

@@ -2218,6 +2218,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingSendingRequest => 'Sending pairing request…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Open Add device on the other device, then try again.';
+
+  @override
   String get pairingCreatingInvitation => 'Creating a pairing invitation.';
 
   @override
@@ -6284,6 +6288,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get devicesSpaceWaitingForKey => 'Needs new key';
 
   @override
+  String get devicesNewBadge => 'New';
+
+  @override
+  String devicesAddedBy(String name) {
+    return 'Added by $name';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => 'Joined with the cloud account';
+
+  @override
   String get devicesSpaceRemovedTitle => 'Not in a space';
 
   @override
@@ -6306,11 +6321,17 @@ class AppLocalizationsEn extends AppLocalizations {
       'It is removed on all your devices and can\'t read anything synced from now on.';
 
   @override
-  String get devicesRemoveNewPassphrase => 'New sync passphrase (optional)';
+  String devicesRemoveAlsoRemoves(String names) {
+    return 'Also removes $names, confirmed only by this device.';
+  }
+
+  @override
+  String get devicesRemoveNewPassphrase =>
+      'New sync passphrase, such as four random words';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'The removed device knows the current passphrase. Without a new one, add devices only by invitation.';
+      'The removed device knows your passphrase and session.';
 
   @override
   String get devicesRemoveSignOutOthers =>

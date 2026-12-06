@@ -2747,6 +2747,10 @@
   "@pairingSendingRequest": {
     "description": "Loading message while a pairing request is sent to a nearby device."
   },
+  "pairingNearbyOpenAddDevice": "Open Add device on the other device, then try again.",
+  "@pairingNearbyOpenAddDevice": {
+    "description": "Shown when a nearby pairing request fails: a device answers nearby requests only while it shows Add device."
+  },
   "pairingCreatingInvitation": "Creating a pairing invitation.",
   "@pairingCreatingInvitation": {
     "description": "Loading message while a pairing code and QR code are created."
@@ -7812,6 +7816,23 @@
   "@devicesSpaceWaitingForKey": {
     "description": "Device space UI text."
   },
+  "devicesNewBadge": "New",
+  "@devicesNewBadge": {
+    "description": "Badge on a device another device or the cloud account added, until the user opens it."
+  },
+  "devicesAddedBy": "Added by {name}",
+  "@devicesAddedBy": {
+    "description": "Which device added a device to the space.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesJoinedWithAccount": "Joined with the cloud account",
+  "@devicesJoinedWithAccount": {
+    "description": "A device that joined the space by signing in to the cloud account."
+  },
   "devicesSpaceRemovedTitle": "Not in a space",
   "@devicesSpaceRemovedTitle": {
     "description": "Device space UI text."
@@ -7841,11 +7862,20 @@
   "@devicesRemoveDialogMessage": {
     "description": "Device space UI text."
   },
-  "devicesRemoveNewPassphrase": "New sync passphrase (optional)",
+  "devicesRemoveAlsoRemoves": "Also removes {names}, confirmed only by this device.",
+  "@devicesRemoveAlsoRemoves": {
+    "description": "Removal dialog: devices that leave the space with the removed device because no other device confirmed them.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesRemoveNewPassphrase": "New sync passphrase, such as four random words",
   "@devicesRemoveNewPassphrase": {
     "description": "Device space UI text."
   },
-  "devicesRemoveNewPassphraseHint": "The removed device knows the current passphrase. Without a new one, add devices only by invitation.",
+  "devicesRemoveNewPassphraseHint": "The removed device knows your passphrase and session.",
   "@devicesRemoveNewPassphraseHint": {
     "description": "Device space UI text."
   },

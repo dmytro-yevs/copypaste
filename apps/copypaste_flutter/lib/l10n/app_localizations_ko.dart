@@ -2116,6 +2116,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingSendingRequest => '페어링 요청을 보내는 중…';
 
   @override
+  String get pairingNearbyOpenAddDevice => '다른 기기에서 ‘기기 추가’를 연 뒤 다시 시도하세요.';
+
+  @override
   String get pairingCreatingInvitation => '페어링 초대를 만드는 중입니다.';
 
   @override
@@ -6002,6 +6005,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get devicesSpaceWaitingForKey => '새 키 필요';
 
   @override
+  String get devicesNewBadge => '새 기기';
+
+  @override
+  String devicesAddedBy(String name) {
+    return '$name에서 추가함';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => '클라우드 계정으로 참여함';
+
+  @override
   String get devicesSpaceRemovedTitle => '스페이스 없음';
 
   @override
@@ -6024,11 +6038,15 @@ class AppLocalizationsKo extends AppLocalizations {
       '모든 기기에서 제거되며 지금부터 동기화되는 내용은 읽을 수 없습니다.';
 
   @override
-  String get devicesRemoveNewPassphrase => '새 동기화 암호 문구(선택)';
+  String devicesRemoveAlsoRemoves(String names) {
+    return '이 기기만 확인한 $names도 제거됩니다.';
+  }
 
   @override
-  String get devicesRemoveNewPassphraseHint =>
-      '제거된 기기는 현재 암호 문구를 알고 있습니다. 새로 설정하지 않으면 초대로만 기기를 추가하세요.';
+  String get devicesRemoveNewPassphrase => '새 동기화 암호 문구(예: 무작위 단어 4개)';
+
+  @override
+  String get devicesRemoveNewPassphraseHint => '제거된 기기는 암호 문구와 세션을 알고 있습니다.';
 
   @override
   String get devicesRemoveSignOutOthers => '다른 기기를 클라우드 계정에서 로그아웃';

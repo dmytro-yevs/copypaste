@@ -15,6 +15,19 @@ pub struct Peer {
     pub last_seen_ms: i64,
     pub online: bool,
     pub details: Option<DeviceDetails>,
+    /// Set when another device, or the account, admitted this peer.
+    pub admitted_by: Option<PeerAdmission>,
+    /// Names of the devices that removing this peer also removes.
+    pub removes_with: Vec<String>,
+}
+
+/// Who admitted a peer this device did not pair with itself.
+#[derive(Debug, Clone)]
+pub struct PeerAdmission {
+    /// The admission generation; a later admission of the device is new.
+    pub admission: u64,
+    /// The admitting device's name; `None` when it joined through the account.
+    pub by: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -326,6 +339,11 @@ pub async fn list_peers() -> Result<Vec<Peer>, RuntimeError> {
                 last_seen_ms: peer.last_seen_ms,
                 online: peer.online,
                 details: peer.details.map(device_details),
+                admitted_by: peer.admitted_by.map(|admitted| PeerAdmission {
+                    admission: admitted.admission,
+                    by: admitted.by,
+                }),
+                removes_with: peer.removes_with,
             })
             .collect()),
         _ => Err(RuntimeError::internal()),

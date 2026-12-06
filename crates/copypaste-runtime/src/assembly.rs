@@ -307,6 +307,7 @@ impl Runtime {
             Arc::clone(changes),
         );
         let (export_node, export_source) = (Arc::clone(p2p.node()), Arc::clone(source));
+        let (endorsed_node, endorsed_source) = (Arc::clone(p2p.node()), Arc::clone(source));
         let (import_node, import_driver, import_changes) = (
             Arc::clone(p2p.node()),
             Arc::clone(&p2p.driver),
@@ -360,6 +361,11 @@ impl Runtime {
                     },
                     move || revision_node.peers().group_revision(),
                 )
+                .with_endorsed_group(move || {
+                    endorsed_node
+                        .export_endorsed_group(endorsed_source.as_ref())
+                        .map_err(|e| e.to_string())
+                })
                 .with_space(Arc::new(space::NodeSpace(Arc::clone(p2p.node()))))
                 .with_files(Arc::clone(cloud_files) as _),
             ))

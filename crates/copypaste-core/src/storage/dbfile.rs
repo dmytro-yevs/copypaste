@@ -157,8 +157,11 @@ pub(super) fn open_validated_with(
         return Err(StoreError::IntegrityCheckFailed);
     }
     conn.pragma_update(None, "foreign_keys", true)?;
-    if let (Some(dir), Some(from)) = (upgrade_backups, super::migrations::pending_from(&conn)?) {
-        crate::upgrade_backups::create(&conn, db_key, dir, from);
+    if let Some(dir) = upgrade_backups {
+        match super::migrations::pending_from(&conn)? {
+            Some(from) => crate::upgrade_backups::create(&conn, db_key, dir, from),
+            None => crate::upgrade_backups::prune_stale(dir),
+        }
     }
     super::migrations::upgrade(&mut conn)?;
     apply_connection_pragmas(&conn)?;

@@ -15,7 +15,7 @@ type SessionPersistence = Arc<dyn Fn(&Session) -> Result<(), SyncError> + Send +
 
 pub struct CloudSync<R: RestApi, A: AuthApi> {
     pub(super) group_downloaded: Mutex<std::collections::BTreeMap<String, String>>,
-    pub(super) group_uploaded: Mutex<Option<super::group::GroupUpload>>,
+    pub(super) group_uploaded: Mutex<std::collections::BTreeMap<String, super::group::GroupUpload>>,
     pub(super) rest: R,
     pub(super) auth: A,
     /// The passphrase key: epoch 0 and the recovery envelope key. `None` on a
@@ -71,7 +71,7 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         let space = super::space::SpaceRound::new(key.as_ref());
         Self {
             group_downloaded: Mutex::new(std::collections::BTreeMap::new()),
-            group_uploaded: Mutex::new(None),
+            group_uploaded: Mutex::new(std::collections::BTreeMap::new()),
             rest,
             auth,
             key,
@@ -233,6 +233,11 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             ));
         }
         let cursor = self.load_cursor(source)?;
+        // Behind the space, rows still come down but none go up under the
+        // older key; see `key_outdated`.
+        if self.key_outdated() {
+            return Ok(self.pull_from(source, cursor).await?.0);
+        }
         let pushed = self.push(source).await?;
         let (pulled, republish) = self.pull_from(source, cursor).await?;
         Ok(if republish {
@@ -300,7 +305,7 @@ mod tests {
         let stats = sync.sync(&source).await.unwrap();
 
         assert_eq!(stats.uploaded, 1);
-        assert_eq!(sync.rest.rows.lock().unwrap()["shared"].created_at, 5);
+        assert_eq!(sync.rest.row("shared").created_at, 5);
     }
 
     #[tokio::test]

@@ -2126,6 +2126,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingSendingRequest => 'ペアリングリクエストを送信しています…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'もう一方のデバイスで「デバイスを追加」を開いてから再試行してください。';
+
+  @override
   String get pairingCreatingInvitation => 'ペアリングの招待を作成しています。';
 
   @override
@@ -6026,6 +6030,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get devicesSpaceWaitingForKey => '新しいキーが必要';
 
   @override
+  String get devicesNewBadge => '新規';
+
+  @override
+  String devicesAddedBy(String name) {
+    return '$name が追加';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => 'クラウドアカウントから参加';
+
+  @override
   String get devicesSpaceRemovedTitle => 'スペース未参加';
 
   @override
@@ -6047,11 +6062,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get devicesRemoveDialogMessage => 'すべてのデバイスから削除され、今後同期される内容は読めなくなります。';
 
   @override
-  String get devicesRemoveNewPassphrase => '新しい同期パスフレーズ (任意)';
+  String devicesRemoveAlsoRemoves(String names) {
+    return 'このデバイスだけが確認した $names も削除されます。';
+  }
 
   @override
-  String get devicesRemoveNewPassphraseHint =>
-      '削除したデバイスは現在のパスフレーズを知っています。新しいものを設定しない場合、デバイスの追加は招待のみになります。';
+  String get devicesRemoveNewPassphrase => '新しい同期パスフレーズ (例: ランダムな単語 4 つ)';
+
+  @override
+  String get devicesRemoveNewPassphraseHint => '削除したデバイスはパスフレーズとセッションを知っています。';
 
   @override
   String get devicesRemoveSignOutOthers => '他のデバイスをクラウドアカウントからサインアウト';

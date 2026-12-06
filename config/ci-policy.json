@@ -171,6 +171,9 @@
     "compositor-runtime.yml": {
       "build": 7
     },
+    "fuzz.yml": {
+      "fuzz": 14
+    },
     "linux-native-qualification.yml": {
       "scenario": 3,
       "evidence": 90

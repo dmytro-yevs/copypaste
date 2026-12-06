@@ -86,6 +86,10 @@ pub enum SyncMessage {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         max_protocol_version: Option<u32>,
         snapshot: crate::group::GroupSnapshot,
+        /// Signed admissions of the members in `snapshot`. Older versions
+        /// skip the field and accept members without them.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        endorsements: Vec<crate::group::Endorsement>,
     },
     /// A bounded application-level liveness probe. It is sent only after the
     /// Noise handshake authenticated the pairing and never enters sync.

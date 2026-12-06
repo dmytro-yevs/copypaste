@@ -15,15 +15,26 @@ class AppNotification {
     required this.state,
     required this.incoming,
     this.read = false,
+    this.admission,
   });
   final String id;
   final String peerName;
   final PairingState state;
   final bool incoming;
   final bool read;
-  bool get actionable => state == PairingState.awaitingConfirmation;
+
+  /// Set for a device that another device, or the account, added.
+  final DeviceAdmission? admission;
+  bool get actionable =>
+      admission == null && state == PairingState.awaitingConfirmation;
   String get title {
     final strings = AppStrings.current;
+    if (admission case final admission?) {
+      return switch (admission.by) {
+        final by? => strings.devicesAddedBy(by),
+        null => strings.devicesJoinedWithAccount,
+      };
+    }
     return switch (state) {
       PairingState.awaitingConfirmation =>
         incoming
@@ -43,6 +54,7 @@ class AppNotification {
     state: state,
     incoming: incoming,
     read: true,
+    admission: admission,
   );
 }
 
@@ -77,6 +89,9 @@ class NotificationsController extends ChangeNotifier {
   int get unread => _items.where((item) => !item.read).length;
   bool _disposed = false;
   String? _shownRequest;
+
+  /// Device admissions already listed, so each one appears once.
+  final Set<String> _listedAdmissions = {};
   NotificationDeliveryFailure? _deliveryFailure;
   NotificationDeliveryFailure? get deliveryFailure => _deliveryFailure;
   Future<void> enableSystemNotifications() async {
@@ -93,7 +108,34 @@ class NotificationsController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Lists every device added elsewhere that the user has not looked at,
+  /// so a device cannot join the space unnoticed.
+  void _listAdmissions() {
+    var listed = false;
+    for (final peer in _devices.newAdmissions) {
+      final key = peer.admissionKey;
+      final admission = peer.admittedBy;
+      if (key == null || admission == null || !_listedAdmissions.add(key)) {
+        continue;
+      }
+      _items.insert(
+        0,
+        AppNotification(
+          id: 'admission:$key',
+          peerName: peer.name,
+          state: PairingState.confirmed,
+          incoming: false,
+          admission: admission,
+        ),
+      );
+      if (_items.length > maxEntries) _items.removeLast();
+      listed = true;
+    }
+    if (listed) notifyListeners();
+  }
+
   void _changed() {
+    _listAdmissions();
     final ceremony = _devices.pairing;
     final id = ceremony?.id;
     for (var i = 0; i < _items.length; i++) {

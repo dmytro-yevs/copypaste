@@ -395,6 +395,12 @@ impl FakeRest {
         row.position.unwrap_or(i64::MAX)
     }
 
+    /// The row stored for `item_id` under [`key`], as its row id names it.
+    pub(super) fn row(&self, item_id: &str) -> CloudItem {
+        let id = crate::crypto::row_id::seal_id(&key(), item_id).unwrap();
+        self.rows.lock().unwrap()[&id].clone()
+    }
+
     pub(super) fn sorted_rows(&self) -> Vec<CloudItem> {
         let mut rows: Vec<CloudItem> = self.rows.lock().unwrap().values().cloned().collect();
         // A total, tie-free order — INV-N1.
