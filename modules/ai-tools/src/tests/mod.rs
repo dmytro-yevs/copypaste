@@ -10,8 +10,8 @@ use crate::strings::{text, Text};
 use crate::tools::UNTRUSTED;
 use crate::{run, AiTools};
 use copypaste_module_sdk::{
-    ClipboardSource, Module, ModuleDelivery, ModuleInvocation, ModuleManifest, ModuleTarget,
-    Snippet, ViewItem,
+    ClipboardSource, Module, ModuleDelivery, ModuleInvocation, ModuleManifest, ModuleOutput,
+    ModuleTarget, Snippet, ViewItem,
 };
 use fake::{Fake, LOCAL};
 use serde_json::{json, Value};
@@ -569,6 +569,35 @@ fn commands_render_connections_activity_and_changes_as_views() {
         ..setup
     };
     assert!(run(None, &connections).is_err());
+}
+
+#[test]
+fn setup_launches_the_cli_the_host_reports() {
+    let fake = Arc::new(Fake::default());
+    fake.state().locale = "en".into();
+    fake.state().cli_path =
+        Some(r"C:\Users\a b\AppData\Local\Programs\CopyPaste\copypaste-cli.exe".into());
+    let mut module = AiTools::with_host(fake.clone());
+    let setup = ModuleInvocation {
+        command: "setup".into(),
+        arguments: BTreeMap::new(),
+        preferences: BTreeMap::new(),
+    };
+    let Ok(ModuleOutput::View { view }) = module.invoke(setup) else {
+        panic!("setup renders a view");
+    };
+    let configs: Vec<&str> = view.sections[0]
+        .items
+        .iter()
+        .filter_map(|item| match item {
+            ViewItem::Block { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(configs.len(), 4);
+    for config in configs {
+        assert!(config.contains("copypaste-cli.exe"), "{config}");
+    }
 }
 
 #[test]

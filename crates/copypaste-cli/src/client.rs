@@ -12,15 +12,16 @@ use crate::error::CliError;
 use backon::{ConstantBuilder, Retryable as _, Sleeper};
 use copypaste_ipc::transport;
 use copypaste_ipc::{
-    socket_path, BackupData, CloudStatusData, CloudSyncData, ConfigApplied, DiscoveredData,
-    EndpointConnected, EndpointFrame, ErrorCode, EventData, ExportData, ImportData, Item, ItemPage,
-    Method, ModuleOperation, PairingInviteData, PairingProgressData, PeerInfo, Request, Response,
-    ResponseData, StatusData, SyncResult, MAX_ENDPOINT_FRAME_BYTES, MAX_FRAME_BYTES,
-    PROTOCOL_VERSION,
+    paths::client_socket_paths, BackupData, CloudStatusData, CloudSyncData, ConfigApplied,
+    DiscoveredData, EndpointConnected, EndpointFrame, ErrorCode, EventData, EventKindFilter,
+    ExportData, ImportData, Item, ItemPage, Method, ModuleOperation, PairingInviteData,
+    PairingProgressData, PeerInfo, Request, Response, ResponseData, RuntimeEventData, StatusData,
+    SyncResult, MAX_ENDPOINT_FRAME_BYTES, MAX_FRAME_BYTES, PROTOCOL_VERSION,
 };
 use futures_util::{SinkExt, StreamExt};
 use std::future::Future;
 use std::io;
+#[cfg(test)]
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -64,11 +65,14 @@ impl Connection {
         }
     }
 
-    async fn open(path: &Path, deadline: Instant) -> Result<Self, CliError> {
+    async fn open(
+        connect: impl Future<Output = io::Result<transport::Stream>>,
+        deadline: Instant,
+    ) -> Result<Self, CliError> {
         // The path is never surfaced to the user: it discloses the local
         // username (the privacy contract). Every failure here collapses to one
         // pathless variant.
-        let stream = before(deadline, transport::connect(path))
+        let stream = before(deadline, connect)
             .await?
             .map_err(|_| CliError::DaemonUnreachable)?;
         Ok(Self::from_stream(stream))
@@ -171,21 +175,30 @@ where
     }
 }
 
+/// The first daemon that accepts a connection: the app's, else a standalone
+/// one. The last refusal is kept, so an absent daemon still reads as absent.
+async fn connect_default() -> io::Result<transport::Stream> {
+    let mut refusal = io::Error::from(io::ErrorKind::NotFound);
+    for path in client_socket_paths() {
+        match transport::connect(&path).await {
+            Ok(stream) => return Ok(stream),
+            Err(error) => refusal = error,
+        }
+    }
+    Err(refusal)
+}
+
 /// Send one request to the running daemon, honouring the `not_ready` retry
 /// contract.
 pub async fn request(method: Method) -> Result<Response, CliError> {
-    request_at(&socket_path(), method).await
+    let timeout = timeout_for(&method);
+    request_with_connector_and_sleep(method, timeout, connect_default, tokio::time::sleep).await
 }
 
 /// Ask the Windows daemon to stop and prove that its connected process exited.
 #[cfg(windows)]
 pub async fn shutdown_and_wait() -> Result<Completion, CliError> {
-    shutdown_and_wait_at(&socket_path()).await
-}
-
-#[cfg(windows)]
-async fn shutdown_and_wait_at(path: &Path) -> Result<Completion, CliError> {
-    shutdown_and_wait_with(|| transport::connect(path), shutdown::open_for_stream).await
+    shutdown_and_wait_with(connect_default, shutdown::open_for_stream).await
 }
 
 #[cfg(any(windows, test))]
@@ -241,11 +254,13 @@ fn completion_error(error: CliError) -> CliError {
     }
 }
 
+#[cfg(test)]
 async fn request_at(path: &Path, method: Method) -> Result<Response, CliError> {
     let timeout = timeout_for(&method);
     request_at_with_timeout(path, method, timeout).await
 }
 
+#[cfg(test)]
 async fn request_at_with_timeout(
     path: &Path,
     method: Method,
@@ -299,19 +314,57 @@ where
 /// long as the client wants it to, and mixing it with request/response would
 /// make replies and events ambiguous on one stream.
 pub async fn watch(mut on_event: impl FnMut(EventData) -> bool) -> Result<(), CliError> {
-    watch_at(&socket_path(), REQUEST_TIMEOUT, &mut on_event).await
+    let mut on_frame = |data| match data {
+        ResponseData::Event(event) => Ok(on_event(event)),
+        _ => Err(shape_error("a change event")),
+    };
+    watch_with(
+        connect_default(),
+        Method::Watch,
+        REQUEST_TIMEOUT,
+        &mut on_frame,
+    )
+    .await
 }
 
+/// [`watch`], for only the kinds of change `filters` names.
+pub async fn watch_events(
+    filters: Vec<EventKindFilter>,
+    mut on_event: impl FnMut(RuntimeEventData) -> bool,
+) -> Result<(), CliError> {
+    let mut on_frame = |data| match data {
+        ResponseData::RuntimeEvent(event) => Ok(on_event(*event)),
+        _ => Err(shape_error("a change event")),
+    };
+    let method = Method::WatchEvents { kinds: filters };
+    watch_with(connect_default(), method, REQUEST_TIMEOUT, &mut on_frame).await
+}
+
+#[cfg(test)]
 async fn watch_at(
     path: &Path,
     handshake_timeout: Duration,
     on_event: &mut impl FnMut(EventData) -> bool,
 ) -> Result<(), CliError> {
+    let mut on_frame = |data| match data {
+        ResponseData::Event(event) => Ok(on_event(event)),
+        _ => Err(shape_error("a change event")),
+    };
+    let connect = transport::connect(path);
+    watch_with(connect, Method::Watch, handshake_timeout, &mut on_frame).await
+}
+
+async fn watch_with(
+    connect: impl Future<Output = io::Result<transport::Stream>>,
+    method: Method,
+    handshake_timeout: Duration,
+    on_frame: &mut impl FnMut(ResponseData) -> Result<bool, CliError>,
+) -> Result<(), CliError> {
     let deadline = Instant::now() + handshake_timeout;
-    let mut connection = Connection::open(path, deadline).await?;
+    let mut connection = Connection::open(connect, deadline).await?;
     // The ack proves the daemon subscribed before answering, so nothing that
     // happens after this line is missed.
-    let ack = connection.call(Method::Watch, deadline).await?;
+    let ack = connection.call(method, deadline).await?;
     let subscription_id = ack.id;
     into_data(ack)?;
 
@@ -332,12 +385,12 @@ async fn watch_at(
             )));
         }
         match into_data(response)? {
-            Some(ResponseData::Event(event)) => {
-                if !on_event(event) {
+            Some(data) => {
+                if !on_frame(data)? {
                     return Ok(());
                 }
             }
-            _ => return Err(shape_error("a change event")),
+            None => return Err(shape_error("a change event")),
         }
     }
 }
@@ -346,7 +399,7 @@ async fn watch_at(
 /// closes. One stdin line is one message; so is one stdout line.
 pub async fn connect_endpoint(id: &str, endpoint: &str) -> Result<(), CliError> {
     let deadline = Instant::now() + REQUEST_TIMEOUT;
-    let mut connection = Connection::open(&socket_path(), deadline).await?;
+    let mut connection = Connection::open(connect_default(), deadline).await?;
     let ack = connection
         .call(
             Method::Modules {
@@ -439,7 +492,18 @@ pub fn into_data(response: Response) -> Result<Option<ResponseData>, CliError> {
     })
 }
 
-fn shape_error(expected: &str) -> CliError {
+/// The payload of one [`ResponseData`] variant, or a shape error naming it.
+macro_rules! expect_data {
+    ($data:expr, $variant:path, $what:literal) => {
+        match $data {
+            Some($variant(value)) => Ok(value),
+            _ => Err($crate::client::shape_error($what)),
+        }
+    };
+}
+pub(crate) use expect_data;
+
+pub(crate) fn shape_error(expected: &str) -> CliError {
     CliError::local(format!(
         "the daemon replied with something other than {expected}; \
          the daemon and this CLI may be different versions"

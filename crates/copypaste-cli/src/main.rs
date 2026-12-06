@@ -1,4 +1,4 @@
-//! `copypaste` — the command-line client.
+//! `copypaste-cli` — the command-line client.
 //!
 //! The CLI speaks IPC and nothing else: it does not depend on
 //! `copypaste-core`, so it cannot open the database, hold a key, or decide what
@@ -21,13 +21,20 @@ mod report;
 #[cfg(any(windows, test))]
 mod shutdown;
 mod space;
+mod transform;
 
+use clap::CommandFactory;
 #[cfg(test)]
 use clap::Parser;
 use cli::{
     config_patch, parse_cli, Cli, CloudAction, Command, ConfigAction, ModuleAction, PairAction,
+    QueueAction, RulesAction, Sample, StorageAction, TagAction, TransformAction, WatchKind,
 };
-use copypaste_ipc::{ConfigPatch, ExportData, Method, Response};
+use copypaste_ipc::paste_queue::{PasteQueueOp, QueueRestart, QueueSource};
+use copypaste_ipc::rules::{RuleOp, RuleSample};
+use copypaste_ipc::storage::StorageOp;
+use copypaste_ipc::transforms::TransformOp;
+use copypaste_ipc::{ConfigPatch, ExportData, HistoryTagMutation, Method, Response};
 use error::CliError;
 use std::io::{IsTerminal, Read, Write};
 use std::path::Path;
@@ -52,10 +59,36 @@ async fn main() {
 }
 
 async fn run(cli: Cli) -> Result<(), CliError> {
-    // Two commands are not one request and one reply, so they are handled
-    // before the mapping below rather than bent into it.
-    if let Command::Watch = &cli.command {
-        return watch(cli.json).await;
+    // These are not one request and one reply, so they are handled before
+    // the mapping below rather than bent into it.
+    if let Command::Watch { kinds } = &cli.command {
+        return watch(kinds, cli.json).await;
+    }
+    if let Command::Completions { shell } = &cli.command {
+        let mut script = Vec::new();
+        clap_complete::generate(*shell, &mut Cli::command(), cli::BIN_NAME, &mut script);
+        write_stdout(&script);
+        return Ok(());
+    }
+    if let Command::Man = &cli.command {
+        let mut page = Vec::new();
+        clap_mangen::Man::new(Cli::command())
+            .render(&mut page)
+            .map_err(|e| CliError::local(format!("could not render the manual: {e}")))?;
+        write_stdout(&page);
+        return Ok(());
+    }
+    if let Command::Transform {
+        action:
+            TransformAction::Run {
+                transforms,
+                pipeline,
+                params,
+                sample,
+            },
+    } = &cli.command
+    {
+        return transform::run(transforms, pipeline.as_deref(), params, sample, cli.json).await;
     }
     if let Command::Space { action } = &cli.command {
         return space::run(action.as_ref(), cli.json).await;
@@ -82,9 +115,63 @@ async fn run(cli: Cli) -> Result<(), CliError> {
     }
 
     let method = match &cli.command {
-        Command::List { limit, cursor } => Method::List {
+        Command::List {
+            limit,
+            cursor,
+            filter,
+        } if filter.is_active() => Method::HistoryQuery {
+            query: filter.query(now_ms()),
             limit: *limit,
             cursor: cursor.clone(),
+        },
+        Command::List { limit, cursor, .. } => Method::List {
+            limit: *limit,
+            cursor: cursor.clone(),
+        },
+        Command::Get { id } => Method::Get { id: id.clone() },
+        Command::Secret { id } | Command::Unsecret { id } => Method::SetSecret {
+            id: id.clone(),
+            secret: matches!(&cli.command, Command::Secret { .. }),
+        },
+        Command::Private { state } => match state {
+            None => Method::GetPrivateMode,
+            Some(state) => Method::SetPrivateMode {
+                enabled: state.on(),
+            },
+        },
+        Command::Tag { action } => tag_method(action),
+        Command::Queue { action } => Method::PasteQueue {
+            op: queue_op(action.as_ref().unwrap_or(&QueueAction::Show)),
+        },
+        Command::Transform { action } => Method::Transforms {
+            op: match action {
+                TransformAction::List => TransformOp::Catalogue {
+                    locale: transform::LOCALE.into(),
+                },
+                TransformAction::Pipelines => TransformOp::Pipelines,
+                TransformAction::Run { .. } => unreachable!("handled above"),
+            },
+        },
+        Command::Rules { action } => Method::Rules {
+            op: match action.as_ref().unwrap_or(&RulesAction::List) {
+                RulesAction::List => RuleOp::List,
+                RulesAction::Enable { id } | RulesAction::Disable { id } => RuleOp::SetEnabled {
+                    id: id.clone(),
+                    enabled: matches!(action, Some(RulesAction::Enable { .. })),
+                },
+                RulesAction::Test { id, sample } => RuleOp::Test {
+                    definition_json: None,
+                    rule_id: Some(id.clone()),
+                    sample: rule_sample(sample)?,
+                    full_set: false,
+                },
+            },
+        },
+        Command::Storage { action } => Method::Storage {
+            op: match action.as_ref().unwrap_or(&StorageAction::Usage) {
+                StorageAction::Usage => StorageOp::Footprint,
+                StorageAction::Backups => StorageOp::UpgradeBackups,
+            },
         },
         Command::Search { query, limit } => Method::Search {
             query: query.clone(),
@@ -181,11 +268,13 @@ async fn run(cli: Cli) -> Result<(), CliError> {
                 patch: config_patch(action),
             },
         },
-        Command::Watch
+        Command::Watch { .. }
         | Command::Module { .. }
         | Command::Space { .. }
         | Command::Pause { .. }
-        | Command::Resume { .. } => {
+        | Command::Resume { .. }
+        | Command::Completions { .. }
+        | Command::Man => {
             unreachable!("handled above")
         }
         Command::Cloud { action } => match action {
@@ -216,6 +305,88 @@ async fn run(cli: Cli) -> Result<(), CliError> {
         return Ok(());
     }
     finish_response(&cli.command, cli.json, response, out)
+        .map_err(|error| secret_refusal(reads_content(&cli.command), error))
+}
+
+/// Whether `command` reads an item's content, so a refusal is about secrets.
+fn reads_content(command: &Command) -> bool {
+    match command {
+        Command::Get { .. } | Command::Copy { .. } => true,
+        Command::Rules {
+            action: Some(RulesAction::Test { sample, .. }),
+        } => sample.item.is_some(),
+        _ => false,
+    }
+}
+
+/// A refusal to read content is the secret lock, and says where it opens.
+pub(crate) fn secret_refusal(reads_content: bool, error: CliError) -> CliError {
+    match error {
+        CliError::Daemon {
+            code: Some(copypaste_ipc::ErrorCode::Forbidden),
+            ..
+        } if reads_content => CliError::secrets_locked(),
+        error => error,
+    }
+}
+
+fn tag_method(action: &TagAction) -> Method {
+    let mutation = match action {
+        TagAction::List => {
+            return Method::HistoryTags {
+                clip_ids: Vec::new(),
+            }
+        }
+        TagAction::Create { name } => HistoryTagMutation::Save {
+            id: None,
+            name: name.clone(),
+        },
+        TagAction::Rename { id, name } => HistoryTagMutation::Save {
+            id: Some(id.clone()),
+            name: name.clone(),
+        },
+        TagAction::Delete { id } => HistoryTagMutation::Delete { id: id.clone() },
+        TagAction::Add { tag_id, ids } | TagAction::Remove { tag_id, ids } => {
+            HistoryTagMutation::Assign {
+                clip_ids: ids.clone(),
+                tag_ids: vec![tag_id.clone()],
+                assigned: matches!(action, TagAction::Add { .. }),
+            }
+        }
+    };
+    Method::MutateHistoryTags { mutation }
+}
+
+fn queue_op(action: &QueueAction) -> PasteQueueOp {
+    match action {
+        QueueAction::Show => PasteQueueOp::Get,
+        QueueAction::Add { ids } => PasteQueueOp::Add {
+            sources: ids
+                .iter()
+                .map(|id| QueueSource::Clip { id: id.clone() })
+                .collect(),
+        },
+        QueueAction::Remove { entry_ids } => PasteQueueOp::Remove {
+            entry_ids: entry_ids.clone(),
+        },
+        QueueAction::Clear => PasteQueueOp::Clear,
+        QueueAction::Collect { state } => PasteQueueOp::SetCollecting {
+            on: state.on(),
+            on_finished: QueueRestart::default(),
+        },
+    }
+}
+
+fn rule_sample(sample: &Sample) -> Result<RuleSample, CliError> {
+    if let Some(id) = &sample.item {
+        return Ok(RuleSample::Clip { id: id.clone() });
+    }
+    match &sample.text {
+        Some(text) => Ok(RuleSample::Text { text: text.clone() }),
+        None => read_piped_text()?
+            .map(|text| RuleSample::Text { text })
+            .ok_or_else(|| CliError::local("pass --text or --item, or pipe text on stdin")),
+    }
 }
 
 fn finish_response(
@@ -288,12 +459,25 @@ async fn set_paused(pairing_id: Option<&str>, paused: bool) -> Result<(), CliErr
     Ok(())
 }
 
-async fn watch(json: bool) -> Result<(), CliError> {
-    client::watch(|event| {
+async fn watch(kinds: &[WatchKind], json: bool) -> Result<(), CliError> {
+    if kinds.is_empty() {
+        return client::watch(|event| {
+            let line = if json {
+                serde_json::to_string(&event).unwrap_or_else(|_| "{}".to_string())
+            } else {
+                render::event_text(&event)
+            };
+            out(&line);
+            true
+        })
+        .await;
+    }
+    let filters = kinds.iter().map(|kind| kind.filter()).collect();
+    client::watch_events(filters, |event| {
         let line = if json {
             serde_json::to_string(&event).unwrap_or_else(|_| "{}".to_string())
         } else {
-            render::event_text(&event)
+            render::runtime_event_text(&event)
         };
         out(&line);
         true
@@ -328,7 +512,7 @@ fn read_export(path: Option<&Path>) -> Result<ExportData, CliError> {
 
     serde_json::from_str(&raw).map_err(|e| {
         CliError::local(format!(
-            "that file is not a CopyPaste export: {e}. Expected the JSON written by `copypaste export`."
+            "that file is not a CopyPaste export: {e}. Expected the JSON written by `copypaste-cli export`."
         ))
     })
 }
@@ -352,16 +536,26 @@ fn confirm_restore() -> Result<bool, CliError> {
 
 /// Write one block to stdout, treating a closed pipe as a normal end.
 ///
-/// `println!` panics when its write fails, so `copypaste list | head -1` used to
+/// `println!` panics when its write fails, so `copypaste-cli list | head -1` used to
 /// end in a Rust backtrace instead of behaving like every other Unix tool. A
 /// downstream reader that stopped reading is not this program's failure: exit
 /// quietly, the way SIGPIPE would have.
 pub(crate) fn out(text: &str) {
+    write_stdout(format!("{text}\n").as_bytes());
+}
+
+/// Content exactly as stored, plus a newline only when a terminal shows it.
+pub(crate) fn out_exact(text: &str) {
+    if std::io::stdout().is_terminal() && !text.ends_with('\n') {
+        out(text);
+    } else {
+        write_stdout(text.as_bytes());
+    }
+}
+
+fn write_stdout(bytes: &[u8]) {
     use std::io::ErrorKind;
-    let mut stdout = std::io::stdout().lock();
-    let wrote = stdout
-        .write_all(text.as_bytes())
-        .and_then(|()| stdout.write_all(b"\n"));
+    let wrote = std::io::stdout().lock().write_all(bytes);
     if let Err(e) = wrote {
         if e.kind() == ErrorKind::BrokenPipe {
             std::process::exit(error::EXIT_OK);
@@ -383,31 +577,33 @@ fn read_content(text: Option<&str>) -> Result<String, CliError> {
         }
         return Ok(text.to_string());
     }
+    read_piped_text()?.ok_or_else(|| {
+        CliError::local("nothing to add: pass the text as an argument, or pipe it on stdin")
+    })
+}
 
+/// Text piped on stdin, or `None` for an interactive terminal: blocking on
+/// one looks like a hang.
+pub(crate) fn read_piped_text() -> Result<Option<String>, CliError> {
     let stdin = std::io::stdin();
     if stdin.is_terminal() {
-        // Blocking on an interactive terminal looks like a hang.
-        return Err(CliError::local(
-            "nothing to add: pass the text as an argument, or pipe it on stdin",
-        ));
+        return Ok(None);
     }
-
     let mut buffer = String::new();
     stdin
         .lock()
         .read_to_string(&mut buffer)
         .map_err(|e| CliError::local(format!("could not read stdin: {e}")))?;
-
     let content = strip_one_trailing_newline(&buffer);
     if content.is_empty() {
-        return Err(CliError::local("nothing to add: stdin was empty"));
+        return Err(CliError::local("nothing to read: stdin was empty"));
     }
-    Ok(content.to_string())
+    Ok(Some(content.to_string()))
 }
 
 /// Drop the single trailing newline a shell adds, and nothing else.
 ///
-/// `echo hi | copypaste add` should store `hi`, but content that genuinely ends
+/// `echo hi | copypaste-cli add` should store `hi`, but content that genuinely ends
 /// in blank lines must keep them.
 fn strip_one_trailing_newline(input: &str) -> &str {
     input
@@ -423,7 +619,7 @@ fn confirm_clear() -> Result<bool, CliError> {
             "refusing to delete every item without confirmation: pass --yes",
         ));
     }
-    // Prompt on stderr so `copypaste clear > file` still captures only output.
+    // Prompt on stderr so `copypaste-cli clear > file` still captures only output.
     eprint!("Delete all clipboard items? This cannot be undone. [y/N] ");
     let _ = std::io::stderr().flush();
 
@@ -462,7 +658,6 @@ fn is_affirmative(answer: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use clap::CommandFactory;
     use copypaste_ipc::{ErrorCode, ExportItem, ResponseData};
     use std::path::PathBuf;
 
@@ -499,10 +694,46 @@ mod tests {
         Cli::command().debug_assert();
     }
 
+    /// A refusal to read content means the secret lock, not "app only".
+    #[test]
+    fn a_refused_content_read_names_the_secret_lock() {
+        let forbidden = || CliError::Daemon {
+            code: Some(ErrorCode::Forbidden),
+            raw_code: None,
+            message: "refused".into(),
+        };
+        assert!(reads_content(&parse(&["copypaste", "get", "a"]).command));
+        assert_eq!(
+            secret_refusal(true, forbidden()).user_message(),
+            CliError::secrets_locked().user_message()
+        );
+        assert!(secret_refusal(false, forbidden())
+            .user_message()
+            .starts_with("only the CopyPaste app"));
+    }
+
+    #[test]
+    fn tag_and_queue_verbs_map_onto_their_operations() {
+        let wire = |method: Method| serde_json::to_value(method).expect("method JSON");
+        let untag = wire(tag_method(&TagAction::Remove {
+            tag_id: "t".into(),
+            ids: vec!["a".into()],
+        }));
+        assert_eq!(untag["params"]["mutation"]["action"], "assign");
+        assert_eq!(untag["params"]["mutation"]["assigned"], false);
+        let collect = wire(Method::PasteQueue {
+            op: queue_op(&QueueAction::Collect {
+                state: cli::Switch::On,
+            }),
+        });
+        assert_eq!(collect["params"]["op"]["op"], "set_collecting");
+        assert_eq!(collect["params"]["op"]["on"], true);
+    }
+
     #[test]
     fn list_has_sensible_defaults() {
         match parse(&["copypaste", "list"]).command {
-            Command::List { limit, cursor } => {
+            Command::List { limit, cursor, .. } => {
                 assert_eq!(limit, 50);
                 assert_eq!(cursor, None, "the first page is asked for by omission");
             }
@@ -513,7 +744,7 @@ mod tests {
     #[test]
     fn list_accepts_a_limit_and_a_page_marker() {
         match parse(&["copypaste", "list", "--limit", "5", "--cursor", "ab12"]).command {
-            Command::List { limit, cursor } => {
+            Command::List { limit, cursor, .. } => {
                 assert_eq!(limit, 5);
                 assert_eq!(cursor.as_deref(), Some("ab12"));
             }

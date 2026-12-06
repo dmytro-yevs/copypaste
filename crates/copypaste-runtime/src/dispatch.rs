@@ -251,7 +251,6 @@ impl Runtime {
             }
             method @ (Method::CloudSignIn { .. }
             | Method::CloudSignUp { .. }
-            | Method::CloudSetEndpoint { .. }
             | Method::CloudSignOut
             | Method::CloudChangePassphrase { .. }
             | Method::CloudSignOutOthers
@@ -531,7 +530,6 @@ impl Runtime {
             | Method::SpaceLeave
             | Method::CloudSignIn { .. }
             | Method::CloudSignUp { .. }
-            | Method::CloudSetEndpoint { .. }
             | Method::CloudSignOut
             | Method::CloudChangePassphrase { .. }
             | Method::CloudSignOutOthers

@@ -342,34 +342,9 @@ async fn retire_released(data_dir: &Path, socket_path: &Path) -> Result<(), Runt
     Ok(())
 }
 
-/// A macOS application-support path can exceed the Unix socket pathname limit.
-/// Keep the endpoint in the app's private temporary directory while durable
-/// history remains in the explicit application-support directory. The name is
-/// a digest of the data directory so a released daemon stays discoverable.
-fn isolated_socket_path(_data_dir: &Path) -> Result<PathBuf, RuntimeError> {
-    #[cfg(unix)]
-    {
-        use sha2::{Digest as _, Sha256};
-        use std::os::unix::ffi::OsStrExt;
-
-        // Linux's temp dir is the shared /tmp; macOS's is already per-user.
-        #[cfg(target_os = "linux")]
-        let dir = std::env::var_os("XDG_RUNTIME_DIR")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| _data_dir.to_path_buf());
-        #[cfg(not(target_os = "linux"))]
-        let dir = std::env::temp_dir();
-        let digest = Sha256::digest(_data_dir.as_os_str().as_bytes());
-        let path = dir.join(format!("cp-{}.sock", hex::encode(&digest[..8])));
-        if path.as_os_str().as_bytes().len() >= 104 {
-            return Err(RuntimeError::daemon_start_failed());
-        }
-        Ok(path)
-    }
-    #[cfg(not(unix))]
-    {
-        Ok(_data_dir.join("daemon.sock"))
-    }
+/// The command line derives the same endpoint, so it reaches this daemon.
+fn isolated_socket_path(data_dir: &Path) -> Result<PathBuf, RuntimeError> {
+    copypaste_ipc::paths::app_socket_path(data_dir).ok_or_else(RuntimeError::daemon_start_failed)
 }
 
 enum OwnedChildState {

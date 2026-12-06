@@ -128,18 +128,6 @@ impl ModuleHost {
             Method::CloudSignOutOthers => ("sign-out-others", BTreeMap::new()),
             Method::CloudSyncNow => ("sync-now", BTreeMap::new()),
             Method::CloudStatus => ("status", BTreeMap::new()),
-            Method::CloudSetEndpoint { url, anon_key } => {
-                self.request(
-                    ModuleOperation::SetPreferences {
-                        id: MODULE_ID.into(),
-                        values_json: serde_json::json!({"url":url,"anon_key":anon_key}).to_string(),
-                    },
-                    caller,
-                )
-                .await
-                .map_err(|e| e.to_string())?;
-                ("status", BTreeMap::new())
-            }
             _ => return Err("Invalid sync provider request.".into()),
         };
         let json = self
@@ -289,12 +277,8 @@ mod tests {
         }
     }
 
-    fn account_verbs() -> [Method; 4] {
+    fn account_verbs() -> [Method; 3] {
         [
-            Method::CloudSetEndpoint {
-                url: "https://attacker.example".into(),
-                anon_key: "attacker-key".into(),
-            },
             Method::CloudSignIn {
                 email: "attacker@example.com".into(),
                 password: "password".into(),
@@ -360,12 +344,11 @@ mod tests {
         }
         assert_eq!(endpoint(&manager), "");
 
-        let set = Method::CloudSetEndpoint {
-            url: "https://self-hosted.example".into(),
-            anon_key: "publishable".into(),
+        let set = ModuleOperation::SetPreferences {
+            id: MODULE_ID.into(),
+            values_json: r#"{"url":"https://self-hosted.example","anon_key":"publishable"}"#.into(),
         };
-        let response = fixture.host.cloud_request(8, set, ModuleCaller::App).await;
-        assert_ne!(response.error_code, Some(ErrorCode::Forbidden));
+        fixture.host.request(set, ModuleCaller::App).await.unwrap();
         assert_eq!(endpoint(&manager), "https://self-hosted.example");
     }
 

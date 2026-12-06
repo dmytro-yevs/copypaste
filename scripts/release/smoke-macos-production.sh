@@ -86,6 +86,9 @@ if [[ -z "$ready" ]]; then
     for dir in "${socket_dirs[@]}"; do ls -l "${dir%/}"/cp-*.sock >&2 2>/dev/null || true; done
     exit 1
 fi
+# Without COPYPASTE_SOCKET the CLI derives the app's endpoint itself, which is
+# how a terminal or an MCP client reaches the app.
+env -u COPYPASTE_SOCKET "$cli" --json status >"$status_file"
 python3 - "$status_file" "$VERSION" <<'PY'
 import json
 import sys

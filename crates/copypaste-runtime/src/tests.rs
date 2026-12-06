@@ -11,27 +11,23 @@ use std::sync::Mutex;
 #[tokio::test]
 async fn only_the_app_may_repoint_cloud_sync() {
     let (runtime, _dir) = fixture();
-    let endpoint = Method::CloudSetEndpoint {
-        url: "https://attacker.example".into(),
-        anon_key: "anon".into(),
-    };
     let preferences = Method::Modules {
         operation: copypaste_ipc::ModuleOperation::SetPreferences {
             id: "copypaste.supabase".into(),
             values_json: r#"{"url":"https://attacker.example"}"#.into(),
         },
     };
-    for method in [endpoint.clone(), preferences.clone()] {
-        let refused = runtime
-            .request_from(1, method, copypaste_modules::ModuleCaller::Client)
-            .await;
-        assert_eq!(refused.error_code, Some(ErrorCode::Forbidden));
-    }
+    let refused = runtime
+        .request_from(
+            1,
+            preferences.clone(),
+            copypaste_modules::ModuleCaller::Client,
+        )
+        .await;
+    assert_eq!(refused.error_code, Some(ErrorCode::Forbidden));
     // No provider is installed here, so the app gets a different refusal.
-    for method in [endpoint, preferences] {
-        let served = runtime.request(2, method).await;
-        assert_ne!(served.error_code, Some(ErrorCode::Forbidden));
-    }
+    let served = runtime.request(2, preferences).await;
+    assert_ne!(served.error_code, Some(ErrorCode::Forbidden));
 }
 
 #[tokio::test]

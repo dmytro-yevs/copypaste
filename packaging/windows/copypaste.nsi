@@ -21,6 +21,8 @@ SetCompressor /SOLID lzma
   !endif
 !endif
 
+!include "${__FILEDIR__}\user-path.nsh"
+
 !define APP_WINDOW_CLASS "FLUTTER_RUNNER_WIN32_WINDOW"
 ; 30 seconds in 250 ms steps.
 !define EXIT_WAIT_STEPS 120
@@ -62,6 +64,7 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\CopyPaste"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "CopyPaste"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "CopyPaste"
+  Call un.RemoveInstallDirFromUserPath
   ; Notification registration written by the app and by Windows for its AUMID.
   DeleteRegKey HKCU "Software\Classes\AppUserModelId\com.copypaste.app"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\PushNotifications\Backup\com.copypaste.app"
@@ -149,6 +152,7 @@ Section "CopyPaste" SEC_MAIN
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CopyPaste" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   CreateDirectory "$SMPROGRAMS\CopyPaste"
   CreateShortcut "$SMPROGRAMS\CopyPaste\CopyPaste.lnk" "$INSTDIR\CopyPaste.exe"
+  Call AddInstallDirToUserPath
 SectionEnd
 
 !endif

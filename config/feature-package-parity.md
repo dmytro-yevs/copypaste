@@ -87,7 +87,7 @@ AI tools are not part of the core app. They ship as the optional `copypaste.ai-t
 | Entry point | macOS | Windows | Linux | Android |
 |---|---|---|---|---|
 | Settings → Modules → AI Tools: exposure policy, connected tools, activity, connection instructions | Yes | Yes | Yes | Yes, management only |
-| MCP server (`copypaste module connect copypaste.ai-tools mcp`) | Yes | Yes | Yes | No endpoint; served through a computer |
+| MCP server (`copypaste-cli module connect copypaste.ai-tools mcp`) | Yes | Yes | Yes | No endpoint; served through a computer |
 | First-use and read-volume approval | Host prompt | Host prompt | Host prompt | — |
 
 MCP acceptance criteria have not been re-established for the module, and native evidence is pending on every platform.
@@ -161,7 +161,7 @@ The owning work package (WP) follows the plan's section 8.
 | 45, 46 | U | No network crate in the transform dependency tree; log assertions |
 | 47 | N | Screen readers (T6, A2) |
 | Desktop selection hotkey and Services | X | Decision T2 |
-| CLI `copypaste transform` | X | Decision T4 |
+| CLI `copypaste-cli transform` | U | `list`, `pipelines` and `run`, which prints the result and copies or saves nothing (replaces the decision T4 exclusion) |
 | Tier 2 transforms | X | Decision T1 |
 
 ### 2.4 Content Rules (spec section 7)
@@ -242,7 +242,7 @@ Un-hiding a clip from integrations (`ClipOp::SetHiddenFromIntegrations { hidden:
 - Linux (weaker): the canonical `/proc/<pid>/exe` path must equal the installed app binary. It is path-based, has no signature, and pid reuse is possible between capture and check.
 - Unsigned development builds: only in debug builds with an unsigned daemon, a peer whose path is the development app path is accepted.
 
-Choosing where cloud sync sends history is also accepted only from the app: `CloudSetEndpoint`, `CloudSignIn`, `CloudSignUp`, `CloudChangePassphrase`, and a module `Invoke` of the Supabase provider's `sign-in`, `sign-up` and `change-passphrase` commands. Otherwise any local client could point sync at a Supabase project or account it controls. The CLI no longer signs in or sets a sync passphrase and directs the user to the app. `ModuleHost::request` and the runtime's cloud dispatch refuse privileged operations to other callers themselves, so the rule does not depend on the daemon's socket gate alone.
+Choosing where cloud sync sends history is also accepted only from the app: the Supabase Sync module's `url` and `anon_key` preferences (module preference changes are app-only), `CloudSignIn`, `CloudSignUp`, `CloudChangePassphrase`, and a module `Invoke` of the Supabase provider's `sign-in`, `sign-up` and `change-passphrase` commands. Otherwise any local client could point sync at a Supabase project or account it controls. The CLI no longer signs in or sets a sync passphrase and directs the user to the app. `ModuleHost::request` and the runtime's cloud dispatch refuse privileged operations to other callers themselves, so the rule does not depend on the daemon's socket gate alone.
 
 `Method::policy()` in `copypaste-ipc` is the single classification of every method (privilege, caller identity, readiness, reactor or blocking, admission). Its `match` has no wildcard arm, and the `every_method_has_its_reviewed_privilege` contract test lists who may call each method.
 

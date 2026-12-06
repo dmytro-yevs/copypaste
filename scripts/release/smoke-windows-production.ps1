@@ -30,8 +30,12 @@ try {
         throw "installed uninstaller is not signed by the application signer"
     }
     $cliVersion = & $cli --version
-    if ($LASTEXITCODE -ne 0 -or $cliVersion -cne "copypaste $Version") {
+    if ($LASTEXITCODE -ne 0 -or $cliVersion -cne "copypaste-cli $Version") {
         throw "installed CLI did not report the release version"
+    }
+    $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+    if (@("$userPath" -split ";") -notcontains $installDirectory) {
+        throw "installer did not put the CLI directory on the user PATH"
     }
     $installedVersion = (Get-ItemProperty -LiteralPath $uninstallKey -ErrorAction Stop).DisplayVersion
     if ($installedVersion -cne $Version) {
@@ -48,6 +52,14 @@ try {
             Select-Object -First 1
     }
     if ($null -eq $daemon) { throw "installed application did not start its bundled daemon" }
+    # The CLI finds the app's daemon on its own, as a terminal or an MCP client would.
+    $reached = $false
+    for ($attempt = 0; $attempt -lt 40 -and -not $reached; $attempt++) {
+        & $cli status *> $null
+        $reached = $LASTEXITCODE -eq 0
+        if (-not $reached) { Start-Sleep -Milliseconds 250 }
+    }
+    if (-not $reached) { throw "installed CLI did not reach the app's daemon" }
 
     Stop-Process -Id $process.Id
     $process.WaitForExit(10000) | Out-Null
@@ -65,6 +77,11 @@ try {
     if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {
         Start-Process -FilePath $uninstaller -ArgumentList "/S" -Wait | Out-Null
     }
+}
+
+$userPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if (@("$userPath" -split ";") -contains $installDirectory) {
+    throw "uninstaller left the CLI directory on the user PATH"
 }
 
 Write-Host "verified Windows installer and app-owned daemon lifecycle"

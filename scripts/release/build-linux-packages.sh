@@ -94,6 +94,21 @@ install -d "$STAGE/usr/lib/copypaste" "$STAGE/usr/bin" \
 cp -a "$BUNDLE/." "$STAGE/usr/lib/copypaste/"
 ln -s ../lib/copypaste/copypaste "$STAGE/usr/bin/copypaste"
 ln -s ../lib/copypaste/copypaste-cli "$STAGE/usr/bin/copypaste-cli"
+# Shell completions and the man page come from the CLI itself; Linux release
+# builds are native, so it runs here. Debian's zsh reads vendor-completions;
+# the RPM moves the file to site-functions below.
+CLI="$STAGE/usr/lib/copypaste/copypaste-cli"
+install -d "$STAGE/usr/share/bash-completion/completions" "$STAGE/usr/share/zsh/vendor-completions" \
+  "$STAGE/usr/share/fish/vendor_completions.d" "$STAGE/usr/share/man/man1"
+"$CLI" completions bash > "$STAGE/usr/share/bash-completion/completions/copypaste-cli"
+"$CLI" completions zsh > "$STAGE/usr/share/zsh/vendor-completions/_copypaste-cli"
+"$CLI" completions fish > "$STAGE/usr/share/fish/vendor_completions.d/copypaste-cli.fish"
+"$CLI" man | gzip -9n > "$STAGE/usr/share/man/man1/copypaste-cli.1.gz"
+for generated in "$STAGE/usr/share/bash-completion/completions/copypaste-cli" \
+  "$STAGE/usr/share/zsh/vendor-completions/_copypaste-cli" \
+  "$STAGE/usr/share/fish/vendor_completions.d/copypaste-cli.fish"; do
+  [[ -s "$generated" ]] || { echo "ERROR: CLI completion output is empty" >&2; exit 1; }
+done
 install -m 644 "$DESKTOP_TEMPLATE" "$STAGE/usr/share/applications/com.copypaste.CopyPaste.desktop"
 install -d "$STAGE/usr/share/copypaste/autostart"
 install -m 644 "$DESKTOP_TEMPLATE" "$STAGE/usr/share/copypaste/autostart/com.copypaste.CopyPaste.desktop"
@@ -169,6 +184,9 @@ Description: Encrypted clipboard history
 EOF
 dpkg-deb --root-owner-group --build "$STAGE" "$DEB"
 rm -rf "$STAGE/DEBIAN"
+install -d "$STAGE/usr/share/zsh/site-functions"
+mv "$STAGE/usr/share/zsh/vendor-completions/_copypaste-cli" "$STAGE/usr/share/zsh/site-functions/"
+rmdir "$STAGE/usr/share/zsh/vendor-completions"
 
 if [[ ",$FORMATS," == *,rpm,* ]]; then
 SPEC="$TOPDIR/SPECS/copypaste.spec"
@@ -196,6 +214,10 @@ cp -a %{_source_stage}/. %{buildroot}/
 /usr/bin/copypaste
 /usr/bin/copypaste-cli
 /usr/lib/copypaste
+/usr/share/bash-completion/completions/copypaste-cli
+/usr/share/zsh/site-functions/_copypaste-cli
+/usr/share/fish/vendor_completions.d/copypaste-cli.fish
+/usr/share/man/man1/copypaste-cli.1*
 /usr/share/applications/com.copypaste.CopyPaste.desktop
 /usr/share/icons/hicolor/256x256/apps/com.copypaste.CopyPaste.png
 /usr/share/gnome-shell/extensions/copypaste-quick-paste@copypaste.app
