@@ -59,7 +59,7 @@
     {
       "id": "sign-up",
       "title": "Create account",
-      "description": "Use the same sync passphrase on every device. The passphrase never leaves your device.",
+      "description": "Use the same sync passphrase on every device: four or more random words, not the account password. It never leaves your device.",
       "arguments": [
         {
           "id": "email",
@@ -94,7 +94,7 @@
     {
       "id": "change-passphrase",
       "title": "Change sync passphrase",
-      "description": "Set a new passphrase for adding devices with the passphrase. Use it after removing a device.",
+      "description": "Set a new passphrase, such as four or more random words, for adding devices with it. Use it after removing a device.",
       "arguments": [
         {
           "id": "passphrase",

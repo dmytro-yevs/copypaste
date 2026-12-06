@@ -283,6 +283,17 @@ impl CloudSource for HostStore {
         self.state(CloudStateKey::UploadFloorItemId.as_str())
             .map_err(source_error)
     }
+    fn lower_upload_floor(&self, floor_ms: i64) -> Result<(), SyncError> {
+        let floor_ms = floor_ms.max(0);
+        if self.upload_floor()? <= floor_ms {
+            return Ok(());
+        }
+        self.set_state_all(&[
+            (CloudStateKey::UploadFloorMs.as_str(), &floor_ms.to_string()),
+            (CloudStateKey::UploadFloorItemId.as_str(), ""),
+        ])
+        .map_err(source_error)
+    }
     fn requeue_local_winner(&self, incoming: &LocalItem) -> Result<bool, SyncError> {
         self.0
             .request(&SyncHostRequest::Requeue {
