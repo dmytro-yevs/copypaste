@@ -491,7 +491,7 @@ impl GroupState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::DeviceProfile;
+    use crate::{group::Channel, DeviceProfile};
 
     fn device(id: &str) -> GroupState {
         GroupState::new(id, id, DeviceProfile::default(), None).unwrap()
@@ -504,7 +504,9 @@ mod tests {
                 for j in 0..3 {
                     if i != j {
                         let snapshot = all[j].snapshot().unwrap();
-                        all[i].merge(&snapshot, false).unwrap();
+                        all[i]
+                            .merge(&snapshot, &[], false, Channel::Account)
+                            .unwrap();
                     }
                 }
             }
@@ -542,7 +544,8 @@ mod tests {
         let mut stolen = envelopes[0].clone();
         stolen.recipient = "c".into();
         assert!(c.accept_space_envelope(&stolen).is_err());
-        c.merge(&a.snapshot().unwrap(), false).unwrap();
+        c.merge(&a.snapshot().unwrap(), &[], false, Channel::Account)
+            .unwrap();
         assert!(c.space_key().is_none());
     }
 
@@ -631,7 +634,8 @@ mod tests {
         deliver(&mut a, &mut c);
         assert!(c.leave().unwrap());
         assert!(c.has_space());
-        b.merge(&c.snapshot().unwrap(), false).unwrap();
+        b.merge(&c.snapshot().unwrap(), &[], false, Channel::Account)
+            .unwrap();
         assert!(b.removed_device("c"));
         assert!(b.rotate_space_if_needed().unwrap());
         assert_eq!(b.space_info().unwrap().waiting, vec!["a".to_string()]);
@@ -641,13 +645,17 @@ mod tests {
     fn two_populated_spaces_do_not_merge_on_admission() {
         let (a, _, _) = space();
         let (mut x, mut y) = (device("x"), device("y"));
-        x.merge(&y.snapshot().unwrap(), false).unwrap();
-        y.merge(&x.snapshot().unwrap(), false).unwrap();
+        x.merge(&y.snapshot().unwrap(), &[], false, Channel::Account)
+            .unwrap();
+        y.merge(&x.snapshot().unwrap(), &[], false, Channel::Account)
+            .unwrap();
         assert!(matches!(
-            x.merge(&a.snapshot().unwrap(), true),
+            x.merge(&a.snapshot().unwrap(), &[], true, Channel::Paired),
             Err(PeerStoreError::OtherSpace)
         ));
         let mut lone = device("z");
-        assert!(lone.merge(&a.snapshot().unwrap(), true).unwrap());
+        assert!(lone
+            .merge(&a.snapshot().unwrap(), &[], true, Channel::Paired)
+            .unwrap());
     }
 }

@@ -232,10 +232,22 @@ async fn serve_peer<S, F, P>(
         );
     }
     if membership_only {
-        if let SyncMessage::Group { snapshot, .. } = first {
+        if let SyncMessage::Group {
+            snapshot,
+            endorsements,
+            ..
+        } = first
+        {
             match tokio::time::timeout(
                 SESSION_TIMEOUT,
-                node.respond_group(&mut channel, source, &pairing_id, snapshot, false),
+                node.respond_group(
+                    &mut channel,
+                    source,
+                    &pairing_id,
+                    snapshot,
+                    endorsements,
+                    false,
+                ),
             )
             .await
             {
@@ -330,10 +342,22 @@ async fn serve_peer<S, F, P>(
         }
         return;
     }
-    if let SyncMessage::Group { snapshot, .. } = first {
+    if let SyncMessage::Group {
+        snapshot,
+        endorsements,
+        ..
+    } = first
+    {
         let exchanged = tokio::time::timeout(
             SESSION_TIMEOUT,
-            node.respond_group(&mut channel, source, &pairing_id, snapshot, false),
+            node.respond_group(
+                &mut channel,
+                source,
+                &pairing_id,
+                snapshot,
+                endorsements,
+                false,
+            ),
         )
         .await;
         match exchanged {

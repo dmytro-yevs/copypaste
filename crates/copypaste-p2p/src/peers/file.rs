@@ -50,9 +50,14 @@ struct StoreFile {
 
 /// Parse the persisted state.
 pub(super) fn parse(bytes: &[u8]) -> Result<State, PeerStoreError> {
-    let file: StoreFile = serde_json::from_slice(bytes).map_err(|_| PeerStoreError::Corrupt)?;
-    if let Some(group) = &file.group {
+    let mut file: StoreFile = serde_json::from_slice(bytes).map_err(|_| PeerStoreError::Corrupt)?;
+    if let Some(group) = &mut file.group {
         group.validate().map_err(|_| PeerStoreError::Corrupt)?;
+        // Written before admissions were signed: everything this device
+        // already accepted counts as confirmed here. Saved with the next write.
+        group
+            .adopt_provenance()
+            .map_err(|_| PeerStoreError::Corrupt)?;
     }
     if file.group_admissions.len() > super::MAX_PAIRINGS {
         return Err(PeerStoreError::Corrupt);
