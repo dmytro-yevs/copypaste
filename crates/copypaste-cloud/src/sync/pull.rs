@@ -29,7 +29,7 @@ use super::outcome::{SyncError, SyncStats};
 use super::source::{Applied, CloudSource, LocalItem, PullCursor};
 use super::space::RowKey;
 use super::transport::{AuthApi, RestApi};
-use crate::crypto::{decrypt_row, open_item, SEALED_CONTENT_TYPE};
+use crate::crypto::{decrypt_row, open_item, open_padded_item, row_id, SEALED_CONTENT_TYPE};
 use crate::rest::body::MAX_PAYLOAD_B64_BYTES;
 use crate::rest::{CloudItem, RowListing, RowPage, MAX_PAGE_LIMIT, REST_TIMEOUT};
 use zeroize::Zeroizing;
@@ -544,8 +544,30 @@ fn open_row(
     if !row.deleted && row.ciphertext.len() > MAX_PAYLOAD_B64_BYTES {
         return Err(Refusal::TooLarge);
     }
+    // The signed id decides the format: a row id names a padded sealed row
+    // or a tombstone, and only this key opens it to the item id.
+    let item_id = row_id::is_row_id(&row.item_id)
+        .then(|| row_id::open_id(&row_key.key, &row.item_id))
+        .transpose()
+        .map_err(|_| Refusal::Undecryptable)?;
     if row.content_type == SEALED_CONTENT_TYPE {
-        return open_sealed_row(row, row_key);
+        return open_sealed_row(row, item_id, row_key);
+    }
+    if let Some(item_id) = item_id {
+        if !row.deleted {
+            return Err(Refusal::Undecryptable);
+        }
+        return Ok(LocalItem {
+            item_id,
+            content: Zeroizing::new(Vec::new()),
+            content_type: row.content_type,
+            payload_metadata: None,
+            source_app_bundle_id: None,
+            source_app_name: None,
+            created_at: row.created_at,
+            deleted: true,
+            origin_device_id: row.origin_device_id,
+        });
     }
     // A format-1 row, as clients before sealed rows write: metadata in the
     // clear beside a payload sealed alone.
@@ -574,7 +596,11 @@ fn open_row(
 /// A verified sealed row: everything but the columns the merge orders on comes
 /// out of the ciphertext. The writer never marks a tombstone sealed or puts
 /// plaintext metadata beside a sealed payload, so such a row is not opened.
-fn open_sealed_row(row: CloudItem, row_key: &RowKey) -> Result<LocalItem, Refusal> {
+fn open_sealed_row(
+    row: CloudItem,
+    item_id: Option<String>,
+    row_key: &RowKey,
+) -> Result<LocalItem, Refusal> {
     if row.deleted
         || row.payload_metadata.is_some()
         || row.source_app_bundle_id.is_some()
@@ -582,13 +608,17 @@ fn open_sealed_row(row: CloudItem, row_key: &RowKey) -> Result<LocalItem, Refusa
     {
         return Err(Refusal::Undecryptable);
     }
-    let (metadata, content) = open_item(&row.ciphertext, &row.nonce, &row_key.key, &row.item_id)
-        .map_err(|_| Refusal::Undecryptable)?;
+    let opened = if item_id.is_some() {
+        open_padded_item(&row.ciphertext, &row.nonce, &row_key.key, &row.item_id)
+    } else {
+        open_item(&row.ciphertext, &row.nonce, &row_key.key, &row.item_id)
+    };
+    let (metadata, content) = opened.map_err(|_| Refusal::Undecryptable)?;
     if super::too_large_to_sync(&metadata.content_type, content.len()) {
         return Err(Refusal::TooLarge);
     }
     Ok(LocalItem {
-        item_id: row.item_id,
+        item_id: item_id.unwrap_or(row.item_id),
         content,
         content_type: metadata.content_type,
         payload_metadata: metadata.payload_metadata,

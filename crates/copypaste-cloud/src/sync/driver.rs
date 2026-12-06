@@ -305,7 +305,7 @@ mod tests {
         let stats = sync.sync(&source).await.unwrap();
 
         assert_eq!(stats.uploaded, 1);
-        assert_eq!(sync.rest.rows.lock().unwrap()["shared"].created_at, 5);
+        assert_eq!(sync.rest.row("shared").created_at, 5);
     }
 
     #[tokio::test]

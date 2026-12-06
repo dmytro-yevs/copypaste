@@ -308,6 +308,7 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::crypto::row_id;
     use crate::rest::{group::GroupVersion, space::SpaceIndexEntry, CloudItem, GroupRow};
     use crate::sync::{
         fakes::{config, item, key, session, FakeAuth, FakeRest},
@@ -725,6 +726,7 @@ mod tests {
         sync.sync(&stale).await.unwrap();
 
         assert!(sync.key_outdated());
+        // Row ids are keyed, so look for any row at all.
         assert!(backend.items.rows.lock().unwrap().is_empty());
         assert!(!backend.groups.lock().unwrap().contains_key("pixel"));
     }
@@ -738,7 +740,12 @@ mod tests {
         let db = moved_on(&backend, &a, &b).await;
         // The row went up under epoch 0 and its round moved the floor on.
         *b.floor.lock().unwrap() = now;
-        let late = || backend.items.rows.lock().unwrap()["late"].key_epoch();
+        // Each epoch names the row anew.
+        let late = || {
+            let space = b.node.peers().space_key().unwrap();
+            let id = row_id::seal_id(&SyncKey::from_bytes(*space.key), "late").unwrap();
+            backend.items.rows.lock().unwrap()[&id].key_epoch()
+        };
         assert_eq!(late(), Some(0));
 
         db.sync(&b).await.unwrap();
@@ -844,7 +851,9 @@ mod tests {
         assert_eq!(a.text("after").as_deref(), Some("only for current members"));
         let _ = dc.sync(&c).await;
         assert_eq!(c.text("after"), None);
-        let row = backend.items.rows.lock().unwrap()["after"].clone();
+        let current = SyncKey::from_bytes(*b.node.peers().space_key().unwrap().key);
+        let row = backend.items.rows.lock().unwrap()[&row_id::seal_id(&current, "after").unwrap()]
+            .clone();
         assert_eq!(row.key_epoch(), Some(1));
         assert!(row.verify_epoch(&key()).is_err());
         assert!(
@@ -860,7 +869,13 @@ mod tests {
         // What it might still write under the old key is refused.
         c.copy("forged", 3_000, "from the removed device");
         let _ = dc.sync(&c).await;
-        let forged = backend.items.rows.lock().unwrap().get("forged").cloned();
+        let forged = backend
+            .items
+            .rows
+            .lock()
+            .unwrap()
+            .get(&row_id::seal_id(&key(), "forged").unwrap())
+            .cloned();
         if forged.is_none() {
             let mut row = CloudItem::from_sealed_b64(
                 "forged",

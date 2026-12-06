@@ -61,6 +61,11 @@ const CLOUD_AAD_SCHEMA_VERSION: u32 = 1;
 /// Schema version of a sealed row's framed metadata and payload.
 pub(super) const SEALED_AAD_SCHEMA_VERSION: u32 = 2;
 
+/// Schema version of a padded sealed row under an opaque row id. Released
+/// version-2 readers take everything after the header as payload, so padding
+/// needs its own version, which they refuse.
+pub(super) const PADDED_AAD_SCHEMA_VERSION: u32 = 3;
+
 /// Associated data for a cloud row. See the module docs for the layout and the
 /// reason behind each field.
 fn cloud_aad(item_id: &str) -> Vec<u8> {

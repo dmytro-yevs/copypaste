@@ -76,6 +76,7 @@ pub mod file;
 pub mod handle;
 pub mod key;
 pub mod row;
+pub mod row_id;
 pub mod sealed;
 pub mod sign;
 
@@ -90,7 +91,9 @@ pub use key::{
     MIN_PASSPHRASE_CHARS,
 };
 pub use row::{decrypt_row, encrypt_row, NONCE_LEN, TAG_LEN};
-pub use sealed::{open_item, seal_item, SealedMetadata, SEALED_CONTENT_TYPE};
+pub use sealed::{
+    open_item, open_padded_item, seal_item, seal_padded_item, SealedMetadata, SEALED_CONTENT_TYPE,
+};
 pub use sign::{sign_metadata, verify_metadata, RowMetadata, SIGNATURE_LEN};
 
 /// [`open_item`] over an authentic plaintext of any shape: a key holder, not
