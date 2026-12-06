@@ -792,6 +792,30 @@ class ReleaseSafetyTest(unittest.TestCase):
         self.assertNotIn("COPYPASTE_CLOUD_URL", release)
         self.assertNotIn("SUPABASE_URL", release)
 
+    def test_release_notes_must_change_since_the_previous_tag(self):
+        require = runpy.run_path(str(ROOT / "scripts/release/render-release-notes.py"))["require_new_notes"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                               cwd=root, check=True, capture_output=True)
+            notes = root / "packaging/release-notes.md"
+            notes.parent.mkdir()
+            git("init", "-q")
+            notes.write_text("- First release\n")
+            git("add", ".")
+            git("commit", "-qm", "first")
+            git("tag", "v1.0.0")
+            (root / "other.txt").write_text("unrelated\n")
+            git("add", ".")
+            git("commit", "-qm", "second")
+            git("tag", "v1.0.1")
+            with self.assertRaisesRegex(ValueError, "not updated since v1.0.0"):
+                require("1.0.1", "HEAD", root)
+            notes.write_text("- Second release\n")
+            git("commit", "-qam", "notes")
+            require("1.0.2", "HEAD", root)
+
     def test_release_table_resolves_every_asset_for_future_versions(self):
         render = runpy.run_path(str(ROOT / "scripts/release/render-release-notes.py"))["render"]
         for version in ("1.0.2", "2.3.4"):

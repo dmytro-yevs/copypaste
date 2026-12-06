@@ -1242,7 +1242,7 @@ jobs:
           find qualified -type f ! -name production-receipt.json -exec cp {} dist/ \;
           git show "$RELEASE_COMMIT:packaging/release-notes.md" > packaging/release-notes.md
           git show "$RELEASE_COMMIT:packaging/release-template.md" > packaging/release-template.md
-          python3 scripts/release/render-release-notes.py --version "$VERSION" --repository "$GITHUB_REPOSITORY" --artifacts dist --output "$RUNNER_TEMP/release-notes.md"
+          python3 scripts/release/render-release-notes.py --version "$VERSION" --repository "$GITHUB_REPOSITORY" --artifacts dist --commit "$RELEASE_COMMIT" --output "$RUNNER_TEMP/release-notes.md"
           python3 scripts/release/publish-release.py --version "$VERSION" --repository "$GITHUB_REPOSITORY" --artifacts dist --notes "$RUNNER_TEMP/release-notes.md"
       - name: Update Homebrew tap
         env:
