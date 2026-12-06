@@ -478,6 +478,55 @@ class RunnerTests: XCTestCase {
     XCTAssertTrue(display.visibleFrame.contains(frame))
   }
 
+  func testQuickPasteOpensBelowTheCaretAndAboveItNearTheBottom() {
+    let display = QuickPasteDisplay(
+      frame: NSRect(x: 0, y: 0, width: 1920, height: 1080),
+      visibleFrame: NSRect(x: 0, y: 40, width: 1920, height: 1016)
+    )
+    let size = NSSize(width: 448, height: 800)
+
+    let high = NSRect(x: 300, y: 900, width: 1, height: 18)
+    let below = quickPastePlacedFrame(
+      placement: .caret, caret: high, cursor: .zero, size: size, displays: [display]
+    )
+    XCTAssertEqual(below.minX, 300)
+    XCTAssertEqual(below.maxY, high.minY - 8)
+    XCTAssertTrue(display.visibleFrame.contains(below))
+
+    let low = NSRect(x: 1800, y: 120, width: 1, height: 18)
+    let above = quickPastePlacedFrame(
+      placement: .caret, caret: low, cursor: .zero, size: size, displays: [display]
+    )
+    XCTAssertEqual(above.minY, low.maxY + 8)
+    XCTAssertEqual(above.maxX, display.visibleFrame.maxX)
+    XCTAssertTrue(display.visibleFrame.contains(above))
+  }
+
+  func testQuickPasteWithoutACaretOpensAtThePointer() {
+    let display = QuickPasteDisplay(
+      frame: NSRect(x: 0, y: 0, width: 1920, height: 1080),
+      visibleFrame: NSRect(x: 0, y: 40, width: 1920, height: 1016)
+    )
+    let size = NSSize(width: 448, height: 800)
+    let cursor = NSPoint(x: 600, y: 1000)
+    let pointer = quickPasteFrame(cursor: cursor, size: size, displays: [display])
+
+    XCTAssertEqual(
+      quickPastePlacedFrame(placement: .caret, caret: nil, cursor: cursor, size: size, displays: [display]),
+      pointer
+    )
+    let offscreen = NSRect(x: 5000, y: 5000, width: 1, height: 18)
+    XCTAssertEqual(
+      quickPastePlacedFrame(placement: .caret, caret: offscreen, cursor: cursor, size: size, displays: [display]),
+      pointer
+    )
+    let centered = quickPastePlacedFrame(
+      placement: .center, caret: nil, cursor: cursor, size: size, displays: [display]
+    )
+    XCTAssertEqual(centered.midX, display.visibleFrame.midX)
+    XCTAssertTrue(display.visibleFrame.contains(centered))
+  }
+
   func testQuickPastePanelDoesNotActivateTheMainApplication() {
     XCTAssertTrue(
       QuickPastePanel.presentationStyleMask.contains(.nonactivatingPanel)

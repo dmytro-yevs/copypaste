@@ -97,7 +97,7 @@ class MainFlutterWindow: NSWindow {
     trayMenuChannel = MacosTrayMenuChannel(
       binaryMessenger: flutterViewController.engine.binaryMessenger,
       activate: { [weak self] foreground, anchor in
-        _ = self?.openQuickPaste(frontmost: foreground, trayAnchor: anchor)
+        _ = self?.openQuickPaste(frontmost: foreground, trayAnchor: anchor, placement: .pointer)
       }
     )
     super.awakeFromNib()
@@ -277,7 +277,8 @@ class MainFlutterWindow: NSWindow {
           // nativeapi exposes top-left global coordinates, flipped against the primary screen.
           trayAnchor = NSRect(x: x, y: primary.frame.maxY - y - height, width: width, height: height)
         }
-        result(self.openQuickPaste(frontmost: frontmost, trayAnchor: trayAnchor))
+        let placement = QuickPastePlacement(argument: (call.arguments as? [String: Any])?["placement"])
+        result(self.openQuickPaste(frontmost: frontmost, trayAnchor: trayAnchor, placement: placement))
       case "accessibilityGranted":
         result(MacosAccessibility.isTrusted(prompt: false))
       case "requestAccessibility":
@@ -294,10 +295,10 @@ class MainFlutterWindow: NSWindow {
   }
 
   private func openQuickPaste(
-    frontmost: NSRunningApplication?, trayAnchor: NSRect?
+    frontmost: NSRunningApplication?, trayAnchor: NSRect?, placement: QuickPastePlacement
   ) -> Bool {
     guard prepareQuickPaste(), let presentation = quickPastePresentation else { return false }
-    return presentation.show(frontmost: frontmost, trayAnchor: trayAnchor)
+    return presentation.show(frontmost: frontmost, trayAnchor: trayAnchor, placement: placement)
   }
 
   private func prepareQuickPaste() -> Bool {
@@ -807,7 +808,8 @@ private final class QuickPastePresentationWindow: NSObject, NSWindowDelegate {
   }
 
   func show(
-    frontmost: NSRunningApplication?, trayAnchor: NSRect? = nil
+    frontmost: NSRunningApplication?, trayAnchor: NSRect? = nil,
+    placement: QuickPastePlacement = .caret
   ) -> Bool {
     guard !closed else { return false }
     retirement.cancel()
@@ -836,9 +838,14 @@ private final class QuickPastePresentationWindow: NSObject, NSWindowDelegate {
           QuickPasteDisplay(frame: $0.frame, visibleFrame: $0.visibleFrame)
         }
         let size = NSSize(width: self.inspectorVisible ? 816 : 448, height: 800)
+        let caret = trayAnchor == nil && placement == .caret
+          ? self.pasteSession.target.flatMap { MacosFocusedCaret.bounds(pid: $0.processIdentifier) }
+          : nil
         let frame = trayAnchor.map {
           quickPasteTrayFrame(anchor: $0, size: size, displays: displays)
-        } ?? quickPasteFrame(cursor: cursor, size: size, displays: displays)
+        } ?? quickPastePlacedFrame(
+          placement: placement, caret: caret, cursor: cursor, size: size, displays: displays
+        )
         self.window.setFrame(frame, display: true)
         return true
       },
