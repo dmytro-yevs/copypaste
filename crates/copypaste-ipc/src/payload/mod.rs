@@ -20,7 +20,7 @@ pub use cloud::{CloudStatusData, CloudSyncData};
 pub use device::{
     DeviceClass, DeviceDetails, DeviceEndpointObservation, DeviceLatencyObservation,
     DeviceObservationProvenance, DeviceObservationTrust, DevicePlatform, DevicePresence,
-    DevicePresenceObservation, DeviceProfileObservation, ExternalNetworkObservation,
+    DevicePresenceObservation, DeviceProfileObservation, ExternalNetworkObservation, PeerAdmission,
 };
 
 use crate::health::SettingsHealth;
@@ -424,6 +424,12 @@ pub struct PeerInfo {
     /// convenience, so `false` means "not seen", never "unreachable".
     pub online: bool,
     pub details: Option<DeviceDetails>,
+    /// Set when another device, or the account, admitted this peer rather
+    /// than a pairing confirmed on this device.
+    pub admitted_by: Option<PeerAdmission>,
+    /// Names of the devices that removing this peer also removes, because
+    /// only it confirmed them.
+    pub removes_with: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

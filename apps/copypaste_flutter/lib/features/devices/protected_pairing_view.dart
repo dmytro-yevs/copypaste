@@ -104,9 +104,8 @@ class _ProtectedPairingViewState extends State<ProtectedPairingView> {
             ),
             const Gap(AppSpacing.md),
             Expanded(
-              child: Text(
-                DevicePresentation.pairingStateTitle(ceremony.state),
-              ).h2(),
+              child: Text(DevicePresentation.pairingStateTitle(ceremony.state))
+                  .h2(),
             ),
             if (ceremony.expiresIn != null && !terminal)
               SecondaryBadge(child: Text(_expiryLabel(ceremony.expiresIn!))),

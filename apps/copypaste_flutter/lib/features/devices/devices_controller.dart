@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import '../../platform/camera/system_pairing_scanner.dart';
 import '../../shared/error_text.dart';
 
+import 'admission_acknowledgements.dart';
 import 'device_presentation.dart';
 import 'devices_gateway.dart';
 import 'pairing_progress.dart';
@@ -19,8 +20,10 @@ abstract interface class DevicesFreshnessTimer {
   void cancel();
 }
 
-typedef DevicesFreshnessTimerFactory =
-    DevicesFreshnessTimer Function(Duration delay, VoidCallback callback);
+typedef DevicesFreshnessTimerFactory = DevicesFreshnessTimer Function(
+  Duration delay,
+  VoidCallback callback,
+);
 
 class _SystemDevicesFreshnessTimer implements DevicesFreshnessTimer {
   _SystemDevicesFreshnessTimer(Duration delay, VoidCallback callback)
@@ -67,7 +70,10 @@ class DevicesController extends ChangeNotifier {
     DateTime Function()? now,
     DevicesFreshnessTimerFactory? freshnessTimerFactory,
     SystemPairingScanner? systemScanner,
+    AdmissionAcknowledgementStore? admissionAcknowledgements,
   }) : _gateway = gateway,
+       _admissionAcknowledgements =
+           admissionAcknowledgements ?? MemoryAdmissionAcknowledgementStore(),
        _captureProtection = captureProtection,
        _now = now ?? (() => DateTime.now().toUtc()),
        _systemScanner = systemScanner ?? SystemPairingScanner.forPlatform(),
@@ -75,6 +81,8 @@ class DevicesController extends ChangeNotifier {
            freshnessTimerFactory ?? _SystemDevicesFreshnessTimer.new;
 
   final DevicesGateway _gateway;
+  final AdmissionAcknowledgementStore _admissionAcknowledgements;
+  Set<String>? _acknowledgedAdmissions;
   final PairingCaptureProtection _captureProtection;
   final DateTime Function() _now;
   final DevicesFreshnessTimerFactory _freshnessTimerFactory;
@@ -251,6 +259,9 @@ class DevicesController extends ChangeNotifier {
     }
     try {
       _snapshot = await _gateway.load();
+      _acknowledgedAdmissions ??= await _admissionAcknowledgements
+          .load()
+          .catchError((Object _) => <String>{});
       _reconcileDeviceDetailsTarget(_snapshot!);
       _loadState = DevicesLoadState.ready;
       // The runtime reports every pairing state change, a failure included,
@@ -439,8 +450,41 @@ class DevicesController extends ChangeNotifier {
   void openThisDeviceDetails() =>
       _openDeviceDetails(const DeviceDetailsTarget.thisDevice());
 
-  void openPeerDetails(String peerId) =>
-      _openDeviceDetails(DeviceDetailsTarget.peer(peerId));
+  void openPeerDetails(String peerId) {
+    _openDeviceDetails(DeviceDetailsTarget.peer(peerId));
+    unawaited(_acknowledgeAdmission(peerId));
+  }
+
+  /// Whether another device, or the account, admitted [peer] and the user
+  /// has not looked at it here yet.
+  bool isNewAdmission(DevicePeer peer) {
+    final key = peer.admissionKey;
+    final acknowledged = _acknowledgedAdmissions;
+    return key != null && acknowledged != null && !acknowledged.contains(key);
+  }
+
+  /// Peers admitted elsewhere that the user has not looked at yet.
+  List<DevicePeer> get newAdmissions =>
+      _snapshot?.peers.where(isNewAdmission).toList(growable: false) ??
+      const [];
+
+  Future<void> _acknowledgeAdmission(String peerId) async {
+    final peers = _snapshot?.peers ?? const <DevicePeer>[];
+    final peer = peers.where((candidate) => candidate.id == peerId).firstOrNull;
+    final acknowledged = _acknowledgedAdmissions;
+    if (peer == null || acknowledged == null || !isNewAdmission(peer)) return;
+    // Only current admissions are kept, which bounds the stored set.
+    final current = peers
+        .map((candidate) => candidate.admissionKey)
+        .nonNulls
+        .toSet();
+    final next = {...acknowledged.where(current.contains), peer.admissionKey!};
+    _acknowledgedAdmissions = next;
+    _notify();
+    await _admissionAcknowledgements
+        .save(next)
+        .ignoreFailure('saving acknowledged device admissions');
+  }
 
   void closeDeviceDetails() {
     if (_deviceDetailsTarget == null) return;

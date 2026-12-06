@@ -177,6 +177,16 @@ impl PeerInfo {
     }
 }
 
+/// Who admitted a peer this device did not pair with itself.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PeerAdmission {
+    /// The admission generation, so a later admission of the device is new.
+    pub admission: u64,
+    /// The admitting device's name; `None` when it joined through the account.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+}
+
 #[derive(Serialize, Deserialize)]
 struct PeerInfoWire {
     pairing_id: String,
@@ -189,6 +199,10 @@ struct PeerInfoWire {
     online: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     details: Option<DeviceDetails>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    admitted_by: Option<PeerAdmission>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    removes_with: Vec<String>,
 }
 
 impl Serialize for PeerInfo {
@@ -204,6 +218,8 @@ impl Serialize for PeerInfo {
             last_seen_ms: self.last_seen_ms,
             online: self.online_projection_at(peer_wire_now_ms()),
             details: self.details.clone(),
+            admitted_by: self.admitted_by.clone(),
+            removes_with: self.removes_with.clone(),
         }
         .serialize(serializer)
     }
@@ -223,6 +239,8 @@ impl<'de> Deserialize<'de> for PeerInfo {
             last_seen_ms: wire.last_seen_ms,
             online: wire.online,
             details: wire.details,
+            admitted_by: wire.admitted_by,
+            removes_with: wire.removes_with,
         };
         peer.online = peer.online_projection_at(peer_wire_now_ms());
         Ok(peer)

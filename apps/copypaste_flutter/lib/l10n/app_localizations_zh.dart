@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5858,6 +5859,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get devicesSpaceWaitingForKey => '需要新密钥';
 
   @override
+  String get devicesNewBadge => '新';
+
+  @override
+  String devicesAddedBy(String name) {
+    return '由 $name 添加';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => '通过云账户加入';
+
+  @override
   String get devicesSpaceRemovedTitle => '未加入空间';
 
   @override
@@ -5876,6 +5888,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get devicesRemoveDialogMessage => '它将在你的所有设备上被移除，并且无法读取此后同步的任何内容。';
+
+  @override
+  String devicesRemoveAlsoRemoves(String names) {
+    return '也会移除仅由此设备确认的 $names。';
+  }
 
   @override
   String get devicesRemoveNewPassphrase => '新的同步口令，例如四个随机单词';

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5984,6 +5985,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get devicesSpaceWaitingForKey => '새 키 필요';
 
   @override
+  String get devicesNewBadge => '새 기기';
+
+  @override
+  String devicesAddedBy(String name) {
+    return '$name에서 추가함';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => '클라우드 계정으로 참여함';
+
+  @override
   String get devicesSpaceRemovedTitle => '스페이스 없음';
 
   @override
@@ -6004,6 +6016,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get devicesRemoveDialogMessage =>
       '모든 기기에서 제거되며 지금부터 동기화되는 내용은 읽을 수 없습니다.';
+
+  @override
+  String devicesRemoveAlsoRemoves(String names) {
+    return '이 기기만 확인한 $names도 제거됩니다.';
+  }
 
   @override
   String get devicesRemoveNewPassphrase => '새 동기화 암호 문구(예: 무작위 단어 4개)';

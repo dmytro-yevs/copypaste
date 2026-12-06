@@ -63,6 +63,7 @@ Future<void> confirmPeerRemoval(
       title: Text(l10n.devicesRemoveDialogTitle(peer.name)),
       content: _SpaceRemovalContent(
         cloud: cloud,
+        removesWith: peer.removesWith,
         passphrase: passphrase,
         signOutOthers: signOutOthers,
         passphraseValid: passphraseValid,
@@ -110,12 +111,16 @@ Future<void> confirmLeaveSpace(
 class _SpaceRemovalContent extends StatelessWidget {
   const _SpaceRemovalContent({
     required this.cloud,
+    required this.removesWith,
     required this.passphrase,
     required this.signOutOthers,
     required this.passphraseValid,
   });
 
   final bool cloud;
+
+  /// Devices only the removed one confirmed, which leave with it.
+  final List<String> removesWith;
   final TextEditingController passphrase;
   final ValueNotifier<bool> signOutOthers;
   final bool Function() passphraseValid;
@@ -128,6 +133,10 @@ class _SpaceRemovalContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l10n.devicesRemoveDialogMessage),
+        if (removesWith.isNotEmpty) ...[
+          const Gap(AppSpacing.md),
+          Text(l10n.devicesRemoveAlsoRemoves(removesWith.join(', '))),
+        ],
         if (cloud) ...[
           const Gap(AppSpacing.lg),
           TextField(

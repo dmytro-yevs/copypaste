@@ -508,6 +508,8 @@ mod tests {
             last_seen_ms: 0,
             online: false,
             details: None,
+            admitted_by: None,
+            removes_with: Vec::new(),
         }
     }
 

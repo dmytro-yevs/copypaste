@@ -142,6 +142,8 @@ pub fn peer_info(
             presence: Some(presence),
             ..DeviceDetails::default()
         }),
+        admitted_by: None,
+        removes_with: Vec::new(),
     }
 }
 

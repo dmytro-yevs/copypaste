@@ -141,6 +141,17 @@ class ThisDevice {
   final DeviceDetails? details;
 }
 
+/// Who admitted a peer this device did not pair with itself.
+class DeviceAdmission {
+  const DeviceAdmission({required this.admission, this.by});
+
+  /// The admission generation; a later admission of the device is new again.
+  final int admission;
+
+  /// The admitting device's name; null when it joined through the account.
+  final String? by;
+}
+
 /// A trusted peer stored by the Rust pairing service.
 class DevicePeer {
   const DevicePeer({
@@ -150,6 +161,8 @@ class DevicePeer {
     required this.online,
     this.deviceId,
     this.details,
+    this.admittedBy,
+    this.removesWith = const [],
   });
 
   /// The pairing id.
@@ -163,6 +176,19 @@ class DevicePeer {
   /// A discovery observation. False means not seen, not unreachable.
   final bool online;
   final DeviceDetails? details;
+
+  /// Set when another device, or the account, admitted this peer.
+  final DeviceAdmission? admittedBy;
+
+  /// Names of the devices that removing this peer also removes, because
+  /// only it confirmed them.
+  final List<String> removesWith;
+
+  /// Identifies this admission across restarts, for acknowledging it.
+  String? get admissionKey => switch ((deviceId, admittedBy)) {
+    (final device?, final admitted?) => '$device:${admitted.admission}',
+    _ => null,
+  };
 }
 
 /// An unauthenticated device announced by local discovery.

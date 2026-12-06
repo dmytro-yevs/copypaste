@@ -70,6 +70,14 @@ class FlutterRustDevicesGateway
               lastSeen: _fromEpochMilliseconds(peer.lastSeenMs),
               online: peer.online,
               details: _deviceDetails(peer.details),
+              admittedBy: switch (peer.admittedBy) {
+                final admitted? => DeviceAdmission(
+                  admission: admitted.admission.toInt(),
+                  by: admitted.by,
+                ),
+                null => null,
+              },
+              removesWith: peer.removesWith,
             ),
           )
           .toList(growable: false),

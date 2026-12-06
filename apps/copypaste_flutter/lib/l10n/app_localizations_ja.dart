@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -6008,6 +6009,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get devicesSpaceWaitingForKey => '新しいキーが必要';
 
   @override
+  String get devicesNewBadge => '新規';
+
+  @override
+  String devicesAddedBy(String name) {
+    return '$name が追加';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => 'クラウドアカウントから参加';
+
+  @override
   String get devicesSpaceRemovedTitle => 'スペース未参加';
 
   @override
@@ -6027,6 +6039,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get devicesRemoveDialogMessage => 'すべてのデバイスから削除され、今後同期される内容は読めなくなります。';
+
+  @override
+  String devicesRemoveAlsoRemoves(String names) {
+    return 'このデバイスだけが確認した $names も削除されます。';
+  }
 
   @override
   String get devicesRemoveNewPassphrase => '新しい同期パスフレーズ (例: ランダムな単語 4 つ)';

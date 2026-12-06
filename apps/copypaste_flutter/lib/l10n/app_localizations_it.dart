@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5685,8 +5686,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'too_many_values': 'Scegli fino a 64 valori.',
       'invalid_value': 'Questo valore non è valido.',
       'pattern_too_long': 'I modelli possono avere fino a 2.000 caratteri.',
-      'unsupported_look_around':
-          'Lookahead e lookbehind non sono supportati. Usa invece due condizioni con «Tutte le condizioni sono soddisfatte».',
+      'unsupported_look_around': 'Lookahead e lookbehind non sono supportati. Usa invece due condizioni con «Tutte le condizioni sono soddisfatte».',
       'unsupported_backreference':
           'I riferimenti all’indietro non sono supportati.',
       'pattern_too_large':
@@ -6427,6 +6427,17 @@ class AppLocalizationsIt extends AppLocalizations {
   String get devicesSpaceWaitingForKey => 'Serve nuova chiave';
 
   @override
+  String get devicesNewBadge => 'Nuovo';
+
+  @override
+  String devicesAddedBy(String name) {
+    return 'Aggiunto da $name';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => 'Aggiunto tramite l\'account cloud';
+
+  @override
   String get devicesSpaceRemovedTitle => 'Nessuno spazio';
 
   @override
@@ -6447,6 +6458,11 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get devicesRemoveDialogMessage =>
       'Verrà rimosso da tutti i tuoi dispositivi e non potrà leggere nulla di ciò che verrà sincronizzato d\'ora in poi.';
+
+  @override
+  String devicesRemoveAlsoRemoves(String names) {
+    return 'Rimuove anche $names, confermati solo da questo dispositivo.';
+  }
 
   @override
   String get devicesRemoveNewPassphrase =>

@@ -22,5 +22,7 @@ pub fn populated_peer() -> PeerInfo {
             }),
             ..DeviceDetails::default()
         }),
+        admitted_by: None,
+        removes_with: Vec::new(),
     }
 }

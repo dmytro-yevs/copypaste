@@ -7788,6 +7788,23 @@
   "@devicesSpaceWaitingForKey": {
     "description": "Device space UI text."
   },
+  "devicesNewBadge": "New",
+  "@devicesNewBadge": {
+    "description": "Badge on a device another device or the cloud account added, until the user opens it."
+  },
+  "devicesAddedBy": "Added by {name}",
+  "@devicesAddedBy": {
+    "description": "Which device added a device to the space.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesJoinedWithAccount": "Joined with the cloud account",
+  "@devicesJoinedWithAccount": {
+    "description": "A device that joined the space by signing in to the cloud account."
+  },
   "devicesSpaceRemovedTitle": "Not in a space",
   "@devicesSpaceRemovedTitle": {
     "description": "Device space UI text."
@@ -7816,6 +7833,15 @@
   "devicesRemoveDialogMessage": "It is removed on all your devices and can't read anything synced from now on.",
   "@devicesRemoveDialogMessage": {
     "description": "Device space UI text."
+  },
+  "devicesRemoveAlsoRemoves": "Also removes {names}, confirmed only by this device.",
+  "@devicesRemoveAlsoRemoves": {
+    "description": "Removal dialog: devices that leave the space with the removed device because no other device confirmed them.",
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
   },
   "devicesRemoveNewPassphrase": "New sync passphrase, such as four random words",
   "@devicesRemoveNewPassphrase": {
