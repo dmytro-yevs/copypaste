@@ -2411,9 +2411,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pairingConfirm => 'Confirmer';
 
   @override
-  String get pairingAccept => 'Accepter';
-
-  @override
   String get pairingJoinDevice => 'Associer l’appareil';
 
   @override
@@ -2461,33 +2458,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Lancez l’association pour ajouter un appareil.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'L’association protégée n’est pas disponible';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'Cette session d’association doit s’ouvrir dans une fenêtre protégée dédiée.';
-
-  @override
-  String get pairingCancel => 'Annuler l’association';
-
-  @override
   String get pairingClose => 'Fermer l’association';
-
-  @override
-  String get pairingOrEnterCode => 'Ou saisissez un code d’association';
-
-  @override
-  String get pairingJoinSecurely => 'Associer en toute sécurité';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'Affichez un code QR, scannez-en un ou saisissez un code d’association dans cette fenêtre protégée.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return 'Expire dans $seconds s';
-  }
 
   @override
   String get pairingInvalidQr => 'Scannez un code QR d’association CopyPaste.';

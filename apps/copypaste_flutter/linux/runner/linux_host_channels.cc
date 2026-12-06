@@ -1081,10 +1081,6 @@ void security_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
 }
 
 void pairing_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
-  if (is_method(call, "isSupported")) {
-    success(call, fl_value_new_bool(false));
-    return;
-  }
   if (is_method(call, "setCaptureProtection")) {
     FlValue* args = fl_method_call_get_args(call);
     FlValue* enabled = args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_MAP

@@ -2233,9 +2233,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingConfirm => '확인';
 
   @override
-  String get pairingAccept => '수락';
-
-  @override
   String get pairingJoinDevice => '기기 페어링';
 
   @override
@@ -2278,32 +2275,11 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingIdleDescription => '기기를 추가하려면 페어링을 시작하십시오.';
 
   @override
-  String get pairingProtectedUnavailableTitle => '보호된 페어링을 사용할 수 없음';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      '이 페어링 세션은 전용 보호 창에서 열어야 합니다.';
-
-  @override
-  String get pairingCancel => '페어링 취소';
-
-  @override
   String get pairingClose => '페어링 닫기';
-
-  @override
-  String get pairingOrEnterCode => '또는 페어링 코드 입력';
-
-  @override
-  String get pairingJoinSecurely => '안전하게 페어링';
 
   @override
   String get pairingProtectedWaitingDescription =>
       '이 보호된 창에서 QR 코드를 표시하거나, 스캔하거나, 페어링 코드를 입력하십시오.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return '$seconds초 후 만료';
-  }
 
   @override
   String get pairingInvalidQr => 'CopyPaste 페어링 QR 코드를 스캔하십시오.';

@@ -118,9 +118,6 @@ class FlutterWindow : public Win32Window {
  public:
   // Creates a new FlutterWindow hosting a Flutter view running |project|.
   explicit FlutterWindow(const flutter::DartProject& project,
-                         bool is_protected_pairing_context = false,
-                         std::string pairing_context_id = "",
-                         std::string pairing_ceremony_id = "",
                          std::string pending_pairing_uri = "",
                          bool is_quick_paste_context = false);
   virtual ~FlutterWindow();
@@ -137,12 +134,6 @@ class FlutterWindow : public Win32Window {
 
  private:
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> security_channel_;
-  bool BeginProtectedPairingContext();
-  bool IsProtectedPairingContextActive() const;
-  bool DetachProtectedPairingContext();
-  bool CancelProtectedPairingContext();
-  std::string OpenProtectedPairingContext(const std::string& ceremony_id);
-  void CloseProtectedPairingContext(const std::string& context_id);
   bool PrepareQuickPasteContext();
   bool OpenQuickPasteContext(const std::optional<RECT>& tray_anchor = std::nullopt);
   void CloseQuickPasteContext();
@@ -165,9 +156,6 @@ class FlutterWindow : public Win32Window {
 
   // The project to run.
   flutter::DartProject project_;
-  bool is_protected_pairing_context_;
-  std::string pairing_context_id_;
-  std::string pairing_ceremony_id_;
   std::string pending_pairing_uri_;
   bool is_quick_paste_context_;
   bool defer_initial_show_ = false;
@@ -184,8 +172,6 @@ class FlutterWindow : public Win32Window {
   QuickPasteTargetSession quick_paste_session_;
   std::optional<RECT> quick_paste_tray_anchor_;
   HWND quick_paste_pending_foreground_ = nullptr;
-  uint64_t pairing_generation_ = 0;
-  bool pairing_cancellation_approved_ = false;
   struct PendingCaretMove {
     std::unique_ptr<flutter::MethodResult<flutter::EncodableValue>> result;
     int count = 0;
@@ -214,7 +200,6 @@ class FlutterWindow : public Win32Window {
   std::unique_ptr<MemoryPressureMonitor> memory_pressure_monitor_;
   std::unique_ptr<MemoryReliefChannel> memory_relief_channel_;
   std::unique_ptr<WindowMaterial> window_material_;
-  std::unique_ptr<FlutterWindow> protected_pairing_window_;
   std::unique_ptr<FlutterWindow> quick_paste_window_;
   std::map<uint64_t, std::unique_ptr<FlutterWindow>> retiring_quick_paste_windows_;
 };

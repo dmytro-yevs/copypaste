@@ -2244,9 +2244,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingConfirm => '確認';
 
   @override
-  String get pairingAccept => '承認';
-
-  @override
   String get pairingJoinDevice => 'デバイスをペアリング';
 
   @override
@@ -2289,32 +2286,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingIdleDescription => 'デバイスを追加するには、ペアリングを開始してください。';
 
   @override
-  String get pairingProtectedUnavailableTitle => '保護されたペアリングを利用できません';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'このペアリングセッションは、専用の保護されたウインドウで開く必要があります。';
-
-  @override
-  String get pairingCancel => 'ペアリングをキャンセル';
-
-  @override
   String get pairingClose => 'ペアリングを閉じる';
-
-  @override
-  String get pairingOrEnterCode => 'またはペアリングコードを入力';
-
-  @override
-  String get pairingJoinSecurely => '安全にペアリング';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'この保護されたウインドウで、QR コードを表示するか、QR コードをスキャンするか、ペアリングコードを入力してください。';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return '残り $seconds 秒';
-  }
 
   @override
   String get pairingInvalidQr => 'CopyPaste のペアリング用 QR コードをスキャンしてください。';

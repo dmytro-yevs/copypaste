@@ -2172,9 +2172,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingConfirm => '确认';
 
   @override
-  String get pairingAccept => '接受';
-
-  @override
   String get pairingJoinDevice => '配对设备';
 
   @override
@@ -2217,31 +2214,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingIdleDescription => '开始配对以添加设备。';
 
   @override
-  String get pairingProtectedUnavailableTitle => '受保护的配对不可用';
-
-  @override
-  String get pairingProtectedUnavailableMessage => '此配对会话必须在专用的受保护窗口中打开。';
-
-  @override
-  String get pairingCancel => '取消配对';
-
-  @override
   String get pairingClose => '关闭配对';
-
-  @override
-  String get pairingOrEnterCode => '或输入配对代码';
-
-  @override
-  String get pairingJoinSecurely => '安全配对';
 
   @override
   String get pairingProtectedWaitingDescription =>
       '在此受保护窗口中显示二维码、扫描二维码或输入配对代码。';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return '$seconds 秒后过期';
-  }
 
   @override
   String get pairingInvalidQr => '请扫描 CopyPaste 配对二维码。';

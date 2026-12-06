@@ -80,7 +80,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                 kAutostartArgument) != command_line_arguments.end();
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
-  FlutterWindow window(project, false, "", "", pending_pairing_uri, false);
+  FlutterWindow window(project, pending_pairing_uri, false);
   if (autostart) window.DeferInitialShow();
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1100, 760);

@@ -638,11 +638,10 @@ class DevicesVerificationCodeRequiredException implements UserFacingException {
   String toString() => AppStrings.current.pairingVerificationCodeRequired;
 }
 
-/// Opaque generated ceremony state exposed to the ordinary Devices page.
+/// Opaque generated ceremony state exposed to the Devices page.
 ///
-/// The generated API intentionally omits QR and SAS material. Their actions
-/// can be completed only after the protected presenter binds this ceremony to
-/// a dedicated native host.
+/// Progress carries no QR or SAS material. The pairing inspector reveals them
+/// on request while it holds capture protection for the window.
 class FlutterRustPairingSession implements DevicesPairingSession {
   FlutterRustPairingSession({
     required GeneratedDevicesApi api,

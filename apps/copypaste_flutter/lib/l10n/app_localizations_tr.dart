@@ -2369,9 +2369,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingConfirm => 'Onayla';
 
   @override
-  String get pairingAccept => 'Kabul et';
-
-  @override
   String get pairingJoinDevice => 'Cihazı eşle';
 
   @override
@@ -2417,33 +2414,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingIdleDescription => 'Cihaz eklemek için eşlemeyi başlatın.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'Korumalı eşleme kullanılamıyor';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'Bu eşleme oturumu ayrı, korumalı bir pencerede açılmalıdır.';
-
-  @override
-  String get pairingCancel => 'Eşlemeyi iptal et';
-
-  @override
   String get pairingClose => 'Eşlemeyi kapat';
-
-  @override
-  String get pairingOrEnterCode => 'Veya eşleme kodu girin';
-
-  @override
-  String get pairingJoinSecurely => 'Güvenli şekilde eşle';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'Bu korumalı pencerede bir QR kodu gösterin, bir QR kodu tarayın veya eşleme kodu girin.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return '$seconds sn içinde sona erer';
-  }
 
   @override
   String get pairingInvalidQr => 'Bir CopyPaste eşleme QR kodu tarayın.';

@@ -2401,9 +2401,6 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pairingConfirm => 'Bestätigen';
 
   @override
-  String get pairingAccept => 'Annehmen';
-
-  @override
   String get pairingJoinDevice => 'Gerät koppeln';
 
   @override
@@ -2451,33 +2448,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'Eine Kopplung starten, um ein Gerät hinzuzufügen.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'Geschützte Kopplung nicht verfügbar';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'Diese Kopplung muss in einem eigenen geschützten Fenster geöffnet werden.';
-
-  @override
-  String get pairingCancel => 'Kopplung abbrechen';
-
-  @override
   String get pairingClose => 'Kopplung schließen';
-
-  @override
-  String get pairingOrEnterCode => 'Oder Kopplungscode eingeben';
-
-  @override
-  String get pairingJoinSecurely => 'Sicher koppeln';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'In diesem geschützten Fenster einen QR-Code einblenden, einen scannen oder einen Kopplungscode eingeben.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return 'Läuft in $seconds s ab';
-  }
 
   @override
   String get pairingInvalidQr =>

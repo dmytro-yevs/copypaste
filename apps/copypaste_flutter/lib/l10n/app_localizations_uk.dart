@@ -2406,9 +2406,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pairingConfirm => 'Підтвердити';
 
   @override
-  String get pairingAccept => 'Прийняти';
-
-  @override
   String get pairingJoinDevice => 'Сполучити пристрій';
 
   @override
@@ -2456,33 +2453,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Почніть сполучення, щоб додати пристрій.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'Захищене сполучення недоступне';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'Цей сеанс сполучення має відкриватися в окремому захищеному вікні.';
-
-  @override
-  String get pairingCancel => 'Скасувати сполучення';
-
-  @override
   String get pairingClose => 'Закрити сполучення';
-
-  @override
-  String get pairingOrEnterCode => 'Або введіть код сполучення';
-
-  @override
-  String get pairingJoinSecurely => 'Безпечно сполучити';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'Покажіть QR-код, відскануйте QR-код іншого пристрою або введіть код сполучення в цьому захищеному вікні.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return 'Діє ще $seconds с';
-  }
 
   @override
   String get pairingInvalidQr => 'Відскануйте QR-код сполучення CopyPaste.';

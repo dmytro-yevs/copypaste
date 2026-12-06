@@ -2405,9 +2405,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get pairingConfirm => 'Potwierdź';
 
   @override
-  String get pairingAccept => 'Akceptuj';
-
-  @override
   String get pairingJoinDevice => 'Sparuj urządzenie';
 
   @override
@@ -2455,33 +2452,11 @@ class AppLocalizationsPl extends AppLocalizations {
       'Rozpocznij parowanie, aby dodać urządzenie.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'Chronione parowanie jest niedostępne';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'Ta sesja parowania musi zostać otwarta w osobnym chronionym oknie.';
-
-  @override
-  String get pairingCancel => 'Anuluj parowanie';
-
-  @override
   String get pairingClose => 'Zamknij parowanie';
-
-  @override
-  String get pairingOrEnterCode => 'Lub wpisz kod parowania';
-
-  @override
-  String get pairingJoinSecurely => 'Sparuj bezpiecznie';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'Pokaż kod QR, zeskanuj kod lub wpisz kod parowania w tym chronionym oknie.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return 'Wygasa za $seconds s';
-  }
 
   @override
   String get pairingInvalidQr => 'Zeskanuj kod QR parowania CopyPaste.';

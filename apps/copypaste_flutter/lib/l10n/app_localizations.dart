@@ -4096,12 +4096,6 @@ abstract class AppLocalizations {
   /// **'Confirm'**
   String get pairingConfirm;
 
-  /// Verb. Button in the protected pairing window that accepts the pairing after comparing verification codes.
-  ///
-  /// In en, this message translates to:
-  /// **'Accept'**
-  String get pairingAccept;
-
   /// Button that pairs with another device using the entered code and address.
   ///
   /// In en, this message translates to:
@@ -4186,53 +4180,17 @@ abstract class AppLocalizations {
   /// **'Start pairing to add a device.'**
   String get pairingIdleDescription;
 
-  /// Error title when the screen-capture-protected pairing window cannot be used.
-  ///
-  /// In en, this message translates to:
-  /// **'Protected pairing is unavailable'**
-  String get pairingProtectedUnavailableTitle;
-
-  /// Error message when the screen-capture-protected pairing window cannot be used.
-  ///
-  /// In en, this message translates to:
-  /// **'This pairing session must open in a dedicated protected window.'**
-  String get pairingProtectedUnavailableMessage;
-
-  /// Button in the protected pairing window that stops the pairing.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel pairing'**
-  String get pairingCancel;
-
   /// Screen reader label of the button that closes the pairing panel on the Devices screen; closing also stops a pairing in progress.
   ///
   /// In en, this message translates to:
   /// **'Close pairing'**
   String get pairingClose;
 
-  /// Heading in the protected pairing window above the field for typing a pairing code instead of scanning.
-  ///
-  /// In en, this message translates to:
-  /// **'Or enter a pairing code'**
-  String get pairingOrEnterCode;
-
-  /// Button in the protected pairing window that pairs using the typed code.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair securely'**
-  String get pairingJoinSecurely;
-
   /// Description in the protected pairing window while waiting for the user to choose a pairing method.
   ///
   /// In en, this message translates to:
   /// **'Reveal a QR code, scan one, or enter a pairing code in this protected window.'**
   String get pairingProtectedWaitingDescription;
-
-  /// Badge with the time left before the pairing code expires; 's' is the abbreviation for seconds.
-  ///
-  /// In en, this message translates to:
-  /// **'Expires in {seconds}s'**
-  String pairingExpiresInSeconds(int seconds);
 
   /// Error when the scanned QR code is not a pairing code. CopyPaste is the product name.
   ///

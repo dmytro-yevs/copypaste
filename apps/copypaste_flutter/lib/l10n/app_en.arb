@@ -2891,10 +2891,6 @@
   "@pairingConfirm": {
     "description": "Verb. Button that accepts the pairing after comparing verification codes."
   },
-  "pairingAccept": "Accept",
-  "@pairingAccept": {
-    "description": "Verb. Button in the protected pairing window that accepts the pairing after comparing verification codes."
-  },
   "pairingJoinDevice": "Pair device",
   "@pairingJoinDevice": {
     "description": "Button that pairs with another device using the entered code and address."
@@ -2951,42 +2947,13 @@
   "@pairingIdleDescription": {
     "description": "Pairing status description before any pairing attempt started."
   },
-  "pairingProtectedUnavailableTitle": "Protected pairing is unavailable",
-  "@pairingProtectedUnavailableTitle": {
-    "description": "Error title when the screen-capture-protected pairing window cannot be used."
-  },
-  "pairingProtectedUnavailableMessage": "This pairing session must open in a dedicated protected window.",
-  "@pairingProtectedUnavailableMessage": {
-    "description": "Error message when the screen-capture-protected pairing window cannot be used."
-  },
-  "pairingCancel": "Cancel pairing",
-  "@pairingCancel": {
-    "description": "Button in the protected pairing window that stops the pairing."
-  },
   "pairingClose": "Close pairing",
   "@pairingClose": {
     "description": "Screen reader label of the button that closes the pairing panel on the Devices screen; closing also stops a pairing in progress."
   },
-  "pairingOrEnterCode": "Or enter a pairing code",
-  "@pairingOrEnterCode": {
-    "description": "Heading in the protected pairing window above the field for typing a pairing code instead of scanning."
-  },
-  "pairingJoinSecurely": "Pair securely",
-  "@pairingJoinSecurely": {
-    "description": "Button in the protected pairing window that pairs using the typed code."
-  },
   "pairingProtectedWaitingDescription": "Reveal a QR code, scan one, or enter a pairing code in this protected window.",
   "@pairingProtectedWaitingDescription": {
     "description": "Description in the protected pairing window while waiting for the user to choose a pairing method."
-  },
-  "pairingExpiresInSeconds": "Expires in {seconds}s",
-  "@pairingExpiresInSeconds": {
-    "description": "Badge with the time left before the pairing code expires; 's' is the abbreviation for seconds.",
-    "placeholders": {
-      "seconds": {
-        "type": "int"
-      }
-    }
   },
   "pairingInvalidQr": "Scan a CopyPaste pairing QR code.",
   "@pairingInvalidQr": {

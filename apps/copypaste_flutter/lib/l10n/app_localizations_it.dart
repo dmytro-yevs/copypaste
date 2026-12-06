@@ -2408,9 +2408,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get pairingConfirm => 'Conferma';
 
   @override
-  String get pairingAccept => 'Accetta';
-
-  @override
   String get pairingJoinDevice => 'Abbina dispositivo';
 
   @override
@@ -2458,33 +2455,11 @@ class AppLocalizationsIt extends AppLocalizations {
       'Avvia l’abbinamento per aggiungere un dispositivo.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'L\'abbinamento protetto non è disponibile';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'Questa sessione di abbinamento deve essere aperta in una finestra protetta dedicata.';
-
-  @override
-  String get pairingCancel => 'Annulla abbinamento';
-
-  @override
   String get pairingClose => 'Chiudi abbinamento';
-
-  @override
-  String get pairingOrEnterCode => 'Oppure inserisci un codice di abbinamento';
-
-  @override
-  String get pairingJoinSecurely => 'Abbina in modo sicuro';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'Mostra un codice QR, scansionane uno o inserisci un codice di abbinamento in questa finestra protetta.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return 'Scade tra $seconds s';
-  }
 
   @override
   String get pairingInvalidQr =>

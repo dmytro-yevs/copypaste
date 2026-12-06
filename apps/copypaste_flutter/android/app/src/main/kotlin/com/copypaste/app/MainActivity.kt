@@ -25,8 +25,6 @@ import io.flutter.embedding.engine.FlutterEngine
 import com.jakewharton.processphoenix.ProcessPhoenix
 import com.copypaste.app.quickaccess.QuickAccessTiles
 import io.flutter.plugin.common.MethodChannel
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -262,7 +260,6 @@ class MainActivity : FlutterActivity() {
     private val pairingPresentationChannel = "com.copypaste.app/pairing_presentation_host"
     private val pairingLinksChannelName = "com.copypaste.app/pairing_links"
     private val settingsFilesChannelName = "com.copypaste.app/settings_files"
-    private val nativeExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private lateinit var clipboardManager: ClipboardManager
     private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
         if (hasWindowFocus()) captureForegroundClipboard()
@@ -405,7 +402,6 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pairingPresentationChannel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "isSupported" -> result.success(true)
                     "setCaptureProtection" -> {
                         val enabled = call.argument<Boolean>("enabled")
                         if (enabled == null) {
@@ -415,33 +411,6 @@ class MainActivity : FlutterActivity() {
                             result.success(true)
                         }
                     }
-                    "open" -> {
-                        val ceremonyId = call.argument<String>("ceremonyId")
-                        if (ceremonyId.isNullOrBlank()) {
-                            result.error("invalid_arguments", null, null)
-                            return@setMethodCallHandler
-                        }
-                        val contextId = PairingPresentationActivity.register(ceremonyId)
-                        nativeExecutor.execute {
-                            val generation = NativeProtectedPairing.begin(ceremonyId, contextId)
-                            runOnUiThread {
-                                if (generation == 0L) {
-                                    PairingPresentationActivity.unregister(contextId)
-                                    result.error("protected_context_unavailable", null, null)
-                                } else {
-                                    PairingPresentationActivity.setGeneration(contextId, generation)
-                                    startActivity(
-                                        Intent(this, PairingPresentationActivity::class.java)
-                                            .putExtra(PairingPresentationActivity.contextIdExtra, contextId),
-                                    )
-                                    result.success(mapOf("contextId" to contextId))
-                                }
-                            }
-                        }
-                    }
-                    "close" -> result.success(
-                        PairingPresentationActivity.close(call.argument<String>("contextId")),
-                    )
                     else -> result.notImplemented()
                 }
             }
@@ -753,7 +722,6 @@ class MainActivity : FlutterActivity() {
         pendingScreenshotPermission = null
         pairingLinksChannel?.setMethodCallHandler(null)
         pairingLinksChannel = null
-        nativeExecutor.shutdown()
         super.onDestroy()
     }
 }

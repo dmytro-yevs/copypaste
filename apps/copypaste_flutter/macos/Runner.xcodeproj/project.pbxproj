@@ -35,7 +35,6 @@
 		5C0A1F000000000000000010 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 5C0A1F000000000000000000 /* InfoPlist.strings */; };
 		33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainFlutterWindow.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
-		A1B2C3D40102030405060708 /* ProtectedPairingBridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D30102030405060708 /* ProtectedPairingBridge.mm */; };
 		C0DE0A112610030000000002 /* MacosSetupChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0A112610030000000001 /* MacosSetupChannel.swift */; };
 		C0DE0B112610040000000002 /* QuickPasteGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0B112610040000000001 /* QuickPasteGeometry.swift */; };
 		C0DE0C112610050000000002 /* MacosAppUpdateChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0DE0C112610050000000001 /* MacosAppUpdateChannel.swift */; };
@@ -126,9 +125,6 @@
 		78E0A7A72DC9AD7400C4905E /* FlutterGeneratedPluginSwiftPackage */ = {isa = PBXFileReference; lastKnownFileType = wrapper; name = FlutterGeneratedPluginSwiftPackage; path = ephemeral/Packages/FlutterGeneratedPluginSwiftPackage; sourceTree = "<group>"; };
 		7AFA3C8E1D35360C0083082E /* Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Release.xcconfig; sourceTree = "<group>"; };
 		9740EEB21CF90195004384FC /* Debug.xcconfig */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.xcconfig; path = Debug.xcconfig; sourceTree = "<group>"; };
-		A1B2C3D10102030405060708 /* ProtectedPairingBridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ProtectedPairingBridge.h; sourceTree = "<group>"; };
-		A1B2C3D20102030405060708 /* Runner-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Runner-Bridging-Header.h"; sourceTree = "<group>"; };
-		A1B2C3D30102030405060708 /* ProtectedPairingBridge.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; path = ProtectedPairingBridge.mm; sourceTree = "<group>"; };
 		C0DE0A112610030000000001 /* MacosSetupChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacosSetupChannel.swift; sourceTree = "<group>"; };
 		C0DE0B112610040000000001 /* QuickPasteGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickPasteGeometry.swift; sourceTree = "<group>"; };
 		C0DE0C112610050000000001 /* MacosAppUpdateChannel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacosAppUpdateChannel.swift; sourceTree = "<group>"; };
@@ -242,9 +238,6 @@
 				F1A47B2E96CD4D49B3A77101 /* MacosTrayMenuChannel.swift */,
 				F1A47B2E96CD4D49B3A77201 /* MacosMemoryPressure.swift */,
 				A7C3E9F14B2D4E6A8C1F0B20 /* WindowMaterial.swift */,
-				A1B2C3D10102030405060708 /* ProtectedPairingBridge.h */,
-				A1B2C3D20102030405060708 /* Runner-Bridging-Header.h */,
-				A1B2C3D30102030405060708 /* ProtectedPairingBridge.mm */,
 				33E51913231747F40026EE4D /* DebugProfile.entitlements */,
 				33E51914231749380026EE4D /* Release.entitlements */,
 				33CC11242044D66E0003C045 /* Resources */,
@@ -479,7 +472,6 @@
 				F1A47B2E96CD4D49B3A77102 /* MacosTrayMenuChannel.swift in Sources */,
 				F1A47B2E96CD4D49B3A77202 /* MacosMemoryPressure.swift in Sources */,
 				A7C3E9F14B2D4E6A8C1F0B21 /* WindowMaterial.swift in Sources */,
-				A1B2C3D40102030405060708 /* ProtectedPairingBridge.mm in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 			);
@@ -647,17 +639,12 @@
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(PROJECT_DIR)/../../../crates/copypaste-flutter-bridge/include",
-				);
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Profile;
@@ -784,10 +771,6 @@
 				CODE_SIGN_ENTITLEMENTS = Runner/DebugProfile.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(PROJECT_DIR)/../../../crates/copypaste-flutter-bridge/include",
-				);
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -796,7 +779,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.copypaste.app.dev;
 				PRODUCT_NAME = "CopyPaste Dev";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 			};
@@ -811,17 +793,12 @@
 				CODE_SIGN_ENTITLEMENTS = Runner/Release.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
-				HEADER_SEARCH_PATHS = (
-					"$(inherited)",
-					"$(PROJECT_DIR)/../../../crates/copypaste-flutter-bridge/include",
-				);
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				SWIFT_OBJC_BRIDGING_HEADER = "Runner/Runner-Bridging-Header.h";
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;

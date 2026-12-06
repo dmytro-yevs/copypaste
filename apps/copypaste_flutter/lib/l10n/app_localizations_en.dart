@@ -2346,9 +2346,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingConfirm => 'Confirm';
 
   @override
-  String get pairingAccept => 'Accept';
-
-  @override
   String get pairingJoinDevice => 'Pair device';
 
   @override
@@ -2394,33 +2391,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingIdleDescription => 'Start pairing to add a device.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'Protected pairing is unavailable';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'This pairing session must open in a dedicated protected window.';
-
-  @override
-  String get pairingCancel => 'Cancel pairing';
-
-  @override
   String get pairingClose => 'Close pairing';
-
-  @override
-  String get pairingOrEnterCode => 'Or enter a pairing code';
-
-  @override
-  String get pairingJoinSecurely => 'Pair securely';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'Reveal a QR code, scan one, or enter a pairing code in this protected window.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return 'Expires in ${seconds}s';
-  }
 
   @override
   String get pairingInvalidQr => 'Scan a CopyPaste pairing QR code.';
