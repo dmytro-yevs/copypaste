@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "Também é excluído nos dispositivos pareados.",
   "historyBulkTagTooltip": "Etiquetar clipes fixados selecionados",
   "historyBulkExit": "Sair da seleção",
+  "historyBulkSelectAll": "Selecionar tudo",
   "historyBulkPin": "Fixar selecionados",
   "historyBulkUnpin": "Desafixar selecionados",
   "historyBulkDelete": "Excluir selecionados",

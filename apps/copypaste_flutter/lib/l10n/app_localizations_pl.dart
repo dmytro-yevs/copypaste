@@ -3290,6 +3290,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get historyBulkExit => 'Zakończ zaznaczanie';
 
   @override
+  String get historyBulkSelectAll => 'Zaznacz wszystko';
+
+  @override
   String get historyBulkPin => 'Przypnij zaznaczone';
 
   @override

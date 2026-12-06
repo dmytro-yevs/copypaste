@@ -5385,6 +5385,12 @@ abstract class AppLocalizations {
   /// **'Exit selection'**
   String get historyBulkExit;
 
+  /// Selection toolbar button that selects every clip the History list shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get historyBulkSelectAll;
+
   /// Tooltip of the selection toolbar button that pins the selected clips.
   ///
   /// In en, this message translates to:

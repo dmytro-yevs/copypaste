@@ -2979,6 +2979,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyBulkExit => '退出选择';
 
   @override
+  String get historyBulkSelectAll => '全选';
+
+  @override
   String get historyBulkPin => '置顶所选项';
 
   @override

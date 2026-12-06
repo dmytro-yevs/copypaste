@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "También se elimina en tus dispositivos vinculados.",
   "historyBulkTagTooltip": "Etiquetar los recortes fijados seleccionados",
   "historyBulkExit": "Salir de la selección",
+  "historyBulkSelectAll": "Seleccionar todo",
   "historyBulkPin": "Fijar seleccionados",
   "historyBulkUnpin": "Dejar de fijar seleccionados",
   "historyBulkDelete": "Eliminar seleccionados",

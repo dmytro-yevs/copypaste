@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "Viene eliminato anche sui dispositivi abbinati.",
   "historyBulkTagTooltip": "Aggiungi tag agli elementi fissati selezionati",
   "historyBulkExit": "Esci dalla selezione",
+  "historyBulkSelectAll": "Seleziona tutto",
   "historyBulkPin": "Fissa selezionati",
   "historyBulkUnpin": "Rimuovi fissaggio dai selezionati",
   "historyBulkDelete": "Elimina selezionati",

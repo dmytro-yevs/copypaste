@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "페어링된 기기에서도 삭제됩니다.",
   "historyBulkTagTooltip": "선택한 고정 클립에 태그 지정",
   "historyBulkExit": "선택 종료",
+  "historyBulkSelectAll": "모두 선택",
   "historyBulkPin": "선택 항목 고정",
   "historyBulkUnpin": "선택 항목 고정 해제",
   "historyBulkDelete": "선택 항목 삭제",

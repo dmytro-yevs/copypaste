@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "ペアリングしたデバイスからも削除されます。",
   "historyBulkTagTooltip": "選択したピン留めクリップにタグを付ける",
   "historyBulkExit": "選択を終了",
+  "historyBulkSelectAll": "すべて選択",
   "historyBulkPin": "選択項目をピン留め",
   "historyBulkUnpin": "選択項目のピン留めを解除",
   "historyBulkDelete": "選択項目を削除",

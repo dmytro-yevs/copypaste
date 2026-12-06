@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "Zostanie też usunięte na sparowanych urządzeniach.",
   "historyBulkTagTooltip": "Dodaj tagi do zaznaczonych przypiętych wpisów",
   "historyBulkExit": "Zakończ zaznaczanie",
+  "historyBulkSelectAll": "Zaznacz wszystko",
   "historyBulkPin": "Przypnij zaznaczone",
   "historyBulkUnpin": "Odepnij zaznaczone",
   "historyBulkDelete": "Usuń zaznaczone",

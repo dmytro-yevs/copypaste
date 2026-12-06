@@ -3268,6 +3268,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get historyBulkExit => 'Auswahl beenden';
 
   @override
+  String get historyBulkSelectAll => 'Alle auswählen';
+
+  @override
   String get historyBulkPin => 'Ausgewählte anheften';
 
   @override

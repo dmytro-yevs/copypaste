@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "Wird auch auf gekoppelten Geräten gelöscht.",
   "historyBulkTagTooltip": "Ausgewählte angeheftete Einträge taggen",
   "historyBulkExit": "Auswahl beenden",
+  "historyBulkSelectAll": "Alle auswählen",
   "historyBulkPin": "Ausgewählte anheften",
   "historyBulkUnpin": "Ausgewählte lösen",
   "historyBulkDelete": "Ausgewählte löschen",

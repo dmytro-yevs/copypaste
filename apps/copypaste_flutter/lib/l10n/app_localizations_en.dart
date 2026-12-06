@@ -3186,6 +3186,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyBulkExit => 'Exit selection';
 
   @override
+  String get historyBulkSelectAll => 'Select all';
+
+  @override
   String get historyBulkPin => 'Pin selected';
 
   @override

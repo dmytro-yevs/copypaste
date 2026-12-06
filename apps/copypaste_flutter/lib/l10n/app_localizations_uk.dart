@@ -3287,6 +3287,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get historyBulkExit => 'Вийти з режиму вибору';
 
   @override
+  String get historyBulkSelectAll => 'Вибрати все';
+
+  @override
   String get historyBulkPin => 'Закріпити вибрані';
 
   @override

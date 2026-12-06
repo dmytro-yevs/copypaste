@@ -60,6 +60,15 @@ void main() {
     },
   );
 
+  test('select all takes every clip the list shows', () async {
+    await controller.window.loadMore();
+    controller.bulk.beginBulkSelection('one');
+    expect(controller.bulk.allSelected, isFalse);
+    controller.bulk.selectAll();
+    expect(controller.bulk.allSelected, isTrue);
+    expect(controller.bulk.bulkSelectedIds, {'one', 'two', 'three'});
+  });
+
   test(
     'held range reverses without toggling clips or losing its original selection',
     () async {

@@ -75,6 +75,22 @@ class HistoryBulkController {
     _scope.notify();
   }
 
+  /// Whether every clip the list shows is selected.
+  bool get allSelected =>
+      _bulkSelectedIds.containsAll(_history.window.visibleVisitedIds);
+
+  /// Selects every clip the list shows; collapsed sections stay out.
+  void selectAll() {
+    if (!_isBulkSelecting ||
+        _isBulkMutating ||
+        isBulkDragSelecting ||
+        allSelected) {
+      return;
+    }
+    _bulkSelectedIds.addAll(_history.window.visibleVisitedIds);
+    _scope.notify();
+  }
+
   void toggleBulkSelection(String id) {
     if (!_isBulkSelecting ||
         _isBulkMutating ||

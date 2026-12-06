@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "也会从已配对的设备中删除。",
   "historyBulkTagTooltip": "为所选的已置顶剪贴项添加标签",
   "historyBulkExit": "退出选择",
+  "historyBulkSelectAll": "全选",
   "historyBulkPin": "置顶所选项",
   "historyBulkUnpin": "取消置顶所选项",
   "historyBulkDelete": "删除所选项",

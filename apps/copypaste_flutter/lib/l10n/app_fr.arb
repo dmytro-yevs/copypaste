@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "Également supprimé sur vos appareils associés.",
   "historyBulkTagTooltip": "Étiqueter les éléments épinglés sélectionnés",
   "historyBulkExit": "Quitter la sélection",
+  "historyBulkSelectAll": "Tout sélectionner",
   "historyBulkPin": "Épingler la sélection",
   "historyBulkUnpin": "Désépingler la sélection",
   "historyBulkDelete": "Supprimer la sélection",

@@ -3060,6 +3060,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get historyBulkExit => '選択を終了';
 
   @override
+  String get historyBulkSelectAll => 'すべて選択';
+
+  @override
   String get historyBulkPin => '選択項目をピン留め';
 
   @override

@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "Eşlenmiş cihazlarınızdan da silinir.",
   "historyBulkTagTooltip": "Seçilen sabitlenmiş öğeleri etiketle",
   "historyBulkExit": "Seçimden çık",
+  "historyBulkSelectAll": "Tümünü seç",
   "historyBulkPin": "Seçilenleri sabitle",
   "historyBulkUnpin": "Seçilenlerin sabitlemesini kaldır",
   "historyBulkDelete": "Seçilenleri sil",

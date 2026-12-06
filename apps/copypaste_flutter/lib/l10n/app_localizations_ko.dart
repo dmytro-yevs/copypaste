@@ -3046,6 +3046,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyBulkExit => '선택 종료';
 
   @override
+  String get historyBulkSelectAll => '모두 선택';
+
+  @override
   String get historyBulkPin => '선택 항목 고정';
 
   @override

@@ -3887,6 +3887,10 @@
   "@historyBulkExit": {
     "description": "Tooltip of the selection toolbar button that stops selecting clips."
   },
+  "historyBulkSelectAll": "Select all",
+  "@historyBulkSelectAll": {
+    "description": "Selection toolbar button that selects every clip the History list shows."
+  },
   "historyBulkPin": "Pin selected",
   "@historyBulkPin": {
     "description": "Tooltip of the selection toolbar button that pins the selected clips."

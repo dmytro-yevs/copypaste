@@ -3283,6 +3283,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get historyBulkExit => 'Salir de la selección';
 
   @override
+  String get historyBulkSelectAll => 'Seleccionar todo';
+
+  @override
   String get historyBulkPin => 'Fijar seleccionados';
 
   @override

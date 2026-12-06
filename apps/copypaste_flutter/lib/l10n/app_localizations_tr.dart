@@ -3215,6 +3215,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historyBulkExit => 'Seçimden çık';
 
   @override
+  String get historyBulkSelectAll => 'Tümünü seç';
+
+  @override
   String get historyBulkPin => 'Seçilenleri sabitle';
 
   @override

@@ -296,6 +296,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               const SingleActivator(
                                 LogicalKeyboardKey.backspace,
                               ): _deleteBulkSelection,
+                              desktopShortcut(LogicalKeyboardKey.keyA):
+                                  widget.controller.bulk.selectAll,
                             }
                           : {
                               if (usesDesktopShortcuts &&

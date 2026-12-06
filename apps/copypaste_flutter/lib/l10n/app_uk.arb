@@ -877,6 +877,7 @@
   "historyDeletePairedDevices": "Також видаляється на сполучених пристроях.",
   "historyBulkTagTooltip": "Додати теги до вибраних закріплених кліпів",
   "historyBulkExit": "Вийти з режиму вибору",
+  "historyBulkSelectAll": "Вибрати все",
   "historyBulkPin": "Закріпити вибрані",
   "historyBulkUnpin": "Відкріпити вибрані",
   "historyBulkDelete": "Видалити вибрані",
