@@ -15,8 +15,10 @@
 //!   is bound into the AAD rather than carried as an attacker-controlled
 //!   dispatch field. `1` seals a payload alone, its metadata in plaintext
 //!   columns ([`encrypt_row`]); `2` seals a payload with that metadata
-//!   ([`super::sealed`]). Which one a row uses is decided by its signed
-//!   `content_type`, never by trying both, so there is no fallback open path.
+//!   ([`super::sealed`]); `3` seals a clip's other forms bound to one of its
+//!   versions ([`super::representations`]). Which one a row uses is decided
+//!   by its signed `content_type`, never by trying both, so there is no
+//!   fallback open path.
 //! * The **`item_id`** is the cross-device logical identity. Binding it means a
 //!   row lifted out of one item and pasted into another fails authentication.
 //!   That matters more here than locally: manifest 05 §5.3 records that an
@@ -60,6 +62,10 @@ const CLOUD_AAD_SCHEMA_VERSION: u32 = 1;
 
 /// Schema version of a sealed row's framed metadata and payload.
 pub(super) const SEALED_AAD_SCHEMA_VERSION: u32 = 2;
+
+/// Schema version of a companion row: a clip's other forms, bound to the
+/// version they belong to ([`super::representations`]).
+pub(super) const REPRESENTATIONS_AAD_SCHEMA_VERSION: u32 = 3;
 
 /// Associated data for a cloud row. See the module docs for the layout and the
 /// reason behind each field.

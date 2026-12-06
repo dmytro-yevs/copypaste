@@ -75,6 +75,7 @@ pub mod error;
 pub mod file;
 pub mod handle;
 pub mod key;
+pub mod representations;
 pub mod row;
 pub mod sealed;
 pub mod sign;
@@ -87,6 +88,10 @@ pub use handle::CloudCrypto;
 pub use key::{
     derive_sync_key, SyncKey, ARGON2_M_COST_KIB, ARGON2_P_COST, ARGON2_T_COST, KEY_LEN,
     MIN_PASSPHRASE_CHARS,
+};
+pub use representations::{
+    open_representations, representations_item_id, representations_parent, seal_representations,
+    ParentVersion, REPRESENTATIONS_CONTENT_TYPE,
 };
 pub use row::{decrypt_row, encrypt_row, NONCE_LEN, TAG_LEN};
 pub use sealed::{open_item, seal_item, SealedMetadata, SEALED_CONTENT_TYPE};

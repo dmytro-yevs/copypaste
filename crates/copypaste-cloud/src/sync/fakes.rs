@@ -267,6 +267,23 @@ impl CloudSource for FakeSource {
         Ok(false)
     }
 
+    /// The store's rule: only onto the live row of exactly that version.
+    fn attach_representations(&self, set: VersionRepresentations) -> Result<bool, SyncError> {
+        let mut stored = self.stored.lock().unwrap();
+        let Some(local) = stored.get_mut(&set.item_id) else {
+            return Ok(false);
+        };
+        if local.deleted
+            || local.created_at != set.created_at
+            || local.origin_device_id != set.origin_device_id
+            || crate::crypto::representations::content_hash(&local.content) != set.content_hash
+        {
+            return Ok(false);
+        }
+        local.representations = set.representations;
+        Ok(true)
+    }
+
     fn set_pull_cursor(&self, cursor: &PullCursor) -> Result<(), SyncError> {
         let mut stored = self.cursor.lock().unwrap();
         // INV-N5, asserted for every test that pulls: the driver must never

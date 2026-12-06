@@ -9,7 +9,11 @@ use super::driver::CloudSync;
 use super::outcome::{SyncError, SyncStats};
 use super::source::{CloudSource, LocalItem};
 use super::transport::{AuthApi, RestApi};
-use crate::crypto::{seal_item, SealedMetadata, SEALED_CONTENT_TYPE};
+use crate::crypto::representations::content_hash;
+use crate::crypto::{
+    representations_item_id, seal_item, seal_representations, ParentVersion, SealedMetadata,
+    SyncKey, REPRESENTATIONS_CONTENT_TYPE, SEALED_CONTENT_TYPE,
+};
 use crate::rest::item::validate_payload_metadata;
 use crate::rest::CloudItem;
 
@@ -69,10 +73,32 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 // path is gone, because a partial write cannot sign the columns
                 // it does not send.
                 stats.tombstoned += 1;
+                // The clip's other forms leave the relay with it.
+                let companion = if carries_representations(&item.content_type) {
+                    representations_item_id(&item.item_id)
+                } else {
+                    None
+                };
                 rows.push(self.signed(
                     &row_key,
-                    CloudItem::tombstone(item.item_id, item.content_type, item.created_at, origin),
+                    CloudItem::tombstone(
+                        item.item_id,
+                        item.content_type,
+                        item.created_at,
+                        origin.clone(),
+                    ),
                 ));
+                if let Some(companion) = companion {
+                    rows.push(self.signed(
+                        &row_key,
+                        CloudItem::tombstone(
+                            companion,
+                            REPRESENTATIONS_CONTENT_TYPE,
+                            item.created_at,
+                            origin,
+                        ),
+                    ));
+                }
                 continue;
             }
 
@@ -92,6 +118,9 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 );
                 continue;
             }
+
+            let companion = representations_row(&item, &origin, &row_key.key)
+                .map(|companion| self.signed(&row_key, companion));
 
             // The content type, payload metadata and source app travel inside
             // the ciphertext, so the checks the backend made on them are made
@@ -122,6 +151,8 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                     origin,
                 ),
             ));
+            // After its clip, so a receiver has the clip when it reads them.
+            rows.extend(companion);
         }
 
         for batch in rows.chunks(UPLOAD_BATCH) {
@@ -143,6 +174,51 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         row.sign_epoch(&key.key, key.epoch);
         row
     }
+}
+
+/// Only text and images keep other forms beside them.
+fn carries_representations(content_type: &str) -> bool {
+    matches!(
+        copypaste_ipc::content_type::classify(content_type),
+        copypaste_ipc::ContentClass::Text | copypaste_ipc::ContentClass::Image
+    )
+}
+
+/// The companion row of a live item's other forms, unsigned, or `None` when
+/// it has none or they cannot travel. The item itself still uploads.
+fn representations_row(item: &LocalItem, origin: &str, key: &SyncKey) -> Option<CloudItem> {
+    if item.representations.is_empty() || !carries_representations(&item.content_type) {
+        return None;
+    }
+    let parent = ParentVersion {
+        item_id: &item.item_id,
+        created_at: item.created_at,
+        origin_device_id: origin,
+    };
+    let sealed = representations_item_id(&item.item_id).zip(
+        seal_representations(
+            parent,
+            &content_hash(&item.content),
+            &item.representations,
+            key,
+        )
+        .ok(),
+    );
+    let Some((id, (nonce, ciphertext))) = sealed else {
+        tracing::warn!(
+            item_id = %item.item_id,
+            "withholding an item's other forms that cannot travel with it"
+        );
+        return None;
+    };
+    Some(CloudItem::from_sealed_b64(
+        id,
+        ciphertext,
+        nonce,
+        REPRESENTATIONS_CONTENT_TYPE,
+        item.created_at,
+        origin,
+    ))
 }
 
 /// The cap this item exceeded, or `None` if it fits.
@@ -176,9 +252,72 @@ fn upload_limit(content_type: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::super::fakes::{driver, item, key, tombstone, FakeAuth, FakeRest, FakeSource};
-    use super::super::source::CloudSource;
+    use super::super::source::{CloudSource, LocalRepresentation};
     use super::*;
     use crate::crypto::{decrypt_row, open_item};
+
+    fn rich(id: &str, created_at: i64, text: &str) -> LocalItem {
+        let mut clip = item(id, created_at, text);
+        clip.representations = vec![LocalRepresentation {
+            content_type: "text/html".into(),
+            bytes: zeroize::Zeroizing::new(format!("<b>{text}</b>").into_bytes()),
+        }];
+        clip
+    }
+
+    /// A clip's other forms travel in a signed companion row after it. A
+    /// client before companions reads its marker as a format-1 type and fails
+    /// to open it under the format-1 AAD, so it skips the row as undecryptable
+    /// and its history never sees it.
+    #[tokio::test]
+    async fn a_released_client_skips_a_companion_without_touching_history() {
+        let source = FakeSource::with_outgoing(vec![rich("a", 1_000, "Hello")]);
+        let sync = driver(FakeRest::default(), FakeAuth::default());
+
+        assert_eq!(sync.push(&source).await.unwrap().uploaded, 1);
+
+        let rows = sync.rest.sorted_rows();
+        let ids: Vec<&str> = rows.iter().map(|row| row.item_id.as_str()).collect();
+        assert_eq!(ids, ["a", "reps_a"]);
+        let companion = &rows[1];
+        companion
+            .verify_epoch(&key())
+            .expect("a companion is signed like every row");
+        assert_eq!(companion.content_type, REPRESENTATIONS_CONTENT_TYPE);
+        assert_eq!(
+            (companion.created_at, companion.origin_device_id.as_str()),
+            (1_000, "device-a")
+        );
+        assert_eq!(
+            decrypt_row(&companion.ciphertext, &companion.nonce, &key(), "reps_a"),
+            Err(crate::crypto::CloudCryptoError::AuthFailed)
+        );
+    }
+
+    /// Deleting a clip takes its other forms off the relay too, not only
+    /// after the retention window.
+    #[tokio::test]
+    async fn a_tombstone_also_tombstones_the_clips_other_forms() {
+        let sync = driver(FakeRest::default(), FakeAuth::default());
+        sync.push(&FakeSource::with_outgoing(vec![rich("a", 1_000, "Hello")]))
+            .await
+            .unwrap();
+
+        let stats = sync
+            .push(&FakeSource::with_outgoing(vec![tombstone("a", 3_000)]))
+            .await
+            .unwrap();
+
+        assert_eq!(stats.tombstoned, 1, "a companion is not a clip");
+        let rows = sync.rest.rows.lock().unwrap();
+        let companion = &rows["reps_a"];
+        assert!(companion.deleted && companion.ciphertext.is_empty());
+        assert_eq!(
+            (companion.content_type.as_str(), companion.created_at),
+            (REPRESENTATIONS_CONTENT_TYPE, 3_000)
+        );
+        companion.verify(&key()).expect("signed like every row");
+    }
 
     /// The payload of an uploaded row, opened as a receiving device does.
     fn opened(row: &CloudItem) -> Vec<u8> {
