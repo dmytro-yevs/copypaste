@@ -801,6 +801,24 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsSectionTransforms => 'テキスト変換';
 
   @override
+  String get settingsGroupApp => 'アプリ';
+
+  @override
+  String get settingsGroupCapture => '記録';
+
+  @override
+  String get settingsGroupPasting => '貼り付け';
+
+  @override
+  String get settingsGroupSyncAndData => '同期とデータ';
+
+  @override
+  String get settingsGroupExtensions => '拡張機能';
+
+  @override
+  String get settingsGroupSupport => 'サポート';
+
+  @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
 
   @override

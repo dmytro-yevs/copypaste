@@ -1037,6 +1037,30 @@
   "@settingsSectionTransforms": {
     "description": "Settings section name in navigation and as the section heading. Text conversions such as case changes or JSON formatting."
   },
+  "settingsGroupApp": "App",
+  "@settingsGroupApp": {
+    "description": "Heading over the General, Appearance and Notifications sections in settings navigation. Noun: the application itself."
+  },
+  "settingsGroupCapture": "Capture",
+  "@settingsGroupCapture": {
+    "description": "Heading over the Clipboard, Privacy and Content rules sections in settings navigation. Noun: recording what is copied."
+  },
+  "settingsGroupPasting": "Pasting",
+  "@settingsGroupPasting": {
+    "description": "Heading over the Quick Paste, Shortcuts and Text transforms sections in settings navigation. Noun: putting clips into other apps."
+  },
+  "settingsGroupSyncAndData": "Sync and data",
+  "@settingsGroupSyncAndData": {
+    "description": "Heading over the Sync and Data sections in settings navigation."
+  },
+  "settingsGroupExtensions": "Extensions",
+  "@settingsGroupExtensions": {
+    "description": "Heading over the Modules section and the sections of installed modules in settings navigation. Noun."
+  },
+  "settingsGroupSupport": "Support",
+  "@settingsGroupSupport": {
+    "description": "Heading over the Diagnostics and About sections in settings navigation. Noun: help with the app."
+  },
   "pasteQueueSettingsTitle": "Paste Queue",
   "@pasteQueueSettingsTitle": {
     "description": "Heading of the Paste Queue settings group. Paste Queue is the product feature name."

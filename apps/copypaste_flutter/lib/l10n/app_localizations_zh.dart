@@ -771,6 +771,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSectionTransforms => '文本转换';
 
   @override
+  String get settingsGroupApp => '应用';
+
+  @override
+  String get settingsGroupCapture => '捕获';
+
+  @override
+  String get settingsGroupPasting => '粘贴';
+
+  @override
+  String get settingsGroupSyncAndData => '同步与数据';
+
+  @override
+  String get settingsGroupExtensions => '扩展';
+
+  @override
+  String get settingsGroupSupport => '支持';
+
+  @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
 
   @override

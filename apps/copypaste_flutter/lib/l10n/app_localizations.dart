@@ -1546,6 +1546,42 @@ abstract class AppLocalizations {
   /// **'Text transforms'**
   String get settingsSectionTransforms;
 
+  /// Heading over the General, Appearance and Notifications sections in settings navigation. Noun: the application itself.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get settingsGroupApp;
+
+  /// Heading over the Clipboard, Privacy and Content rules sections in settings navigation. Noun: recording what is copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture'**
+  String get settingsGroupCapture;
+
+  /// Heading over the Quick Paste, Shortcuts and Text transforms sections in settings navigation. Noun: putting clips into other apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Pasting'**
+  String get settingsGroupPasting;
+
+  /// Heading over the Sync and Data sections in settings navigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and data'**
+  String get settingsGroupSyncAndData;
+
+  /// Heading over the Modules section and the sections of installed modules in settings navigation. Noun.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions'**
+  String get settingsGroupExtensions;
+
+  /// Heading over the Diagnostics and About sections in settings navigation. Noun: help with the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get settingsGroupSupport;
+
   /// Heading of the Paste Queue settings group. Paste Queue is the product feature name.
   ///
   /// In en, this message translates to:

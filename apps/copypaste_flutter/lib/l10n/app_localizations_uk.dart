@@ -864,6 +864,24 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsSectionTransforms => 'Перетворення тексту';
 
   @override
+  String get settingsGroupApp => 'Програма';
+
+  @override
+  String get settingsGroupCapture => 'Запис';
+
+  @override
+  String get settingsGroupPasting => 'Вставлення';
+
+  @override
+  String get settingsGroupSyncAndData => 'Синхронізація та дані';
+
+  @override
+  String get settingsGroupExtensions => 'Розширення';
+
+  @override
+  String get settingsGroupSupport => 'Підтримка';
+
+  @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
 
   @override

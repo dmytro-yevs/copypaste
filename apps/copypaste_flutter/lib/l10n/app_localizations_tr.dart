@@ -852,6 +852,24 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsSectionTransforms => 'Metin dönüşümleri';
 
   @override
+  String get settingsGroupApp => 'Uygulama';
+
+  @override
+  String get settingsGroupCapture => 'Yakalama';
+
+  @override
+  String get settingsGroupPasting => 'Yapıştırma';
+
+  @override
+  String get settingsGroupSyncAndData => 'Senkronizasyon ve veriler';
+
+  @override
+  String get settingsGroupExtensions => 'Uzantılar';
+
+  @override
+  String get settingsGroupSupport => 'Destek';
+
+  @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
 
   @override

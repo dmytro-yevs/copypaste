@@ -802,6 +802,24 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsSectionTransforms => '텍스트 변환';
 
   @override
+  String get settingsGroupApp => '앱';
+
+  @override
+  String get settingsGroupCapture => '수집';
+
+  @override
+  String get settingsGroupPasting => '붙여넣기';
+
+  @override
+  String get settingsGroupSyncAndData => '동기화 및 데이터';
+
+  @override
+  String get settingsGroupExtensions => '확장';
+
+  @override
+  String get settingsGroupSupport => '지원';
+
+  @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
 
   @override

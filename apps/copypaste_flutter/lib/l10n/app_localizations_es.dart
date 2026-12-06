@@ -871,6 +871,24 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsSectionTransforms => 'Transformaciones de texto';
 
   @override
+  String get settingsGroupApp => 'Aplicación';
+
+  @override
+  String get settingsGroupCapture => 'Captura';
+
+  @override
+  String get settingsGroupPasting => 'Pegado';
+
+  @override
+  String get settingsGroupSyncAndData => 'Sincronización y datos';
+
+  @override
+  String get settingsGroupExtensions => 'Extensiones';
+
+  @override
+  String get settingsGroupSupport => 'Soporte';
+
+  @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
 
   @override

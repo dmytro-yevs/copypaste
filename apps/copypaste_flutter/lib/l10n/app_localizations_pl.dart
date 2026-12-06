@@ -868,6 +868,24 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settingsSectionTransforms => 'Przekształcenia tekstu';
 
   @override
+  String get settingsGroupApp => 'Aplikacja';
+
+  @override
+  String get settingsGroupCapture => 'Przechwytywanie';
+
+  @override
+  String get settingsGroupPasting => 'Wklejanie';
+
+  @override
+  String get settingsGroupSyncAndData => 'Synchronizacja i dane';
+
+  @override
+  String get settingsGroupExtensions => 'Rozszerzenia';
+
+  @override
+  String get settingsGroupSupport => 'Pomoc';
+
+  @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
 
   @override
