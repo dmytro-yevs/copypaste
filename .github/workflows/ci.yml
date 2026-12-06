@@ -26,6 +26,7 @@ jobs:
       compositor: ${{ steps.changes.outputs.compositor }}
       signer: ${{ steps.changes.outputs.signer }}
       linux_release: ${{ steps.changes.outputs.linux_release }}
+      relay: ${{ steps.changes.outputs.relay }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -507,6 +508,73 @@ jobs:
       - name: Install and remove the RPM fixture through Fedora DNF
         run: scripts/release/test-linux-rpm.sh "$RUNNER_TEMP/linux-package-fixtures/CopyPaste-v1.2.3-linux-x86_64.rpm" 1.2.3
 
+  # Builds the release relay archive and image natively per architecture, then
+  # starts the image with the production hardening and waits for its health check.
+  relay-image:
+    if: needs.changes.outputs.relay == 'true'
+    needs: changes
+    name: Relay image (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { architecture: x86_64, platform: linux/amd64, runner: ubuntu-24.04 }
+          - { architecture: aarch64, platform: linux/arm64, runner: ubuntu-24.04-arm }
+    env:
+      ARCHITECTURE: ${{ matrix.architecture }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.96"
+          targets: ${{ matrix.architecture }}-unknown-linux-musl
+      - name: Install the musl C toolchain
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends musl-tools
+      - name: Build the static relay archive
+        run: |
+          set -euo pipefail
+          read -r version _ _ _ < <(python3 scripts/release/version.py values)
+          scripts/release/build-relay.sh "$version" "$ARCHITECTURE"
+          mkdir -p "$RUNNER_TEMP/relay-dist/linux-${PLATFORM#linux/}"
+          tar -xzf "dist/copypaste-relay-v$version-linux-$ARCHITECTURE.tar.gz" -O \
+            "copypaste-relay-v$version-linux-$ARCHITECTURE/copypaste-relay" > "$RUNNER_TEMP/relay-dist/linux-${PLATFORM#linux/}/copypaste-relay"
+          chmod 0755 "$RUNNER_TEMP/relay-dist/linux-${PLATFORM#linux/}/copypaste-relay"
+      - name: Build the release image and pass its health check
+        run: |
+          set -euo pipefail
+          docker buildx build --file crates/copypaste-relay/Dockerfile --target release \
+            --build-context dist="$RUNNER_TEMP/relay-dist" --platform "$PLATFORM" \
+            --load --tag copypaste-relay:ci .
+          docker run --detach --name relay --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true --env COPYPASTE_RELAY_TOKEN=ci \
+            --health-interval 2s --health-start-period 1s copypaste-relay:ci
+          for _ in $(seq 30); do
+            [[ "$(docker inspect --format '{{.State.Health.Status}}' relay)" == healthy ]] && break
+            sleep 2
+          done
+          docker logs relay
+          [[ "$(docker inspect --format '{{.State.Health.Status}}' relay)" == healthy ]]
+          [[ "$(docker inspect --format '{{.Config.User}}' relay)" == nonroot:nonroot ]]
+          docker rm --force relay
+      - name: Validate the one-command setup
+        if: matrix.architecture == 'x86_64'
+        run: |
+          set -euo pipefail
+          shellcheck --shell=sh packaging/relay/install.sh
+          shellcheck scripts/release/build-relay.sh
+          RELAY_DOMAIN=relay.example.com RELAY_TOKEN=ci docker compose --file packaging/relay/docker-compose.yml config --quiet
+          docker run --rm --env RELAY_DOMAIN=relay.example.com \
+            --volume "$PWD/packaging/relay/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
   # Runs the release signing script with a throwaway key and no secret, so a
   # stale lockfile hash or a platform fault fails here instead of in a release.
   updater-signer:
@@ -540,7 +608,7 @@ jobs:
 
   required:
     name: CI required
-    needs: [changes, compositor-runtime-metadata, compositor-runtime-producer, rust-and-supabase, macos-core, windows-core, flutter-foundation, linux-native-fixtures, linux-mutter-bridges, linux-pr-release-candidate, linux-package-fixtures, updater-signer]
+    needs: [changes, compositor-runtime-metadata, compositor-runtime-producer, rust-and-supabase, macos-core, windows-core, flutter-foundation, linux-native-fixtures, linux-mutter-bridges, linux-pr-release-candidate, linux-package-fixtures, updater-signer, relay-image]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -555,6 +623,7 @@ jobs:
           COMPOSITOR: ${{ needs.changes.outputs.compositor }}
           SIGNER: ${{ needs.changes.outputs.signer }}
           LINUX_RELEASE: ${{ needs.changes.outputs.linux_release }}
+          RELAY: ${{ needs.changes.outputs.relay }}
           IS_PR: ${{ github.event_name == 'pull_request' }}
           TRUSTED_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         run: python3 scripts/ci/changes.py --verify

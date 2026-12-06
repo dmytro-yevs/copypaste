@@ -175,6 +175,17 @@ class PolicyTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_results(needs, True, False, signer=True)
 
+    def test_relay_image_runs_exactly_when_relay_inputs_change(self):
+        for path in ("crates/copypaste-relay/src/main.rs", "packaging/relay/install.sh", "Cargo.lock",
+                     "scripts/release/build-relay.sh", "../outside"):
+            self.assertTrue(select([path])["relay"], path)
+        for path in ("crates/copypaste-p2p/src/relay/mod.rs", "apps/copypaste_flutter/lib/main.dart", "README.md"):
+            self.assertFalse(select([path])["relay"], path)
+        needs = {"changes": {"result": "success"}, "relay-image": {"result": "skipped"}}
+        verify_results(needs, True, False, relay=False)
+        with self.assertRaises(ValueError):
+            verify_results(needs, True, False, relay=True)
+
     def test_aggregate_rejects_failed_or_skipped_required_jobs(self):
         needs = {"changes": {"result": "success"}, "rust": {"result": "success"}}
         verify_results(needs, True, False)
