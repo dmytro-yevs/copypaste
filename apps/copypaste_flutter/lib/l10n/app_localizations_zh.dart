@@ -149,6 +149,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsRuntimeEncryptedBackupFileType => 'CopyPaste 加密备份';
 
   @override
+  String get settingsPortableBackupFileType => 'CopyPaste 便携备份';
+
+  @override
   String get settingsRuntimeNotificationImage => '图片';
 
   @override
@@ -1332,6 +1335,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsRetentionForever => '永久保留';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return '未置顶的剪贴项仅在超过 $quota 时移除。';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return '未置顶的剪贴项仅在超过 $quota 或 $items 时移除。';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => '条目上限';
+
+  @override
+  String get settingsHistoryLimitDescription => '历史记录中保留的剪贴项最大数量。';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      '条目 数量 上限 剪贴项 items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => '无上限';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 个剪贴项',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => '存储配额';
 
   @override
@@ -1446,6 +1486,117 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsRestoreFailed => '无法恢复备份。';
+
+  @override
+  String get settingsPortableBackupTitle => '便携备份';
+
+  @override
+  String get settingsPortableBackupDescription => '受密码短语保护；可在任何设备上恢复。';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      '便携 密码短语 迁移 转移 新设备 恢复 计划 portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => '恢复便携备份';
+
+  @override
+  String get settingsPortableRestoreDescription => '将便携备份中的剪贴项添加到此设备。';
+
+  @override
+  String get settingsPortableBackupDialogTitle => '设置备份密码短语';
+
+  @override
+  String get settingsPortableBackupDialogMessage => '恢复时需要它，且无法找回。';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => '输入备份密码短语';
+
+  @override
+  String get settingsPassphraseField => '密码短语';
+
+  @override
+  String get settingsPassphraseRepeatField => '再次输入密码短语';
+
+  @override
+  String get settingsPassphraseMismatch => '两次输入的密码短语不一致。';
+
+  @override
+  String get settingsPortableBackupFailed => '无法创建便携备份。';
+
+  @override
+  String get settingsPortableRestoreFailed => '无法恢复便携备份。';
+
+  @override
+  String get settingsPortableWrongPassphrase => '此密码短语无法打开该备份。';
+
+  @override
+  String get settingsPortableDamaged => '备份文件已损坏。';
+
+  @override
+  String get settingsPortableNotBackup => '这不是 CopyPaste 便携备份。';
+
+  @override
+  String get settingsPortableNewer => '由更新版 CopyPaste 创建。请更新后恢复。';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已添加 $countString 项',
+      zero: '没有可添加的新内容',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => '定期备份';
+
+  @override
+  String get settingsBackupScheduleDescription => '将便携备份保存到你选择的文件夹。';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return '上次备份：$date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => '尚无备份';
+
+  @override
+  String get settingsBackupScheduleFailed => '上次备份失败。请检查文件夹。';
+
+  @override
+  String get settingsBackupIntervalOff => '关闭';
+
+  @override
+  String get settingsBackupIntervalDaily => '每天';
+
+  @override
+  String get settingsBackupIntervalWeekly => '每周';
+
+  @override
+  String get settingsBackupFolderTitle => '备份文件夹';
+
+  @override
+  String get settingsBackupKeepTitle => '保留的副本数';
+
+  @override
+  String get settingsBackupKeepDescription => '较旧的定期副本会被删除。';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => '开启定期备份';
+
+  @override
+  String get settingsBackupScheduleDialogMessage => '副本使用此密码短语，恢复时需要它。';
+
+  @override
+  String get settingsBackupScheduleAction => '开启';
 
   @override
   String get settingsSyncSwitchTitle => '同步';
@@ -1592,6 +1743,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => '从不';
+
+  @override
+  String get settingsAppLockTitle => '应用锁';
+
+  @override
+  String get settingsAppLockDescription => '打开 CopyPaste 时何时要求指纹或密码。';
+
+  @override
+  String get settingsAppLockKeywords =>
+      '应用 锁 密码 指纹 生物识别 打开 保护 app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => '关闭';
+
+  @override
+  String get settingsAppLockImmediately => '每次';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分钟后',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => '1 小时后';
 
   @override
   String get settingsSkipTransientTitle => '跳过临时剪贴板内容';
@@ -2537,7 +2717,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyTagsErrorLoad => '无法加载标签。请重试。';
 
   @override
-  String get historyTagsErrorSave => '无法保存标签更改。请使用不超过 64 个字符的唯一名称，并选择已置顶的剪贴项。';
+  String get historyTagsErrorSave =>
+      '无法保存标签更改。请使用不超过 64 个字符的唯一名称（最多 500 个标签），并选择已置顶的剪贴项。';
 
   @override
   String get historyTags => '标签';
@@ -3661,6 +3842,24 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': '解锁 CopyPaste',
+      'other': '解锁 CopyPaste',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste 已锁定';
+
+  @override
+  String get appLockMessage => '解锁后即可查看历史记录。';
+
+  @override
+  String get appLockUnlock => '解锁';
+
+  @override
   String get commonOn => '已开启';
 
   @override
@@ -3791,6 +3990,14 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return '新的配额：$size。超出部分将从最早的未置顶剪贴项开始永久删除。';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => '降低条目上限？';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return '新的上限：$limit。超出部分将从最早的未置顶剪贴项开始永久删除。';
   }
 
   @override
@@ -4603,7 +4810,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickAccessWidgetKeywords => '主屏幕 小组件 启动器 最近';
 
   @override
-  String get snippetsClipTooLarge => '内容过大，无法编辑。此剪贴项以只读方式打开。';
+  String get snippetsClipTooLarge => '超过 256 KB，此剪贴项以只读方式打开。';
 
   @override
   String get snippetsConcealedConfirmAction => '继续';
@@ -6051,6 +6258,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errorRateLimited => '尝试次数过多。请稍候再试。';
+
+  @override
+  String get errorPairingLimit => '最多可配对 16 台设备。请先移除一台。';
 
   @override
   String devicesSyncFailedWith(String devices) {

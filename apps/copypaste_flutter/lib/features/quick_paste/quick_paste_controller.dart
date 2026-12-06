@@ -1587,6 +1587,9 @@ class QuickPasteController extends ChangeNotifier {
     return _disposed ? Future.value() : _host.openSettings();
   }
 
+  /// Whether a presentation is open.
+  bool get presented => _presentationId != null;
+
   Future<void> close() async {
     _cancelInspectorHover();
     final id = _presentationId;

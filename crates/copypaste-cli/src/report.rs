@@ -144,6 +144,10 @@ pub fn report(command: &Command, data: Option<ResponseData>) -> Result<(), CliEr
             let backup = client::expect_backup(data)?;
             out(&format!("wrote a backup of {} bytes", backup.size_bytes));
         }
+        Command::Restore { portable: true, .. } => {
+            let added = client::expect_count(data)?;
+            out(&format!("added {added} records from the backup"));
+        }
         Command::Restore { .. } => out("restored this device's history from the backup"),
         Command::Config { .. } => {
             let applied = client::expect_config(data)?;

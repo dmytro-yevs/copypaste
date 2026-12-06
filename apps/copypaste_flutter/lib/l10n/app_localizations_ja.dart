@@ -157,6 +157,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsRuntimeEncryptedBackupFileType => 'CopyPaste 暗号化バックアップ';
 
   @override
+  String get settingsPortableBackupFileType => 'CopyPaste ポータブルバックアップ';
+
+  @override
   String get settingsRuntimeNotificationImage => '画像';
 
   @override
@@ -1376,6 +1379,43 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsRetentionForever => '無期限に保持';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'ピン留めされていないクリップは $quota を超えたときだけ削除されます。';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'ピン留めされていないクリップは $quota または $items を超えたときだけ削除されます。';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => '件数の上限';
+
+  @override
+  String get settingsHistoryLimitDescription => '履歴に保持するクリップの最大数。';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      '件数 上限 クリップ items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => '上限なし';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 件',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'ストレージの上限';
 
   @override
@@ -1494,6 +1534,119 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsRestoreFailed => 'バックアップを復元できませんでした。';
+
+  @override
+  String get settingsPortableBackupTitle => 'ポータブルバックアップ';
+
+  @override
+  String get settingsPortableBackupDescription => 'パスフレーズで保護され、どのデバイスでも復元できます。';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      'ポータブル パスフレーズ 移行 転送 新しいデバイス 復元 スケジュール portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => 'ポータブルバックアップを復元';
+
+  @override
+  String get settingsPortableRestoreDescription =>
+      'ポータブルバックアップのクリップをこのデバイスに追加します。';
+
+  @override
+  String get settingsPortableBackupDialogTitle => 'バックアップのパスフレーズを設定';
+
+  @override
+  String get settingsPortableBackupDialogMessage => '復元に必要です。忘れると回復できません。';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => 'バックアップのパスフレーズを入力';
+
+  @override
+  String get settingsPassphraseField => 'パスフレーズ';
+
+  @override
+  String get settingsPassphraseRepeatField => 'パスフレーズを再入力';
+
+  @override
+  String get settingsPassphraseMismatch => 'パスフレーズが一致しません。';
+
+  @override
+  String get settingsPortableBackupFailed => 'ポータブルバックアップを作成できませんでした。';
+
+  @override
+  String get settingsPortableRestoreFailed => 'ポータブルバックアップを復元できませんでした。';
+
+  @override
+  String get settingsPortableWrongPassphrase => 'このパスフレーズではバックアップを開けません。';
+
+  @override
+  String get settingsPortableDamaged => 'バックアップファイルが破損しています。';
+
+  @override
+  String get settingsPortableNotBackup => 'CopyPaste のポータブルバックアップではありません。';
+
+  @override
+  String get settingsPortableNewer => '新しい CopyPaste で作成されています。復元するには更新してください。';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 件を追加しました',
+      zero: '追加する新しい項目はありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => '定期バックアップ';
+
+  @override
+  String get settingsBackupScheduleDescription => '選んだフォルダーにポータブルバックアップを保存します。';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return '前回のバックアップ：$date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => 'まだバックアップはありません';
+
+  @override
+  String get settingsBackupScheduleFailed => '前回のバックアップに失敗しました。フォルダーを確認してください。';
+
+  @override
+  String get settingsBackupIntervalOff => 'オフ';
+
+  @override
+  String get settingsBackupIntervalDaily => '毎日';
+
+  @override
+  String get settingsBackupIntervalWeekly => '毎週';
+
+  @override
+  String get settingsBackupFolderTitle => 'バックアップフォルダー';
+
+  @override
+  String get settingsBackupKeepTitle => '保持するコピー数';
+
+  @override
+  String get settingsBackupKeepDescription => '古い定期コピーは削除されます。';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => '定期バックアップをオン';
+
+  @override
+  String get settingsBackupScheduleDialogMessage =>
+      'コピーにはこのパスフレーズを使います。復元に必要です。';
+
+  @override
+  String get settingsBackupScheduleAction => 'オンにする';
 
   @override
   String get settingsSyncSwitchTitle => '同期';
@@ -1646,6 +1799,36 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => 'しない';
+
+  @override
+  String get settingsAppLockTitle => 'アプリのロック';
+
+  @override
+  String get settingsAppLockDescription =>
+      'CopyPaste を開くときに指紋またはパスワードを求めるタイミング。';
+
+  @override
+  String get settingsAppLockKeywords =>
+      'アプリ ロック パスワード 指紋 生体認証 開く 保護 app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => 'オフ';
+
+  @override
+  String get settingsAppLockImmediately => '毎回';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count分後',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => '1時間後';
 
   @override
   String get settingsSkipTransientTitle => '一時的なクリップボードをスキップ';
@@ -2614,7 +2797,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'タグの変更を保存できませんでした。64 文字以内の重複しない名前を使用し、ピン留めしたクリップを選択してください。';
+      'タグの変更を保存できませんでした。64 文字以内の重複しない名前を使用し（タグは最大 500 個）、ピン留めしたクリップを選択してください。';
 
   @override
   String get historyTags => 'タグ';
@@ -3777,6 +3960,24 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': 'CopyPaste のロック解除',
+      'other': 'CopyPaste のロックを解除',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste はロックされています';
+
+  @override
+  String get appLockMessage => 'ロックを解除すると履歴が表示されます。';
+
+  @override
+  String get appLockUnlock => 'ロックを解除';
+
+  @override
   String get commonOn => 'オン';
 
   @override
@@ -3908,6 +4109,14 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return '新しい上限：$size。超えた分は古いピン留めされていないクリップから完全に削除されます。';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => '件数の上限を下げますか？';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return '新しい上限：$limit。超えた分は古いピン留めされていないクリップから完全に削除されます。';
   }
 
   @override
@@ -4730,7 +4939,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get quickAccessWidgetKeywords => 'ホーム画面 ウィジェット ランチャー 最近';
 
   @override
-  String get snippetsClipTooLarge => '大きすぎるため編集できません。このクリップは読み取り専用で開きます。';
+  String get snippetsClipTooLarge => '256 KB を超えるため、このクリップは読み取り専用で開きます。';
 
   @override
   String get snippetsConcealedConfirmAction => '続ける';
@@ -6210,6 +6419,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errorRateLimited => '試行回数が多すぎます。しばらく待ってからもう一度お試しください。';
+
+  @override
+  String get errorPairingLimit => 'ペアリングできるデバイスは最大 16 台です。先に 1 台を削除してください。';
 
   @override
   String devicesSyncFailedWith(String devices) {

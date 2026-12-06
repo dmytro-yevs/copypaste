@@ -3,6 +3,7 @@
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![cfg_attr(windows, deny(unsafe_code))]
 
+pub mod backup;
 mod clipboard_privacy;
 pub mod clips;
 pub mod config;
@@ -40,11 +41,16 @@ pub mod transport;
 
 pub use paths::{data_dir, database_path, socket_path};
 
+pub use backup::{
+    AppLockAction, BackupInterval, BackupSchedule, BackupScheduleChange, BackupScheduleState,
+};
+
 pub use config::{
-    ConfigData, ConfigError, ConfigPatch, FileStorageMode, Liveness, LogVerbosity, SecretUnlock,
-    DEFAULT_STORAGE_QUOTA_BYTES, MAX_DECODED_IMAGE_MB, MAX_FILE_SIZE_BYTES, MAX_IMAGE_SIZE_BYTES,
-    MAX_TEXT_SIZE_BYTES, MIN_DECODED_IMAGE_MB, MIN_FILE_SIZE_BYTES, MIN_IMAGE_SIZE_BYTES,
-    MIN_STORAGE_QUOTA_BYTES, MIN_TEXT_SIZE_BYTES, POLL_INTERVAL_MAX_MS, POLL_INTERVAL_MIN_MS,
+    AppLock, ConfigData, ConfigError, ConfigPatch, FileStorageMode, Liveness, LogVerbosity,
+    SecretUnlock, DEFAULT_STORAGE_QUOTA_BYTES, LEGACY_DEFAULT_HISTORY_LIMIT, MAX_DECODED_IMAGE_MB,
+    MAX_FILE_SIZE_BYTES, MAX_IMAGE_SIZE_BYTES, MAX_TEXT_SIZE_BYTES, MIN_DECODED_IMAGE_MB,
+    MIN_FILE_SIZE_BYTES, MIN_IMAGE_SIZE_BYTES, MIN_STORAGE_QUOTA_BYTES, MIN_TEXT_SIZE_BYTES,
+    NO_HISTORY_LIMIT, POLL_INTERVAL_MAX_MS, POLL_INTERVAL_MIN_MS,
 };
 pub use copypaste_module_sdk::{
     EndpointConnected, EndpointFrame, ModuleOperation, MAX_DELIVERY_BYTES, MAX_ENDPOINT_FRAME_BYTES,
@@ -293,8 +299,13 @@ pub enum Method {
     /// [`SecretUnlock`] allows.
     UnlockSecrets,
     /// Close the secret unlock and conceal every clip, for example when the
-    /// device locks or sleeps.
+    /// device locks or sleeps. The app lock closes with it.
     LockSecrets,
+    /// Report the app lock: the owner verified, the app was used, or lock
+    /// now. Answers [`ResponseData::SpoilerState`].
+    AppLock {
+        action: AppLockAction,
+    },
     /// Persist an explicit, synchronized secrecy choice for a live clip.
     SetSecret {
         id: String,
@@ -423,6 +434,26 @@ pub enum Method {
     Restore {
         src_path: String,
         confirm: bool,
+    },
+    /// Write a backup any device opens with `passphrase` to `dest_path`,
+    /// which must not exist, after throttled [`ResponseData::Progress`]
+    /// frames. Answers [`ResponseData::Backup`].
+    PortableBackupStream {
+        dest_path: String,
+        passphrase: String,
+    },
+    /// Merge the portable backup at `src_path` into this history after
+    /// [`ResponseData::Progress`] frames. Answers [`ResponseData::Count`],
+    /// the records added; nothing on this device is removed.
+    PortableRestoreStream {
+        src_path: String,
+        passphrase: String,
+    },
+    /// Read the scheduled portable backups, or replace them with `change`.
+    /// Answers [`ResponseData::BackupSchedule`].
+    BackupSchedule {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        change: Option<BackupScheduleChange>,
     },
 
     // ---- cloud sync --------------------------------------------------------

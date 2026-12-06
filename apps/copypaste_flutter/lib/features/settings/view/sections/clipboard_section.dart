@@ -35,6 +35,7 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
   static const _screenshotCapture = 'result-screenshot-capture';
   static const _clipboardCapture = 'result-clipboard-capture';
   static const _retention = 'result-retention';
+  static const _historyLimit = 'result-history-limit';
   static const _storageQuota = 'result-storage-quota';
   static const _maxFileSize = 'result-max-file-size';
   static const _fileStorage = 'result-file-storage';
@@ -76,6 +77,12 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
         _retention,
         label: l10n.settingsRetentionTitle,
         description: l10n.settingsRetentionDescription,
+      ),
+      target(
+        _historyLimit,
+        label: l10n.settingsHistoryLimitTitle,
+        description: l10n.settingsHistoryLimitDescription,
+        keywords: l10n.settingsHistoryLimitKeywords,
       ),
       target(
         _storageQuota,
@@ -221,7 +228,13 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
           key: keys[_retention],
           highlighted: scope.isHighlighted(_retention),
           title: l10n.settingsRetentionTitle,
-          description: l10n.settingsRetentionDescription,
+          description: settings.retentionDays == 0
+              ? SettingsLimits.keptForeverHint(
+                  l10n,
+                  storageQuotaBytes: settings.storageQuotaBytes,
+                  historyLimit: settings.historyLimit,
+                )
+              : l10n.settingsRetentionDescription,
           scale: (header) => StopScale(
             key: const ValueKey<String>('settings-retention-scale'),
             header: header,
@@ -232,6 +245,25 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
             pending: controller.isPending(SettingsOperation.retention),
             onCommit: canChangeSetting(controller, SettingsOperation.retention)
                 ? _changeRetention
+                : null,
+          ),
+        ),
+        SettingRow(
+          key: keys[_historyLimit],
+          highlighted: scope.isHighlighted(_historyLimit),
+          title: l10n.settingsHistoryLimitTitle,
+          description: l10n.settingsHistoryLimitDescription,
+          scale: (header) => StopScale(
+            key: const ValueKey<String>('settings-history-limit-scale'),
+            header: header,
+            label: l10n.settingsHistoryLimitTitle,
+            stops: SettingsLimits.historyLimitStops(settings.historyLimit),
+            value: settings.historyLimit,
+            stopLabel: (count) => SettingsLimits.historyLimitLabel(l10n, count),
+            pending: controller.isPending(SettingsOperation.historyLimit),
+            onCommit:
+                canChangeSetting(controller, SettingsOperation.historyLimit)
+                ? _changeHistoryLimit
                 : null,
           ),
         ),
@@ -421,6 +453,25 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
       return;
     }
     if (screen.mounted) await controller.setRetentionDays(days);
+  }
+
+  Future<void> _changeHistoryLimit(int count) async {
+    final l10n = screen.l10n;
+    final current = controller.settings?.historyLimit;
+    if (current == null) return;
+    if (SettingsLimits.historyLimitTightens(from: current, to: count) &&
+        !await showDestructiveConfirmation(
+          screen,
+          icon: LucideIcons.trash2,
+          title: l10n.settingsHistoryLimitConfirmTitle,
+          message: l10n.settingsHistoryLimitConfirmMessage(
+            SettingsLimits.historyLimitLabel(l10n, count),
+          ),
+          confirmLabel: l10n.settingsLimitConfirmAction,
+        )) {
+      return;
+    }
+    if (screen.mounted) await controller.setHistoryLimit(count);
   }
 
   Future<void> _changeStorageQuota(int bytes) async {

@@ -138,8 +138,18 @@ class RuntimeSettingsRepository
           SecretUnlock.never => runtime.RuntimeSecretUnlock.never,
           null => null,
         },
+        appLock: switch (change.appLock) {
+          AppLock.off => runtime.RuntimeAppLock.off,
+          AppLock.immediately => runtime.RuntimeAppLock.immediately,
+          AppLock.oneMinute => runtime.RuntimeAppLock.oneMinute,
+          AppLock.fiveMinutes => runtime.RuntimeAppLock.fiveMinutes,
+          AppLock.fifteenMinutes => runtime.RuntimeAppLock.fifteenMinutes,
+          AppLock.oneHour => runtime.RuntimeAppLock.oneHour,
+          null => null,
+        },
         skipTransient: change.skipTransient,
         retentionDays: change.retentionDays,
+        historyLimit: change.historyLimit,
         storageQuotaBytes: change.storageQuotaBytes == null
             ? null
             : BigInt.from(change.storageQuotaBytes!),
@@ -337,6 +347,7 @@ class RuntimeSettingsRepository
     },
     maxFileSizeBytes: settings.maxFileSizeBytes.toInt(),
     retentionDays: settings.retentionDays,
+    historyLimit: settings.historyLimit,
     storageQuotaBytes: settings.storageQuotaBytes.toInt(),
     skipSecret: settings.skipSecret,
     secretUnlock: switch (settings.secretUnlock) {
@@ -349,6 +360,7 @@ class RuntimeSettingsRepository
       runtime.RuntimeSecretUnlock.oneHour => SecretUnlock.oneHour,
       runtime.RuntimeSecretUnlock.never => SecretUnlock.never,
     },
+    appLock: appLockFromRuntime(settings.appLock),
     skipTransient: settings.skipTransient,
     excludedAppIds: List.unmodifiable(settings.excludedAppIds),
     lanVisibility: settings.lanVisibility,
@@ -374,3 +386,12 @@ class RuntimeSettingsRepository
     },
   );
 }
+
+AppLock appLockFromRuntime(runtime.RuntimeAppLock lock) => switch (lock) {
+  runtime.RuntimeAppLock.off => AppLock.off,
+  runtime.RuntimeAppLock.immediately => AppLock.immediately,
+  runtime.RuntimeAppLock.oneMinute => AppLock.oneMinute,
+  runtime.RuntimeAppLock.fiveMinutes => AppLock.fiveMinutes,
+  runtime.RuntimeAppLock.fifteenMinutes => AppLock.fifteenMinutes,
+  runtime.RuntimeAppLock.oneHour => AppLock.oneHour,
+};

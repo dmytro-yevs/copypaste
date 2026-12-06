@@ -26,6 +26,7 @@ pub mod history_error;
 pub mod history_item;
 pub mod image_preview;
 pub mod ingest;
+pub mod portable_backup;
 pub mod representations;
 pub mod retention;
 pub mod rich_preview;

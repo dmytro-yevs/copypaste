@@ -169,6 +169,9 @@ class AppLocalizationsIt extends AppLocalizations {
       'Backup crittografato di CopyPaste';
 
   @override
+  String get settingsPortableBackupFileType => 'Backup portatile di CopyPaste';
+
+  @override
   String get settingsRuntimeNotificationImage => 'Immagine';
 
   @override
@@ -1486,6 +1489,46 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsRetentionForever => 'Conserva per sempre';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Gli elementi non fissati vengono rimossi solo oltre $quota.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Gli elementi non fissati vengono rimossi solo oltre $quota o $items.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Limite di elementi';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Numero massimo di elementi conservati nella cronologia.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'elementi numero massimo items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Nessun limite';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString elementi',
+      many: '$countString elementi',
+      one: '$countString elemento',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Quota di archiviazione';
 
   @override
@@ -1613,6 +1656,131 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsRestoreFailed => 'Impossibile ripristinare il backup.';
+
+  @override
+  String get settingsPortableBackupTitle => 'Backup portatile';
+
+  @override
+  String get settingsPortableBackupDescription =>
+      'Protetto da passphrase; si ripristina su qualsiasi dispositivo.';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      'portatile passphrase spostare trasferire nuovo dispositivo ripristinare pianificare portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => 'Ripristina backup portatile';
+
+  @override
+  String get settingsPortableRestoreDescription =>
+      'Aggiunge a questo dispositivo gli elementi di un backup portatile.';
+
+  @override
+  String get settingsPortableBackupDialogTitle => 'Imposta una passphrase';
+
+  @override
+  String get settingsPortableBackupDialogMessage =>
+      'Serve per ripristinare. Non è recuperabile.';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => 'Inserisci la passphrase';
+
+  @override
+  String get settingsPassphraseField => 'Passphrase';
+
+  @override
+  String get settingsPassphraseRepeatField => 'Ripeti la passphrase';
+
+  @override
+  String get settingsPassphraseMismatch => 'Le passphrase non corrispondono.';
+
+  @override
+  String get settingsPortableBackupFailed =>
+      'Impossibile creare il backup portatile.';
+
+  @override
+  String get settingsPortableRestoreFailed =>
+      'Impossibile ripristinare il backup portatile.';
+
+  @override
+  String get settingsPortableWrongPassphrase =>
+      'La passphrase non apre questo backup.';
+
+  @override
+  String get settingsPortableDamaged => 'Il file di backup è danneggiato.';
+
+  @override
+  String get settingsPortableNotBackup =>
+      'Non è un backup portatile di CopyPaste.';
+
+  @override
+  String get settingsPortableNewer =>
+      'Creato da un CopyPaste più recente. Aggiorna per ripristinarlo.';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Aggiunti $countString elementi',
+      many: 'Aggiunti $countString elementi',
+      one: 'Aggiunto $countString elemento',
+      zero: 'Niente di nuovo da aggiungere',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => 'Backup pianificati';
+
+  @override
+  String get settingsBackupScheduleDescription =>
+      'Backup portatili in una cartella a scelta.';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return 'Ultimo backup: $date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => 'Nessun backup ancora';
+
+  @override
+  String get settingsBackupScheduleFailed =>
+      'Ultimo backup non riuscito. Controlla la cartella.';
+
+  @override
+  String get settingsBackupIntervalOff => 'Disattivati';
+
+  @override
+  String get settingsBackupIntervalDaily => 'Ogni giorno';
+
+  @override
+  String get settingsBackupIntervalWeekly => 'Ogni settimana';
+
+  @override
+  String get settingsBackupFolderTitle => 'Cartella dei backup';
+
+  @override
+  String get settingsBackupKeepTitle => 'Copie da conservare';
+
+  @override
+  String get settingsBackupKeepDescription =>
+      'Le copie pianificate più vecchie vengono eliminate.';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => 'Attiva i backup pianificati';
+
+  @override
+  String get settingsBackupScheduleDialogMessage =>
+      'Le copie usano questa passphrase. Serve per ripristinare.';
+
+  @override
+  String get settingsBackupScheduleAction => 'Attiva';
 
   @override
   String get settingsSyncSwitchTitle => 'Sincronizzazione';
@@ -1773,6 +1941,37 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => 'Mai';
+
+  @override
+  String get settingsAppLockTitle => 'Blocco app';
+
+  @override
+  String get settingsAppLockDescription =>
+      'Quando CopyPaste chiede impronta o password all\'apertura.';
+
+  @override
+  String get settingsAppLockKeywords =>
+      'app blocco password impronta biometria aprire proteggere app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => 'Disattivato';
+
+  @override
+  String get settingsAppLockImmediately => 'Ogni volta';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Dopo $count minuti',
+      one: 'Dopo 1 minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => 'Dopo 1 ora';
 
   @override
   String get settingsSkipTransientTitle => 'Ignora appunti temporanei';
@@ -2816,7 +3015,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Impossibile salvare la modifica del tag. Usa un nome univoco di massimo 64 caratteri e seleziona elementi fissati.';
+      'Impossibile salvare la modifica del tag. Usa un nome univoco di massimo 64 caratteri (al massimo 500 tag) e seleziona elementi fissati.';
 
   @override
   String get historyTags => 'Tag';
@@ -4065,6 +4264,24 @@ class AppLocalizationsIt extends AppLocalizations {
   }
 
   @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': 'sbloccare CopyPaste',
+      'other': 'Sblocca CopyPaste',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste è bloccato';
+
+  @override
+  String get appLockMessage => 'Sblocca per vedere la cronologia.';
+
+  @override
+  String get appLockUnlock => 'Sblocca';
+
+  @override
   String get commonOn => 'Attivato';
 
   @override
@@ -4203,6 +4420,15 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'Nuova quota: $size. Gli elementi non fissati più vecchi oltre la quota vengono eliminati definitivamente.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle =>
+      'Ridurre il limite di elementi?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Nuovo limite: $limit. Gli elementi non fissati più vecchi oltre il limite vengono eliminati definitivamente.';
   }
 
   @override
@@ -5087,7 +5313,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get snippetsClipTooLarge =>
-      'Troppo grande per essere modificato. Questo elemento si apre in sola lettura.';
+      'Oltre 256 KB: questo elemento si apre in sola lettura.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Continua';
@@ -6646,6 +6872,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Troppi tentativi. Attendi un momento e riprova.';
+
+  @override
+  String get errorPairingLimit =>
+      'Si possono associare fino a 16 dispositivi. Rimuovine prima uno.';
 
   @override
   String devicesSyncFailedWith(String devices) {

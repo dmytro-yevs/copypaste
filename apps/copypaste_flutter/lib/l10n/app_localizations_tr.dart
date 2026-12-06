@@ -167,6 +167,9 @@ class AppLocalizationsTr extends AppLocalizations {
       'CopyPaste şifreli yedeği';
 
   @override
+  String get settingsPortableBackupFileType => 'CopyPaste taşınabilir yedeği';
+
+  @override
   String get settingsRuntimeNotificationImage => 'Görüntü';
 
   @override
@@ -1462,6 +1465,45 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsRetentionForever => 'Süresiz sakla';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Sabitlenmemiş öğeler yalnızca $quota aşılınca kaldırılır.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Sabitlenmemiş öğeler yalnızca $quota veya $items aşılınca kaldırılır.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Öğe sınırı';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Geçmişte tutulacak en fazla öğe sayısı.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'öğe sayı en fazla items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Sınır yok';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString öğe',
+      one: '$countString öğe',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Depolama kotası';
 
   @override
@@ -1588,6 +1630,131 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsRestoreFailed => 'Yedek geri yüklenemedi.';
+
+  @override
+  String get settingsPortableBackupTitle => 'Taşınabilir yedek';
+
+  @override
+  String get settingsPortableBackupDescription =>
+      'Parola öbeğiyle korunur; her cihazda geri yüklenir.';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      'taşınabilir parola taşı aktar yeni cihaz geri yükle zamanla portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => 'Taşınabilir yedeği geri yükle';
+
+  @override
+  String get settingsPortableRestoreDescription =>
+      'Taşınabilir bir yedeğin öğelerini bu cihaza ekler.';
+
+  @override
+  String get settingsPortableBackupDialogTitle =>
+      'Yedek parola öbeğini belirle';
+
+  @override
+  String get settingsPortableBackupDialogMessage =>
+      'Geri yüklemek için gerekir. Kurtarılamaz.';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => 'Yedek parola öbeğini girin';
+
+  @override
+  String get settingsPassphraseField => 'Parola öbeği';
+
+  @override
+  String get settingsPassphraseRepeatField => 'Parola öbeğini yineleyin';
+
+  @override
+  String get settingsPassphraseMismatch => 'Parola öbekleri eşleşmiyor.';
+
+  @override
+  String get settingsPortableBackupFailed =>
+      'Taşınabilir yedek oluşturulamadı.';
+
+  @override
+  String get settingsPortableRestoreFailed =>
+      'Taşınabilir yedek geri yüklenemedi.';
+
+  @override
+  String get settingsPortableWrongPassphrase =>
+      'Parola öbeği bu yedeği açmıyor.';
+
+  @override
+  String get settingsPortableDamaged => 'Yedek dosyası bozuk.';
+
+  @override
+  String get settingsPortableNotBackup =>
+      'Bu bir CopyPaste taşınabilir yedeği değil.';
+
+  @override
+  String get settingsPortableNewer =>
+      'Daha yeni bir CopyPaste ile oluşturuldu. Geri yüklemek için güncelleyin.';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString öğe eklendi',
+      one: '$countString öğe eklendi',
+      zero: 'Eklenecek yeni öğe yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => 'Zamanlanmış yedekler';
+
+  @override
+  String get settingsBackupScheduleDescription =>
+      'Seçtiğiniz klasöre taşınabilir yedekler.';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return 'Son yedek: $date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => 'Henüz yedek yok';
+
+  @override
+  String get settingsBackupScheduleFailed =>
+      'Son yedek başarısız oldu. Klasörü denetleyin.';
+
+  @override
+  String get settingsBackupIntervalOff => 'Kapalı';
+
+  @override
+  String get settingsBackupIntervalDaily => 'Günlük';
+
+  @override
+  String get settingsBackupIntervalWeekly => 'Haftalık';
+
+  @override
+  String get settingsBackupFolderTitle => 'Yedek klasörü';
+
+  @override
+  String get settingsBackupKeepTitle => 'Saklanacak kopya';
+
+  @override
+  String get settingsBackupKeepDescription =>
+      'Eski zamanlanmış kopyalar silinir.';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => 'Zamanlanmış yedekleri aç';
+
+  @override
+  String get settingsBackupScheduleDialogMessage =>
+      'Kopyalar bu parola öbeğini kullanır. Geri yüklemek için gerekir.';
+
+  @override
+  String get settingsBackupScheduleAction => 'Aç';
 
   @override
   String get settingsSyncSwitchTitle => 'Senkronizasyon';
@@ -1747,6 +1914,37 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => 'Asla';
+
+  @override
+  String get settingsAppLockTitle => 'Uygulama kilidi';
+
+  @override
+  String get settingsAppLockDescription =>
+      'CopyPaste açılırken parmak izi veya parola istediği zaman.';
+
+  @override
+  String get settingsAppLockKeywords =>
+      'uygulama kilit parola parmak izi biyometri aç koru app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => 'Kapalı';
+
+  @override
+  String get settingsAppLockImmediately => 'Her seferinde';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count dakika sonra',
+      one: '1 dakika sonra',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => '1 saat sonra';
 
   @override
   String get settingsSkipTransientTitle => 'Geçici pano içeriğini atla';
@@ -2757,7 +2955,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Etiket değişikliği kaydedilemedi. En fazla 64 karakterlik benzersiz bir ad kullanın ve sabitlenmiş öğeleri seçin.';
+      'Etiket değişikliği kaydedilemedi. En fazla 64 karakterlik benzersiz bir ad kullanın (en fazla 500 etiket) ve sabitlenmiş öğeleri seçin.';
 
   @override
   String get historyTags => 'Etiketler';
@@ -3972,6 +4170,24 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': 'CopyPaste kilidini açmaya',
+      'other': 'CopyPaste kilidini aç',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste kilitli';
+
+  @override
+  String get appLockMessage => 'Geçmişi görmek için kilidi açın.';
+
+  @override
+  String get appLockUnlock => 'Kilidi aç';
+
+  @override
   String get commonOn => 'Açık';
 
   @override
@@ -4107,6 +4323,14 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'Yeni kota: $size. Kotayı aşan en eski sabitlenmemiş öğeler kalıcı olarak silinir.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => 'Öğe sınırı düşürülsün mü?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Yeni sınır: $limit. Sınırı aşan en eski sabitlenmemiş öğeler kalıcı olarak silinir.';
   }
 
   @override
@@ -4964,7 +5188,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get snippetsClipTooLarge =>
-      'Düzenlemek için çok büyük. Bu öğe salt okunur açılır.';
+      '256 KB\'yi aştığı için bu öğe salt okunur açılır.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Devam et';
@@ -6502,6 +6726,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Çok fazla deneme. Biraz bekleyip tekrar deneyin.';
+
+  @override
+  String get errorPairingLimit =>
+      'En fazla 16 cihaz eşlenebilir. Önce birini kaldırın.';
 
   @override
   String devicesSyncFailedWith(String devices) {

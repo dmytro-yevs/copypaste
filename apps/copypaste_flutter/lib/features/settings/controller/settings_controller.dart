@@ -12,9 +12,11 @@ import '../../../platform/notifications/capture_notification_preview.dart';
 import '../../../platform/security/screenshot_protection.dart';
 import '../../../shared/error_text.dart';
 import '../../history/controller/secret_access.dart';
+import '../models/backup_schedule.dart';
 import '../models/settings_models.dart';
 import 'settings_navigation_state.dart';
 import '../models/sync_status.dart';
+import '../repository/portable_backup_repository.dart';
 import '../repository/settings_repository.dart';
 
 class SettingsController extends ChangeNotifier {
@@ -30,6 +32,8 @@ class SettingsController extends ChangeNotifier {
         const MethodChannelScreenshotCapture(),
     BackgroundSync backgroundSync = const MethodChannelBackgroundSync(),
     SecretAccess? secretAccess,
+    PortableBackupRepository portableBackups =
+        const RuntimePortableBackupRepository(),
     this.captureRefreshInterval = const Duration(seconds: 3),
     this.backgroundCaptureStatusRequired = false,
   }) : _repository = repository,
@@ -39,7 +43,8 @@ class SettingsController extends ChangeNotifier {
        _screenshotProtection = screenshotProtection,
        _screenshotCapture = screenshotCapture,
        _backgroundSync = backgroundSync,
-       _secretAccess = secretAccess;
+       _secretAccess = secretAccess,
+       _portableBackups = portableBackups;
 
   final navigation = SettingsNavigationState();
 
@@ -62,6 +67,7 @@ class SettingsController extends ChangeNotifier {
   final SettingsRepository _repository;
   final SettingsFilePicker _filePicker;
   final SecretAccess? _secretAccess;
+  final PortableBackupRepository _portableBackups;
   final CaptureServiceControl _captureControl;
   final CaptureNotificationPort _notifications;
   final ScreenshotProtection _screenshotProtection;
@@ -170,8 +176,8 @@ class SettingsController extends ChangeNotifier {
   /// change; export, backup and restore exclude one another.
   bool canStart(SettingsOperation operation) {
     if (_disposed || _pending.contains(operation)) return false;
-    if (_pending.contains(SettingsOperation.restore)) return false;
-    if (operation == SettingsOperation.restore) return _pending.isEmpty;
+    if (_pending.any((pending) => pending.replacesHistory)) return false;
+    if (operation.replacesHistory) return _pending.isEmpty;
     return !operation.transfersHistory ||
         !_pending.any((pending) => pending.transfersHistory);
   }
@@ -281,6 +287,7 @@ class SettingsController extends ChangeNotifier {
       _loadState = SettingsLoadState.ready;
       _errorMessage = null;
       _watchHistoryChanges();
+      unawaited(refreshBackupSchedule());
       if (_repository case final CaptureEventsRepository captureEvents) {
         _captureStateSubscription ??= captureEvents.captureEvents().listen(
           _acceptCaptureEvent,
@@ -380,6 +387,11 @@ class SettingsController extends ChangeNotifier {
   Future<bool> setRetentionDays(int value) => _update(
     SettingsOperation.retention,
     () => RuntimeSettingsChange(retentionDays: value),
+  );
+
+  Future<bool> setHistoryLimit(int value) => _update(
+    SettingsOperation.historyLimit,
+    () => RuntimeSettingsChange(historyLimit: value),
   );
 
   Future<bool> setStorageQuotaBytes(int value) => _update(
@@ -519,6 +531,11 @@ class SettingsController extends ChangeNotifier {
     );
   }
 
+  Future<bool> setAppLock(AppLock value) => _update(
+    SettingsOperation.appLock,
+    () => RuntimeSettingsChange(appLock: value),
+  );
+
   Future<bool> setLogLevel(RuntimeLogLevel value) => _update(
     SettingsOperation.logLevel,
     () => RuntimeSettingsChange(logLevel: value),
@@ -604,6 +621,80 @@ class SettingsController extends ChangeNotifier {
     });
     return completed ? result : null;
   }
+
+  /// A backup any device restores with [passphrase]. Null when the chooser
+  /// was cancelled or the backup failed.
+  Future<BackupResult?> createPortableBackup(String passphrase) async {
+    final path = await _filePicker.choosePortableBackupPath();
+    if (path == null) return null;
+    BackupResult? result;
+    final completed = await _run(SettingsOperation.portableBackup, () async {
+      final size = await _tracked(
+        DataTransferKind.portableBackup,
+        (onProgress) =>
+            _portableBackups.backup(path, passphrase, onProgress: onProgress),
+      );
+      result = BackupResult(sizeBytes: size);
+      if (_disposed) return;
+      await _filePicker.presentCreatedFile(
+        path,
+        mimeType: 'application/octet-stream',
+      );
+    });
+    return completed ? result : null;
+  }
+
+  Future<String?> choosePortableRestorePath() =>
+      _filePicker.choosePortableRestorePath();
+
+  /// Adds the portable backup at [path] to this history and takes on the
+  /// settings it carried. Answers the records added, or null on failure.
+  Future<int?> restorePortableBackup(String path, String passphrase) async {
+    int? added;
+    final completed = await _run(SettingsOperation.portableRestore, () async {
+      added = await _tracked(
+        DataTransferKind.portableRestore,
+        (onProgress) =>
+            _portableBackups.restore(path, passphrase, onProgress: onProgress),
+      );
+    });
+    if (completed) unawaited(_refreshSettings());
+    return completed ? added : null;
+  }
+
+  /// Scheduled portable backups; null until read.
+  BackupSchedule? get backupSchedule => _backupSchedule;
+  BackupSchedule? _backupSchedule;
+
+  Future<void> refreshBackupSchedule() async {
+    try {
+      final schedule = await _portableBackups.schedule();
+      if (_disposed) return;
+      _backupSchedule = schedule;
+      _notify();
+    } catch (_) {
+      // The row keeps its last known state.
+    }
+  }
+
+  Future<String?> chooseBackupFolder() => _filePicker.chooseFolder();
+
+  /// Replaces the schedule. [passphrase] replaces the key copies use, and
+  /// turning the schedule on needs one the first time.
+  Future<bool> setBackupSchedule({
+    required BackupInterval interval,
+    String? folder,
+    int? keep,
+    String? passphrase,
+  }) => _run(SettingsOperation.backupSchedule, () async {
+    final current = _backupSchedule ?? const BackupSchedule();
+    _backupSchedule = await _portableBackups.setSchedule(
+      interval: interval,
+      folder: folder ?? current.folder,
+      keep: keep ?? current.keep,
+      passphrase: passphrase,
+    );
+  });
 
   /// Returns null when the native picker is cancelled without restoring.
   Future<bool?> restoreBackup() async {
@@ -728,6 +819,7 @@ class SettingsController extends ChangeNotifier {
     if (active) {
       unawaited(_refreshSettings());
       unawaited(_refreshBackgroundSync());
+      unawaited(refreshBackupSchedule());
     }
     _presentationEpoch++;
     _updateCapturePush();
@@ -1200,6 +1292,16 @@ class SettingsController extends ChangeNotifier {
     if (error.code != 'invalid_request') return null;
 
     return switch (error.message) {
+      'the passphrase does not open this backup' =>
+        AppStrings.current.settingsPortableWrongPassphrase,
+      'the backup file is damaged' =>
+        AppStrings.current.settingsPortableDamaged,
+      'that file is not a portable CopyPaste backup' =>
+        AppStrings.current.settingsPortableNotBackup,
+      'the backup was made by a newer version of CopyPaste' =>
+        AppStrings.current.settingsPortableNewer,
+      'a backup passphrase needs at least 12 characters' =>
+        AppStrings.current.devicesPassphraseTooShort,
       'excluded_app_bundle_ids contains an entry that is empty or too long' =>
         AppStrings.current.settingsRuntimeExcludedAppIdInvalid,
       'excluded_app_bundle_ids has too many entries; at most 256 are allowed' =>

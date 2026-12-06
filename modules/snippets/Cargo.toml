@@ -16,6 +16,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 copypaste-module-sdk = { path = "../../crates/copypaste-module-sdk" }
+copypaste-seal = { path = "../../crates/copypaste-seal" }
 copypaste-template = { path = "../../crates/copypaste-template" }
 copypaste-transform = { path = "../../crates/copypaste-transform" }
 serde = { version = "1", features = ["derive"] }
@@ -27,8 +28,6 @@ uuid = { version = "1", features = ["v4"] }
 unicode-segmentation = "1"
 icu_casemap = { version = "2.2.0", default-features = false, features = ["compiled_data"] }
 icu_normalizer = { version = "2.2.0", default-features = false, features = ["compiled_data"] }
-argon2 = "0.5"
-chacha20poly1305 = { version = "0.10", features = ["stream"] }
 zeroize = { version = "1.7", features = ["derive"] }
 csv = "1.4.0"
 jiff = { version = "0.2.38", default-features = false, features = ["std", "tz-system", "tz-fat", "tzdb-zoneinfo", "tzdb-concatenated", "tzdb-bundle-platform"] }

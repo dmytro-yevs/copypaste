@@ -6,6 +6,8 @@ import 'l10n/l10n.dart';
 
 import 'platform/lifecycle/application_restarter.dart';
 
+import 'features/app_lock/controller/app_lock_controller.dart';
+import 'features/app_lock/repository/app_lock_repository.dart';
 import 'features/modules/controller/module_prompt_controller.dart';
 import 'features/modules/repository/runtime_module_prompts_repository.dart';
 import 'features/modules/repository/system_module_prompt_notifier.dart';
@@ -245,9 +247,15 @@ Future<void> quickPasteMain() async {
     systemAccent: MethodChannelSystemAccentHost(),
   );
   await Future.wait([appearance.start(), confirmSingleDelete.load()]);
+  final controller = createController();
   runApp(
     QuickPasteApp(
-      controller: createController(),
+      controller: controller,
+      appLock: AppLockController(
+        repository: const RuntimeAppLockRepository(),
+        authenticator: MethodChannelDeviceAuthenticator(),
+        visible: QuickPastePresentation(controller),
+      ),
       language: language,
       appearance: appearance,
       windowMaterial: _startWindowMaterial(
@@ -352,6 +360,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
   AppFeatures? _features;
   SettingsController? _settingsController;
   StorageMaintenanceController? _storage;
+  AppLockController? _appLock;
   ModulesController? _modulesController;
 
   /// What module views in this window use from the app.
@@ -599,6 +608,11 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
         _storage = StorageMaintenanceController(
           repository: RuntimeStorageMaintenanceRepository(),
         );
+        _appLock = AppLockController(
+          repository: const RuntimeAppLockRepository(),
+          authenticator: MethodChannelDeviceAuthenticator(),
+          visible: _visibility,
+        );
         _createQuickPaste();
         _features = _createFeatures();
       });
@@ -763,6 +777,8 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
     settingsController?.dispose();
     _storage?.dispose();
     _storage = null;
+    _appLock?.dispose();
+    _appLock = null;
     _desktopWindow?.setCaptureToggle(null);
     unawaited(
       _desktopWindow?.updateCaptureState(
@@ -1065,6 +1081,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
       modulePrompts: _modulePrompts,
       appUpdateController: _appUpdateController,
       desktopWindow: _desktopWindow,
+      appLock: _appLock,
       runtimeStarting:
           _runtimeState == _RuntimeState.starting ||
           _runtimeState == _RuntimeState.idle,

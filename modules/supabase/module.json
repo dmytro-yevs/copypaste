@@ -4,7 +4,7 @@
   "id": "copypaste.supabase",
   "title": "Supabase Sync",
   "description": "Sync encrypted clipboard history across macOS, Android, and Windows with your Supabase project.",
-  "version": "0.1.32",
+  "version": "0.1.33",
   "app_versions": ">=0.1.7, <2.0.0",
   "supported_platforms": [
     "macos",
@@ -87,6 +87,49 @@
       ]
     },
     {
+      "id": "forgot-password",
+      "title": "Forgot password",
+      "description": "Email a code for setting a new account password.",
+      "arguments": [
+        {
+          "id": "email",
+          "title": "Email",
+          "kind": "text",
+          "default": "",
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "reset-password",
+      "title": "Reset password",
+      "description": "Set a new account password with the emailed code.",
+      "arguments": [
+        {
+          "id": "email",
+          "title": "Email",
+          "kind": "text",
+          "default": "",
+          "required": true
+        },
+        {
+          "id": "code",
+          "title": "Code from the email",
+          "kind": "text",
+          "default": "",
+          "required": true
+        },
+        {
+          "id": "password",
+          "title": "New account password",
+          "kind": "text",
+          "default": "",
+          "required": true,
+          "secret": true
+        }
+      ]
+    },
+    {
       "id": "sync-now",
       "title": "Sync now",
       "description": "Upload and download eligible history now."
@@ -115,6 +158,36 @@
       "id": "sign-out",
       "title": "Sign out",
       "description": "Forget the account session and sync key on this device."
+    },
+    {
+      "id": "delete-cloud-data",
+      "title": "Delete cloud data",
+      "description": "Remove synced history and files from the server.",
+      "arguments": [
+        {
+          "id": "password",
+          "title": "Account password",
+          "kind": "text",
+          "default": "",
+          "required": true,
+          "secret": true
+        }
+      ]
+    },
+    {
+      "id": "delete-account",
+      "title": "Delete account",
+      "description": "Delete the account and its cloud data. This cannot be undone.",
+      "arguments": [
+        {
+          "id": "password",
+          "title": "Account password",
+          "kind": "text",
+          "default": "",
+          "required": true,
+          "secret": true
+        }
+      ]
     }
   ],
   "preferences": [

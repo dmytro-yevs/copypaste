@@ -25,6 +25,22 @@ Clips stay in Supabase for 24 hours. The project's migrations schedule that
 clean-up with the pg_cron extension; enable it before applying them. The schema
 audit (`supabase/tests/01_schema_audit.sql`) fails while it is not scheduled.
 
+## Password and account
+
+- **Forgot password** emails a code; **Reset password** sets a new password with
+  it. Your other devices then need the new password to sign in again.
+- **Delete cloud data** removes this account's synced clips, files and device
+  keys from Supabase. Devices that stay signed in keep syncing new clips.
+- **Delete account** removes the cloud data and the account, then signs this
+  device out. Local history stays on every device.
+
+Both deletions ask for the account password and cannot be undone.
+
+Your project needs the migrations in `supabase/migrations`, and its
+**Authentication → Email Templates → Reset Password** template must include the
+code, for example `Your code: {{ .Token }}`. The local development stack uses
+`supabase/templates/recovery.html`.
+
 ## What your Supabase project can see
 
 Each clip is encrypted together with its content type, file name, MIME type,

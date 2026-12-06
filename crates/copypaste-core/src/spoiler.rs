@@ -1,11 +1,12 @@
 //! Temporary local presentation state shared by all clients of one runtime:
-//! which secret clips are revealed and whether secret clips are unlocked.
+//! which secret clips are revealed, whether secret clips are unlocked, and
+//! whether the app itself is open under the app lock.
 
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 use std::time::Instant;
 
-use copypaste_ipc::SecretUnlock;
+use copypaste_ipc::{AppLock, SecretUnlock};
 
 #[derive(Default)]
 pub struct Spoilers(Mutex<State>);
@@ -15,6 +16,8 @@ struct State {
     revision: u64,
     revealed: BTreeSet<String>,
     access: Access,
+    /// When the open app was last used; `None` while the app lock holds.
+    app_used: Option<Instant>,
 }
 
 #[derive(Clone, Copy, Default, PartialEq, Eq)]
@@ -120,11 +123,58 @@ impl Spoilers {
         (state.snapshot(unlock, now), changed, expires)
     }
 
-    /// Ends the unlock and conceals every clip.
+    /// Ends the unlock, conceals every clip and locks the app: the device
+    /// slept, locked its screen or switched sessions.
     pub fn lock(&self, unlock: SecretUnlock, now: Instant) -> (SpoilerSnapshot, bool) {
         let mut state = self.state();
+        let app = state.app_used.take().is_some();
         let changed = state.close();
-        (state.snapshot(unlock, now), changed)
+        if app && !changed {
+            state.revision += 1;
+        }
+        (state.snapshot(unlock, now), changed || app)
+    }
+
+    /// Whether opening the app asks the device owner first.
+    pub fn app_locked(&self, lock: AppLock, now: Instant) -> bool {
+        if lock == AppLock::Off {
+            return false;
+        }
+        self.state().app_used.is_none_or(|used| {
+            lock.idle()
+                .is_some_and(|idle| now.saturating_duration_since(used) > idle)
+        })
+    }
+
+    /// The device owner verified to open the app. Answers whether that
+    /// changed what clients show.
+    pub fn unlock_app(&self, now: Instant) -> bool {
+        let mut state = self.state();
+        let changed = state.app_used.is_none();
+        state.app_used = Some(now);
+        if changed {
+            state.revision += 1;
+        }
+        changed
+    }
+
+    /// The open app was used, which restarts its idle time. A lock that
+    /// already ran out stays locked.
+    pub fn use_app(&self, lock: AppLock, now: Instant) {
+        if self.app_locked(lock, now) {
+            return;
+        }
+        self.state().app_used = Some(now);
+    }
+
+    /// Locks the app now. Answers whether it was open.
+    pub fn lock_app(&self) -> bool {
+        let mut state = self.state();
+        let changed = state.app_used.take().is_some();
+        if changed {
+            state.revision += 1;
+        }
+        changed
     }
 
     /// Locks after the unlock choice changed. Always advances, because the
@@ -194,6 +244,30 @@ mod tests {
         assert!(state.snapshot(SecretUnlock::FiveMinutes, later).locked);
         assert!(state.expire(later));
         assert!(!state.expire(later));
+    }
+
+    /// The app lock opens on verification, runs out after the idle time
+    /// without use, and closes with the device whatever the time.
+    #[test]
+    fn the_app_lock_holds_for_its_idle_time_and_closes_with_the_device() {
+        let now = Instant::now();
+        let five = copypaste_ipc::AppLock::FiveMinutes;
+        let state = Spoilers::default();
+        assert!(!state.app_locked(copypaste_ipc::AppLock::Off, now));
+        assert!(state.app_locked(five, now));
+
+        assert!(state.unlock_app(now));
+        assert!(!state.app_locked(five, now + Duration::from_secs(240)));
+        state.use_app(five, now + Duration::from_secs(240));
+        assert!(!state.app_locked(five, now + Duration::from_secs(480)));
+        assert!(state.app_locked(five, now + Duration::from_secs(600)));
+
+        let hiding = copypaste_ipc::AppLock::Immediately;
+        state.unlock_app(now);
+        assert!(!state.app_locked(hiding, now + Duration::from_secs(86_400)));
+        assert!(state.lock(SESSION, now).1, "a device lock wakes clients");
+        assert!(state.app_locked(five, now));
+        assert!(state.app_locked(hiding, now));
     }
 
     #[test]

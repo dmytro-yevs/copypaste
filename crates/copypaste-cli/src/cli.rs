@@ -236,22 +236,32 @@ pub(crate) enum Command {
     /// Copy the encrypted database to a file.
     ///
     /// The backup is readable only with this device's key, and only by this
-    /// user. It will not overwrite an existing file.
+    /// user. With --portable it is sealed with a passphrase read from the
+    /// first line of standard input instead, and any device can restore it.
+    /// It will not overwrite an existing file.
     Backup {
         /// Where to write the backup.
         dest: PathBuf,
+        /// Seal with a passphrase (at least 12 characters) piped on stdin.
+        #[arg(long)]
+        portable: bool,
     },
 
     /// Replace this device's history with a backup.
     ///
     /// The backup is checked against this device's key before anything is
-    /// replaced, so a damaged or foreign file leaves history untouched.
+    /// replaced, so a damaged or foreign file leaves history untouched. With
+    /// --portable the backup's clips are added to this history instead, and
+    /// its passphrase is read from the first line of standard input.
     Restore {
         /// The backup to read.
         src: PathBuf,
         /// Skip the confirmation prompt.
         #[arg(long)]
         yes: bool,
+        /// Add a passphrase-sealed backup's clips; nothing is replaced.
+        #[arg(long)]
+        portable: bool,
     },
 
     /// Read or change the daemon's settings.
@@ -299,6 +309,7 @@ pub(crate) enum ConfigAction {
         #[arg(long)]
         poll_interval_ms: Option<u64>,
         /// How many items to keep before evicting the oldest unpinned ones.
+        /// 0 keeps every item.
         #[arg(long)]
         history_limit: Option<u32>,
         /// Maximum bytes held by unpinned items. Minimum: 50 MiB.

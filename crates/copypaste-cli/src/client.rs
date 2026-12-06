@@ -74,8 +74,9 @@ impl Connection {
         Ok(Self::from_stream(stream))
     }
 
-    async fn call(&mut self, method: Method, deadline: Instant) -> Result<Response, CliError> {
+    async fn call(&mut self, method: Method, mut deadline: Instant) -> Result<Response, CliError> {
         let id = next_id();
+        let streams = method.streams_progress();
         let request = Request {
             id,
             protocol_version: PROTOCOL_VERSION,
@@ -88,16 +89,24 @@ impl Connection {
             .await?
             .map_err(|_| CliError::DaemonUnreachable)?;
 
-        let line = match before(deadline, self.framed.next()).await? {
-            Some(Ok(line)) => line,
-            // A dropped connection with no reply is the daemon's read-timeout
-            // behaviour, and is indistinguishable from it having gone away.
-            Some(Err(_)) | None => return Err(CliError::DaemonUnreachable),
+        let response = loop {
+            let line = match before(deadline, self.framed.next()).await? {
+                Some(Ok(line)) => line,
+                // A dropped connection with no reply is the daemon's read-timeout
+                // behaviour, and is indistinguishable from it having gone away.
+                Some(Err(_)) | None => return Err(CliError::DaemonUnreachable),
+            };
+            let response: Response = serde_json::from_str(&line).map_err(|e| {
+                CliError::local(format!("could not understand the daemon's reply: {e}"))
+            })?;
+            // A streamed operation reports progress before its reply; each
+            // report shows it is still working, so the budget restarts.
+            if streams && response.ok && matches!(response.data, Some(ResponseData::Progress(_))) {
+                deadline = Instant::now() + TRANSFER_TIMEOUT;
+                continue;
+            }
+            break response;
         };
-
-        let response: Response = serde_json::from_str(&line).map_err(|e| {
-            CliError::local(format!("could not understand the daemon's reply: {e}"))
-        })?;
 
         if response.id != id {
             return Err(CliError::local(format!(
@@ -475,6 +484,14 @@ pub fn expect_backup(data: Option<ResponseData>) -> Result<BackupData, CliError>
     match data {
         Some(ResponseData::Backup(backup)) => Ok(backup),
         _ => Err(shape_error("a backup result")),
+    }
+}
+
+/// A response that must carry a count.
+pub fn expect_count(data: Option<ResponseData>) -> Result<u64, CliError> {
+    match data {
+        Some(ResponseData::Count(count)) => Ok(count),
+        _ => Err(shape_error("a count")),
     }
 }
 

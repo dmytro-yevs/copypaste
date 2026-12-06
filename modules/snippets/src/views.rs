@@ -936,7 +936,11 @@ pub(crate) fn import_form(
                     "file",
                     strings.get("snippetsImportFileType"),
                     ModuleFieldValue::File {
-                        accepted_extensions: vec!["copypaste-snippets".into(), "json".into(), "csv".into()],
+                        accepted_extensions: vec![
+                            "copypaste-snippets".into(),
+                            "json".into(),
+                            "csv".into(),
+                        ],
                         required: true,
                         max_bytes: crate::bundle::MAX_IMPORT_BYTES,
                     },

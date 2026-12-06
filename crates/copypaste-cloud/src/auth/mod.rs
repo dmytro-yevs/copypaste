@@ -11,6 +11,9 @@
 //! POST /auth/v1/token?grant_type=password     -> Session
 //! POST /auth/v1/token?grant_type=refresh_token-> Session (rotated refresh token)
 //! POST /auth/v1/logout?scope=local            -> ()
+//! POST /auth/v1/recover                       -> () (code sent by email)
+//! POST /auth/v1/verify (type=recovery)        -> Session
+//! PUT  /auth/v1/user                          -> () (new password)
 //! ```
 //!
 //! Every request carries `apikey: <anon key>`. The bearer differs by call: the

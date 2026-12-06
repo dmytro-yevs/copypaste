@@ -19,8 +19,8 @@ use support::{decrypt_page, fill, keyring};
 const PAGE: u32 = 200;
 /// Row size for the fixtures: a URL, a paragraph, a stack frame.
 const ROW_BYTES: usize = 512;
-/// `ConfigData::history_limit` defaults to 10 000, so that is the deep end of
-/// what a user's list actually reaches.
+/// The item cap earlier builds applied, and the depth most lists stay within;
+/// with no item limit, only the storage quota bounds a list.
 const HISTORIES: [usize; 2] = [1_000, 10_000];
 
 /// The cursor `pages` pages into the list, and the rows of that page.

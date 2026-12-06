@@ -45,6 +45,13 @@ pub const MIN_DECODED_IMAGE_MB: u32 = 1;
 pub const POLL_INTERVAL_MIN_MS: u64 = 100;
 /// Slowest supported clipboard polling interval.
 pub const POLL_INTERVAL_MAX_MS: u64 = 5_000;
+/// A history limit of zero keeps every item; only the storage quota and the
+/// retention period evict.
+pub const NO_HISTORY_LIMIT: u32 = 0;
+/// The item cap earlier builds applied without showing it anywhere. A stored
+/// record holding exactly this value never chose it and is migrated to
+/// [`NO_HISTORY_LIMIT`].
+pub const LEGACY_DEFAULT_HISTORY_LIMIT: u32 = 10_000;
 
 const fn default_privacy_gate() -> bool {
     true
@@ -122,6 +129,36 @@ impl SecretUnlock {
             Self::ThirtyMinutes => 30,
             Self::OneHour => 60,
             Self::Always | Self::Session | Self::Never => return None,
+        };
+        Some(std::time::Duration::from_secs(minutes * 60))
+    }
+}
+
+/// When opening the app or Quick Paste asks the device owner to verify.
+/// Sleep and a screen lock always lock it again. **Live.**
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AppLock {
+    #[default]
+    Off,
+    /// Whenever the app hides; the app reports that.
+    Immediately,
+    OneMinute,
+    FiveMinutes,
+    FifteenMinutes,
+    OneHour,
+}
+
+impl AppLock {
+    /// How long the open app stays open without use; `None` when only
+    /// hiding, sleep or a screen lock close it.
+    pub fn idle(self) -> Option<std::time::Duration> {
+        let minutes = match self {
+            Self::Off | Self::Immediately => return None,
+            Self::OneMinute => 1,
+            Self::FiveMinutes => 5,
+            Self::FifteenMinutes => 15,
+            Self::OneHour => 60,
         };
         Some(std::time::Duration::from_secs(minutes * 60))
     }
@@ -246,7 +283,7 @@ pub struct ConfigData {
     /// How often the clipboard is polled, in milliseconds. **Live.**
     pub poll_interval_ms: u64,
     /// How many live items are kept before the oldest unpinned ones are
-    /// evicted. **Live.**
+    /// evicted; [`NO_HISTORY_LIMIT`] keeps every item. **Live.**
     pub history_limit: u32,
     /// Maximum bytes held by unpinned live ciphertext. **Live.**
     #[serde(default = "default_storage_quota_bytes")]
@@ -339,6 +376,9 @@ pub struct ConfigData {
 
     /// When secret clips ask the device owner to verify. **Live.**
     pub secret_unlock: SecretUnlock,
+
+    /// When the app and Quick Paste ask the device owner to verify. **Live.**
+    pub app_lock: AppLock,
 }
 
 impl Default for ConfigData {
@@ -348,7 +388,7 @@ impl Default for ConfigData {
             skip_secret: true,
             skip_transient: true,
             poll_interval_ms: 500,
-            history_limit: 10_000,
+            history_limit: NO_HISTORY_LIMIT,
             storage_quota_bytes: DEFAULT_STORAGE_QUOTA_BYTES,
             retention_days: 0,
             dedup_window_secs: 60,
@@ -373,6 +413,7 @@ impl Default for ConfigData {
             restore_clipboard_on_start: false,
             log_level: LogVerbosity::Info,
             secret_unlock: SecretUnlock::Session,
+            app_lock: AppLock::Off,
         }
     }
 }
@@ -424,7 +465,7 @@ fn range<T: PartialOrd + std::fmt::Display>(
 }
 
 /// Empty, an absolute path, or an Android tree URI, bounded and without NUL.
-fn valid_save_folder(folder: &str) -> bool {
+pub(crate) fn valid_save_folder(folder: &str) -> bool {
     folder.is_empty()
         || (folder.len() <= MAX_FILE_SAVE_FOLDER_BYTES
             && !folder.contains('\0')
@@ -496,6 +537,8 @@ pub struct ConfigPatch {
     pub log_level: Option<LogVerbosity>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub secret_unlock: Option<SecretUnlock>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_lock: Option<AppLock>,
 }
 
 impl ConfigPatch {
@@ -518,7 +561,11 @@ impl ConfigPatch {
             next.poll_interval_ms = range("poll_interval_ms", v, POLL_INTERVAL_MS)?;
         }
         if let Some(v) = self.history_limit {
-            next.history_limit = range("history_limit", v, HISTORY_LIMIT)?;
+            next.history_limit = if v == NO_HISTORY_LIMIT {
+                v
+            } else {
+                range("history_limit", v, HISTORY_LIMIT)?
+            };
         }
         if let Some(v) = self.storage_quota_bytes {
             next.storage_quota_bytes = range("storage_quota_bytes", v, STORAGE_QUOTA_BYTES)?;
@@ -621,6 +668,9 @@ impl ConfigPatch {
         if let Some(unlock) = self.secret_unlock {
             next.secret_unlock = unlock;
         }
+        if let Some(lock) = self.app_lock {
+            next.app_lock = lock;
+        }
         Ok(next)
     }
 }
@@ -657,6 +707,7 @@ impl From<&ConfigData> for ConfigPatch {
             restore_clipboard_on_start: Some(c.restore_clipboard_on_start),
             log_level: Some(c.log_level),
             secret_unlock: Some(c.secret_unlock),
+            app_lock: Some(c.app_lock),
         }
     }
 }
@@ -712,6 +763,7 @@ impl ConfigData {
             // The runtime log filter is swapped in place.
             ("log_level", Liveness::Live),
             ("secret_unlock", Liveness::Live),
+            ("app_lock", Liveness::Live),
         ]
     }
 

@@ -575,6 +575,13 @@ pub(crate) fn export_to_folder(
     Ok(location)
 }
 
+/// Removes a file [`export_to_folder`] created; missing ones are ignored.
+pub(crate) fn remove_from_folder(location: &str) {
+    if let Some(writer) = FOLDER_WRITER.get() {
+        writer.remove(location);
+    }
+}
+
 /// The saved copy of one member, re-verified against its authenticated offer.
 fn verified_download(
     store: &Store,

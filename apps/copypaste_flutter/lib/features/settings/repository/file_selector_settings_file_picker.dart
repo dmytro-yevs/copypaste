@@ -22,6 +22,11 @@ class FileSelectorSettingsFilePicker implements SettingsFilePicker {
     label: AppStrings.current.settingsRuntimeEncryptedBackupFileType,
     extensions: const <String>['copypaste-backup'],
   );
+  static XTypeGroup get _portable => XTypeGroup(
+    label: AppStrings.current.settingsPortableBackupFileType,
+    extensions: const <String>['copypaste-history'],
+  );
+
   @override
   Future<String?> chooseTextExportPath() async {
     if (Platform.isAndroid) {
@@ -54,6 +59,29 @@ class FileSelectorSettingsFilePicker implements SettingsFilePicker {
       return copy?.path;
     }
     return (await openFile(acceptedTypeGroups: [_backup]))?.path;
+  }
+
+  @override
+  Future<String?> choosePortableBackupPath() async {
+    if (Platform.isAndroid) {
+      return fileGateway.androidStagingPath('history.copypaste-history');
+    }
+    return (await getSaveLocation(
+      suggestedName: 'copypaste-history.copypaste-history',
+      acceptedTypeGroups: [_portable],
+    ))?.path;
+  }
+
+  @override
+  Future<String?> choosePortableRestorePath() async {
+    if (Platform.isAndroid) {
+      final copy = await SystemHistoryFilePicker.copyChosenAndroidDocument(
+        destination: (_) =>
+            fileGateway.androidStagingPath('restore.copypaste-history'),
+      );
+      return copy?.path;
+    }
+    return (await openFile(acceptedTypeGroups: [_portable]))?.path;
   }
 
   @override

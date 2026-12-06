@@ -146,7 +146,10 @@ pub(super) enum GrantKind {
     Password,
     /// `grant_type=refresh_token` — a rejection means the session is dead.
     Refresh,
-    /// A call authenticated by an existing access token (logout).
+    /// `POST /auth/v1/recover` and the recovery `verify` — a rejection means
+    /// the email or the code is wrong. GoTrue refuses a stale code with `403`.
+    Recovery,
+    /// A call authenticated by an existing access token (logout, password).
     Bearer,
 }
 
@@ -197,11 +200,11 @@ pub(super) async fn classify(response: Response, grant: GrantKind) -> Result<Str
     let grant_failure = matches!(
         status,
         StatusCode::BAD_REQUEST | StatusCode::UNPROCESSABLE_ENTITY | StatusCode::UNAUTHORIZED
-    );
+    ) || (grant == GrantKind::Recovery && status == StatusCode::FORBIDDEN);
     if grant_failure {
         match grant {
-            GrantKind::Password => {
-                tracing::debug!(status = code, detail = %detail, "password grant rejected");
+            GrantKind::Password | GrantKind::Recovery => {
+                tracing::debug!(status = code, detail = %detail, "credential grant rejected");
                 return Err(AuthError::InvalidCredentials);
             }
             GrantKind::Refresh if refresh_token_is_dead(&body) => {

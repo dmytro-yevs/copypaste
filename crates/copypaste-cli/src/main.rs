@@ -159,10 +159,25 @@ async fn run(cli: Cli) -> Result<(), CliError> {
         Command::Import { file } => Method::Import {
             items: read_export(file.as_deref())?.items,
         },
-        Command::Backup { dest } => Method::Backup {
+        Command::Backup {
+            dest,
+            portable: true,
+        } => Method::PortableBackupStream {
+            dest_path: dest.to_string_lossy().into_owned(),
+            passphrase: read_passphrase()?,
+        },
+        Command::Backup { dest, .. } => Method::Backup {
             dest_path: dest.to_string_lossy().into_owned(),
         },
-        Command::Restore { src, yes } => {
+        Command::Restore {
+            src,
+            portable: true,
+            ..
+        } => Method::PortableRestoreStream {
+            src_path: src.to_string_lossy().into_owned(),
+            passphrase: read_passphrase()?,
+        },
+        Command::Restore { src, yes, .. } => {
             // Restoring replaces every item on this device. A piped stdin is
             // not a decision (the privacy contract: data loss is the worst
             // outcome).
@@ -331,6 +346,22 @@ fn read_export(path: Option<&Path>) -> Result<ExportData, CliError> {
             "that file is not a CopyPaste export: {e}. Expected the JSON written by `copypaste export`."
         ))
     })
+}
+
+/// The first line of a piped stdin. A terminal would echo it, so it is
+/// refused there.
+fn read_passphrase() -> Result<String, CliError> {
+    let stdin = std::io::stdin();
+    if stdin.is_terminal() {
+        return Err(CliError::local(
+            "pipe the backup passphrase on standard input; a terminal would show it",
+        ));
+    }
+    let mut line = String::new();
+    stdin
+        .read_line(&mut line)
+        .map_err(|e| CliError::local(format!("could not read the passphrase: {e}")))?;
+    Ok(line.trim_end_matches(['\r', '\n']).to_string())
 }
 
 fn confirm_restore() -> Result<bool, CliError> {

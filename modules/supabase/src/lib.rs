@@ -531,15 +531,104 @@ impl State {
                             .await;
                     }
                 }
-                self.stop_account().await;
-                self.host.clear_cloud_credentials().map_err(state_error)?;
+                self.forget_account().await?;
                 if let (Some(config), Some(token)) = (self.config.clone(), token) {
                     let _ = SupabaseAuth::with_client(config, self.http())
                         .sign_out(&token)
                         .await;
                 }
-                self.last_error = None;
                 Ok(self.status_output("Signed out."))
+            }
+            "forgot-password" => {
+                let config = self
+                    .config
+                    .clone()
+                    .ok_or("Configure the Supabase project first.")?;
+                let email = argument(&invocation, "email")?;
+                SupabaseAuth::with_client(config, self.http())
+                    .request_recovery(&email)
+                    .await
+                    .map_err(|error| match error {
+                        copypaste_cloud::AuthError::InvalidCredentials => {
+                            "Enter a valid email.".into()
+                        }
+                        other => recovery_error(other),
+                    })?;
+                Ok(self.status_output("If the account exists, a code was sent to it."))
+            }
+            "reset-password" => {
+                let config = self
+                    .config
+                    .clone()
+                    .ok_or("Configure the Supabase project first.")?;
+                let email = argument(&invocation, "email")?;
+                let code = Zeroizing::new(argument(&invocation, "code")?);
+                let password = Zeroizing::new(argument(&invocation, "password")?);
+                let auth = SupabaseAuth::with_client(config.clone(), self.http());
+                let session = auth
+                    .verify_recovery(&email, code.trim())
+                    .await
+                    .map_err(recovery_error)?;
+                auth.update_password(&session.access_token, &password)
+                    .await
+                    .map_err(|error| match error {
+                        copypaste_cloud::AuthError::Rejected { status: 400 | 422 } => {
+                            "Choose a longer password that differs from the old one.".into()
+                        }
+                        other => auth_error(other),
+                    })?;
+                // GoTrue ended the account's other sessions, this device's
+                // too, so a device on this account continues on the new one.
+                let stored = self
+                    .host
+                    .cloud_credentials()
+                    .map_err(state_error)?
+                    .filter(|stored| stored.session.user_id == session.user_id);
+                let Some(stored) = stored else {
+                    let _ = auth.sign_out(&session.access_token).await;
+                    return Ok(
+                        self.status_output("Password changed. Sign in with the new password.")
+                    );
+                };
+                self.stop_account().await;
+                self.host
+                    .replace_cloud_credentials(
+                        &stored.email,
+                        &session,
+                        stored
+                            .sync_key
+                            .as_ref()
+                            .map(|key| key.to_bytes())
+                            .as_deref(),
+                        AccountChange::SameAccount,
+                    )
+                    .map_err(state_error)?;
+                self.start_account(config, stored.email, session, stored.sync_key);
+                Ok(self.status_output("Password changed."))
+            }
+            "delete-cloud-data" => {
+                let (config, session) = self.reauthenticate(&invocation).await?;
+                let purged = self
+                    .purge_cloud(&config, &session.access_token, false)
+                    .await;
+                let _ = SupabaseAuth::with_client(config, self.http())
+                    .sign_out(&session.access_token)
+                    .await;
+                purged?;
+                self.restart_after_purge().await?;
+                Ok(self.status_output("Cloud data deleted."))
+            }
+            "delete-account" => {
+                let (config, session) = self.reauthenticate(&invocation).await?;
+                // A deleted account takes its sessions with it.
+                if let Err(error) = self.purge_cloud(&config, &session.access_token, true).await {
+                    let _ = SupabaseAuth::with_client(config, self.http())
+                        .sign_out(&session.access_token)
+                        .await;
+                    return Err(error);
+                }
+                self.forget_account().await?;
+                Ok(self.status_output("Account deleted."))
             }
             "sync-now" => {
                 let stats = self.sync_round().await?;
@@ -571,6 +660,85 @@ impl State {
             }
             _ => Err("Unknown Supabase command.".into()),
         }
+    }
+    /// Forget the session and sync key on this device.
+    async fn forget_account(&mut self) -> Result<(), String> {
+        self.stop_account().await;
+        self.host.clear_cloud_credentials().map_err(state_error)?;
+        self.last_error = None;
+        Ok(())
+    }
+    /// Removing data asks for the account password again. The fresh session
+    /// serves that command only.
+    async fn reauthenticate(
+        &mut self,
+        invocation: &ModuleInvocation,
+    ) -> Result<(CloudConfig, copypaste_cloud::Session), String> {
+        let config = self
+            .config
+            .clone()
+            .ok_or("Configure the Supabase project first.")?;
+        let account = self.account.as_ref().ok_or("Sign in first.")?;
+        let (email, user) = (
+            account.email.clone(),
+            account.driver.inspect_session(|s| s.user_id.clone()),
+        );
+        let password = Zeroizing::new(argument(invocation, "password")?);
+        let session = SupabaseAuth::with_client(config.clone(), self.http())
+            .sign_in(&email, &password)
+            .await
+            .map_err(auth_error)?;
+        if session.user_id != user {
+            return Err("This password belongs to another account.".into());
+        }
+        Ok((config, session))
+    }
+    /// Removes the account's file objects, then its rows or the account.
+    async fn purge_cloud(
+        &mut self,
+        config: &CloudConfig,
+        token: &str,
+        account: bool,
+    ) -> Result<(), String> {
+        let http = self.http();
+        let rest = SupabaseRest::with_client(config.clone(), http.clone());
+        let files = files::FileStore {
+            storage: copypaste_cloud::storage::SupabaseStorage::with_client(config.clone(), http),
+        };
+        files
+            .delete_account_objects(&self.host, &rest, token)
+            .await?;
+        if account {
+            rest.delete_account(token).await
+        } else {
+            rest.purge_account_data(token).await
+        }
+        .map_err(rest_error)
+    }
+    /// The pull cursor and the in-memory round state start over. The upload
+    /// floor stays, so the deleted history is not uploaded again.
+    async fn restart_after_purge(&mut self) -> Result<(), String> {
+        self.stop_account().await;
+        let cursor = [
+            CloudStateKey::PullPosition,
+            CloudStateKey::PullItemId,
+            CloudStateKey::PullAccount,
+            CloudStateKey::PullEpoch,
+        ]
+        .map(CloudStateKey::as_str);
+        self.host.clear_state(&cursor).map_err(state_error)?;
+        if let (Some(config), Some(credentials)) = (
+            self.config.clone(),
+            self.host.cloud_credentials().map_err(state_error)?,
+        ) {
+            self.start_account(
+                config,
+                credentials.email,
+                credentials.session,
+                credentials.sync_key,
+            );
+        }
+        Ok(())
     }
     async fn sync_round(&mut self) -> Result<CloudSyncData, String> {
         if !self.host.enabled() {
@@ -860,6 +1028,27 @@ fn auth_error(error: copypaste_cloud::AuthError) -> String {
             "The account service is rate limiting requests."
         }
         _ => "The Supabase account service could not complete the request.",
+    }
+    .into()
+}
+fn recovery_error(error: copypaste_cloud::AuthError) -> String {
+    match error {
+        copypaste_cloud::AuthError::InvalidCredentials => "The email or code is incorrect.".into(),
+        copypaste_cloud::AuthError::RateLimited { .. } => {
+            "Wait a minute, then ask for a new code.".into()
+        }
+        other => auth_error(other),
+    }
+}
+fn rest_error(error: copypaste_cloud::RestError) -> String {
+    use copypaste_cloud::RestError as E;
+    match error {
+        E::Unauthorized => "The session was rejected. Sign in again.",
+        E::RateLimited { .. } => "The sync backend is rate limiting requests.",
+        // The project lacks the account functions.
+        E::Rejected { status: 404 } => "Apply the latest Supabase migrations to the project.",
+        E::Network(_) | E::Server { .. } => "The sync backend could not be reached.",
+        _ => "The Supabase project could not complete the request.",
     }
     .into()
 }

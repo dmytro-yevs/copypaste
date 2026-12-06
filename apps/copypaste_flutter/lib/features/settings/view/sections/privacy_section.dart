@@ -35,6 +35,7 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
   static const _excludedApplications = 'result-excluded-applications';
   static const _skipSecret = 'result-skip-secret';
   static const _secretUnlock = 'result-secret-unlock';
+  static const _appLock = 'result-app-lock';
   static const _skipTransient = 'result-skip-transient';
   static const _blockScreenshots = 'result-block-screenshots';
 
@@ -68,6 +69,16 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
         SecretUnlock.never => l10n.settingsSecretUnlockNever,
       };
 
+  static String _appLockLabel(AppLocalizations l10n, AppLock value) =>
+      switch (value) {
+        AppLock.off => l10n.settingsAppLockOff,
+        AppLock.immediately => l10n.settingsAppLockImmediately,
+        AppLock.oneMinute => l10n.settingsAppLockAfterMinutes(1),
+        AppLock.fiveMinutes => l10n.settingsAppLockAfterMinutes(5),
+        AppLock.fifteenMinutes => l10n.settingsAppLockAfterMinutes(15),
+        AppLock.oneHour => l10n.settingsAppLockAfterOneHour,
+      };
+
   @override
   List<SettingsSearchTarget> searchTargets(BuildContext context) {
     final l10n = context.l10n;
@@ -89,6 +100,12 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
         label: l10n.settingsSecretUnlockTitle,
         description: l10n.settingsSecretUnlockDescription,
         keywords: l10n.settingsSecretUnlockKeywords,
+      ),
+      target(
+        _appLock,
+        label: l10n.settingsAppLockTitle,
+        description: l10n.settingsAppLockDescription,
+        keywords: l10n.settingsAppLockKeywords,
       ),
       target(
         _skipTransient,
@@ -263,6 +280,33 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
             ).call,
             itemBuilder: (context, value) =>
                 Text(_secretUnlockLabel(l10n, value)),
+          ),
+        ),
+        SettingRow(
+          key: keys[_appLock],
+          highlighted: scope.isHighlighted(_appLock),
+          title: l10n.settingsAppLockTitle,
+          description: l10n.settingsAppLockDescription,
+          trailing: Select<AppLock>(
+            key: const ValueKey('settings-app-lock'),
+            value: settings.appLock,
+            onChanged: canChangeSetting(controller, SettingsOperation.appLock)
+                ? (next) {
+                    if (next != null) unawaited(controller.setAppLock(next));
+                  }
+                : null,
+            popup: SelectPopup<AppLock>.noVirtualization(
+              items: SelectItemList(
+                children: [
+                  for (final value in AppLock.values)
+                    SelectItemButton<AppLock>(
+                      value: value,
+                      child: Text(_appLockLabel(l10n, value)),
+                    ),
+                ],
+              ),
+            ).call,
+            itemBuilder: (context, value) => Text(_appLockLabel(l10n, value)),
           ),
         ),
         SettingRow(

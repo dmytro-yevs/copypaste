@@ -180,6 +180,10 @@
   "@settingsRuntimeEncryptedBackupFileType": {
     "description": "File type name shown in the system file dialogs when creating or restoring an encrypted history backup. CopyPaste is the product name."
   },
+  "settingsPortableBackupFileType": "CopyPaste portable backup",
+  "@settingsPortableBackupFileType": {
+    "description": "File type name for a passphrase-protected backup any device can restore."
+  },
   "settingsRuntimeNotificationImage": "Image",
   "@settingsRuntimeNotificationImage": {
     "description": "Noun. Text of the system notification shown after an image is copied, when its dimensions are unknown."
@@ -1772,6 +1776,56 @@
   "@settingsRetentionForever": {
     "description": "Retention option that never removes history automatically."
   },
+  "settingsRetentionForeverQuotaHint": "Unpinned clips are removed only past {quota}.",
+  "@settingsRetentionForeverQuotaHint": {
+    "description": "Retention row description while history is kept forever, naming the storage quota that still removes the oldest unpinned clips. quota is a size such as '10 GiB'.",
+    "placeholders": {
+      "quota": {
+        "type": "String",
+        "example": "10 GiB"
+      }
+    }
+  },
+  "settingsRetentionForeverLimitsHint": "Unpinned clips are removed only past {quota} or {items}.",
+  "@settingsRetentionForeverLimitsHint": {
+    "description": "Retention row description while history is kept forever and an item limit is set. quota is a size such as '10 GiB'; items is a clip count such as '10,000 clips'.",
+    "placeholders": {
+      "quota": {
+        "type": "String",
+        "example": "10 GiB"
+      },
+      "items": {
+        "type": "String",
+        "example": "10,000 clips"
+      }
+    }
+  },
+  "settingsHistoryLimitTitle": "Item limit",
+  "@settingsHistoryLimitTitle": {
+    "description": "Settings row title for the largest number of clips kept in history. Noun."
+  },
+  "settingsHistoryLimitDescription": "Maximum number of clips kept in history.",
+  "@settingsHistoryLimitDescription": {
+    "description": "Description of the item limit setting."
+  },
+  "settingsHistoryLimitKeywords": "items count clips maximum",
+  "@settingsHistoryLimitKeywords": {
+    "description": "Space-separated search keywords that find the item limit setting. Translate each word and keep the English words too."
+  },
+  "settingsHistoryLimitNone": "No limit",
+  "@settingsHistoryLimitNone": {
+    "description": "Item limit option that keeps every clip."
+  },
+  "settingsHistoryLimitItems": "{count, plural, =1{1 clip} other{{count} clips}}",
+  "@settingsHistoryLimitItems": {
+    "description": "Item limit option: keep at most this many clips.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "settingsStorageQuotaTitle": "Storage quota",
   "@settingsStorageQuotaTitle": {
     "description": "Settings row title for the maximum disk space used by history. Noun."
@@ -1919,6 +1973,146 @@
   "settingsRestoreFailed": "Couldn't restore the backup.",
   "@settingsRestoreFailed": {
     "description": "Error shown in the restore dialog when restoring fails."
+  },
+  "settingsPortableBackupTitle": "Portable backup",
+  "@settingsPortableBackupTitle": {
+    "description": "Settings row title for a passphrase-protected backup any device can restore."
+  },
+  "settingsPortableBackupDescription": "Protected by a passphrase; restores on any device.",
+  "@settingsPortableBackupDescription": {
+    "description": "Description of the portable backup row."
+  },
+  "settingsPortableBackupKeywords": "portable passphrase move transfer new device restore schedule",
+  "@settingsPortableBackupKeywords": {
+    "description": "Space-separated search keywords that find the portable backup rows. Translate each word and keep the English words too."
+  },
+  "settingsPortableRestoreTitle": "Restore portable backup",
+  "@settingsPortableRestoreTitle": {
+    "description": "Settings row title for restoring a portable backup."
+  },
+  "settingsPortableRestoreDescription": "Add a portable backup's clips to this device.",
+  "@settingsPortableRestoreDescription": {
+    "description": "Description of the portable restore row. Nothing on the device is removed."
+  },
+  "settingsPortableBackupDialogTitle": "Set a backup passphrase",
+  "@settingsPortableBackupDialogTitle": {
+    "description": "Title of the dialog that asks for the passphrase a portable backup is sealed with."
+  },
+  "settingsPortableBackupDialogMessage": "You need it to restore. It can't be recovered.",
+  "@settingsPortableBackupDialogMessage": {
+    "description": "Body of the portable backup passphrase dialog."
+  },
+  "settingsPortableRestoreDialogTitle": "Enter the backup passphrase",
+  "@settingsPortableRestoreDialogTitle": {
+    "description": "Title of the dialog that asks for a portable backup's passphrase before restoring."
+  },
+  "settingsPassphraseField": "Passphrase",
+  "@settingsPassphraseField": {
+    "description": "Placeholder of a passphrase field."
+  },
+  "settingsPassphraseRepeatField": "Repeat passphrase",
+  "@settingsPassphraseRepeatField": {
+    "description": "Placeholder of the field that repeats a new passphrase."
+  },
+  "settingsPassphraseMismatch": "The passphrases don't match.",
+  "@settingsPassphraseMismatch": {
+    "description": "Hint under a repeated passphrase that differs."
+  },
+  "settingsPortableBackupFailed": "Couldn't create the portable backup.",
+  "@settingsPortableBackupFailed": {
+    "description": "Error when a portable backup fails."
+  },
+  "settingsPortableRestoreFailed": "Couldn't restore the portable backup.",
+  "@settingsPortableRestoreFailed": {
+    "description": "Error when a portable restore fails."
+  },
+  "settingsPortableWrongPassphrase": "The passphrase doesn't open this backup.",
+  "@settingsPortableWrongPassphrase": {
+    "description": "Error when the entered passphrase is not the backup's."
+  },
+  "settingsPortableDamaged": "The backup file is damaged.",
+  "@settingsPortableDamaged": {
+    "description": "Error when a portable backup file is damaged."
+  },
+  "settingsPortableNotBackup": "This isn't a portable CopyPaste backup.",
+  "@settingsPortableNotBackup": {
+    "description": "Error when the chosen file is not a portable backup."
+  },
+  "settingsPortableNewer": "Made by a newer CopyPaste. Update to restore it.",
+  "@settingsPortableNewer": {
+    "description": "Error when a portable backup comes from a newer app version."
+  },
+  "settingsPortableRestoreDone": "{count, plural, =0{Nothing new to add} =1{Added 1 item} other{Added {count} items}}",
+  "@settingsPortableRestoreDone": {
+    "description": "Toast after a portable restore: how many clips and organization records were added.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsBackupScheduleTitle": "Scheduled backups",
+  "@settingsBackupScheduleTitle": {
+    "description": "Settings row title for automatic portable backups to a folder."
+  },
+  "settingsBackupScheduleDescription": "Portable backups to a folder you choose.",
+  "@settingsBackupScheduleDescription": {
+    "description": "Description of the scheduled backups row while they are off."
+  },
+  "settingsBackupScheduleLast": "Last backup: {date}",
+  "@settingsBackupScheduleLast": {
+    "description": "Scheduled backups row description with the time of the last copy.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "Dec 6, 2026"
+      }
+    }
+  },
+  "settingsBackupScheduleNoneYet": "No backup yet",
+  "@settingsBackupScheduleNoneYet": {
+    "description": "Scheduled backups row description before the first copy."
+  },
+  "settingsBackupScheduleFailed": "Last backup failed. Check the folder.",
+  "@settingsBackupScheduleFailed": {
+    "description": "Scheduled backups row description after a copy failed."
+  },
+  "settingsBackupIntervalOff": "Off",
+  "@settingsBackupIntervalOff": {
+    "description": "Scheduled backups option that turns them off."
+  },
+  "settingsBackupIntervalDaily": "Daily",
+  "@settingsBackupIntervalDaily": {
+    "description": "Scheduled backups option: once a day."
+  },
+  "settingsBackupIntervalWeekly": "Weekly",
+  "@settingsBackupIntervalWeekly": {
+    "description": "Scheduled backups option: once a week."
+  },
+  "settingsBackupFolderTitle": "Backup folder",
+  "@settingsBackupFolderTitle": {
+    "description": "Settings row title for the folder scheduled backups go to."
+  },
+  "settingsBackupKeepTitle": "Copies to keep",
+  "@settingsBackupKeepTitle": {
+    "description": "Settings row title for how many scheduled copies stay in the folder."
+  },
+  "settingsBackupKeepDescription": "Older scheduled copies are deleted.",
+  "@settingsBackupKeepDescription": {
+    "description": "Description of the copies-to-keep row."
+  },
+  "settingsBackupScheduleDialogTitle": "Turn on scheduled backups",
+  "@settingsBackupScheduleDialogTitle": {
+    "description": "Title of the dialog that sets the passphrase scheduled backups use."
+  },
+  "settingsBackupScheduleDialogMessage": "Copies use this passphrase. You need it to restore.",
+  "@settingsBackupScheduleDialogMessage": {
+    "description": "Body of the scheduled backups passphrase dialog."
+  },
+  "settingsBackupScheduleAction": "Turn on",
+  "@settingsBackupScheduleAction": {
+    "description": "Button that turns scheduled backups on."
   },
   "settingsSyncSwitchTitle": "Sync",
   "@settingsSyncSwitchTitle": {
@@ -2102,6 +2296,39 @@
   "settingsSecretUnlockNever": "Never",
   "@settingsSecretUnlockNever": {
     "description": "Verify to view secrets option: secret clips never ask."
+  },
+  "settingsAppLockTitle": "App lock",
+  "@settingsAppLockTitle": {
+    "description": "Settings row title for asking the device owner before CopyPaste opens."
+  },
+  "settingsAppLockDescription": "When opening CopyPaste asks for your fingerprint or password.",
+  "@settingsAppLockDescription": {
+    "description": "Description of the app lock setting."
+  },
+  "settingsAppLockKeywords": "app lock password fingerprint touch id windows hello biometrics open protect",
+  "@settingsAppLockKeywords": {
+    "description": "Space-separated search keywords that find the app lock setting. Translate each word and keep the English words too."
+  },
+  "settingsAppLockOff": "Off",
+  "@settingsAppLockOff": {
+    "description": "App lock option: CopyPaste never asks."
+  },
+  "settingsAppLockImmediately": "Every time",
+  "@settingsAppLockImmediately": {
+    "description": "App lock option: CopyPaste asks every time it opens again."
+  },
+  "settingsAppLockAfterMinutes": "{count, plural, =1{After 1 minute} other{After {count} minutes}}",
+  "@settingsAppLockAfterMinutes": {
+    "description": "App lock option: CopyPaste asks after this many minutes without use.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAppLockAfterOneHour": "After 1 hour",
+  "@settingsAppLockAfterOneHour": {
+    "description": "App lock option: CopyPaste asks after an hour without use."
   },
   "settingsSkipTransientTitle": "Skip temporary clipboard",
   "@settingsSkipTransientTitle": {
@@ -3370,7 +3597,7 @@
   "@historyTagsErrorLoad": {
     "description": "Error shown in the tags dialog when the list of tags fails to load."
   },
-  "historyTagsErrorSave": "Couldn't save the tag change. Use a unique name of up to 64 characters and select pinned clips.",
+  "historyTagsErrorSave": "Couldn't save the tag change. Use a unique name of up to 64 characters, up to 500 tags, and select pinned clips.",
   "@historyTagsErrorSave": {
     "description": "Error shown in the tags dialog when creating, renaming, deleting, or assigning a tag fails. Only pinned clips can have tags."
   },
@@ -4871,6 +5098,27 @@
       }
     }
   },
+  "deviceAuthReasonUnlockApp": "{platform, select, macos{unlock CopyPaste} other{Unlock CopyPaste}}",
+  "@deviceAuthReasonUnlockApp": {
+    "description": "Reason shown in the operating system's identity prompt for opening the locked app. The macos form is a lowercase clause that macOS inserts into its own sentence \"<App> is trying to <reason>.\" in the system language; the other form is a standalone phrase.",
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "appLockTitle": "CopyPaste is locked",
+  "@appLockTitle": {
+    "description": "Title of the screen shown while the app lock holds."
+  },
+  "appLockMessage": "Unlock to see your clipboard history.",
+  "@appLockMessage": {
+    "description": "Message on the app lock screen."
+  },
+  "appLockUnlock": "Unlock",
+  "@appLockUnlock": {
+    "description": "Button on the app lock screen that asks the device owner to verify."
+  },
   "commonOn": "On",
   "@commonOn": {
     "description": "State word shown beside a switch that is turned on. Adjective; keep it as short as possible."
@@ -5070,6 +5318,20 @@
       "size": {
         "type": "String",
         "example": "5 GiB"
+      }
+    }
+  },
+  "settingsHistoryLimitConfirmTitle": "Lower the item limit?",
+  "@settingsHistoryLimitConfirmTitle": {
+    "description": "Title of the confirmation shown before a lower item limit deletes history."
+  },
+  "settingsHistoryLimitConfirmMessage": "New limit: {limit}. The oldest unpinned clips over it are deleted permanently.",
+  "@settingsHistoryLimitConfirmMessage": {
+    "description": "Body of the confirmation shown before a lower item limit deletes history. limit is the chosen count, for example '5,000 clips'.",
+    "placeholders": {
+      "limit": {
+        "type": "String",
+        "example": "5,000 clips"
       }
     }
   },
@@ -6250,7 +6512,7 @@
   "@quickAccessWidgetKeywords": {
     "description": "Space-separated search keywords for the widget row; translate and add local synonyms."
   },
-  "snippetsClipTooLarge": "Too large to edit. This clip opens read-only.",
+  "snippetsClipTooLarge": "Over 256 KB, so this clip opens read-only.",
   "@snippetsClipTooLarge": {
     "description": "Notice in the clip editor for clips over 256 KB."
   },
@@ -8054,6 +8316,10 @@
   "errorRateLimited": "Too many attempts. Wait a moment and try again.",
   "@errorRateLimited": {
     "description": "Failure reason: too many attempts in a short time."
+  },
+  "errorPairingLimit": "Up to 16 devices can be paired. Remove one first.",
+  "@errorPairingLimit": {
+    "description": "Error when pairing would exceed the paired-device limit of this device."
   },
   "devicesSyncFailedWith": "Couldn't sync with {devices}.",
   "@devicesSyncFailedWith": {
