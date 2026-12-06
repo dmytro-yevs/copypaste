@@ -57,6 +57,7 @@ class CaptureSettingsState {
     this.settingsHealth,
     this.captureWatch = false,
     this.captureRevision = 0,
+    this.rejectedTooLarge = 0,
     required this.running,
     required this.paused,
     required this.epoch,
@@ -64,6 +65,9 @@ class CaptureSettingsState {
 
   final bool captureWatch;
   final int captureRevision;
+
+  /// Copies refused for their size since the runtime started.
+  final int rejectedTooLarge;
   final bool running;
   final bool paused;
   final int epoch;

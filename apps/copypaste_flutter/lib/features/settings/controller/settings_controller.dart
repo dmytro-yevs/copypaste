@@ -109,6 +109,10 @@ class SettingsController extends ChangeNotifier {
   int _screenshotWatchGeneration = 0;
   StreamSubscription<ScreenshotCaptureStatus>? _screenshotSubscription;
   int _captureRevision = -1;
+
+  /// The size refusals already counted; null until this runtime reports one.
+  int? _rejectedTooLargeSeen;
+  int _tooLargeNotices = 0;
   int _captureWatchGeneration = 0;
   bool _captureEpochReset = false;
   bool _syncRevisionReset = false;
@@ -143,6 +147,13 @@ class SettingsController extends ChangeNotifier {
   String? get healthNotice => _settingsHealthNotice == _dismissedHealthNotice
       ? null
       : _settingsHealthNotice;
+
+  /// Grows each time the runtime refuses a copy for its size while this
+  /// controller follows capture; the notice is shown once per growth.
+  int get tooLargeNotices => _tooLargeNotices;
+
+  String? get tooLargeNotice =>
+      _tooLargeNotices == 0 ? null : AppStrings.current.captureTooLargeTitle;
 
   /// The failure of the last [operation], while it stands.
   String? errorFor(SettingsOperation operation) => _operationErrors[operation];
@@ -745,8 +756,9 @@ class SettingsController extends ChangeNotifier {
   void _acceptCaptureEvent(CaptureSettingsState? next) {
     if (_disposed) return;
     if (next == null) {
-      // A new daemon can restart its revision at zero.
+      // A new daemon can restart its revision and counters at zero.
       _captureRevision = -1;
+      _rejectedTooLargeSeen = null;
       _captureWatchGeneration++;
       _captureEpochReset = true;
       _syncRevisionReset = true;
@@ -1042,6 +1054,12 @@ class SettingsController extends ChangeNotifier {
     if (state.captureRevision > _captureRevision) {
       _captureRevision = state.captureRevision;
     }
+    // Only growth counts: a fallback state after a write reports zero.
+    final seen = _rejectedTooLargeSeen;
+    if (seen == null || state.rejectedTooLarge > seen) {
+      if (seen != null) _tooLargeNotices++;
+      _rejectedTooLargeSeen = state.rejectedTooLarge;
+    }
     _capture = state;
     _captureSnapshot = _snapshotCapture(state);
   }
@@ -1051,6 +1069,7 @@ class SettingsController extends ChangeNotifier {
     return CaptureSettingsState(
       captureWatch: state.captureWatch,
       captureRevision: state.captureRevision,
+      rejectedTooLarge: state.rejectedTooLarge,
       running: state.running,
       paused: state.paused,
       epoch: state.epoch,
@@ -1098,6 +1117,7 @@ class SettingsController extends ChangeNotifier {
     return a.running == b.running &&
         a.paused == b.paused &&
         a.epoch == b.epoch &&
+        a.rejectedTooLarge == b.rejectedTooLarge &&
         _sameSync(a.syncStatus, b.syncStatus) &&
         (aHealth == null || bHealth == null
             ? aHealth == bHealth

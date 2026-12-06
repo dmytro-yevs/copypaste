@@ -270,7 +270,17 @@ class CopyPasteApp extends StatelessWidget {
                 },
               );
 
-              if (desktopWindow == null) return shell;
+              final settings = settingsController;
+              final notified = settings == null
+                  ? shell
+                  : FailureToasts(
+                      listenable: settings,
+                      failure: () => settings.tooLargeNotice,
+                      revision: () => settings.tooLargeNotices,
+                      title: (context) => context.l10n.captureTooLargeTitle,
+                      child: shell,
+                    );
+              if (desktopWindow == null) return notified;
               return ValueListenableBuilder<DesktopWindowSetupIssue?>(
                 valueListenable: desktopWindow!.setupIssue,
                 builder: (context, issue, child) {
@@ -320,7 +330,7 @@ class CopyPasteApp extends StatelessWidget {
                   showInitial: true,
                   actionLabel: (context) => context.l10n.commonTryAgain,
                   onAction: () => unawaited(desktopWindow!.retry()),
-                  child: shell,
+                  child: notified,
                 ),
               );
             }
