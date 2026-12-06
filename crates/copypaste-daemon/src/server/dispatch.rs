@@ -348,6 +348,7 @@ pub(super) async fn dispatch_stream(
 }
 
 /// The blocking half of [`dispatch_request`], on behalf of the app.
+#[cfg(test)]
 pub(crate) fn dispatch_store(state: &AppState, id: u64, method: Method) -> Response {
     state.request_blocking(id, method)
 }
@@ -473,7 +474,7 @@ mod tests {
         let occupied = Arc::clone(&pool).acquire_owned().await.unwrap();
         let response = tokio::time::timeout(
             std::time::Duration::from_secs(2),
-            blocking_work(Arc::clone(&pool), 0, None, || {
+            blocking_work(Arc::clone(&pool), 0, None, &mut PeerIdentity::app(), |_| {
                 Response::ok(1, copypaste_ipc::ResponseData::Empty {})
             }),
         )
@@ -502,7 +503,8 @@ mod tests {
             Arc::clone(&bulk),
             blocking_weight(&export_method),
             None,
-            move || dispatch_store(&export_state, 1, export_method),
+            &mut PeerIdentity::app(),
+            move |_| dispatch_store(&export_state, 1, export_method),
         )
         .await
         .unwrap();
@@ -521,9 +523,13 @@ mod tests {
         let copy_units = blocking_weight(&copy_method);
         let copy = tokio::time::timeout(
             Duration::from_secs(2),
-            blocking_work(Arc::clone(&actions), copy_units, None, move || {
-                dispatch_store(&copy_state, 2, copy_method)
-            }),
+            blocking_work(
+                Arc::clone(&actions),
+                copy_units,
+                None,
+                &mut PeerIdentity::app(),
+                move |_| dispatch_store(&copy_state, 2, copy_method),
+            ),
         )
         .await
         .unwrap()
@@ -532,9 +538,13 @@ mod tests {
         let status_state = Arc::clone(&state);
         let status = tokio::time::timeout(
             Duration::from_secs(2),
-            blocking_work(Arc::clone(&bulk), 0, None, move || {
-                dispatch_store(&status_state, 3, Method::Status)
-            }),
+            blocking_work(
+                Arc::clone(&bulk),
+                0,
+                None,
+                &mut PeerIdentity::app(),
+                move |_| dispatch_store(&status_state, 3, Method::Status),
+            ),
         )
         .await
         .unwrap()
@@ -557,13 +567,18 @@ mod tests {
         let worker_pool = Arc::clone(&pool);
         static WIRE_USED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let wire = WireLease::reserve(&WIRE_USED, 100, 80).unwrap();
-        let task = tokio::spawn(blocking_work(Arc::clone(&pool), 1, Some(wire), move || {
-            let payload = "x".repeat(MIB);
-            assert_eq!(worker_pool.available_permits(), 0);
-            let _ = started_tx.send(());
-            release_rx.recv().unwrap();
-            Response::ok(1, copypaste_ipc::ResponseData::Modules { json: payload })
-        }));
+        let running_pool = Arc::clone(&pool);
+        let task = tokio::spawn(async move {
+            let mut peer = PeerIdentity::app();
+            blocking_work(running_pool, 1, Some(wire), &mut peer, move |_| {
+                let payload = "x".repeat(MIB);
+                assert_eq!(worker_pool.available_permits(), 0);
+                let _ = started_tx.send(());
+                release_rx.recv().unwrap();
+                Response::ok(1, copypaste_ipc::ResponseData::Modules { json: payload })
+            })
+            .await
+        });
         started_rx.await.unwrap();
         task.abort();
         let _ = task.await;
@@ -573,9 +588,14 @@ mod tests {
             "running closure must retain the lease"
         );
         assert_eq!(WIRE_USED.load(std::sync::atomic::Ordering::Acquire), 80);
-        let queued = tokio::spawn(blocking_work(Arc::clone(&pool), 1, None, || {
-            Response::ok(2, copypaste_ipc::ResponseData::Empty {})
-        }));
+        let queued_pool = Arc::clone(&pool);
+        let queued = tokio::spawn(async move {
+            let mut peer = PeerIdentity::app();
+            blocking_work(queued_pool, 1, None, &mut peer, |_| {
+                Response::ok(2, copypaste_ipc::ResponseData::Empty {})
+            })
+            .await
+        });
         tokio::task::yield_now().await;
         queued.abort();
         let _ = queued.await;
@@ -607,7 +627,7 @@ mod tests {
     #[tokio::test]
     async fn blocking_response_retains_its_permit_until_dropped() {
         let pool = Arc::new(Semaphore::new(1));
-        let result = blocking_work(Arc::clone(&pool), 1, None, || {
+        let result = blocking_work(Arc::clone(&pool), 1, None, &mut PeerIdentity::app(), |_| {
             Response::ok(1, copypaste_ipc::ResponseData::Empty {})
         })
         .await

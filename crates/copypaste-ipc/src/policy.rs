@@ -3,8 +3,8 @@
 //! [`Method::policy`] is the one classification. Its `match` has no wildcard
 //! arm, so a new method does not compile until someone writes its policy.
 
-use crate::limits::{content_weight_units, frame_weight_units, MAX_PAGE_CONTENT_BYTES};
 use crate::import_sources::ImportSourceOp;
+use crate::limits::{content_weight_units, frame_weight_units, MAX_PAGE_CONTENT_BYTES};
 use crate::{Method, ModuleOperation, OpGates};
 
 /// What the daemon and the runtime need to know about one method.

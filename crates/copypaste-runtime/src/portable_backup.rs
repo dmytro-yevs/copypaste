@@ -92,7 +92,13 @@ impl Runtime {
         };
         if let Some(patch) = &restored.settings {
             let applied = self
-                .client_gate(id, &Method::SetConfig { patch: patch.clone() }, is_app)
+                .client_gate(
+                    id,
+                    &Method::SetConfig {
+                        patch: patch.clone(),
+                    },
+                    is_app,
+                )
                 .unwrap_or_else(|| self.set_config(id, patch));
             if !applied.ok {
                 tracing::warn!("the settings a portable backup carried were not applied");

@@ -26,7 +26,13 @@ fn portable_text_round_trip_preserves_secret_classification_without_search_leaks
     .unwrap()
     .into_item();
     source.set_pinned(&row.id, true).unwrap();
-    let exported = copypaste_core::export(&source, &keys, 0).unwrap();
+    let exported = copypaste_core::export(
+        &source,
+        &keys,
+        0,
+        copypaste_core::transfer::SecretRows::Include,
+    )
+    .unwrap();
     let wire = serde_json::to_vec(&exported).unwrap();
     let decoded: ExportData = serde_json::from_slice(&wire).unwrap();
     let target_keys = Keyring::from_secret(&[72; 32]);

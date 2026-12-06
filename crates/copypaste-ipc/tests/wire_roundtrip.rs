@@ -210,6 +210,7 @@ fn every_response_data_variant_has_a_distinct_round_trip() {
             items: vec![export_item()],
             skipped_non_text: 1,
             skipped_undecryptable: 3,
+            skipped_secret: 2,
         }),
         ResponseData::ExportChunk(ExportChunk {
             items: vec![export_item()],
@@ -427,6 +428,7 @@ fn collection_variants_round_trip_when_empty() {
             items: Vec::new(),
             skipped_non_text: 0,
             skipped_undecryptable: 0,
+            skipped_secret: 0,
         }),
         ResponseData::Discovered(DiscoveredData {
             devices: Vec::new(),
