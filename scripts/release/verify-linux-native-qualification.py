@@ -11,6 +11,7 @@ from typing import Optional
 
 
 RELEASE = runpy.run_path(str(Path(__file__).with_name("linux_release_contract.py")))
+UI_TEXT = runpy.run_path(str(Path(__file__).with_name("ui_text.py")))["text"]
 ARCHITECTURES = RELEASE["ARCHITECTURES"]
 DESKTOPS = RELEASE["DESKTOPS"]
 SESSIONS = RELEASE["SESSIONS"]
@@ -101,11 +102,12 @@ def verify_camera_media(records: object, runtimes: object, name: str) -> None:
         raise ValueError(f"scenario trace camera runtime coverage is invalid: {name}")
     if len(records) != len(required) * len(formats):
         raise ValueError(f"scenario trace camera evidence is incomplete: {name}")
+    awaiting = UI_TEXT("pairingStateAwaitingConfirmation")
     expected_hashes = (
-        ("Scan QR", "Scan QR code"),
+        (UI_TEXT("devicesScanQr"), UI_TEXT("pairingScanQrCode")),
         None,
-        ("Start scanner", "Confirm on both devices"),
-        "Confirm on both devices",
+        (UI_TEXT("pairingStartScanner"), awaiting),
+        awaiting,
         None,
     )
     for format_index, runtime_format in enumerate(formats):

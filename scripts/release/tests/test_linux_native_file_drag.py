@@ -329,7 +329,8 @@ class LinuxNativeFileDragTest(unittest.TestCase):
                 self.assertEqual(pid, 42)
                 navigation.append((command, target))
             def drop(*_args, **_kwargs):
-                self.assertEqual(navigation, [("click", "Done"), ("click", "History"), ("observe", "Import files")])
+                self.assertEqual(navigation, [("click", driver.UI_TEXT("commonDone")), ("click", driver.UI_TEXT("appDestinationHistory")),
+                                              ("observe", driver.UI_TEXT("historyImportFiles"))])
                 return __import__("subprocess").CompletedProcess(["python3"], 0)
             try:
                 with mock.patch.object(driver, "status", side_effect=[{"item_count": 1}, {"item_count": 2}]), \

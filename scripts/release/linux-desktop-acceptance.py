@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 import select
 import shutil
 import stat
@@ -39,6 +40,7 @@ DBUS_NAME = "org.freedesktop.DBus"
 DBUS_PATH = "/org/freedesktop/DBus"
 DBUS_INTERFACE = "org.freedesktop.DBus"
 COPYPASTE_TITLE = "CopyPaste"
+UI_TEXT = runpy.run_path(str(Path(__file__).with_name("ui_text.py")))["text"]
 CLIPBOARD_PROVIDER = Path(__file__).with_name("linux-clipboard-provider.py").resolve()
 SNI_NAME = re.compile(r"^org\.kde\.StatusNotifierItem-(?P<pid>[1-9][0-9]*)-(?P<index>[1-9][0-9]*)$")
 SERIAL = re.compile(r"\bserial=(?P<serial>[0-9]+)\b")
@@ -672,7 +674,7 @@ def qualify(args: argparse.Namespace) -> None:
         require_program(program, environment)
     service = expect_tray(environment, args.gui_pid)
     layout = dbus_menu_layout(environment, service)
-    open_item = menu_item_id(layout, "Open CopyPaste")
+    open_item = menu_item_id(layout, UI_TEXT("trayOpenApp"))
 
     if args.session == "x11":
         for program in ("xdotool", "xprop", "xwininfo", "wmctrl"):
