@@ -9,6 +9,7 @@ namespace {
 constexpr int kMenuWidth = 448;
 constexpr int kExpandedWidth = 816;
 constexpr int kHeight = 800;
+constexpr int kGap = 8;
 
 struct CloseRequest {
   std::function<void()> close;
@@ -61,6 +62,58 @@ bool resize_linux_quick_paste_window(GtkWindow* window, bool inspector_visible,
   // Wayland positions top-levels through the compositor. GTK keeps the resize
   // contract there and applies the clamped position where the backend allows it.
   if (reposition) gtk_window_move(window, frame.x, frame.y);
+  return true;
+}
+
+LinuxQuickPastePlacement linux_quick_paste_placement(const char* name) {
+  if (g_strcmp0(name, "pointer") == 0) return LinuxQuickPastePlacement::kPointer;
+  if (g_strcmp0(name, "center") == 0) return LinuxQuickPastePlacement::kCenter;
+  return LinuxQuickPastePlacement::kCaret;
+}
+
+const char* linux_quick_paste_placement_name(LinuxQuickPastePlacement placement) {
+  switch (placement) {
+    case LinuxQuickPastePlacement::kPointer:
+      return "pointer";
+    case LinuxQuickPastePlacement::kCenter:
+      return "center";
+    case LinuxQuickPastePlacement::kCaret:
+      break;
+  }
+  return "caret";
+}
+
+LinuxQuickPasteFrame linux_quick_paste_placed_frame(
+    LinuxQuickPastePlacement placement, int pointer_x, int pointer_y,
+    const LinuxQuickPasteFrame& work_area) {
+  const int width = std::min(kMenuWidth, std::max(1, work_area.width));
+  const int height = std::min(kHeight, std::max(1, work_area.height));
+  if (placement == LinuxQuickPastePlacement::kCenter) {
+    return {work_area.x + (work_area.width - width) / 2,
+            work_area.y + (work_area.height - height) / 2, width, height};
+  }
+  return linux_quick_paste_frame({pointer_x, pointer_y + kGap, width, height},
+                                 work_area, false);
+}
+
+bool place_linux_quick_paste_window(GtkWindow* window,
+                                    LinuxQuickPastePlacement placement) {
+  if (window == nullptr) return false;
+  GdkDisplay* display = gtk_widget_get_display(GTK_WIDGET(window));
+  GdkSeat* seat = display == nullptr ? nullptr : gdk_display_get_default_seat(display);
+  GdkDevice* pointer = seat == nullptr ? nullptr : gdk_seat_get_pointer(seat);
+  if (pointer == nullptr) return false;
+  int x = 0;
+  int y = 0;
+  gdk_device_get_position(pointer, nullptr, &x, &y);
+  GdkMonitor* monitor = gdk_display_get_monitor_at_point(display, x, y);
+  if (monitor == nullptr) return false;
+  GdkRectangle work{};
+  gdk_monitor_get_workarea(monitor, &work);
+  if (work.width <= 0 || work.height <= 0) return false;
+  const auto frame = linux_quick_paste_placed_frame(
+      placement, x, y, {work.x, work.y, work.width, work.height});
+  gtk_window_move(window, frame.x, frame.y);
   return true;
 }
 
