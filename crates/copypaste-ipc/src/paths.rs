@@ -34,6 +34,73 @@ pub fn socket_path_for_data_dir(relocated_data_dir: Option<&Path>) -> PathBuf {
     )
 }
 
+/// The app's support folder under the platform data directory, as
+/// path_provider derives it from the macOS bundle id, the Windows company and
+/// product names, and the Linux application id.
+#[cfg(target_os = "macos")]
+const APP_SUPPORT: &[&str] = &["com.copypaste.app"];
+#[cfg(windows)]
+const APP_SUPPORT: &[&str] = &["com.copypaste", "CopyPaste"];
+#[cfg(target_os = "linux")]
+const APP_SUPPORT: &[&str] = &["com.copypaste.CopyPaste"];
+
+/// The data directory the release desktop app gives its daemon, canonical as
+/// the app passes it. `None` until the app has created it.
+pub fn app_data_dir() -> Option<PathBuf> {
+    #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
+    {
+        let mut dir = directories::BaseDirs::new()?.data_dir().to_path_buf();
+        dir.extend(APP_SUPPORT);
+        std::fs::canonicalize(dir.join("runtime")).ok()
+    }
+    #[cfg(not(any(target_os = "macos", windows, target_os = "linux")))]
+    {
+        None
+    }
+}
+
+/// The endpoint of the daemon the desktop app starts for `data_dir`.
+///
+/// A macOS application-support path can exceed the Unix socket pathname
+/// limit, so the endpoint lives in the user's temporary directory under a
+/// digest of the data directory, which keeps a released daemon discoverable.
+/// `None` when even that path is too long.
+pub fn app_socket_path(data_dir: &Path) -> Option<PathBuf> {
+    #[cfg(unix)]
+    {
+        use sha2::{Digest as _, Sha256};
+        use std::os::unix::ffi::OsStrExt;
+
+        // Linux's temp dir is the shared /tmp; macOS's is already per-user.
+        #[cfg(target_os = "linux")]
+        let dir = std::env::var_os("XDG_RUNTIME_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| data_dir.to_path_buf());
+        #[cfg(not(target_os = "linux"))]
+        let dir = std::env::temp_dir();
+        let digest = Sha256::digest(data_dir.as_os_str().as_bytes());
+        let path = dir.join(format!("cp-{}.sock", hex::encode(&digest[..8])));
+        (path.as_os_str().as_bytes().len() < 104).then_some(path)
+    }
+    #[cfg(not(unix))]
+    {
+        Some(data_dir.join("daemon.sock"))
+    }
+}
+
+/// Endpoints a client tries in order: `COPYPASTE_SOCKET` alone when it is
+/// set; otherwise the desktop app's daemon, then a daemon started on its own.
+pub fn client_socket_paths() -> Vec<PathBuf> {
+    if std::env::var_os(SOCKET_ENV).is_some() {
+        return vec![socket_path()];
+    }
+    app_data_dir()
+        .and_then(|dir| app_socket_path(&dir))
+        .into_iter()
+        .chain([socket_path()])
+        .collect()
+}
+
 /// Database filename for this release line.
 pub fn database_path() -> PathBuf {
     data_dir().join("copypaste-v2.db")
@@ -120,6 +187,27 @@ mod tests {
             let non_utf8 = OsString::from_vec(b"/tmp/copypaste-\xff.sock".to_vec());
             run_case("non-utf8", Some(&non_utf8));
         }
+    }
+
+    /// The app folder is copied from the app's own metadata, so a rename
+    /// there must fail here rather than strand the command line.
+    #[test]
+    fn app_support_folder_matches_the_app_metadata() {
+        let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/copypaste_flutter");
+        let read = |file: &str| std::fs::read_to_string(app.join(file)).expect("app metadata");
+        #[cfg(target_os = "macos")]
+        assert!(read("macos/Runner/Configs/AppInfo.xcconfig")
+            .contains(&format!("PRODUCT_BUNDLE_IDENTIFIER = {}\n", APP_SUPPORT[0])));
+        #[cfg(windows)]
+        {
+            let resource = read("windows/runner/Runner.rc");
+            assert!(resource.contains(&format!("\"CompanyName\", \"{}\"", APP_SUPPORT[0])));
+            assert!(resource.contains(&format!("\"ProductName\", \"{}\"", APP_SUPPORT[1])));
+        }
+        #[cfg(target_os = "linux")]
+        assert!(read("linux/CMakeLists.txt")
+            .contains(&format!("set(APPLICATION_ID \"{}\")", APP_SUPPORT[0])));
+        let _ = read;
     }
 
     #[test]
