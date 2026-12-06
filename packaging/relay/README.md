@@ -153,7 +153,10 @@ The app link is the same address, percent-encoded, after
 
 The token decides who may use your relay's bandwidth. It does not let anyone
 read or join your sync: clipboard content is encrypted end to end, and pairing
-keys never leave the devices. To change it, edit `RELAY_TOKEN` in `.env`, run
+keys never leave the devices. Paired devices pass the address, token
+included, to each other inside their encrypted sync, so a device you remove
+still knows it: change the token after removing one. To change it, edit
+`RELAY_TOKEN` in `.env`, run
 `cd /opt/copypaste-relay && sudo docker compose up -d`, and save the new
 address on your devices.
 
