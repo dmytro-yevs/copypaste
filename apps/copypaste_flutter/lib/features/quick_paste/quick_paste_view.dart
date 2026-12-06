@@ -37,7 +37,9 @@ import '../modules/models/module_view.dart';
 import '../modules/view/module_view_form.dart';
 import '../transforms/view/transform_palette.dart';
 import 'quick_paste_controller.dart';
+
 import 'package:copypaste_flutter/features/history/presentation/file_clip_summary.dart';
+
 import 'quick_paste_row_geometry.dart';
 
 // The bindings the key hints name, so a hint never shows another key.
@@ -489,14 +491,19 @@ class _QuickPasteViewState extends State<QuickPasteView>
         key: const ValueKey('quick-paste-header'),
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Button.ghost(
-            key: const ValueKey('quick-paste-home'),
-            style: AppTheme.controlButtonStyle(const ButtonStyle.ghostIcon()),
-            onPressed: controller.openMainWindow,
-            child: AppBrandLogo(
-              key: const ValueKey('quick-paste-logo'),
-              size: AppIconSize.sm,
-              semanticLabel: context.l10n.quickPasteOpenAppSemantics,
+          AppTooltip(
+            tooltip: (_) => TooltipContainer(
+              child: Text(context.l10n.quickPasteOpenAppSemantics),
+            ),
+            child: Button.ghost(
+              key: const ValueKey('quick-paste-home'),
+              style: AppTheme.controlButtonStyle(const ButtonStyle.ghostIcon()),
+              onPressed: controller.openMainWindow,
+              child: AppBrandLogo(
+                key: const ValueKey('quick-paste-logo'),
+                size: AppIconSize.sm,
+                semanticLabel: context.l10n.quickPasteOpenAppSemantics,
+              ),
             ),
           ),
           const Gap(AppSpacing.xs),
@@ -537,15 +544,22 @@ class _QuickPasteViewState extends State<QuickPasteView>
             FileOperationsHeaderAction(controller: transfers, quiet: true),
             const Gap(AppSpacing.xs),
           ],
-          Semantics(
-            label: context.l10n.quickPasteToggleClipDetails,
-            button: true,
-            child: Button.ghost(
-              style: AppTheme.controlButtonStyle(const ButtonStyle.ghostIcon()),
-              key: const ValueKey('quick-paste-inspector-toggle'),
-              onPressed: controller.toggleInspector,
-              child: const AppIconFrame(
-                child: Icon(LucideIcons.panelsLeftBottom),
+          AppTooltip(
+            tooltip: (_) => TooltipContainer(
+              child: Text(context.l10n.quickPasteToggleClipDetails),
+            ),
+            child: Semantics(
+              label: context.l10n.quickPasteToggleClipDetails,
+              button: true,
+              child: Button.ghost(
+                style: AppTheme.controlButtonStyle(
+                  const ButtonStyle.ghostIcon(),
+                ),
+                key: const ValueKey('quick-paste-inspector-toggle'),
+                onPressed: controller.toggleInspector,
+                child: const AppIconFrame(
+                  child: Icon(LucideIcons.panelsLeftBottom),
+                ),
               ),
             ),
           ),
