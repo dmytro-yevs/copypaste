@@ -1583,6 +1583,7 @@ void main() {
     final updater = AppUpdateController(
       repository: _SettingsUpdateRepository(),
       platform: _SettingsUpdatePlatform(),
+      scheduleInterval: Duration.zero,
     );
     await Future.wait([settings.initialize(), updater.initialize()]);
     addTearDown(settings.dispose);
@@ -1636,6 +1637,7 @@ void main() {
       restart: () async {
         restarts++;
       },
+      scheduleInterval: Duration.zero,
     );
     await Future.wait([settings.initialize(), updater.initialize()]);
     await updater.install();
@@ -1680,6 +1682,7 @@ void main() {
     final updater = AppUpdateController(
       repository: _SettingsUpdateRepository(updateAvailable: false),
       platform: _SettingsUpdatePlatform(),
+      scheduleInterval: Duration.zero,
     );
     await Future.wait([settings.initialize(), updater.initialize()]);
     addTearDown(settings.dispose);

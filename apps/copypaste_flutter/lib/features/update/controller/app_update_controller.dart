@@ -17,6 +17,13 @@ class AppUpdateController extends ChangeNotifier {
   );
   static const _blockedCode = 'installation_blocked';
 
+  /// How old the last answer may get before a running application checks
+  /// again.
+  static const checkInterval = Duration(hours: 6);
+
+  /// Failed background downloads of one version before they stop.
+  static const _maximumPrefetchFailures = 3;
+
   AppUpdateController({
     required AppUpdateRepository repository,
     required AppUpdatePlatform platform,
@@ -24,12 +31,15 @@ class AppUpdateController extends ChangeNotifier {
     Future<void> Function(Version)? prepareModules,
     ValueListenable<bool>? downloadInBackground,
     void Function(AppUpdatePhase phase)? onPhase,
+    this.scheduleInterval = const Duration(hours: 1),
+    DateTime Function()? now,
   }) : _repository = repository,
        _platform = platform,
        _restart = restart,
        _prepareModules = prepareModules,
        _downloadInBackground = downloadInBackground,
-       _onPhase = onPhase;
+       _onPhase = onPhase,
+       _now = now ?? DateTime.now;
 
   final AppUpdateRepository _repository;
   final AppUpdatePlatform _platform;
@@ -39,6 +49,15 @@ class AppUpdateController extends ChangeNotifier {
 
   /// Observes phase changes, e.g. for the runtime log.
   final void Function(AppUpdatePhase phase)? _onPhase;
+
+  /// How often a running application looks whether a check is due and
+  /// retries a background download that waited or failed. Zero leaves both
+  /// to the caller.
+  final Duration scheduleInterval;
+  final DateTime Function() _now;
+  Timer? _schedule;
+  DateTime? _checkedAt;
+  int _prefetchFailures = 0;
   Future<DownloadedAppUpdate?>? _prefetch;
   Version? _modulesPreparedFor;
   bool _restarting = false;
@@ -72,6 +91,13 @@ class AppUpdateController extends ChangeNotifier {
       };
 
   Future<void> initialize() async {
+    _downloadInBackground?.addListener(_prefetchAvailable);
+    if (scheduleInterval > Duration.zero) {
+      _schedule ??= Timer.periodic(
+        scheduleInterval,
+        (_) => unawaited(_runSchedule()),
+      );
+    }
     await check();
     final target = _platform.target;
     if (_disposed ||
@@ -112,8 +138,60 @@ class AppUpdateController extends ChangeNotifier {
     _setPhase(previousPhase);
   }
 
-  Future<void> check() async {
+  Future<void> check() => _check(quiet: false);
+
+  /// Checks again once the last answer is older than [checkInterval]. Nobody
+  /// asked for this check, so a failure keeps that answer.
+  Future<void> checkIfDue() async {
+    final checkedAt = _checkedAt;
+    if (checkedAt != null) {
+      // A clock that moved back makes the age of the answer unknown.
+      final age = _now().difference(checkedAt);
+      if (!age.isNegative && age < checkInterval) return;
+    }
+    await _check(quiet: true);
+  }
+
+  Future<void> _runSchedule() async {
+    await checkIfDue();
+    _prefetchAvailable();
+  }
+
+  Future<void> _check({required bool quiet}) async {
     if (busy || _disposed) return;
+    // A started installation waits for the user, not for a newer release.
+    if (quiet &&
+        (_phase == AppUpdatePhase.permissionRequired ||
+            _phase == AppUpdatePhase.restartRequired)) {
+      return;
+    }
+    final last = quiet
+        ? (
+            phase: _phase,
+            message: _message,
+            release: _release,
+            downloaded: _downloaded,
+            macosInstallation: _macosInstallation,
+          )
+        : null;
+    var answered = true;
+    void failed(String message) {
+      answered = false;
+      if (last == null) {
+        _fail(message);
+        return;
+      }
+      if (_disposed) return;
+      // The log records the failure; the screen keeps the last answer.
+      _onPhase?.call(AppUpdatePhase.error);
+      _release = last.release;
+      _downloaded = last.downloaded;
+      _macosInstallation = last.macosInstallation;
+      _message = last.message;
+      _phase = last.phase;
+      notifyListeners();
+    }
+
     _setPhase(AppUpdatePhase.checking);
     _message = null;
     try {
@@ -163,7 +241,10 @@ class AppUpdateController extends ChangeNotifier {
         );
       }
       if (_disposed) return;
-      if (release?.version != _release?.version) _downloaded = null;
+      if (release?.version != _release?.version) {
+        _downloaded = null;
+        _prefetchFailures = 0;
+      }
       _release = release;
       _downloadProgress = 0;
       _macosInstallation = null;
@@ -188,17 +269,19 @@ class AppUpdateController extends ChangeNotifier {
       _setPhase(AppUpdatePhase.available);
       unawaited(_prefetchInBackground(release));
     } on FormatException {
-      _fail(AppStrings.current.updateInstalledVersionInvalid);
+      failed(AppStrings.current.updateInstalledVersionInvalid);
     } on AppUpdateException catch (error) {
-      _fail(error.message);
+      failed(error.message);
     } on SocketException {
-      _fail(AppStrings.current.updateCheckUnreachable);
+      failed(AppStrings.current.updateCheckUnreachable);
     } on TimeoutException {
-      _fail(AppStrings.current.updateCheckTimedOut);
+      failed(AppStrings.current.updateCheckTimedOut);
     } on PlatformException {
-      _fail(AppStrings.current.updateCheckDeviceFailed);
+      failed(AppStrings.current.updateCheckDeviceFailed);
     } catch (_) {
-      _fail(AppStrings.current.updateCheckFailed);
+      failed(AppStrings.current.updateCheckFailed);
+    } finally {
+      if (answered && !_disposed) _checkedAt = _now();
     }
   }
 
@@ -258,14 +341,24 @@ class AppUpdateController extends ChangeNotifier {
       _platform.target != AppUpdateTarget.macos ||
       _macosInstallation == MacosAppUpdateInstallation.bundle;
 
-  /// Downloads and verifies [release] while it waits to be installed, when
-  /// the user asked for it and the platform reports no metered or
-  /// low-power condition. A failure is silent: installing downloads again.
+  /// Starts the background download of an update that still waits for one.
+  void _prefetchAvailable() {
+    final release = _release;
+    if (_disposed || _phase != AppUpdatePhase.available || release == null) {
+      return;
+    }
+    unawaited(_prefetchInBackground(release));
+  }
+
+  /// Downloads and verifies [release] while it waits to be installed, unless
+  /// the user turned that off or the platform reports a metered or low-power
+  /// condition. A failure is silent: installing downloads again.
   Future<void> _prefetchInBackground(AppRelease release) async {
     if (_downloadInBackground?.value != true ||
         !downloads ||
         _downloaded != null ||
-        _prefetch != null) {
+        _prefetch != null ||
+        _prefetchFailures >= _maximumPrefetchFailures) {
       return;
     }
     final completer = Completer<DownloadedAppUpdate?>();
@@ -277,6 +370,7 @@ class AppUpdateController extends ChangeNotifier {
       }
     } catch (_) {
       package = null;
+      _prefetchFailures++;
     } finally {
       completer.complete(package);
       _prefetch = null;
@@ -397,6 +491,8 @@ class AppUpdateController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _schedule?.cancel();
+    _downloadInBackground?.removeListener(_prefetchAvailable);
     _repository.dispose();
     super.dispose();
   }

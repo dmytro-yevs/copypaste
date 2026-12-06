@@ -22,7 +22,7 @@ class DevicePreferences {
            downloadUpdatesInBackground ??
            PreferenceToggle(
              'updates.download_in_background',
-             defaultValue: false,
+             defaultValue: true,
            ),
        windowGlass =
            windowGlass ?? PreferenceToggle(windowGlassKey, defaultValue: true),

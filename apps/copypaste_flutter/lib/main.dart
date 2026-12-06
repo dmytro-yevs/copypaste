@@ -468,6 +468,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
 
   void _presentationVisibilityChanged() {
     _devicesController?.setPresentationActive(_visibility.value);
+    if (_visibility.value) unawaited(_appUpdateController?.checkIfDue());
     if (widget.runtimeEnabled && _visibility.value) {
       unawaited(_temporaryArtifacts.run());
     }
