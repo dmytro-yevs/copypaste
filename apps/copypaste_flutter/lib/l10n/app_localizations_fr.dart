@@ -2031,6 +2031,22 @@ class AppLocalizationsFr extends AppLocalizations {
       'Affiche Paste Queue dans Quick Paste.';
 
   @override
+  String get settingsQuickPastePlacementTitle => 'Ouvrir à';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Où Quick Paste s’affiche.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => 'Curseur de texte';
+
+  @override
+  String get settingsQuickPastePlacementPointer => 'Pointeur de la souris';
+
+  @override
+  String get settingsQuickPastePlacementCenter => 'Centre de l’écran';
+
+  @override
   String get settingsAccessibilityRequiredTitle =>
       'L’autorisation Accessibilité est requise';
 
@@ -5283,6 +5299,61 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get quickPasteUnlockSecrets => 'Déverrouiller les éléments secrets';
+
+  @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$position sur $count, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$position sur $count, $kind de $app, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count résultats',
+      one: '1 résultat',
+      zero: 'Aucun résultat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Plus de $count résultats',
+      one: 'Plus de 1 résultat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      'Accessibilité désactivée : Entrée copie seulement';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard =>
+      'Contrôle du clavier désactivé : Entrée copie seulement';
+
+  @override
+  String get quickPasteEnableAutoPaste => 'Activer le collage automatique';
 
   @override
   String quickPastePastingWith(String name) {

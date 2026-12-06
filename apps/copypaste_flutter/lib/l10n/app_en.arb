@@ -2431,6 +2431,26 @@
   "@settingsQuickPasteQueueTabDescription": {
     "description": "Description of the setting that shows the Paste Queue tab in Quick Paste."
   },
+  "settingsQuickPastePlacementTitle": "Open at",
+  "@settingsQuickPastePlacementTitle": {
+    "description": "Title of the setting that chooses where Quick Paste opens."
+  },
+  "settingsQuickPastePlacementDescription": "Where Quick Paste appears.",
+  "@settingsQuickPastePlacementDescription": {
+    "description": "Description of the setting that chooses where Quick Paste opens."
+  },
+  "settingsQuickPastePlacementCaret": "Text cursor",
+  "@settingsQuickPastePlacementCaret": {
+    "description": "Option: Quick Paste opens at the text cursor of the app being typed in, or at the pointer when there is none."
+  },
+  "settingsQuickPastePlacementPointer": "Mouse pointer",
+  "@settingsQuickPastePlacementPointer": {
+    "description": "Option: Quick Paste opens at the mouse pointer."
+  },
+  "settingsQuickPastePlacementCenter": "Screen center",
+  "@settingsQuickPastePlacementCenter": {
+    "description": "Option: Quick Paste opens in the middle of the screen."
+  },
   "settingsAccessibilityRequiredTitle": "Accessibility is required",
   "@settingsAccessibilityRequiredTitle": {
     "description": "macOS alert title when the Accessibility permission is needed for automatic paste. Accessibility is the macOS permission name."
@@ -6408,6 +6428,80 @@
   "quickPasteUnlockSecrets": "Unlock secret clips",
   "@quickPasteUnlockSecrets": {
     "description": "Button label in Quick Paste that verifies the device owner to show and paste secret items."
+  },
+  "quickPasteSelectedClip": "{position} of {count}, {kind}, {preview}",
+  "@quickPasteSelectedClip": {
+    "description": "Screen-reader announcement when the Quick Paste selection moves to a row. kind is the clip type or a module result title; preview is its first line.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "kind": {
+        "type": "String",
+        "example": "Text"
+      },
+      "preview": {
+        "type": "String",
+        "example": "Meeting at 10"
+      }
+    }
+  },
+  "quickPasteSelectedClipFromApp": "{position} of {count}, {kind} from {app}, {preview}",
+  "@quickPasteSelectedClipFromApp": {
+    "description": "Screen-reader announcement when the Quick Paste selection moves to a clip copied in another application.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "kind": {
+        "type": "String",
+        "example": "Text"
+      },
+      "app": {
+        "type": "String",
+        "example": "Safari"
+      },
+      "preview": {
+        "type": "String",
+        "example": "Meeting at 10"
+      }
+    }
+  },
+  "quickPasteResultCount": "{count, plural, =0{No results} =1{1 result} other{{count} results}}",
+  "@quickPasteResultCount": {
+    "description": "Screen-reader announcement of how many Quick Paste results match the search.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPasteResultCountMore": "{count, plural, =1{More than 1 result} other{More than {count} results}}",
+  "@quickPasteResultCountMore": {
+    "description": "Screen-reader announcement of Quick Paste results when more pages remain to load.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPasteAutoPasteNeedsAccessibility": "Accessibility permission is off, so Enter only copies",
+  "@quickPasteAutoPasteNeedsAccessibility": {
+    "description": "Quick Paste notice on macOS: auto-paste is on but the Accessibility permission is off, so Enter only copies."
+  },
+  "quickPasteAutoPasteNeedsKeyboard": "Keyboard control is off, so Enter only copies",
+  "@quickPasteAutoPasteNeedsKeyboard": {
+    "description": "Quick Paste notice on Linux: auto-paste is on but keyboard control is not allowed, so Enter only copies."
+  },
+  "quickPasteEnableAutoPaste": "Enable auto-paste",
+  "@quickPasteEnableAutoPaste": {
+    "description": "Action in the Quick Paste notice that asks for the access auto-paste needs."
   },
   "quickPastePastingWith": "Pasting with: {name}",
   "@quickPastePastingWith": {

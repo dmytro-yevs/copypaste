@@ -2033,6 +2033,22 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pokazuje Paste Queue w Quick Paste.';
 
   @override
+  String get settingsQuickPastePlacementTitle => 'Otwieraj przy';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Gdzie pojawia się Quick Paste.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => 'Kursor tekstu';
+
+  @override
+  String get settingsQuickPastePlacementPointer => 'Wskaźnik myszy';
+
+  @override
+  String get settingsQuickPastePlacementCenter => 'Środek ekranu';
+
+  @override
   String get settingsAccessibilityRequiredTitle =>
       'Wymagane uprawnienie Dostępność';
 
@@ -5278,6 +5294,65 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get quickPasteUnlockSecrets => 'Odblokuj tajne wpisy';
+
+  @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$position z $count, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$position z $count, $kind z $app, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wyniku',
+      many: '$count wyników',
+      few: '$count wyniki',
+      one: '$count wynik',
+      zero: 'Brak wyników',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ponad $count wyniku',
+      many: 'Ponad $count wyników',
+      few: 'Ponad $count wyniki',
+      one: 'Ponad $count wynik',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      'Uprawnienie Dostępność jest wyłączone, Enter tylko kopiuje';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard =>
+      'Sterowanie klawiaturą jest wyłączone, Enter tylko kopiuje';
+
+  @override
+  String get quickPasteEnableAutoPaste => 'Włącz automatyczne wklejanie';
 
   @override
   String quickPastePastingWith(String name) {

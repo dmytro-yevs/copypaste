@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -6,6 +7,7 @@ import '../../../../app/theme/app_icon_frame.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../../platform/desktop/quick_paste_host.dart';
 import '../../../../platform/permissions/linux_integration.dart';
 import '../../../../shared/failure_toasts.dart';
 import '../../../../shared/state_view.dart';
@@ -23,6 +25,7 @@ class QuickPasteSettingsSection extends BuiltInSettingsSection {
   static const _autoPaste = 'result-quick-paste-auto-paste';
   static const _maskPasswordFields = 'result-quick-paste-mask-password-fields';
   static const _queueTab = 'result-quick-paste-queue-tab';
+  static const _placement = 'result-quick-paste-placement';
 
   final QuickPasteSettingsController? quickPaste;
 
@@ -53,6 +56,11 @@ class QuickPasteSettingsSection extends BuiltInSettingsSection {
           label: l10n.settingsQuickPasteQueueTabTitle,
           description: l10n.settingsQuickPasteQueueTabDescription,
         ),
+        target(
+          _placement,
+          label: l10n.settingsQuickPastePlacementTitle,
+          description: l10n.settingsQuickPastePlacementDescription,
+        ),
       ],
     ];
   }
@@ -72,6 +80,8 @@ class QuickPasteSettingsSection extends BuiltInSettingsSection {
     maskPasswordFieldsHighlighted: scope.isHighlighted(_maskPasswordFields),
     queueTabKey: keys[_queueTab],
     queueTabHighlighted: scope.isHighlighted(_queueTab),
+    placementKey: keys[_placement],
+    placementHighlighted: scope.isHighlighted(_placement),
   );
 }
 
@@ -86,6 +96,8 @@ class _QuickPasteView extends StatelessWidget {
     required this.maskPasswordFieldsHighlighted,
     required this.queueTabKey,
     required this.queueTabHighlighted,
+    required this.placementKey,
+    required this.placementHighlighted,
   });
 
   final QuickPasteSettingsController controller;
@@ -96,6 +108,19 @@ class _QuickPasteView extends StatelessWidget {
   final bool maskPasswordFieldsHighlighted;
   final Key queueTabKey;
   final bool queueTabHighlighted;
+  final Key placementKey;
+  final bool placementHighlighted;
+
+  static String _placementLabel(
+    BuildContext context,
+    QuickPastePlacement placement,
+  ) => switch (placement) {
+    QuickPastePlacement.caret => context.l10n.settingsQuickPastePlacementCaret,
+    QuickPastePlacement.pointer =>
+      context.l10n.settingsQuickPastePlacementPointer,
+    QuickPastePlacement.center =>
+      context.l10n.settingsQuickPastePlacementCenter,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -216,6 +241,36 @@ class _QuickPasteView extends StatelessWidget {
                         ),
                       ),
                     ),
+                  SettingRow(
+                    key: placementKey,
+                    highlighted: placementHighlighted,
+                    title: context.l10n.settingsQuickPastePlacementTitle,
+                    description:
+                        context.l10n.settingsQuickPastePlacementDescription,
+                    trailing: Select<QuickPastePlacement>(
+                      key: const ValueKey('settings-quick-paste-placement'),
+                      value: controller.placement,
+                      enabled: !controller.busy,
+                      onChanged: (next) {
+                        if (next != null) {
+                          unawaited(controller.setPlacement(next));
+                        }
+                      },
+                      popup: SelectPopup<QuickPastePlacement>.noVirtualization(
+                        items: SelectItemList(
+                          children: [
+                            for (final option in QuickPastePlacement.values)
+                              SelectItemButton<QuickPastePlacement>(
+                                value: option,
+                                child: Text(_placementLabel(context, option)),
+                              ),
+                          ],
+                        ),
+                      ).call,
+                      itemBuilder: (context, selected) =>
+                          Text(_placementLabel(context, selected)),
+                    ),
+                  ),
                   SettingRow(
                     key: maskPasswordFieldsKey,
                     highlighted: maskPasswordFieldsHighlighted,

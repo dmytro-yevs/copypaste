@@ -3436,6 +3436,36 @@ abstract class AppLocalizations {
   /// **'Show Paste Queue in Quick Paste.'**
   String get settingsQuickPasteQueueTabDescription;
 
+  /// Title of the setting that chooses where Quick Paste opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Open at'**
+  String get settingsQuickPastePlacementTitle;
+
+  /// Description of the setting that chooses where Quick Paste opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Where Quick Paste appears.'**
+  String get settingsQuickPastePlacementDescription;
+
+  /// Option: Quick Paste opens at the text cursor of the app being typed in, or at the pointer when there is none.
+  ///
+  /// In en, this message translates to:
+  /// **'Text cursor'**
+  String get settingsQuickPastePlacementCaret;
+
+  /// Option: Quick Paste opens at the mouse pointer.
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse pointer'**
+  String get settingsQuickPastePlacementPointer;
+
+  /// Option: Quick Paste opens in the middle of the screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen center'**
+  String get settingsQuickPastePlacementCenter;
+
   /// macOS alert title when the Accessibility permission is needed for automatic paste. Accessibility is the macOS permission name.
   ///
   /// In en, this message translates to:
@@ -8570,6 +8600,59 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unlock secret clips'**
   String get quickPasteUnlockSecrets;
+
+  /// Screen-reader announcement when the Quick Paste selection moves to a row. kind is the clip type or a module result title; preview is its first line.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {count}, {kind}, {preview}'**
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  );
+
+  /// Screen-reader announcement when the Quick Paste selection moves to a clip copied in another application.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {count}, {kind} from {app}, {preview}'**
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  );
+
+  /// Screen-reader announcement of how many Quick Paste results match the search.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No results} =1{1 result} other{{count} results}}'**
+  String quickPasteResultCount(int count);
+
+  /// Screen-reader announcement of Quick Paste results when more pages remain to load.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{More than 1 result} other{More than {count} results}}'**
+  String quickPasteResultCountMore(int count);
+
+  /// Quick Paste notice on macOS: auto-paste is on but the Accessibility permission is off, so Enter only copies.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility permission is off, so Enter only copies'**
+  String get quickPasteAutoPasteNeedsAccessibility;
+
+  /// Quick Paste notice on Linux: auto-paste is on but keyboard control is not allowed, so Enter only copies.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard control is off, so Enter only copies'**
+  String get quickPasteAutoPasteNeedsKeyboard;
+
+  /// Action in the Quick Paste notice that asks for the access auto-paste needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable auto-paste'**
+  String get quickPasteEnableAutoPaste;
 
   /// Chip in Quick Paste naming the transform pipeline that Enter pastes text through.
   ///

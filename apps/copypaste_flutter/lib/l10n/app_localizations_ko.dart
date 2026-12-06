@@ -1880,6 +1880,22 @@ class AppLocalizationsKo extends AppLocalizations {
       'Quick Paste에 Paste Queue를 표시합니다.';
 
   @override
+  String get settingsQuickPastePlacementTitle => '여는 위치';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Quick Paste가 나타나는 위치입니다.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => '텍스트 커서';
+
+  @override
+  String get settingsQuickPastePlacementPointer => '마우스 포인터';
+
+  @override
+  String get settingsQuickPastePlacementCenter => '화면 가운데';
+
+  @override
   String get settingsAccessibilityRequiredTitle => '손쉬운 사용 권한 필요';
 
   @override
@@ -4889,6 +4905,58 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get quickPasteUnlockSecrets => '비밀 클립 잠금 해제';
+
+  @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$count개 중 $position번째, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$count개 중 $position번째, $app의 $kind, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '결과 $count개',
+      zero: '결과 없음',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '결과 $count개 이상',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      '손쉬운 사용 권한이 꺼져 있어 Enter는 복사만 합니다';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard => '키보드 제어가 꺼져 있어 Enter는 복사만 합니다';
+
+  @override
+  String get quickPasteEnableAutoPaste => '자동 붙여넣기 켜기';
 
   @override
   String quickPastePastingWith(String name) {

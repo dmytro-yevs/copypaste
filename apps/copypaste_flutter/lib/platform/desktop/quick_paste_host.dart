@@ -122,12 +122,18 @@ mixin _ForegroundPasteChannel implements ForegroundPasteHost {
   }
 }
 
+/// Where Quick Paste opens. Without a text caret to find, [caret] opens at
+/// the pointer.
+enum QuickPastePlacement { caret, pointer, center }
+
 abstract interface class QuickPasteWindowHost {
   Future<bool> isSupported();
 
   Future<void> prepare();
 
-  Future<void> open();
+  Future<void> open({
+    QuickPastePlacement placement = QuickPastePlacement.caret,
+  });
 
   Future<bool> accessibilityGranted();
 
@@ -182,8 +188,12 @@ class MethodChannelQuickPasteWindowHost
   }
 
   @override
-  Future<void> open() async {
-    final result = await _channel.invokeMethod<bool>('open');
+  Future<void> open({
+    QuickPastePlacement placement = QuickPastePlacement.caret,
+  }) async {
+    final result = await _channel.invokeMethod<bool>('open', {
+      'placement': placement.name,
+    });
     if (result != true) {
       throw PlatformException(code: 'window_unavailable');
     }

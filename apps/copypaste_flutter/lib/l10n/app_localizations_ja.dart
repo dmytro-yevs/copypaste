@@ -1890,6 +1890,21 @@ class AppLocalizationsJa extends AppLocalizations {
       'Quick Paste に Paste Queue を表示します。';
 
   @override
+  String get settingsQuickPastePlacementTitle => '表示位置';
+
+  @override
+  String get settingsQuickPastePlacementDescription => 'Quick Paste を表示する場所。';
+
+  @override
+  String get settingsQuickPastePlacementCaret => 'テキストカーソル';
+
+  @override
+  String get settingsQuickPastePlacementPointer => 'マウスポインタ';
+
+  @override
+  String get settingsQuickPastePlacementCenter => '画面中央';
+
+  @override
   String get settingsAccessibilityRequiredTitle => 'アクセシビリティの許可が必要です';
 
   @override
@@ -4909,6 +4924,58 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get quickPasteUnlockSecrets => 'シークレットクリップのロックを解除';
+
+  @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$count 件中 $position 件目、$kind、$preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$count 件中 $position 件目、$app の$kind、$preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件の結果',
+      zero: '結果はありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件以上の結果',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      'アクセシビリティがオフのため、Enter はコピーのみ';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard => 'キーボード操作がオフのため、Enter はコピーのみ';
+
+  @override
+  String get quickPasteEnableAutoPaste => '自動ペーストを有効にする';
 
   @override
   String quickPastePastingWith(String name) {

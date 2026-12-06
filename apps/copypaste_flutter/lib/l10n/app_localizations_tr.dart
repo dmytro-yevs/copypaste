@@ -2001,6 +2001,22 @@ class AppLocalizationsTr extends AppLocalizations {
       'Paste Queue\'yu Quick Paste\'te gösterir.';
 
   @override
+  String get settingsQuickPastePlacementTitle => 'Açılma konumu';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Quick Paste\'in açılacağı yer.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => 'Metin imleci';
+
+  @override
+  String get settingsQuickPastePlacementPointer => 'Fare imleci';
+
+  @override
+  String get settingsQuickPastePlacementCenter => 'Ekranın ortası';
+
+  @override
   String get settingsAccessibilityRequiredTitle =>
       'Erişilebilirlik izni gerekli';
 
@@ -5156,6 +5172,59 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get quickPasteUnlockSecrets => 'Gizli öğelerin kilidini aç';
+
+  @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$position/$count, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$position/$count, $app kaynaklı $kind, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sonuç',
+      zero: 'Sonuç yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sonuçtan fazla',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      'Erişilebilirlik izni kapalı, Enter yalnızca kopyalar';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard =>
+      'Klavye denetimi kapalı, Enter yalnızca kopyalar';
+
+  @override
+  String get quickPasteEnableAutoPaste => 'Otomatik yapıştırmayı aç';
 
   @override
   String quickPastePastingWith(String name) {

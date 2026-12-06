@@ -1825,6 +1825,21 @@ class AppLocalizationsZh extends AppLocalizations {
       '在 Quick Paste 中显示 Paste Queue。';
 
   @override
+  String get settingsQuickPastePlacementTitle => '打开位置';
+
+  @override
+  String get settingsQuickPastePlacementDescription => 'Quick Paste 的显示位置。';
+
+  @override
+  String get settingsQuickPastePlacementCaret => '文本光标';
+
+  @override
+  String get settingsQuickPastePlacementPointer => '鼠标指针';
+
+  @override
+  String get settingsQuickPastePlacementCenter => '屏幕中央';
+
+  @override
   String get settingsAccessibilityRequiredTitle => '需要辅助功能权限';
 
   @override
@@ -4781,6 +4796,57 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get quickPasteUnlockSecrets => '解锁机密剪贴项';
+
+  @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '第 $position 项，共 $count 项，$kind，$preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '第 $position 项，共 $count 项，来自 $app 的$kind，$preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个结果',
+      zero: '没有结果',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '超过 $count 个结果',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility => '辅助功能权限已关闭，Enter 仅复制';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard => '键盘控制已关闭，Enter 仅复制';
+
+  @override
+  String get quickPasteEnableAutoPaste => '启用自动粘贴';
 
   @override
   String quickPastePastingWith(String name) {

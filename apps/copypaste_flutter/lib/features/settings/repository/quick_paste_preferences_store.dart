@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:copypaste_flutter/platform/desktop/global_shortcut.dart';
+import 'package:copypaste_flutter/platform/desktop/quick_paste_host.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class QuickPastePreferences {
@@ -10,6 +11,7 @@ class QuickPastePreferences {
     this.shortcutEnabled = true,
     this.maskPasswordFields = true,
     this.queueTab = false,
+    this.placement = QuickPastePlacement.caret,
   });
 
   factory QuickPastePreferences.defaults() => QuickPastePreferences(
@@ -30,18 +32,22 @@ class QuickPastePreferences {
   /// Whether Quick Paste offers the paste queue as a tab.
   final bool queueTab;
 
+  final QuickPastePlacement placement;
+
   QuickPastePreferences copyWith({
     bool? autoPaste,
     DesktopShortcut? shortcut,
     bool? shortcutEnabled,
     bool? maskPasswordFields,
     bool? queueTab,
+    QuickPastePlacement? placement,
   }) => QuickPastePreferences(
     autoPaste: autoPaste ?? this.autoPaste,
     shortcut: shortcut ?? this.shortcut,
     shortcutEnabled: shortcutEnabled ?? this.shortcutEnabled,
     maskPasswordFields: maskPasswordFields ?? this.maskPasswordFields,
     queueTab: queueTab ?? this.queueTab,
+    placement: placement ?? this.placement,
   );
 }
 
@@ -92,6 +98,9 @@ class SharedPreferencesQuickPastePreferencesStore
         shortcutEnabled: json['shortcutEnabled'] as bool? ?? true,
         maskPasswordFields: json['maskPasswordFields'] as bool? ?? true,
         queueTab: json['queueTab'] as bool? ?? false,
+        placement:
+            QuickPastePlacement.values.asNameMap()[json['placement']] ??
+            QuickPastePlacement.caret,
       );
     } catch (_) {
       return QuickPastePreferences.defaults();
@@ -108,6 +117,7 @@ class SharedPreferencesQuickPastePreferencesStore
         'shortcutEnabled': preferences.shortcutEnabled,
         'maskPasswordFields': preferences.maskPasswordFields,
         'queueTab': preferences.queueTab,
+        'placement': preferences.placement.name,
       }),
     );
   }

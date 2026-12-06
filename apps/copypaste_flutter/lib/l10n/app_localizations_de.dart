@@ -2027,6 +2027,22 @@ class AppLocalizationsDe extends AppLocalizations {
       'Paste Queue in Quick Paste anzeigen.';
 
   @override
+  String get settingsQuickPastePlacementTitle => 'Öffnen bei';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Wo Quick Paste erscheint.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => 'Textcursor';
+
+  @override
+  String get settingsQuickPastePlacementPointer => 'Mauszeiger';
+
+  @override
+  String get settingsQuickPastePlacementCenter => 'Bildschirmmitte';
+
+  @override
   String get settingsAccessibilityRequiredTitle =>
       'Bedienungshilfen erforderlich';
 
@@ -5250,6 +5266,61 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get quickPasteUnlockSecrets => 'Geheime Einträge entsperren';
+
+  @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$position von $count, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$position von $count, $kind aus $app, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Ergebnisse',
+      one: '1 Ergebnis',
+      zero: 'Keine Ergebnisse',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Mehr als $count Ergebnisse',
+      one: 'Mehr als 1 Ergebnis',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      'Bedienungshilfen sind aus, Enter kopiert nur';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard =>
+      'Tastatursteuerung ist aus, Enter kopiert nur';
+
+  @override
+  String get quickPasteEnableAutoPaste => 'Automatisch einfügen aktivieren';
 
   @override
   String quickPastePastingWith(String name) {

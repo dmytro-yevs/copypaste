@@ -2033,6 +2033,22 @@ class AppLocalizationsUk extends AppLocalizations {
       'Показувати Paste Queue у Quick Paste.';
 
   @override
+  String get settingsQuickPastePlacementTitle => 'Відкривати біля';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Де з’являється Quick Paste.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => 'Текстовий курсор';
+
+  @override
+  String get settingsQuickPastePlacementPointer => 'Вказівник миші';
+
+  @override
+  String get settingsQuickPastePlacementCenter => 'Центр екрана';
+
+  @override
   String get settingsAccessibilityRequiredTitle =>
       'Потрібен дозвіл «Універсальний доступ»';
 
@@ -5267,6 +5283,65 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get quickPasteUnlockSecrets => 'Розблокувати секретні кліпи';
+
+  @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$position з $count, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$position з $count, $kind з $app, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count результату',
+      many: '$count результатів',
+      few: '$count результати',
+      one: '$count результат',
+      zero: 'Немає результатів',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Понад $count результату',
+      many: 'Понад $count результатів',
+      few: 'Понад $count результати',
+      one: 'Понад $count результат',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      '«Універсальний доступ» вимкнено, Enter лише копіює';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard =>
+      'Керування клавіатурою вимкнено, Enter лише копіює';
+
+  @override
+  String get quickPasteEnableAutoPaste => 'Увімкнути автовставлення';
 
   @override
   String quickPastePastingWith(String name) {
