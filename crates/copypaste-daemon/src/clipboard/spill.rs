@@ -3,8 +3,9 @@
 //! A copy none of whose forms fits inline, such as a Retina screenshot or a
 //! very long text, is written once to a private folder and captured like a
 //! copied file, so it takes the file storage path up to the file limit rather
-//! than being dropped. Like a copied file it is plaintext on this disk, owner
-//! only; the folder keeps nothing a live clip no longer references.
+//! than being dropped. Once its clip is stored, [`Spill::seal`] keeps an
+//! encrypted copy in history and deletes the plaintext file; the folder keeps
+//! nothing a live clip no longer references.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -52,10 +53,8 @@ impl Spill {
         let folder = self.root.join(uuid::Uuid::new_v4().simple().to_string());
         let path = folder.join(name);
         let written = (|| {
-            std::fs::create_dir_all(&self.root)?;
-            copypaste_fs::restrict_to_owner(&self.root)?;
-            std::fs::create_dir(&folder)?;
-            copypaste_fs::restrict_to_owner(&folder)?;
+            create_private_dir(&self.root, true)?;
+            create_private_dir(&folder, false)?;
             let mut file = copypaste_fs::create_private(&path)?;
             file.write_all(bytes)?;
             file.sync_all()
@@ -77,6 +76,36 @@ impl Spill {
     /// Whether `path` is one of this folder's files.
     pub(crate) fn owns(data_dir: &Path, path: &Path) -> bool {
         path.starts_with(data_dir.join(FOLDER))
+    }
+
+    /// Move the value at `path`, captured as the clip `id`, into encrypted
+    /// history and delete its plaintext file. A value the clip does not
+    /// reference, as after a duplicate, is deleted at once. Should the copy
+    /// fail, the file stays as the clip's link, as a copied file would.
+    pub(crate) fn seal(
+        store: &copypaste_core::Store,
+        keyring: &copypaste_core::Keyring,
+        id: &str,
+        path: &Path,
+        settings: &copypaste_ipc::ConfigData,
+    ) {
+        let Some(reference) = path.to_str() else {
+            return;
+        };
+        let referenced = store.references_file(reference).unwrap_or(true);
+        let kept = referenced
+            && match copypaste_core::file_reference::keep_copy(store, keyring, id, settings) {
+                Ok(_) => store.file_copies(id).is_ok_and(|copies| !copies.is_empty()),
+                Err(error) => {
+                    tracing::warn!(%error, "a large clipboard value stays a plaintext file");
+                    false
+                }
+            };
+        if kept || !referenced {
+            if let Some(folder) = path.parent() {
+                let _ = std::fs::remove_dir_all(folder);
+            }
+        }
     }
 
     /// Remove every kept value no live clip references. Lists one folder and
@@ -111,6 +140,23 @@ impl Spill {
             }
         }
     }
+}
+
+/// Create `path` readable by its owner only; `existing` allows a folder that
+/// is already there and narrows it too.
+fn create_private_dir(path: &Path, existing: bool) -> std::io::Result<()> {
+    let mut builder = std::fs::DirBuilder::new();
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.recursive(existing).create(path)?;
+    #[cfg(unix)]
+    if existing {
+        use std::os::unix::fs::PermissionsExt as _;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))?;
+    }
+    #[cfg(windows)]
+    copypaste_fs::restrict_tree_to_owner(path)?;
+    Ok(())
 }
 
 /// The display name and MIME type a spilled value is kept under.
@@ -157,6 +203,46 @@ mod tests {
         assert!(spill
             .store(content_type::TEXT, &too_large, &settings)
             .is_none());
+    }
+
+    #[test]
+    fn a_stored_value_moves_into_encrypted_history_and_leaves_no_plaintext() {
+        let dir = tempfile::tempdir().unwrap();
+        let keys = copypaste_core::Keyring::from_secret(&[5; 32]);
+        let store = copypaste_core::Store::open_in_memory(&keys.db_key()).unwrap();
+        let settings = copypaste_ipc::ConfigData::default();
+        let path = Spill::new(dir.path())
+            .store(content_type::TEXT, b"a very long text", &settings)
+            .unwrap()
+            .file_path
+            .unwrap();
+        let row = copypaste_core::file_reference::import(
+            &store,
+            &keys,
+            path.to_str().unwrap(),
+            "Clipboard text.txt",
+            "text/plain",
+            &settings,
+            None,
+        )
+        .unwrap();
+
+        Spill::seal(&store, &keys, &row.id, &path, &settings);
+
+        assert!(!path.parent().unwrap().exists());
+        let keys = std::sync::Arc::new(keys);
+        let mut kept = copypaste_core::file_reference::source_or_copy(&store, &keys, &row.id, 0)
+            .unwrap()
+            .unwrap();
+        assert_eq!(kept.read_chunk().unwrap(), b"a very long text");
+        kept.verify().unwrap();
+        let unreferenced = Spill::new(dir.path())
+            .store(content_type::TEXT, b"a duplicate", &settings)
+            .unwrap()
+            .file_path
+            .unwrap();
+        Spill::seal(&store, &keys, &row.id, &unreferenced, &settings);
+        assert!(!unreferenced.exists());
     }
 
     #[test]

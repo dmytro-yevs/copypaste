@@ -471,7 +471,7 @@ fn persist_pending(
             // whether to notify (parity finding 18).
             announce_capture(state, item.created_at, &item.id);
             state.finish_capture(&item.id, &plan);
-            sweep_spilled(state, &pending.capture);
+            sweep_spilled(state, &item.id, &pending.capture, &settings);
             *slot = None;
             CaptureOutcome::Stored
         }
@@ -483,7 +483,7 @@ fn persist_pending(
             }
             announce_capture(state, item.created_at, &item.id);
             state.finish_capture(&item.id, &plan);
-            sweep_spilled(state, &pending.capture);
+            sweep_spilled(state, &item.id, &pending.capture, &settings);
             *slot = None;
             CaptureOutcome::Stored
         }
@@ -507,19 +507,28 @@ fn persist_pending(
     }
 }
 
-/// A stored copy kept as a file releases the kept files no clip references
-/// any more, such as an earlier one this copy replaced.
-fn sweep_spilled(state: &AppState, capture: &crate::clipboard::Capture) {
+/// A stored copy kept as a file moves into encrypted history, and releases
+/// the kept files no clip references any more, such as an earlier one this
+/// copy replaced.
+fn sweep_spilled(
+    state: &AppState,
+    id: &str,
+    capture: &crate::clipboard::Capture,
+    settings: &copypaste_ipc::ConfigData,
+) {
+    use crate::clipboard::spill::Spill;
     let Some(data_dir) = state.db_path().parent() else {
         return;
     };
-    if capture
+    let Some(path) = capture
         .file_path
         .as_deref()
-        .is_some_and(|path| crate::clipboard::spill::Spill::owns(data_dir, path))
-    {
-        crate::clipboard::spill::Spill::sweep(data_dir, state.store());
-    }
+        .filter(|path| Spill::owns(data_dir, path))
+    else {
+        return;
+    };
+    Spill::seal(state.store(), state.keyring(), id, path, settings);
+    Spill::sweep(data_dir, state.store());
 }
 
 fn retryable_storage_error(error: &IngestError) -> bool {
