@@ -202,6 +202,8 @@ pub struct RuntimeSyncStatus {
     pub log: Vec<RuntimeSyncLogEntry>,
     pub diagnostics_available: bool,
     pub relay: RelayConnectionState,
+    /// The relay address a paired device uses, while this device has none.
+    pub relay_offer: Option<String>,
 }
 
 /// The relay presence connection, for the sync settings.
@@ -263,6 +265,7 @@ pub(crate) fn runtime_sync_status(status: copypaste_ipc::SyncStatus) -> RuntimeS
             copypaste_ipc::RelayState::Unreachable => RelayConnectionState::Unreachable,
         },
         diagnostics_available: status.diagnostics_available,
+        relay_offer: status.relay_offer,
         log: status
             .log
             .into_iter()

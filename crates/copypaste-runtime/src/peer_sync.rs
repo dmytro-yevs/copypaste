@@ -208,6 +208,7 @@ impl Runtime {
         let relay_watch = async move {
             let mut online = relay.p2p.node().relay().subscribe_online();
             let mut status = relay.p2p.node().relay().subscribe_status();
+            let mut offer = relay.p2p.node().relay().subscribe_offer();
             loop {
                 tokio::select! {
                     changed = online.changed() => {
@@ -218,6 +219,11 @@ impl Runtime {
                         relay.p2p.wake();
                     }
                     changed = status.changed() => {
+                        if changed.is_err() {
+                            break;
+                        }
+                    }
+                    changed = offer.changed() => {
                         if changed.is_err() {
                             break;
                         }

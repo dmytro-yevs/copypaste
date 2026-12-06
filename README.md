@@ -204,6 +204,8 @@ flowchart LR
 2. **Different networks.** A small [relay you host](crates/copypaste-relay/README.md) introduces your devices so they connect directly over QUIC, and forwards opaque encrypted frames only when no direct path exists. It stores nothing.
 3. **Cloud, optional.** The [Supabase Sync](modules/supabase/README.md) module stores encrypted history in your own Supabase project. Content is encrypted on the device with keys protected by your sync passphrase, which never leaves the device.
 
+Away from home, pick a path in **Settings → Sync → Away from home**: your own relay (one command sets it up with HTTPS on a VPS or a Raspberry Pi, see [packaging/relay](packaging/relay/README.md); paired devices offer to use it too), the Supabase Sync module, or router port mapping (UPnP). CopyPaste runs no relay or sync server of its own.
+
 ## Security and privacy
 
 | | Protection |

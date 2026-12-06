@@ -1697,10 +1697,20 @@ class AppLocalizationsZh extends AppLocalizations {
       '本地 网络 发现 local network discovery';
 
   @override
-  String get settingsRelayTitle => '中继服务器';
+  String get settingsAwayTitle => '外出时';
 
   @override
-  String get settingsRelayDescription => '通过你自己的中继跨网络同步。留空即关闭。';
+  String get settingsAwayDescription => '设备位于不同网络时的同步方式。';
+
+  @override
+  String get settingsAwayKeywords =>
+      '外出 互联网 远程 网络 中继 云 路由器 away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => '自建中继';
+
+  @override
+  String get settingsRelayDescription => '你自己运行的小型服务器。粘贴其地址或链接。';
 
   @override
   String get settingsRelayKeywords =>
@@ -1720,6 +1730,57 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsRelayUnreachable => '无法连接到中继。';
+
+  @override
+  String get settingsRelayTest => '测试';
+
+  @override
+  String get settingsRelayScan => '扫描二维码';
+
+  @override
+  String get settingsRelayTesting => '正在测试中继…';
+
+  @override
+  String get settingsRelayWorks => '中继工作正常。';
+
+  @override
+  String get settingsRelayInvalid => '请输入 wss:// 地址或中继链接。';
+
+  @override
+  String get settingsRelayInsecure => '网络外的中继请使用 wss://。';
+
+  @override
+  String get settingsRelayScanInvalid => '该二维码不是中继链接。';
+
+  @override
+  String get settingsRelayScanUnavailable => '无法打开扫描器。请粘贴地址。';
+
+  @override
+  String get settingsRelayOfferTitle => '你的其他设备在使用中继';
+
+  @override
+  String get settingsRelayLinkTitle => '找到中继';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return '在此设备上使用 $host 进行同步？';
+  }
+
+  @override
+  String get settingsRelayProposalUse => '使用中继';
+
+  @override
+  String get settingsCloudModuleTitle => '云模块';
+
+  @override
+  String get settingsCloudModuleDescription => '通过你的 Supabase 同步，即使设备离线也可以。';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      '云 supabase 模块 互联网 离线 cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => '打开模块';
 
   @override
   String get settingsPortMappingTitle => '路由器端口映射';

@@ -340,8 +340,9 @@ class MainFlutterWindow: NSWindow {
   }
 
   func receivePairingURL(_ url: URL) {
-    guard url.scheme == "copypaste", url.host == "pair",
-          ["/v1", "/v2"].contains(url.path) else {
+    guard url.scheme == "copypaste",
+          (url.host == "pair" && ["/v1", "/v2"].contains(url.path))
+            || (url.host == "relay" && url.path == "/v1") else {
       return
     }
     pendingPairingURI = url.absoluteString

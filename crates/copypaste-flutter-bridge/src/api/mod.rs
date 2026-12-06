@@ -24,6 +24,7 @@ pub mod history_import;
 pub mod modules;
 pub mod pairing;
 pub mod paste_queue;
+pub mod relay;
 pub mod rules;
 pub mod runtime;
 pub mod settings;

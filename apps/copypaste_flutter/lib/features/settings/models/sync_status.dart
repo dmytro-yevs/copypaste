@@ -265,9 +265,13 @@ class SyncStatus {
     this.log = const [],
     this.diagnosticsAvailable = true,
     this.relay = RelayState.off,
+    this.relayOffer,
   });
   final int revision;
   final RelayState relay;
+
+  /// The relay address a paired device uses, while this device has none.
+  final String? relayOffer;
   final SyncPhase phase;
   final List<PeerSyncStatus> peers;
   final List<SyncLogEntry> log;

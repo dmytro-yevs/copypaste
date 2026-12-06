@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:copypaste_flutter/features/settings/models/relay_address.dart';
 import 'package:copypaste_flutter/features/settings/models/settings_models.dart';
 import 'package:copypaste_flutter/features/settings/models/sync_status.dart';
 import 'package:copypaste_flutter/features/settings/repository/settings_repository.dart';
@@ -93,6 +94,40 @@ class FakeSettingsRepository implements SettingsRepository {
   @override
   Future<void> restoreHistory(String path) async {
     restoreCalls += 1;
+  }
+
+  RelayTestResult relayTestResult = RelayTestResult.reachable;
+  final relayTests = <String>[];
+
+  /// A small stand-in for the runtime's rule: links unwrap, and plain ws://
+  /// is refused for dotted names other than private IPv4 addresses.
+  @override
+  RelayAddress checkRelayAddress(String input) {
+    var value = input.trim();
+    final link = Uri.tryParse(value);
+    if (link != null && link.scheme == 'copypaste') {
+      if (link.host != 'relay') return const RelayAddress();
+      value = link.queryParameters['address'] ?? '';
+    }
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'ws' && uri.scheme != 'wss')) {
+      return const RelayAddress();
+    }
+    if (uri.scheme == 'ws' &&
+        uri.host.contains('.') &&
+        !uri.host.startsWith('192.168.') &&
+        !uri.host.startsWith('127.')) {
+      return const RelayAddress(insecure: true);
+    }
+    return RelayAddress(address: value, host: uri.host);
+  }
+
+  @override
+  Future<RelayTestResult> testRelay(String address) async {
+    relayTests.add(address);
+    return relayTestResult;
   }
 
   @override

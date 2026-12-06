@@ -8,6 +8,8 @@
 
 Most Android phones need the arm64 APK; armv7 is for older 32-bit phones, and the much larger universal APK runs on any device. Each download has a `.sha256` checksum and a `.sig` signature next to it. The `copypaste-compositor-runtime` files are an opt-in GNOME session package with its license and build records, and the other `.json` files are release qualification records; installing CopyPaste needs neither.
 
+Self-hosted sync relay: `ghcr.io/dmytro-yevs/copypaste-relay:{{VERSION}}`, or the `copypaste-relay` Linux archives below. The setup guide is `packaging/relay` in the repository.
+
 ## Changes
 
 {{CHANGES}}

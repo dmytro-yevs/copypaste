@@ -2230,11 +2230,23 @@
   "@settingsLanVisibilityKeywords": {
     "description": "Space-separated search keywords that find the LAN visibility setting. Translate each word and keep the English words too."
   },
-  "settingsRelayTitle": "Relay server",
+  "settingsAwayTitle": "Away from home",
+  "@settingsAwayTitle": {
+    "description": "Heading of the Sync settings group that lists the ways to sync devices that are on different networks."
+  },
+  "settingsAwayDescription": "Ways to sync when devices are on different networks.",
+  "@settingsAwayDescription": {
+    "description": "Line under the 'Away from home' heading: the rows below are alternative ways to sync across networks."
+  },
+  "settingsAwayKeywords": "away internet remote network relay cloud router",
+  "@settingsAwayKeywords": {
+    "description": "Space-separated search keywords that find the 'Away from home' group. Translate each word and keep the English words too."
+  },
+  "settingsRelayTitle": "Your own relay",
   "@settingsRelayTitle": {
     "description": "Title of the setting that holds the sync relay server address."
   },
-  "settingsRelayDescription": "Sync across networks through your own relay. Empty means off.",
+  "settingsRelayDescription": "A small server you run. Paste its address or link.",
   "@settingsRelayDescription": {
     "description": "Explains the relay server setting: devices sync across networks through a self-hosted relay."
   },
@@ -2261,6 +2273,76 @@
   "settingsRelayUnreachable": "Can't reach the relay.",
   "@settingsRelayUnreachable": {
     "description": "Warning when the relay cannot be reached."
+  },
+  "settingsRelayTest": "Test",
+  "@settingsRelayTest": {
+    "description": "Button that opens a test connection to the relay address in the field."
+  },
+  "settingsRelayScan": "Scan QR code",
+  "@settingsRelayScan": {
+    "description": "Tooltip and accessible name of the button that scans a relay QR code with the camera."
+  },
+  "settingsRelayTesting": "Testing the relay…",
+  "@settingsRelayTesting": {
+    "description": "Shown while the test connection to the relay runs."
+  },
+  "settingsRelayWorks": "The relay works.",
+  "@settingsRelayWorks": {
+    "description": "Result of a successful test connection to the relay."
+  },
+  "settingsRelayInvalid": "Enter a wss:// address or a relay link.",
+  "@settingsRelayInvalid": {
+    "description": "Shown when the entered relay address is not a relay address or relay link. Keep 'wss://' as is."
+  },
+  "settingsRelayInsecure": "Use wss:// for a relay outside your network.",
+  "@settingsRelayInsecure": {
+    "description": "Shown when a ws:// address points outside the local network; the app requires an encrypted wss:// address there. Keep 'wss://' as is."
+  },
+  "settingsRelayScanInvalid": "That QR code isn't a relay link.",
+  "@settingsRelayScanInvalid": {
+    "description": "Shown when a scanned QR code is not a relay link."
+  },
+  "settingsRelayScanUnavailable": "The scanner can't open. Paste the address instead.",
+  "@settingsRelayScanUnavailable": {
+    "description": "Shown when the camera QR scanner cannot open."
+  },
+  "settingsRelayOfferTitle": "Your other device uses a relay",
+  "@settingsRelayOfferTitle": {
+    "description": "Title of a notice: a paired device already uses a relay and this device has none."
+  },
+  "settingsRelayLinkTitle": "Relay found",
+  "@settingsRelayLinkTitle": {
+    "description": "Title of a notice shown after the user opened or scanned a relay link."
+  },
+  "settingsRelayProposalMessage": "Use {host} for sync on this device?",
+  "@settingsRelayProposalMessage": {
+    "description": "Asks whether to use the relay at the given host on this device.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "description": "The relay's host name or IP address."
+      }
+    }
+  },
+  "settingsRelayProposalUse": "Use relay",
+  "@settingsRelayProposalUse": {
+    "description": "Button that saves the proposed relay address on this device."
+  },
+  "settingsCloudModuleTitle": "Cloud module",
+  "@settingsCloudModuleTitle": {
+    "description": "Title of the row that points to the optional cloud sync module."
+  },
+  "settingsCloudModuleDescription": "Syncs via your Supabase, even when devices are offline.",
+  "@settingsCloudModuleDescription": {
+    "description": "Explains the cloud module: it syncs through the user's own Supabase project and works when devices are not online together."
+  },
+  "settingsCloudModuleKeywords": "cloud supabase module internet offline",
+  "@settingsCloudModuleKeywords": {
+    "description": "Space-separated search keywords that find the cloud module row. Translate each word and keep the English words too."
+  },
+  "settingsCloudModuleOpen": "Open modules",
+  "@settingsCloudModuleOpen": {
+    "description": "Button that opens the Modules settings, where the cloud module is installed and set up."
   },
   "settingsPortMappingTitle": "Router port mapping",
   "@settingsPortMappingTitle": {

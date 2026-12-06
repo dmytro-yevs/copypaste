@@ -28,11 +28,13 @@ internal class PairingScannerChannel(
     private val modules by lazy { ModuleInstall.getClient(activity) }
     private var installListener: InstallStatusListener? = null
     private var scanStarted = false
+    /** The link host a scan accepts: `pair` or `relay`. */
+    private var expectedHost = PAIR_HOST
 
     init {
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
-                "scan" -> scan(result)
+                "scan" -> scan(result, call.argument<String>("link") ?: PAIR_HOST)
                 "cancel" -> {
                     takeResult()?.success(null)
                     result.success(null)
@@ -47,10 +49,14 @@ internal class PairingScannerChannel(
         takeResult()?.success(null)
     }
 
-    private fun scan(result: MethodChannel.Result) {
+    private fun scan(result: MethodChannel.Result, link: String) {
         Log.i(logTag, "Starting pairing scanner")
         if (pending != null) {
             result.error("scan_in_progress", "A scanner is already open.", null)
+            return
+        }
+        if (link != PAIR_HOST && link != RELAY_HOST) {
+            result.error("invalid_argument", "Unknown link kind.", null)
             return
         }
         val availability = GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(activity)
@@ -61,6 +67,7 @@ internal class PairingScannerChannel(
         }
         pending = result
         scanStarted = false
+        expectedHost = link
         val options = GmsBarcodeScannerOptions.Builder()
             .setBarcodeFormats(Barcode.FORMAT_QR_CODE)
             .enableAutoZoom()
@@ -104,10 +111,10 @@ internal class PairingScannerChannel(
                     val completion = takeResult() ?: return@addOnSuccessListener
                     val raw = barcode.rawValue
                     val uri = raw?.let(Uri::parse)
-                    if (raw != null && raw.length <= 4096 && uri?.scheme == "copypaste" &&
-                        uri.host == "pair" && uri.path in setOf("/v1", "/v2")
-                    ) {
+                    if (raw != null && raw.length <= 4096 && isExpectedLink(uri)) {
                         completion.success(raw)
+                    } else if (expectedHost == RELAY_HOST) {
+                        completion.error("invalid_relay_qr", null, null)
                     } else {
                         completion.error("invalid_pairing_qr", activity.getString(R.string.pairing_invalid_qr), null)
                     }
@@ -120,6 +127,10 @@ internal class PairingScannerChannel(
             scannerFailed(error)
         }
     }
+
+    private fun isExpectedLink(uri: Uri?): Boolean =
+        uri?.scheme == "copypaste" && uri.host == expectedHost &&
+            uri.path in (if (expectedHost == RELAY_HOST) setOf("/v1") else setOf("/v1", "/v2"))
 
     private fun scannerFailed(error: Exception) {
         if (error is MlKitException && error.errorCode == MlKitException.CODE_SCANNER_CANCELLED) {
@@ -152,6 +163,8 @@ internal class PairingScannerChannel(
 
     companion object {
         private const val logTag = "CopyPasteScanner"
+        private const val PAIR_HOST = "pair"
+        private const val RELAY_HOST = "relay"
 
         // The manifest removes MlKitInitProvider, and MlKit.initialize throws when repeated in a process.
         private var mlKitInitialized = false

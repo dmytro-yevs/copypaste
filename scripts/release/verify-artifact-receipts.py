@@ -8,6 +8,7 @@ import runpy
 
 
 RELEASE = runpy.run_path(str(Path(__file__).with_name("linux_release_contract.py")))
+RELAY_CONTRACT = Path(__file__).resolve().parents[2] / "packaging/relay/release-contract.json"
 
 
 def sha256(path: Path) -> str:
@@ -39,10 +40,17 @@ def verify_rpm_preview(root: Path, version: str, commit: str, run_id: str) -> st
     return path.name
 
 
-def verify(root: Path, version: str, commit: str, run_id: str, *, require_linux: bool = False, require_compositor_runtime: bool = False, linux_origin_run_id: Optional[str] = None) -> None:
+def relay_archives(version: str) -> set:
+    architectures = json.loads(RELAY_CONTRACT.read_text(encoding="utf-8"))["architectures"]
+    return {f"copypaste-relay-v{version}-linux-{architecture}.tar.gz" for architecture in architectures}
+
+
+def verify(root: Path, version: str, commit: str, run_id: str, *, require_linux: bool = False, require_compositor_runtime: bool = False, linux_origin_run_id: Optional[str] = None, require_relay: bool = False) -> None:
     platforms = ["macos", "android", "windows"]
     if require_linux:
         platforms.append("linux")
+    if require_relay:
+        platforms.append("relay")
     complete_inventory = True
     for platform in platforms:
         receipt_path = root / platform / "production-receipt.json"
@@ -51,7 +59,8 @@ def verify(root: Path, version: str, commit: str, run_id: str, *, require_linux:
         complete_inventory = complete_inventory and receipt.get("inventory_complete") is True
         if "signing" in receipt:
             scheme = {"macos": "ad-hoc-codesign", "android": "android-release-keystore",
-                      "windows": "authenticode", "linux": "detached-updater"}[platform]
+                      "windows": "authenticode", "linux": "detached-updater",
+                      "relay": "github-build-provenance"}[platform]
             if not isinstance(receipt["signing"], dict) or receipt["signing"].get("scheme") != scheme:
                 raise ValueError("artifact signing metadata differs from the platform contract")
         if "build" in receipt and (not isinstance(receipt["build"], dict) or receipt["build"].get("schema") != 1
@@ -117,6 +126,11 @@ def verify(root: Path, version: str, commit: str, run_id: str, *, require_linux:
                 inventory.add(name)
             if {path.name for path in (root / platform).iterdir()} != inventory:
                 raise ValueError(f"{platform} directory contains unqualified files")
+        if platform == "relay":
+            companions = {companion.get("name") for companion in receipt.get("companions", [])}
+            if (set(names) != relay_archives(version) or receipt.get("inventory_complete") is not True
+                    or companions != {f"{name}.sha256" for name in names}):
+                raise ValueError("relay receipt must cover every released architecture and its SHA-256 file")
         if platform == "linux":
             expected = {
                 f"CopyPaste-v{version}-linux-{architecture}.{extension}"
@@ -169,8 +183,9 @@ def main() -> int:
     parser.add_argument("--require-linux", action="store_true")
     parser.add_argument("--require-compositor-runtime", action="store_true")
     parser.add_argument("--linux-origin-run-id")
+    parser.add_argument("--require-relay", action="store_true")
     args = parser.parse_args()
-    verify(args.root, args.version, args.commit, args.run_id, require_linux=args.require_linux, require_compositor_runtime=args.require_compositor_runtime, linux_origin_run_id=args.linux_origin_run_id)
+    verify(args.root, args.version, args.commit, args.run_id, require_linux=args.require_linux, require_compositor_runtime=args.require_compositor_runtime, linux_origin_run_id=args.linux_origin_run_id, require_relay=args.require_relay)
     print("verified production artifacts for macOS, Android, Windows, and Linux" if args.require_linux else "verified production artifacts for macOS, Android, and Windows")
     return 0
 

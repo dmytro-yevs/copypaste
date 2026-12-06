@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:copypaste_flutter/generated/api/backup.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/clips.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/devices.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/relay.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/runtime.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/settings.dart' as runtime;
 import 'package:copypaste_flutter/l10n/l10n.dart';
@@ -13,6 +14,7 @@ import 'package:copypaste_flutter/l10n/l10n.dart';
 import '../../../platform/notifications/capture_notification_preview.dart';
 import '../../../shared/runtime_event_service.dart';
 
+import '../models/relay_address.dart';
 import '../models/settings_models.dart';
 import '../models/sync_status.dart';
 import 'settings_repository.dart';
@@ -221,6 +223,26 @@ class RuntimeSettingsRepository
       runtime.restoreHistory(filePath: path);
 
   @override
+  RelayAddress checkRelayAddress(String input) {
+    final checked = runtime.checkRelayAddress(input: input);
+    return RelayAddress(
+      address: checked.address,
+      host: checked.host,
+      insecure: checked.insecure,
+    );
+  }
+
+  @override
+  Future<RelayTestResult> testRelay(String address) async =>
+      switch (await runtime.testRelayAddress(input: address)) {
+        runtime.RelayTestResult.reachable => RelayTestResult.reachable,
+        runtime.RelayTestResult.unauthorized => RelayTestResult.unauthorized,
+        runtime.RelayTestResult.unreachable => RelayTestResult.unreachable,
+        runtime.RelayTestResult.invalid => RelayTestResult.invalid,
+        runtime.RelayTestResult.insecure => RelayTestResult.insecure,
+      };
+
+  @override
   Future<void> dispose() async {}
 
   CaptureSettingsState _captureState(runtime.CaptureState state) =>
@@ -249,6 +271,7 @@ class RuntimeSettingsRepository
       runtime.RelayConnectionState.unauthorized => RelayState.unauthorized,
       runtime.RelayConnectionState.unreachable => RelayState.unreachable,
     },
+    relayOffer: status.relayOffer,
     diagnosticsAvailable: status.diagnosticsAvailable,
     log: status.log
         .map(

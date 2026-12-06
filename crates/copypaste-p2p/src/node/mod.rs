@@ -378,6 +378,7 @@ impl Drop for ActiveSourceOperation {
 struct ActiveSyncSource<'a, S> {
     source: &'a S,
     state: Arc<ActiveSyncState>,
+    relay: Option<String>,
 }
 
 impl<S: SyncSource> ActiveSyncSource<'_, S> {
@@ -402,6 +403,9 @@ impl crate::sync::DeferredFileSource for ActiveDeferredFileSource {
 }
 
 impl<S: SyncSource> SyncSource for ActiveSyncSource<'_, S> {
+    fn relay_offer(&self) -> Option<String> {
+        self.relay.clone()
+    }
     fn deferred_file(
         &self,
         id: &str,
@@ -700,6 +704,7 @@ impl Node {
     pub fn sync_status(&self, enabled: bool) -> copypaste_ipc::SyncStatus {
         let mut status = self.sync_activity.snapshot(&self.peers.list(), enabled);
         status.relay = self.relay.status().into();
+        status.relay_offer = self.relay.offer();
         for peer in &mut status.peers {
             let known = self.peers.get(&peer.pairing_id);
             let relayed = known
@@ -1686,6 +1691,7 @@ mod tests {
             ActiveSyncSource {
                 source: applying_source.as_ref(),
                 state,
+                relay: None,
             }
             .apply_batch(vec![crate::sync::testutil::item(
                 "inflight", 1, "content", "remote",
@@ -1716,6 +1722,7 @@ mod tests {
         let refused = ActiveSyncSource {
             source: source.as_ref(),
             state: Arc::clone(&active.state),
+            relay: None,
         }
         .apply_batch(vec![crate::sync::testutil::item(
             "after", 2, "content", "remote",
@@ -1764,6 +1771,7 @@ mod tests {
         let guarded = ActiveSyncSource {
             source: &source,
             state: Arc::new(ActiveSyncState::new()),
+            relay: None,
         };
         assert!(guarded.summary_workspace().is_err());
         assert!(guarded.local_summaries(&[]).is_err());

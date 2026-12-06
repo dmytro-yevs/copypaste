@@ -1751,11 +1751,20 @@ class AppLocalizationsJa extends AppLocalizations {
       'ローカル ネットワーク 検出 local network discovery';
 
   @override
-  String get settingsRelayTitle => 'リレーサーバー';
+  String get settingsAwayTitle => '外出先';
 
   @override
-  String get settingsRelayDescription =>
-      '自分のリレーを経由して別のネットワーク間で同期します。空欄でオフになります。';
+  String get settingsAwayDescription => '別々のネットワークにあるデバイスを同期する方法。';
+
+  @override
+  String get settingsAwayKeywords =>
+      '外出先 インターネット リモート ネットワーク リレー クラウド ルーター away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => '自分のリレー';
+
+  @override
+  String get settingsRelayDescription => '自分で動かす小さなサーバー。アドレスかリンクを貼り付けます。';
 
   @override
   String get settingsRelayKeywords =>
@@ -1775,6 +1784,58 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsRelayUnreachable => 'リレーに接続できません。';
+
+  @override
+  String get settingsRelayTest => 'テスト';
+
+  @override
+  String get settingsRelayScan => 'QRコードをスキャン';
+
+  @override
+  String get settingsRelayTesting => 'リレーをテスト中…';
+
+  @override
+  String get settingsRelayWorks => 'リレーは動作しています。';
+
+  @override
+  String get settingsRelayInvalid => 'wss:// アドレスかリレーリンクを入力してください。';
+
+  @override
+  String get settingsRelayInsecure => 'ネットワーク外のリレーには wss:// を使ってください。';
+
+  @override
+  String get settingsRelayScanInvalid => 'このQRコードはリレーリンクではありません。';
+
+  @override
+  String get settingsRelayScanUnavailable => 'スキャナーを開けません。アドレスを貼り付けてください。';
+
+  @override
+  String get settingsRelayOfferTitle => '別のデバイスがリレーを使っています';
+
+  @override
+  String get settingsRelayLinkTitle => 'リレーが見つかりました';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return 'このデバイスの同期に $host を使いますか？';
+  }
+
+  @override
+  String get settingsRelayProposalUse => 'リレーを使う';
+
+  @override
+  String get settingsCloudModuleTitle => 'クラウドモジュール';
+
+  @override
+  String get settingsCloudModuleDescription =>
+      '自分の Supabase 経由で同期します。デバイスがオフラインでも使えます。';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      'クラウド supabase モジュール インターネット オフライン cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => 'モジュールを開く';
 
   @override
   String get settingsPortMappingTitle => 'ルーターのポート転送';

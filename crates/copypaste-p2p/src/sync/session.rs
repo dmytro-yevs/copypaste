@@ -65,6 +65,7 @@ pub async fn run_initiator<C: SyncChannel, S: SyncSource>(
         peer_device_name: peer.1,
         peer_profile: peer.2,
         peer_listen_addr: peer.3,
+        peer_relay: peer.6,
         cursor: SyncCursor {
             since_ms,
             relay_floor_ms: None,
@@ -137,6 +138,7 @@ pub async fn run_responder_from_first<C: SyncChannel, S: SyncSource>(
         peer_device_name: peer.1,
         peer_profile: peer.2,
         peer_listen_addr: peer.3,
+        peer_relay: peer.6,
         cursor: SyncCursor {
             since_ms,
             relay_floor_ms: None,
@@ -212,11 +214,13 @@ fn local_hello<S: SyncSource>(source: &S, listen_addr: Option<&str>, since_ms: i
         profile: Some(source.device_profile()),
         listen_addr: listen_addr.map(str::to_owned),
         since_ms,
+        relay: source.relay_offer(),
     }
 }
 
-/// The last field is the negotiated protocol version: the newest one both
+/// The sixth field is the negotiated protocol version: the newest one both
 /// halves speak, and what anything after the hello exchange may branch on.
+/// The last is the relay the peer offers.
 type PeerHello = (
     String,
     String,
@@ -224,6 +228,7 @@ type PeerHello = (
     Option<std::net::SocketAddr>,
     i64,
     u32,
+    Option<crate::relay::RelayConfig>,
 );
 
 /// Reads the peer's hello and fails closed on anything unexpected. The version
@@ -249,6 +254,7 @@ fn parse_hello<S: SyncSource>(msg: SyncMessage, source: &S) -> Result<PeerHello,
             profile,
             listen_addr,
             since_ms,
+            relay,
         } => {
             let version = VersionRange::SUPPORTED.negotiate(VersionRange::from_wire(
                 protocol_version,
@@ -268,6 +274,8 @@ fn parse_hello<S: SyncSource>(msg: SyncMessage, source: &S) -> Result<PeerHello,
                     .filter(crate::netif::is_dialable),
                 since_ms,
                 version,
+                // An address this device would refuse to use is not offered.
+                relay.and_then(|relay| crate::relay::RelayConfig::parse(&relay).ok()),
             ))
         }
         other => Err(SyncError::Unexpected {
@@ -839,6 +847,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Summary {
                 items: vec![],
@@ -884,6 +893,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Summary {
                 items: vec![promised],
@@ -922,6 +932,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Summary {
                 items: vec![promised],
@@ -960,6 +971,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Summary {
                 items: vec![grave.summary()],
@@ -989,6 +1001,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Summary {
                 items: vec![],
@@ -1016,6 +1029,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         }];
         script.extend(
             (0..=MAX_SUMMARY_PAGES_PER_SESSION).map(|_| SyncMessage::Summary {
@@ -1042,6 +1056,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         };
 
         let mut chan = ScriptChannel::new(vec![stale.clone()]);
@@ -1071,6 +1086,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         };
         assert_eq!(parse_hello(newer, &a).unwrap().5, PROTOCOL_VERSION);
     }
@@ -1086,6 +1102,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         }]);
         assert_eq!(
             run_initiator(&mut chan, &a, None, SyncCursor::default()).await,

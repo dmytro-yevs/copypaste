@@ -704,6 +704,12 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
       return;
     }
     _pendingPairingUri = null;
+    if (uri.startsWith('copypaste://relay/')) {
+      // Shown for confirmation on the Sync page; nothing is saved yet.
+      _settingsController?.relaySetup.openLink(uri);
+      _openSettings(SettingsSectionId.sync);
+      return;
+    }
     _navigation.selectDestination(AppDestination.devices);
     await controller.joinPairingUri(uri);
   }

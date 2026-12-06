@@ -47,7 +47,8 @@ bool is_pairing_uri(const gchar* argument) {
     return false;
   }
   return g_str_has_prefix(argument, "copypaste://pair/v1?") ||
-         g_str_has_prefix(argument, "copypaste://pair/v2?");
+         g_str_has_prefix(argument, "copypaste://pair/v2?") ||
+         g_str_has_prefix(argument, "copypaste://relay/v1?");
 }
 
 bool parse_x11_activation_time(const gchar* value, guint32* activation_time) {

@@ -1844,11 +1844,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLanVisibilityKeywords => 'local network discovery';
 
   @override
-  String get settingsRelayTitle => 'Relay server';
+  String get settingsAwayTitle => 'Away from home';
+
+  @override
+  String get settingsAwayDescription =>
+      'Ways to sync when devices are on different networks.';
+
+  @override
+  String get settingsAwayKeywords =>
+      'away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => 'Your own relay';
 
   @override
   String get settingsRelayDescription =>
-      'Sync across networks through your own relay. Empty means off.';
+      'A small server you run. Paste its address or link.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1868,6 +1879,60 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRelayUnreachable => 'Can\'t reach the relay.';
+
+  @override
+  String get settingsRelayTest => 'Test';
+
+  @override
+  String get settingsRelayScan => 'Scan QR code';
+
+  @override
+  String get settingsRelayTesting => 'Testing the relay…';
+
+  @override
+  String get settingsRelayWorks => 'The relay works.';
+
+  @override
+  String get settingsRelayInvalid => 'Enter a wss:// address or a relay link.';
+
+  @override
+  String get settingsRelayInsecure =>
+      'Use wss:// for a relay outside your network.';
+
+  @override
+  String get settingsRelayScanInvalid => 'That QR code isn\'t a relay link.';
+
+  @override
+  String get settingsRelayScanUnavailable =>
+      'The scanner can\'t open. Paste the address instead.';
+
+  @override
+  String get settingsRelayOfferTitle => 'Your other device uses a relay';
+
+  @override
+  String get settingsRelayLinkTitle => 'Relay found';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return 'Use $host for sync on this device?';
+  }
+
+  @override
+  String get settingsRelayProposalUse => 'Use relay';
+
+  @override
+  String get settingsCloudModuleTitle => 'Cloud module';
+
+  @override
+  String get settingsCloudModuleDescription =>
+      'Syncs via your Supabase, even when devices are offline.';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      'cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => 'Open modules';
 
   @override
   String get settingsPortMappingTitle => 'Router port mapping';

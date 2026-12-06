@@ -122,6 +122,10 @@ pub enum SyncMessage {
         listen_addr: Option<String>,
         #[serde(default)]
         since_ms: i64,
+        /// The sender's relay address, token included, offered to a paired
+        /// device that has none. Older peers ignore the field.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        relay: Option<String>,
     },
     /// Opens a manual send: the chosen versions, outside any session cursor.
     Offer {

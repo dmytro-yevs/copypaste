@@ -1863,11 +1863,22 @@ class AppLocalizationsTr extends AppLocalizations {
       'yerel ağ keşif bulma local network discovery';
 
   @override
-  String get settingsRelayTitle => 'Aktarma sunucusu';
+  String get settingsAwayTitle => 'Evden uzakta';
+
+  @override
+  String get settingsAwayDescription =>
+      'Farklı ağlardaki cihazları eşitleme yolları.';
+
+  @override
+  String get settingsAwayKeywords =>
+      'uzakta internet uzak ağ aktarma bulut yönlendirici away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => 'Kendi aktarma sunucunuz';
 
   @override
   String get settingsRelayDescription =>
-      'Kendi aktarma sunucunuzla ağlar arasında eşitleyin. Boş bırakmak kapatır.';
+      'Çalıştırdığınız küçük bir sunucu. Adres veya bağlantı yapıştırın.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1888,6 +1899,63 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsRelayUnreachable => 'Aktarma sunucusuna ulaşılamıyor.';
+
+  @override
+  String get settingsRelayTest => 'Test et';
+
+  @override
+  String get settingsRelayScan => 'QR kodu tara';
+
+  @override
+  String get settingsRelayTesting => 'Aktarma sunucusu test ediliyor…';
+
+  @override
+  String get settingsRelayWorks => 'Aktarma sunucusu çalışıyor.';
+
+  @override
+  String get settingsRelayInvalid =>
+      'Bir wss:// adresi veya aktarma bağlantısı girin.';
+
+  @override
+  String get settingsRelayInsecure =>
+      'Ağınız dışındaki sunucu için wss:// kullanın.';
+
+  @override
+  String get settingsRelayScanInvalid =>
+      'Bu QR kodu bir aktarma bağlantısı değil.';
+
+  @override
+  String get settingsRelayScanUnavailable =>
+      'Tarayıcı açılamıyor. Adresi yapıştırın.';
+
+  @override
+  String get settingsRelayOfferTitle =>
+      'Diğer cihazınız bir aktarma sunucusu kullanıyor';
+
+  @override
+  String get settingsRelayLinkTitle => 'Aktarma sunucusu bulundu';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return 'Bu cihazda eşitleme için $host kullanılsın mı?';
+  }
+
+  @override
+  String get settingsRelayProposalUse => 'Sunucuyu kullan';
+
+  @override
+  String get settingsCloudModuleTitle => 'Bulut modülü';
+
+  @override
+  String get settingsCloudModuleDescription =>
+      'Cihazlar çevrimdışıyken bile Supabase\'iniz üzerinden eşitler.';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      'bulut supabase modül internet çevrimdışı cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => 'Modülleri aç';
 
   @override
   String get settingsPortMappingTitle => 'Yönlendirici port eşleme';

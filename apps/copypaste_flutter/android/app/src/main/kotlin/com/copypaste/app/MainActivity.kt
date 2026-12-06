@@ -636,7 +636,9 @@ class MainActivity : FlutterActivity() {
     private fun pairingUri(intent: Intent?): String? {
         val uri = intent?.data ?: return null
         return uri.toString().takeIf {
-            uri.scheme == "copypaste" && uri.host == "pair" && uri.path in setOf("/v1", "/v2")
+            uri.scheme == "copypaste" &&
+                ((uri.host == "pair" && uri.path in setOf("/v1", "/v2")) ||
+                    (uri.host == "relay" && uri.path == "/v1"))
         }
     }
 

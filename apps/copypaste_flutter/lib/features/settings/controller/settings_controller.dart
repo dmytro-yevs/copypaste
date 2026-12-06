@@ -4,6 +4,7 @@ import 'package:copypaste_flutter/generated/api/error.dart' as runtime;
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../platform/camera/system_pairing_scanner.dart';
 import '../../../platform/capture/capture_service_control.dart';
 import '../../../platform/android/background_sync.dart';
 import '../../../platform/android/screenshot_capture.dart';
@@ -14,6 +15,7 @@ import '../../../shared/error_text.dart';
 import '../../history/controller/secret_access.dart';
 import '../models/backup_schedule.dart';
 import '../models/settings_models.dart';
+import 'relay_setup_controller.dart';
 import 'settings_navigation_state.dart';
 import '../models/sync_status.dart';
 import '../repository/portable_backup_repository.dart';
@@ -47,6 +49,12 @@ class SettingsController extends ChangeNotifier {
        _portableBackups = portableBackups;
 
   final navigation = SettingsNavigationState();
+
+  /// The relay rows' connection test, link and offer state.
+  late final relaySetup = RelaySetupController(
+    repository: _repository,
+    scanner: SystemPairingScanner.forPlatform(link: 'relay'),
+  );
 
   /// Storage used against the quota; null until the runtime reports it.
   ///
@@ -1177,6 +1185,7 @@ class SettingsController extends ChangeNotifier {
 
   SyncStatus _snapshotSync(SyncStatus status) => SyncStatus(
     relay: status.relay,
+    relayOffer: status.relayOffer,
     diagnosticsAvailable: status.diagnosticsAvailable,
     log: List.unmodifiable(status.log),
     revision: status.revision,
@@ -1225,6 +1234,7 @@ class SettingsController extends ChangeNotifier {
         a.phase != b.phase ||
         a.diagnosticsAvailable != b.diagnosticsAvailable ||
         a.relay != b.relay ||
+        a.relayOffer != b.relayOffer ||
         !listEquals(a.log, b.log) ||
         a.peers.length != b.peers.length) {
       return false;
@@ -1260,6 +1270,7 @@ class SettingsController extends ChangeNotifier {
   void _invalidateSyncStatus() {
     _syncStatus = SyncStatus(
       relay: _syncStatus.relay,
+      relayOffer: _syncStatus.relayOffer,
       diagnosticsAvailable: _syncStatus.diagnosticsAvailable,
       log: _syncStatus.log,
       revision: _syncStatus.revision,
@@ -1325,6 +1336,7 @@ class SettingsController extends ChangeNotifier {
     unawaited(_historySubscription?.cancel());
     _storageUsage.dispose();
     _dataTransfer.dispose();
+    relaySetup.dispose();
     unawaited(_repository.dispose());
     super.dispose();
   }

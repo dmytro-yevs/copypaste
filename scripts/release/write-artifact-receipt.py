@@ -16,7 +16,7 @@ def sha256(path: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--platform", required=True, choices=("macos", "android", "windows", "linux"))
+    parser.add_argument("--platform", required=True, choices=("macos", "android", "windows", "linux", "relay"))
     parser.add_argument("--artifact", required=True, type=Path, action="append")
     parser.add_argument("--version", required=True)
     parser.add_argument("--commit", required=True)
@@ -57,7 +57,8 @@ def main() -> int:
                              for path in companions]
     receipt["signing"] = {
         "scheme": {"macos": "ad-hoc-codesign", "android": "android-release-keystore",
-                   "windows": "authenticode", "linux": "detached-updater"}[args.platform],
+                   "windows": "authenticode", "linux": "detached-updater",
+                   "relay": "github-build-provenance"}[args.platform],
         "detached_signatures": sorted(path.name for path in [*artifacts, *companions] if path.name.endswith(".sig")),
     }
     if len(metadata) == 1:

@@ -121,6 +121,12 @@ pub trait SyncSource {
         DeviceProfile::current()
     }
 
+    /// The relay address this device offers the peer in its hello, token
+    /// included; the channel is authenticated to the pairing.
+    fn relay_offer(&self) -> Option<String> {
+        None
+    }
+
     /// Summaries of everything eligible to sync.
     fn summaries(&self, since_ms: i64) -> Result<Vec<ItemSummary>, SyncError>;
 

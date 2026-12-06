@@ -387,6 +387,7 @@ async fn serve_peer<S, F, P>(
                         peer_device_name,
                         peer_profile: None,
                         peer_listen_addr: None,
+                        peer_relay: None,
                         cursor: crate::sync::SyncCursor::default(),
                         applied_floor: None,
                     },
@@ -466,6 +467,7 @@ async fn serve_peer<S, F, P>(
     let guarded_source = super::ActiveSyncSource {
         source,
         state: Arc::clone(&active.state),
+        relay: node.relay().shared_address(),
     };
     let observation = node.sync_activity.begin(&pairing_id);
     let activity = Arc::clone(&node.sync_activity);
@@ -508,6 +510,7 @@ async fn serve_peer<S, F, P>(
                 .commit_active_sync(&active, || {
                     node.record_cursor(&pairing_id, &outcome);
                     node.record_authenticated_profile(&pairing_id, outcome.peer_profile.as_ref());
+                    node.relay().note_peer_relay(outcome.peer_relay.as_ref());
                     if let Some(peer) = node.peers().get(&pairing_id) {
                         node.touch_peer(
                             &peer,

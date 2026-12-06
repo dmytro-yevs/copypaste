@@ -1892,11 +1892,22 @@ class AppLocalizationsIt extends AppLocalizations {
       'rete locale rilevamento local network discovery';
 
   @override
-  String get settingsRelayTitle => 'Server relay';
+  String get settingsAwayTitle => 'Fuori casa';
+
+  @override
+  String get settingsAwayDescription =>
+      'Come sincronizzare dispositivi su reti diverse.';
+
+  @override
+  String get settingsAwayKeywords =>
+      'fuori casa internet remoto rete relay cloud router away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => 'Il tuo relay';
 
   @override
   String get settingsRelayDescription =>
-      'Sincronizza tra reti diverse tramite il tuo relay. Vuoto significa disattivato.';
+      'Un piccolo server che gestisci tu. Incolla indirizzo o link.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1917,6 +1928,62 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsRelayUnreachable => 'Impossibile raggiungere il relay.';
+
+  @override
+  String get settingsRelayTest => 'Prova';
+
+  @override
+  String get settingsRelayScan => 'Scansiona codice QR';
+
+  @override
+  String get settingsRelayTesting => 'Verifica del relay…';
+
+  @override
+  String get settingsRelayWorks => 'Il relay funziona.';
+
+  @override
+  String get settingsRelayInvalid =>
+      'Inserisci un indirizzo wss:// o un link del relay.';
+
+  @override
+  String get settingsRelayInsecure =>
+      'Usa wss:// per un relay fuori dalla tua rete.';
+
+  @override
+  String get settingsRelayScanInvalid =>
+      'Questo codice QR non è un link del relay.';
+
+  @override
+  String get settingsRelayScanUnavailable =>
+      'Lo scanner non si apre. Incolla l\'indirizzo.';
+
+  @override
+  String get settingsRelayOfferTitle => 'L\'altro tuo dispositivo usa un relay';
+
+  @override
+  String get settingsRelayLinkTitle => 'Relay trovato';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return 'Usare $host per la sincronizzazione su questo dispositivo?';
+  }
+
+  @override
+  String get settingsRelayProposalUse => 'Usa relay';
+
+  @override
+  String get settingsCloudModuleTitle => 'Modulo cloud';
+
+  @override
+  String get settingsCloudModuleDescription =>
+      'Sincronizza tramite il tuo Supabase, anche con dispositivi offline.';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      'cloud supabase modulo internet offline cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => 'Apri moduli';
 
   @override
   String get settingsPortMappingTitle => 'Inoltro porte del router';

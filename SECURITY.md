@@ -77,3 +77,14 @@ metadata and source application in plaintext columns until the 24-hour
 retention removes them; clips uploaded by 0.1.7 and earlier keep their item ids
 and exact sizes. Update all devices: 0.1.7 and earlier cannot open clips from
 updated devices, skip them, and report items they could not decrypt.
+
+## What a relay can see
+
+A self-hosted relay forwards the same end-to-end encrypted session that paired
+devices use on the local network. It never receives clipboard content, item
+metadata, device names or pairing keys, and it stores nothing. It does see
+device IP addresses, when devices are online, how many pairings each device
+has, how many bytes each session moves, and its access token. The app sends
+that token in the first WebSocket message rather than the URL, so proxies do
+not log it, and accepts plain `ws://` only for local addresses. See
+[packaging/relay](packaging/relay/README.md).

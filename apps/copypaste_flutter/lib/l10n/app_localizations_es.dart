@@ -1891,11 +1891,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'red local detección local network discovery';
 
   @override
-  String get settingsRelayTitle => 'Servidor de retransmisión';
+  String get settingsAwayTitle => 'Fuera de casa';
+
+  @override
+  String get settingsAwayDescription =>
+      'Cómo sincronizar dispositivos en redes distintas.';
+
+  @override
+  String get settingsAwayKeywords =>
+      'fuera casa internet remoto red retransmisión nube router away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => 'Tu servidor de retransmisión';
 
   @override
   String get settingsRelayDescription =>
-      'Sincroniza entre redes con tu propio servidor de retransmisión. Vacío lo desactiva.';
+      'Un pequeño servidor que tú gestionas. Pega su dirección o enlace.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1919,6 +1930,63 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsRelayUnreachable =>
       'No se puede contactar con el servidor de retransmisión.';
+
+  @override
+  String get settingsRelayTest => 'Probar';
+
+  @override
+  String get settingsRelayScan => 'Escanear código QR';
+
+  @override
+  String get settingsRelayTesting => 'Probando el servidor de retransmisión…';
+
+  @override
+  String get settingsRelayWorks => 'El servidor de retransmisión funciona.';
+
+  @override
+  String get settingsRelayInvalid =>
+      'Introduce una dirección wss:// o un enlace de retransmisión.';
+
+  @override
+  String get settingsRelayInsecure =>
+      'Usa wss:// para un servidor fuera de tu red.';
+
+  @override
+  String get settingsRelayScanInvalid =>
+      'Ese código QR no es un enlace de retransmisión.';
+
+  @override
+  String get settingsRelayScanUnavailable =>
+      'No se puede abrir el escáner. Pega la dirección.';
+
+  @override
+  String get settingsRelayOfferTitle =>
+      'Tu otro dispositivo usa un servidor de retransmisión';
+
+  @override
+  String get settingsRelayLinkTitle => 'Servidor de retransmisión encontrado';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return '¿Usar $host para sincronizar en este dispositivo?';
+  }
+
+  @override
+  String get settingsRelayProposalUse => 'Usar servidor';
+
+  @override
+  String get settingsCloudModuleTitle => 'Módulo en la nube';
+
+  @override
+  String get settingsCloudModuleDescription =>
+      'Sincroniza con tu Supabase, aunque los dispositivos no tengan conexión.';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      'nube supabase módulo internet sin conexión cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => 'Abrir módulos';
 
   @override
   String get settingsPortMappingTitle => 'Redirección de puertos del router';
