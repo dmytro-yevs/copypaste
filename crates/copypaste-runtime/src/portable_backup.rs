@@ -28,6 +28,7 @@ const KEY_LAST: &str = "backup_schedule_last";
 /// Locations of the copies this device wrote, oldest first.
 const KEY_FILES: &str = "backup_schedule_files";
 const DEADLINE_OWNER: &str = "scheduled_backup";
+const APP_LOCK_OWNER: &str = "app_lock";
 /// A failed copy is tried again after this long rather than a whole interval.
 const RETRY_MS: i64 = 60 * 60 * 1000;
 
@@ -247,11 +248,42 @@ impl Runtime {
         if changed {
             self.note_remote_change();
         }
+        if action != AppLockAction::Lock {
+            self.arm_app_lock_expiry();
+        }
         self.spoiler_reply(
             id,
             self.spoilers
                 .snapshot(self.settings.get().secret_unlock, now),
         )
+    }
+}
+
+impl Runtime {
+    /// Wake every surface when an idle lock runs out, so an open window
+    /// locks without a timer of its own.
+    fn arm_app_lock_expiry(&self) {
+        let key = DeadlineKey::new(APP_LOCK_OWNER, "");
+        let Some(idle) = self.settings.get().app_lock.idle() else {
+            self.deadlines.cancel(&key);
+            return;
+        };
+        let idle_ms = i64::try_from(idle.as_millis()).unwrap_or(i64::MAX);
+        let at = self
+            .deadlines
+            .now()
+            .saturating_add(idle_ms)
+            .saturating_add(1_000);
+        self.deadlines.schedule(
+            key,
+            at,
+            Box::new(|runtime: &Runtime| {
+                let lock = runtime.settings.get().app_lock;
+                if runtime.spoilers.app_locked(lock, Instant::now()) {
+                    runtime.note_remote_change();
+                }
+            }),
+        );
     }
 }
 

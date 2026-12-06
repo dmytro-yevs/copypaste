@@ -141,7 +141,7 @@ impl SecretUnlock {
 pub enum AppLock {
     #[default]
     Off,
-    /// Every time a window opens again.
+    /// Whenever the app hides; the app reports that.
     Immediately,
     OneMinute,
     FiveMinutes,
@@ -150,11 +150,11 @@ pub enum AppLock {
 }
 
 impl AppLock {
-    /// How long the app stays open without use; `None` when it never locks.
+    /// How long the open app stays open without use; `None` when only
+    /// hiding, sleep or a screen lock close it.
     pub fn idle(self) -> Option<std::time::Duration> {
         let minutes = match self {
-            Self::Off => return None,
-            Self::Immediately => 0,
+            Self::Off | Self::Immediately => return None,
             Self::OneMinute => 1,
             Self::FiveMinutes => 5,
             Self::FifteenMinutes => 15,

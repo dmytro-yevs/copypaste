@@ -137,12 +137,13 @@ impl Spoilers {
 
     /// Whether opening the app asks the device owner first.
     pub fn app_locked(&self, lock: AppLock, now: Instant) -> bool {
-        let Some(idle) = lock.idle() else {
+        if lock == AppLock::Off {
             return false;
-        };
-        self.state()
-            .app_used
-            .is_none_or(|used| now.saturating_duration_since(used) > idle)
+        }
+        self.state().app_used.is_none_or(|used| {
+            lock.idle()
+                .is_some_and(|idle| now.saturating_duration_since(used) > idle)
+        })
     }
 
     /// The device owner verified to open the app. Answers whether that
@@ -261,9 +262,12 @@ mod tests {
         assert!(!state.app_locked(five, now + Duration::from_secs(480)));
         assert!(state.app_locked(five, now + Duration::from_secs(600)));
 
+        let hiding = copypaste_ipc::AppLock::Immediately;
         state.unlock_app(now);
+        assert!(!state.app_locked(hiding, now + Duration::from_secs(86_400)));
         assert!(state.lock(SESSION, now).1, "a device lock wakes clients");
         assert!(state.app_locked(five, now));
+        assert!(state.app_locked(hiding, now));
     }
 
     #[test]

@@ -1398,6 +1398,12 @@ impl Runtime {
             self.spoilers.reset();
             self.note_remote_change();
         }
+        if transition.before.app_lock == copypaste_ipc::AppLock::Off
+            && transition.config().app_lock != copypaste_ipc::AppLock::Off
+        {
+            // The owner is at the open app turning the lock on.
+            self.spoilers.unlock_app(Instant::now());
+        }
         if let Some(enabled) = transition.sync_enabled_changed() {
             self.p2p.sync_enabled_changed(enabled);
             self.modules.sync_enabled_changed(enabled);
