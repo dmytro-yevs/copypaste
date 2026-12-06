@@ -43,6 +43,11 @@ fn invoke(
     instance: &ModuleInstance,
     request: &InferenceRequest,
 ) -> Result<copypaste_module_sdk::ModuleOutput, ModuleError> {
+    // The worker runs as this application's own signed binary, so whoever
+    // starts it must not choose the key its code is verified with.
+    if !trusted_key(&request.identity.public_key) {
+        return Err(ModuleError::State);
+    }
     let verifier = PackageVerifier::new(
         &request.identity.public_key,
         &request.identity.app_version,
@@ -81,4 +86,22 @@ fn invoke(
         },
         &request.invocation,
     )
+}
+
+/// Only the release key, unless tests sign packages with their own.
+fn trusted_key(public_key: &str) -> bool {
+    cfg!(feature = "test-support") || public_key == crate::MODULE_RELEASE_PUBLIC_KEY
+}
+
+#[cfg(all(test, not(feature = "test-support")))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_worker_refuses_packages_signed_by_a_key_its_caller_chose() {
+        assert!(trusted_key(crate::MODULE_RELEASE_PUBLIC_KEY));
+        assert!(!trusted_key(
+            "RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3"
+        ));
+    }
 }
