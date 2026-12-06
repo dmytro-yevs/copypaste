@@ -99,6 +99,21 @@ pub(crate) fn socket_path() -> Result<PathBuf, RuntimeError> {
         .ok_or_else(RuntimeError::not_initialized)
 }
 
+/// The runtime endpoint, and the daemon process that must serve it when this
+/// app started that daemon. An attached endpoint was chosen explicitly.
+#[cfg(not(target_os = "android"))]
+pub(crate) fn endpoint() -> Result<(PathBuf, Option<u32>), RuntimeError> {
+    slot()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .as_ref()
+        .map(|runtime| match runtime {
+            RuntimeSlot::Owned(runtime) => (runtime.socket_path.clone(), Some(runtime.child.id())),
+            RuntimeSlot::Attached { socket_path } => (socket_path.clone(), None),
+        })
+        .ok_or_else(RuntimeError::not_initialized)
+}
+
 pub(crate) fn desktop_endpoint() -> Result<String, RuntimeError> {
     #[cfg(target_os = "linux")]
     {

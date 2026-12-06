@@ -136,8 +136,26 @@ pub async fn connect(path: &Path) -> io::Result<Stream> {
     }
 }
 
+/// [`connect`], also refusing an endpoint that process `pid` does not serve.
+/// A client that started the daemon itself knows that process, so another
+/// process of the same account cannot answer in its place.
+pub async fn connect_served_by(path: &Path, pid: u32) -> io::Result<Stream> {
+    let stream = connect(path).await?;
+    if stream.server_pid()? == Some(pid) {
+        Ok(stream)
+    } else {
+        Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            MSG_UNEXPECTED_SERVER,
+        ))
+    }
+}
+
 /// What a caller is told when the endpoint belongs to another account.
 pub const MSG_FOREIGN_ENDPOINT: &str = "the local IPC endpoint belongs to another account";
+
+/// What a caller is told when another process serves its own daemon's endpoint.
+pub const MSG_UNEXPECTED_SERVER: &str = "the local IPC endpoint is served by another process";
 
 #[cfg(any(unix, windows))]
 pub(crate) fn foreign_endpoint() -> io::Error {
@@ -171,6 +189,22 @@ impl Stream {
     #[cfg(unix)]
     pub fn peer_pid(&self) -> io::Result<Option<i32>> {
         Ok(self.0.peer_cred()?.pid())
+    }
+
+    /// The process serving the endpoint this client dialled.
+    pub fn server_pid(&self) -> io::Result<Option<u32>> {
+        #[cfg(unix)]
+        {
+            Ok(self.peer_pid()?.and_then(|pid| u32::try_from(pid).ok()))
+        }
+        #[cfg(windows)]
+        {
+            self.peer_process_id().map(Some)
+        }
+        #[cfg(not(any(unix, windows)))]
+        {
+            match self.0 {}
+        }
     }
 
     pub fn into_split(self) -> (OwnedReadHalf, OwnedWriteHalf) {
@@ -311,6 +345,25 @@ mod tests {
         assert_eq!(err.kind(), io::ErrorKind::Unsupported);
         let shown = err.to_string();
         assert!(!shown.contains('/') && !shown.contains('\\'), "{shown}");
+    }
+
+    /// A client that started the daemon accepts only that process.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn an_endpoint_served_by_another_process_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let cwd = std::env::current_dir().unwrap();
+        let socket_dir = dir.path().strip_prefix(&cwd).unwrap_or(dir.path());
+        let path = socket_dir.join("p.sock");
+        let _listener: Listener = tokio::net::UnixListener::bind(&path).unwrap().into();
+
+        let own = std::process::id();
+        assert!(connect_served_by(&path, own).await.is_ok());
+        let refused = connect_served_by(&path, own.wrapping_add(1))
+            .await
+            .expect_err("another process");
+        assert_eq!(refused.kind(), io::ErrorKind::PermissionDenied);
+        assert_eq!(refused.to_string(), MSG_UNEXPECTED_SERVER);
     }
 
     #[cfg(unix)]
