@@ -863,6 +863,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
       child: Semantics(
         label: label,
         button: true,
+        toggled: action.toggled(clip),
         child: Button.outline(
           key: ValueKey<String>('history-detail-action-${action.id}'),
           style: AppTheme.actionButtonStyle(const ButtonStyle.outlineIcon()),

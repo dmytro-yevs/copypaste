@@ -323,15 +323,7 @@ class DesktopWindowController implements TrayMenuSurface {
       );
     }
     if (action == DesktopCloseAction.hide) {
-      // Presentation hears it first: a frame rendered after the window has
-      // left the screen takes a new window-sized surface.
-      _visibilityChanged(false);
-      try {
-        await _host.hide();
-      } catch (_) {
-        if (!_disposed) _isVisible.value = true;
-        _setIssue(DesktopWindowSetupIssue.windowUnavailable);
-      }
+      await _hide();
       return;
     }
 
@@ -353,6 +345,28 @@ class DesktopWindowController implements TrayMenuSurface {
       _clearIssue();
     } catch (_) {
       _setIssue(DesktopWindowSetupIssue.windowUnavailable);
+    }
+  }
+
+  /// Hides the window to the tray so the application behind it gets focus,
+  /// for example to receive a paste. False when the window stays: without a
+  /// tray there is no way back to it.
+  Future<bool> hideToTray() async {
+    if (_disposed || _isQuitting || !_trayReady) return false;
+    return _hide();
+  }
+
+  Future<bool> _hide() async {
+    // Presentation hears it first: a frame rendered after the window has
+    // left the screen takes a new window-sized surface.
+    _visibilityChanged(false);
+    try {
+      await _host.hide();
+      return true;
+    } catch (_) {
+      if (!_disposed) _isVisible.value = true;
+      _setIssue(DesktopWindowSetupIssue.windowUnavailable);
+      return false;
     }
   }
 

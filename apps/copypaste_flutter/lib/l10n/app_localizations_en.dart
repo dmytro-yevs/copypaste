@@ -709,6 +709,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get platformFilesOnlyRegular => 'Only regular files can be imported.';
 
   @override
+  String get platformFilePickerBusy => 'The file picker is already open.';
+
+  @override
+  String get platformFilePickerClosed => 'The file picker was closed.';
+
+  @override
+  String get platformFolderSelectionFailed => 'Couldn\'t select a folder.';
+
+  @override
+  String get platformFolderUnavailable => 'Couldn\'t use the selected folder.';
+
+  @override
+  String get platformFileOverSizeLimit =>
+      'The file is over the size limit set in Settings.';
+
+  @override
+  String get platformFileReadFailed =>
+      'Couldn\'t read the file. Check file access and free space.';
+
+  @override
+  String get platformSelectedFilesUnreadable =>
+      'Couldn\'t read the selected files.';
+
+  @override
   String get platformModulesUnavailable =>
       'Modules are unavailable on this device.';
 
@@ -718,6 +742,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get platformSmsAccessVerifyFailed => 'Couldn\'t verify SMS access.';
+
+  @override
+  String get platformSmsAppMissing => 'Install CopyPaste SMS first.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Start Shizuku, or use the ADB setup commands.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'SMS access wasn\'t granted. Check permissions or use ADB setup.';
+
+  @override
+  String get platformSmsAppDownloadFailed =>
+      'Couldn\'t open the CopyPaste SMS download.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -742,6 +781,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       'This macOS installation can\'t update automatically.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'Install a signed CopyPaste release to update it here.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'Install CopyPaste as a writable AppImage to update it here.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'Automatic updates aren\'t available for this architecture.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'This installation has no trusted package source.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid =>
+      'This installation\'s package details are invalid.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'The PackageKit service is unavailable.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'PackageKit can\'t install local packages on this system.';
 
   @override
   String get platformUpdateStartFailed => 'Couldn\'t start the update.';
@@ -2617,9 +2684,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingConfirm => 'Confirm';
 
   @override
-  String get pairingAccept => 'Accept';
-
-  @override
   String get pairingJoinDevice => 'Pair device';
 
   @override
@@ -2665,33 +2729,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingIdleDescription => 'Start pairing to add a device.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'Protected pairing is unavailable';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'This pairing session must open in a dedicated protected window.';
-
-  @override
-  String get pairingCancel => 'Cancel pairing';
-
-  @override
   String get pairingClose => 'Close pairing';
-
-  @override
-  String get pairingOrEnterCode => 'Or enter a pairing code';
-
-  @override
-  String get pairingJoinSecurely => 'Pair securely';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'Reveal a QR code, scan one, or enter a pairing code in this protected window.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return 'Expires in ${seconds}s';
-  }
 
   @override
   String get pairingInvalidQr => 'Scan a CopyPaste pairing QR code.';
@@ -2837,6 +2879,182 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return 'Sent $_temp0 · Received $_temp1';
   }
+
+  @override
+  String get syncIssueVersionMismatchTitle => 'Incompatible versions';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'Update CopyPaste on both devices.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'Connection interrupted';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'The connection ended before sync finished.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Secure connection interrupted';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'The encrypted connection couldn\'t be verified.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'Device didn\'t respond';
+
+  @override
+  String get syncIssueTimedOutMessage => 'The device didn\'t respond in time.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'History is busy';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'History is busy. Sync will retry automatically.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Resources unavailable';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'This device couldn\'t allocate resources for sync.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'History unavailable';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Couldn\'t read or save history on this device.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Storage full';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Free up storage on this device to keep syncing.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle => 'Storage access denied';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Restore CopyPaste\'s storage access on this device.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'History locked';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Unlock secure storage on this device to keep syncing.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => 'History integrity problem';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'History failed an integrity check on this device.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle => 'History version unsupported';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'This history needs a compatible CopyPaste version.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle =>
+      'History data can\'t be opened';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Stored clipboard data couldn\'t be verified or opened.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Encryption unavailable';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Secure storage couldn\'t encrypt clipboard data.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle => 'Device group unavailable';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Couldn\'t read or save the paired device group.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Device group rejected';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'The device group update couldn\'t be verified.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Invalid data received';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Data from this device couldn\'t be validated.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => 'Sync limit exceeded';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Data from this device exceeds sync limits.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle =>
+      'Sync data couldn\'t be prepared';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'This device couldn\'t prepare clips for sync.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Clips exceed the size limit';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'These clips exceed the sync size limit.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => 'Some clips are unavailable';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'Some requested clips weren\'t sent.';
+
+  @override
+  String get syncIssueItemsRejectedTitle => 'Some clips failed validation';
+
+  @override
+  String get syncIssueItemsRejectedMessage =>
+      'Some clips couldn\'t be validated.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Check device time';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Some clips are dated in the future. Check both clocks.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'More clips pending';
+
+  @override
+  String get syncIssueMorePendingMessage => 'Waiting for the next batch.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Sync interrupted';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'The sync attempt didn\'t finish. No cause was reported.';
 
   @override
   String syncHeaderSemanticsLabel(String status) {
@@ -5346,6 +5564,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get quickAccessWidgetKeywords => 'home screen widget launcher recent';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue in Share menu';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Shows Add to Paste Queue when you share text or images.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'share sheet menu send paste queue add';
+
+  @override
   String get snippetsClipTooLarge =>
       'Over 256 KB, so this clip opens read-only.';
 
@@ -5717,12 +5946,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'lines',
-      'bytes': 'bytes',
-      'other': 'characters',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bytes',
+      one: '1 byte',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count characters',
+      one: '1 character',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5823,6 +6070,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Don\'t save',
       'mark_secret': 'Mark as secret',
+      'hide_from_integrations': 'Hide from integrations',
       'delete_after': 'Delete after',
       'add_tags': 'Add tags',
       'transform': 'Transform',
@@ -6023,6 +6271,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesTraceSecret => 'Saved as secret';
 
   @override
+  String get rulesTraceHidden => 'Hidden from integrations';
+
+  @override
   String rulesTraceExpires(String duration) {
     return 'Deleted after $duration';
   }
@@ -6041,11 +6292,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesTraceOutput => 'Transformed text';
 
   @override
+  String get rulesTraceMatches => 'Matched text';
+
+  @override
   String get rulesPreviewTitle => 'Apply to existing clips';
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Checking the latest $count clips…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Checking the latest $count clips…',
+      one: 'Checking the latest clip…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6085,6 +6345,17 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count would be hidden from integrations',
+      one: '1 would be hidden from integrations',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String rulesPreviewExpiring(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6108,7 +6379,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Only the latest $count clips were checked.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Only the latest $count clips were checked.',
+      one: 'Only the latest clip was checked.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6239,6 +6516,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyActionKeep => 'Keep';
 
   @override
+  String get historyActionHideFromIntegrations => 'Hide from integrations';
+
+  @override
+  String get historyActionShowToIntegrations => 'Show to integrations';
+
+  @override
   String get historyNewClip => 'New clip';
 
   @override
@@ -6265,6 +6548,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'Couldn\'t keep this clip.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Couldn\'t change what integrations see.';
 
   @override
   String get historyExplainFailed => 'Couldn\'t load the explanation.';
@@ -6826,6 +7113,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modulesDetails => 'Details';
+
+  @override
+  String get modulesDetailsInstructions => 'How to use';
 
   @override
   String get modulesDetailsFeatures => 'What it adds';

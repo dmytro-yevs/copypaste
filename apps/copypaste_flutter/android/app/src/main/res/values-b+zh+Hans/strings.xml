@@ -15,6 +15,4 @@
     <string name="chooser_open_file">打开 CopyPaste 文件</string>
     <string name="pairing_invalid_qr">请扫描 CopyPaste 配对二维码。</string>
     <string name="pairing_scanner_unavailable">无法打开 Google 扫描器。请改为输入配对代码。</string>
-    <string name="files_read_failed">无法读取所选文件。请检查文件访问权限和可用存储空间。</string>
-    <string name="files_picker_closed">文件选择器已关闭。</string>
 </resources>

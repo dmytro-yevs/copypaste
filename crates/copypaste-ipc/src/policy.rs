@@ -230,9 +230,6 @@ impl Method {
             Self::CloudStatus => P::UNGATED.on_reactor().identified(),
             Self::CloudSignOut | Self::CloudSignOutOthers => P::REACTOR.identified(),
             Self::CloudSyncNow => P::REACTOR.identified().long(),
-            // These decide which backend and account receive this device's
-            // history, so another local client must not choose them.
-            Self::CloudSetEndpoint { .. } => P::REACTOR.app_only(),
             // Only the app verifies the device owner, so only it may say so.
             Self::UnlockSecrets | Self::AppLock { .. } => P::STORE.app_only(),
             Self::CloudSignIn { .. }

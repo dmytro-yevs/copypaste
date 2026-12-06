@@ -47,6 +47,15 @@ class QuickAccessChannelTest {
         assertEquals(0, state["widgetCount"])
     }
 
+    @Test fun shareTargetStateIsReadBackFromThePackageManager() {
+        assertEquals(true, QuickAccessStatus.read(app)["shareTargetEnabled"])
+
+        assertTrue(QueueShareTarget.setEnabled(app, false))
+        assertEquals(false, QuickAccessStatus.read(app)["shareTargetEnabled"])
+        assertTrue(QueueShareTarget.setEnabled(app, true))
+        assertTrue(QueueShareTarget.enabled(app))
+    }
+
     @Test fun tileRequestErrorsMeanThePromptWasUnavailable() {
         assertEquals(TILE_ADDED, tileRequestOutcome(StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_ADDED))
         assertEquals(TILE_NOT_ADDED, tileRequestOutcome(StatusBarManager.TILE_ADD_REQUEST_RESULT_TILE_NOT_ADDED))

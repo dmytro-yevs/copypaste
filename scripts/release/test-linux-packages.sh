@@ -53,7 +53,8 @@ run_architecture() {
       ldd "$bundle/lib/libdesktop_drop_plugin.so" | grep -F "$bundle/lib/libflutter_linux_gtk.so"
       [[ "$("$bundle/copypaste" --version)" == "$VERSION" ]]
       install -m 755 "$bundle/copypaste" "$bundle/copypaste-daemon"
-      install -m 755 "$bundle/copypaste" "$bundle/copypaste-cli"
+      printf "#!/bin/sh\ncase \"\$1\" in completions) echo \"# \$2 completion\" ;; man) echo .TH ;; esac\n" > "$bundle/copypaste-cli"
+      chmod 755 "$bundle/copypaste-cli"
       printf "#include <gst/gst.h>\nvoid camera_fixture(void) { gst_init(0, 0); }\n" > /tmp/copypaste-camera-fixture.c
       mkdir -p dist/linux-"$ARCHITECTURE"/bundle/lib
       cc -shared -fPIC -o dist/linux-"$ARCHITECTURE"/bundle/lib/libcamera_desktop_plugin.so /tmp/copypaste-camera-fixture.c $(pkg-config --cflags --libs gstreamer-1.0)
@@ -89,6 +90,9 @@ run_architecture() {
         test -x "$root/usr/lib/copypaste/copypaste-cli"
         test -L "$root/usr/bin/copypaste"
         test -L "$root/usr/bin/copypaste-cli"
+        test -s "$root/usr/share/bash-completion/completions/copypaste-cli"
+        test -s "$root/usr/share/fish/vendor_completions.d/copypaste-cli.fish"
+        test -s "$root/usr/share/man/man1/copypaste-cli.1.gz"
         test -f "$root/usr/share/copypaste/autostart/com.copypaste.CopyPaste.desktop"
         test ! -e "$root/etc/xdg/autostart/com.copypaste.CopyPaste.desktop"
         test -f "$root/usr/share/gnome-shell/extensions/copypaste-quick-paste@copypaste.app/metadata.json"
@@ -97,6 +101,8 @@ run_architecture() {
         test -f "$root/usr/share/copypaste/desktop-integrations/kde-native-clipboard/patches/kwin-6.0.patch"
         test -f "$root/usr/share/copypaste/desktop-integrations/kde-native-clipboard/patches/kwin-6.3.patch"
       done
+      test -s /tmp/deb/usr/share/zsh/vendor-completions/_copypaste-cli
+      test -s /tmp/rpm/usr/share/zsh/site-functions/_copypaste-cli
       grep -F "\"kind\": \"deb\"" /tmp/deb/usr/lib/copypaste/package-metadata.json
       grep -F "\"kind\": \"rpm\"" /tmp/rpm/usr/lib/copypaste/package-metadata.json
       grep -F "\"kind\": \"appimage\"" /tmp/appimage/squashfs-root/usr/lib/copypaste/package-metadata.json

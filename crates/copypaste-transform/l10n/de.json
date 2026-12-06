@@ -3,6 +3,11 @@
     "structure.json_format": {
       "name": "JSON formatieren",
       "description": "Rückt JSON ein und behält Zahlen, Escapes und Schlüsselreihenfolge exakt bei.",
+      "keywords": [
+        "formatieren",
+        "einrücken",
+        "verschönern"
+      ],
       "params": {
         "indent": {
           "label": "Einrückung",
@@ -27,6 +32,11 @@
     "structure.json_validate": {
       "name": "JSON prüfen",
       "description": "Prüft, ob der Text gültiges JSON ist, und zeigt Fehlerstellen, ohne ihn zu ändern.",
+      "keywords": [
+        "prüfen",
+        "syntax",
+        "validieren"
+      ],
       "params": {
         "lenient": {
           "label": "Kommentare und nachgestellte Kommas erlauben"
@@ -36,6 +46,11 @@
     "structure.json_sort_keys": {
       "name": "JSON-Schlüssel sortieren",
       "description": "Sortiert Objektschlüssel nach Codepunkt; Arrays behalten ihre Reihenfolge.",
+      "keywords": [
+        "sortieren",
+        "alphabetisch",
+        "schlüssel"
+      ],
       "params": {
         "recursive": {
           "label": "Verschachtelte Objekte einbeziehen"
@@ -44,15 +59,29 @@
     },
     "structure.json_quote": {
       "name": "Als JSON-String maskieren",
-      "description": "Setzt den Text in ein JSON-Stringliteral und maskiert Anführungszeichen und Zeilenumbrüche."
+      "description": "Setzt den Text in ein JSON-Stringliteral und maskiert Anführungszeichen und Zeilenumbrüche.",
+      "keywords": [
+        "maskieren",
+        "zeichenkette",
+        "anführungszeichen"
+      ]
     },
     "structure.json_unquote": {
       "name": "JSON-String demaskieren",
-      "description": "Wandelt ein JSON-Stringliteral in Klartext zurück, auch doppelt kodiertes JSON."
+      "description": "Wandelt ein JSON-Stringliteral in Klartext zurück, auch doppelt kodiertes JSON.",
+      "keywords": [
+        "demaskieren",
+        "zeichenkette",
+        "anführungszeichen entfernen"
+      ]
     },
     "structure.yaml_to_json": {
       "name": "YAML zu JSON",
       "description": "Wandelt ein einzelnes YAML-Dokument in JSON um.",
+      "keywords": [
+        "konvertieren",
+        "umwandeln"
+      ],
       "params": {
         "indent": {
           "label": "Einrückung",
@@ -74,6 +103,11 @@
     "structure.csv_to_json": {
       "name": "CSV zu JSON",
       "description": "Wandelt CSV- oder TSV-Zeilen in JSON um; Werte bleiben Text.",
+      "keywords": [
+        "tabelle",
+        "tabellenkalkulation",
+        "konvertieren"
+      ],
       "params": {
         "header": {
           "label": "Erste Zeile ist Kopfzeile"
@@ -92,6 +126,11 @@
     "structure.xml_format": {
       "name": "XML formatieren",
       "description": "Rückt XML-Elemente ein, ohne Text zu ändern; externe Entitäten werden nie geladen.",
+      "keywords": [
+        "formatieren",
+        "einrücken",
+        "verschönern"
+      ],
       "params": {
         "indent": {
           "label": "Einrückung",
@@ -115,6 +154,10 @@
     "encode.base64_encode": {
       "name": "Base64-Kodierung",
       "description": "",
+      "keywords": [
+        "kodieren",
+        "codieren"
+      ],
       "params": {
         "variant": {
           "label": "Alphabet",
@@ -134,6 +177,10 @@
     "encode.base64_decode": {
       "name": "Base64-Dekodierung",
       "description": "Dekodiert Base64 oder URL-sicheres Base64 und ignoriert Zeilenumbrüche, fehlendes Auffüllen und ein data:-URI-Präfix.",
+      "keywords": [
+        "dekodieren",
+        "decodieren"
+      ],
       "params": {
         "output": {
           "label": "Ausgabe",
@@ -147,6 +194,11 @@
     "encode.url_encode": {
       "name": "URL-Komponente kodieren",
       "description": "Prozentkodiert alles außer Buchstaben, Ziffern und - . _ ~, für Abfragewerte oder Pfadsegmente.",
+      "keywords": [
+        "prozentkodierung",
+        "kodieren",
+        "abfrage"
+      ],
       "params": {
         "space": {
           "label": "Leerzeichen kodieren als",
@@ -159,11 +211,21 @@
     },
     "encode.url_encode_full": {
       "name": "Vollständige URL kodieren",
-      "description": "Kodiert nur Zeichen, die in einer URL nicht erlaubt sind, und behält Struktur und vorhandene %XX-Folgen bei."
+      "description": "Kodiert nur Zeichen, die in einer URL nicht erlaubt sind, und behält Struktur und vorhandene %XX-Folgen bei.",
+      "keywords": [
+        "link",
+        "prozentkodierung",
+        "adresse"
+      ]
     },
     "encode.url_decode": {
       "name": "URL-Dekodierung",
       "description": "Dekodiert %XX-Folgen und meldet eine fehlerhafte Folge an ihrer Position.",
+      "keywords": [
+        "dekodieren",
+        "prozentkodierung",
+        "link"
+      ],
       "params": {
         "plus_as_space": {
           "label": "+ als Leerzeichen behandeln"
@@ -195,11 +257,21 @@
     },
     "encode.hex_decode": {
       "name": "Hex-Dekodierung",
-      "description": "Wandelt Hexadezimalziffern zurück in Text und ignoriert Leerzeichen und 0x-Präfixe."
+      "description": "Wandelt Hexadezimalziffern zurück in Text und ignoriert Leerzeichen und 0x-Präfixe.",
+      "keywords": [
+        "hexadezimal",
+        "bytes",
+        "dekodieren"
+      ]
     },
     "encode.html_encode": {
       "name": "HTML-Entitäten kodieren",
       "description": "Ersetzt & < > \" und ' durch HTML-Entitäten und optional jedes Nicht-ASCII-Zeichen durch eine numerische Referenz.",
+      "keywords": [
+        "entitäten",
+        "maskieren",
+        "sonderzeichen"
+      ],
       "params": {
         "scope": {
           "label": "Zu kodierende Zeichen",
@@ -212,19 +284,39 @@
     },
     "encode.html_decode": {
       "name": "HTML-Entitäten dekodieren",
-      "description": "Dekodiert alle benannten HTML5-Entitäten und numerischen Referenzen; unbekannte bleiben unverändert."
+      "description": "Dekodiert alle benannten HTML5-Entitäten und numerischen Referenzen; unbekannte bleiben unverändert.",
+      "keywords": [
+        "entitäten",
+        "demaskieren",
+        "dekodieren"
+      ]
     },
     "encode.backslash_escape": {
       "name": "Backslash-Escape",
-      "description": "Maskiert Backslashes, doppelte Anführungszeichen, Zeilenumbrüche, Tabs und Steuerzeichen im C- und JSON-Stil."
+      "description": "Maskiert Backslashes, doppelte Anführungszeichen, Zeilenumbrüche, Tabs und Steuerzeichen im C- und JSON-Stil.",
+      "keywords": [
+        "maskieren",
+        "backslash",
+        "zeichenkette"
+      ]
     },
     "encode.backslash_unescape": {
       "name": "Backslash-Escape auflösen",
-      "description": "Wandelt \\n, \\t, \\\", \\uXXXX, \\xXX und ähnliche Escapes zurück in Zeichen; unbekannte bleiben mit Warnung erhalten."
+      "description": "Wandelt \\n, \\t, \\\", \\uXXXX, \\xXX und ähnliche Escapes zurück in Zeichen; unbekannte bleiben mit Warnung erhalten.",
+      "keywords": [
+        "demaskieren",
+        "backslash",
+        "zeichenkette"
+      ]
     },
     "encode.unicode_escape": {
       "name": "Unicode-Escape",
       "description": "Schreibt jedes Nicht-ASCII-Zeichen als \\uXXXX-Escape.",
+      "keywords": [
+        "maskieren",
+        "codepunkt",
+        "sonderzeichen"
+      ],
       "params": {
         "astral": {
           "label": "Zeichen über U+FFFF",
@@ -237,7 +329,12 @@
     },
     "encode.unicode_unescape": {
       "name": "Unicode-Escape auflösen",
-      "description": "Wandelt \\uXXXX- und \\u{...}-Escapes zurück in Zeichen und lässt anderen Text unverändert."
+      "description": "Wandelt \\uXXXX- und \\u{...}-Escapes zurück in Zeichen und lässt anderen Text unverändert.",
+      "keywords": [
+        "demaskieren",
+        "codepunkt",
+        "sonderzeichen"
+      ]
     }
   },
   "case": {
@@ -260,6 +357,10 @@
     "case.lower": {
       "name": "kleinbuchstaben",
       "description": "",
+      "keywords": [
+        "kleinbuchstaben",
+        "buchstaben"
+      ],
       "params": {
         "locale": {
           "label": "Sprachregeln",
@@ -273,6 +374,11 @@
     "case.title": {
       "name": "Titelschreibweise",
       "description": "Schreibt Wörter groß; im Überschriftenstil bleiben kurze Wörter klein.",
+      "keywords": [
+        "großschreibung",
+        "überschrift",
+        "titel"
+      ],
       "params": {
         "style": {
           "label": "Stil",
@@ -289,6 +395,10 @@
     "case.sentence": {
       "name": "Satzschreibweise",
       "description": "",
+      "keywords": [
+        "satz",
+        "satzanfang groß"
+      ],
       "params": {
         "keep_acronyms": {
           "label": "Akronyme beibehalten"
@@ -363,7 +473,12 @@
     },
     "case.swap": {
       "name": "Groß-/Kleinschreibung umkehren",
-      "description": ""
+      "description": "",
+      "keywords": [
+        "umkehren",
+        "groß und klein tauschen",
+        "schreibweise"
+      ]
     }
   },
   "hash": {
@@ -438,6 +553,9 @@
     "hash.crc32": {
       "name": "CRC-32-Prüfsumme",
       "description": "Mit dem IEEE-Polynom von ZIP und PNG. Hasht den Text als UTF-8 genau wie angezeigt, ohne angehängten Zeilenumbruch.",
+      "keywords": [
+        "prüfsumme"
+      ],
       "params": {
         "output": {
           "label": "Ausgabe",
@@ -452,11 +570,21 @@
   "lines": {
     "lines.trim": {
       "name": "Trimmen",
-      "description": "Entfernt Leerzeichen und Zeilenumbrüche am Anfang und Ende des Textes."
+      "description": "Entfernt Leerzeichen und Zeilenumbrüche am Anfang und Ende des Textes.",
+      "keywords": [
+        "leerzeichen",
+        "abschneiden",
+        "kürzen"
+      ]
     },
     "lines.trim_each": {
       "name": "Jede Zeile trimmen",
       "description": "Entfernt Leerzeichen am Anfang, am Ende oder an beiden Seiten jeder Zeile.",
+      "keywords": [
+        "leerzeichen am zeilenende",
+        "abschneiden",
+        "jede zeile"
+      ],
       "params": {
         "sides": {
           "label": "Seiten",
@@ -471,6 +599,11 @@
     "lines.collapse_whitespace": {
       "name": "Leerraum zusammenfassen",
       "description": "Fasst Folgen von Leerzeichen und Tabulatoren zu einem Leerzeichen zusammen.",
+      "keywords": [
+        "leerzeichen",
+        "tabulatoren",
+        "zusammenfassen"
+      ],
       "params": {
         "keep_line_breaks": {
           "label": "Zeilenumbrüche beibehalten"
@@ -492,6 +625,11 @@
     "lines.sort": {
       "name": "Zeilen sortieren",
       "description": "Sortiert Zeilen alphabetisch, natürlich, numerisch oder nach Länge.",
+      "keywords": [
+        "sortieren",
+        "alphabetisch",
+        "reihenfolge"
+      ],
       "params": {
         "order": {
           "label": "Reihenfolge",
@@ -515,6 +653,11 @@
     "lines.dedupe": {
       "name": "Doppelte Zeilen entfernen",
       "description": "Behält das erste Vorkommen jeder Zeile in der ursprünglichen Reihenfolge.",
+      "keywords": [
+        "duplikate",
+        "doppelte",
+        "eindeutig"
+      ],
       "params": {
         "case_sensitive": {
           "label": "Groß-/Kleinschreibung beachten"
@@ -559,6 +702,11 @@
     "lines.unwrap": {
       "name": "Absätze entfalten",
       "description": "Verbindet hart umbrochene Zeilen innerhalb von Absätzen, etwa aus PDFs.",
+      "keywords": [
+        "zeilenumbrüche",
+        "absatz",
+        "silbentrennung"
+      ],
       "params": {
         "dehyphenate": {
           "label": "Getrennte Wörter zusammenfügen"
@@ -568,6 +716,12 @@
     "lines.prefix": {
       "name": "Zeilen voranstellen",
       "description": "Setzt Aufzählungszeichen, Nummer, Zitatzeichen oder eigenen Text vor jede Zeile.",
+      "keywords": [
+        "aufzählung",
+        "liste",
+        "nummerierung",
+        "zitat"
+      ],
       "params": {
         "style": {
           "label": "Stil",
@@ -591,11 +745,23 @@
   "clean": {
     "clean.invisible": {
       "name": "Unsichtbare Zeichen entfernen",
-      "description": "Löscht Nullbreiten-, Bidi- und weiche Trennzeichen und ersetzt geschützte Leerzeichen."
+      "description": "Löscht Nullbreiten-, Bidi- und weiche Trennzeichen und ersetzt geschützte Leerzeichen.",
+      "keywords": [
+        "unsichtbar",
+        "nullbreite",
+        "verborgen",
+        "geschütztes leerzeichen"
+      ]
     },
     "clean.quotes": {
       "name": "Anführungszeichen begradigen",
       "description": "Ersetzt typografische Anführungszeichen durch gerade, optional Gedankenstriche durch Bindestriche.",
+      "keywords": [
+        "anführungszeichen",
+        "typografisch",
+        "gerade",
+        "gedankenstriche"
+      ],
       "params": {
         "dashes": {
           "label": "Auch Striche begradigen"

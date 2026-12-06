@@ -78,7 +78,6 @@ pub(crate) fn run(library: &mut Library) -> Result<()> {
                     .cloned()
                     .collect(),
                 legacy.text.clone(),
-                legacy.rich_html.clone(),
                 legacy.concealed,
             );
             wrote |= library.put_absent(&format!("{BODY}{id}"), &body)?;

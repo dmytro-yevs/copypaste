@@ -71,6 +71,25 @@ void main() {
     expect(controller.error, isNull);
   });
 
+  test('Android has no startup settings to open', () async {
+    const channel = MethodChannel('test/startup/android-settings');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    final calls = <String>[];
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      calls.add(call.method);
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final gateway = platformLaunchAtLoginGateway(
+      channel: channel,
+      platform: 'android',
+    );
+
+    await expectLater(gateway.openSystemSettings(), throwsUnsupportedError);
+    expect(calls, isEmpty);
+  });
+
   test(
     'approval, failed changes, and external settings retain actual state',
     () async {

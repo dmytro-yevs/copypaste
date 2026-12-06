@@ -7,8 +7,8 @@ import '../frb_generated.dart';
 import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `device_class`, `device_details`, `device_endpoint`, `device_latency`, `device_observation_provenance`, `device_observation_trust`, `device_platform`, `device_presence_state`, `device_presence`, `device_profile`, `discovered_response`, `issue_severity`, `runtime_sync_status`, `sync_outcomes`, `this_device`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `device_class`, `device_details`, `device_endpoint`, `device_latency`, `device_observation_provenance`, `device_observation_trust`, `device_platform`, `device_presence_state`, `device_presence`, `device_profile`, `discovered_response`, `issue_severity`, `runtime_sync_status`, `sync_issue_code`, `sync_outcomes`, `this_device`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<List<Peer>> listPeers() =>
     RustLib.instance.api.crateApiDevicesListPeers();
@@ -415,10 +415,8 @@ class RuntimePeerSyncStatus {
 }
 
 class RuntimeSyncIssue {
-  final String code;
+  final SyncIssueCode code;
   final String scope;
-  final String title;
-  final String message;
   final String severity;
   final bool blocking;
   final bool pending;
@@ -428,8 +426,6 @@ class RuntimeSyncIssue {
   const RuntimeSyncIssue({
     required this.code,
     required this.scope,
-    required this.title,
-    required this.message,
     required this.severity,
     required this.blocking,
     required this.pending,
@@ -441,8 +437,6 @@ class RuntimeSyncIssue {
   int get hashCode =>
       code.hashCode ^
       scope.hashCode ^
-      title.hashCode ^
-      message.hashCode ^
       severity.hashCode ^
       blocking.hashCode ^
       pending.hashCode ^
@@ -456,8 +450,6 @@ class RuntimeSyncIssue {
           runtimeType == other.runtimeType &&
           code == other.code &&
           scope == other.scope &&
-          title == other.title &&
-          message == other.message &&
           severity == other.severity &&
           blocking == other.blocking &&
           pending == other.pending &&
@@ -472,7 +464,7 @@ class RuntimeSyncLogEntry {
   final String? error;
   final BigInt sent;
   final BigInt received;
-  final String? issueTitle;
+  final SyncIssueCode? issueCode;
   final String? issueSeverity;
 
   /// When the problem cleared; absent while it is still active.
@@ -485,7 +477,7 @@ class RuntimeSyncLogEntry {
     this.error,
     required this.sent,
     required this.received,
-    this.issueTitle,
+    this.issueCode,
     this.issueSeverity,
     this.resolvedMs,
   });
@@ -498,7 +490,7 @@ class RuntimeSyncLogEntry {
       error.hashCode ^
       sent.hashCode ^
       received.hashCode ^
-      issueTitle.hashCode ^
+      issueCode.hashCode ^
       issueSeverity.hashCode ^
       resolvedMs.hashCode;
 
@@ -513,7 +505,7 @@ class RuntimeSyncLogEntry {
           error == other.error &&
           sent == other.sent &&
           received == other.received &&
-          issueTitle == other.issueTitle &&
+          issueCode == other.issueCode &&
           issueSeverity == other.issueSeverity &&
           resolvedMs == other.resolvedMs;
 }
@@ -561,6 +553,35 @@ class RuntimeSyncStatus {
           diagnosticsAvailable == other.diagnosticsAvailable &&
           relay == other.relay &&
           relayOffer == other.relayOffer;
+}
+
+/// A synchronization condition. The interface owns its wording.
+enum SyncIssueCode {
+  versionMismatch,
+  connectionLost,
+  secureChannelInterrupted,
+  timedOut,
+  historyBusy,
+  resourcesUnavailable,
+  historyUnavailable,
+  storageFull,
+  storagePermissionDenied,
+  historyLocked,
+  historyCorrupt,
+  historyIncompatible,
+  localPayloadInvalid,
+  encryptionUnavailable,
+  membershipUnavailable,
+  membershipRejected,
+  invalidPeerData,
+  protocolLimit,
+  localProtocolError,
+  itemsTooLarge,
+  itemsUnavailable,
+  itemsRejected,
+  clockSkew,
+  morePending,
+  unknownFailure,
 }
 
 class SyncOutcome {

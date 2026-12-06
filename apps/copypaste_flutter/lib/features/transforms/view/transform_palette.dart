@@ -1274,12 +1274,7 @@ class _ChangesText extends StatelessWidget {
           TextSpan(text: after.substring(0, start)),
           TextSpan(
             text: after.substring(start, after.length - end),
-            style: TextStyle(
-              backgroundColor: AppTheme.statusColor(
-                context,
-                AppStatusTone.info,
-              ).withValues(alpha: 0.24),
-            ),
+            style: AppTheme.textHighlight(context),
           ),
           TextSpan(text: after.substring(after.length - end)),
         ],

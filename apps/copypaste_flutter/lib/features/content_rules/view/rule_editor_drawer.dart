@@ -623,7 +623,8 @@ class _RuleEditorDrawerState extends State<RuleEditorDrawer> {
           RuleActionType.dontSave => [
             Text(l10n.rulesDontSaveWarning).small().muted(),
           ],
-          RuleActionType.markSecret => [],
+          RuleActionType.markSecret ||
+          RuleActionType.hideFromIntegrations => [],
           RuleActionType.deleteAfter => [
             const Gap(AppSpacing.sm),
             _select<Duration>(
@@ -800,6 +801,7 @@ class _RuleEditorDrawerState extends State<RuleEditorDrawer> {
               options: _editor.options,
               conditionLabel: conditionLabel,
               transformedOutput: _editor.transformedOutput,
+              sample: _editor.testedSample,
             ),
           ),
         ],

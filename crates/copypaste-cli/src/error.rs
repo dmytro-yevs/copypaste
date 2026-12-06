@@ -36,10 +36,9 @@ pub enum CliError {
     /// Exit [`EXIT_TIMEOUT`].
     ///
     /// Split from [`Self::DaemonUnreachable`] because the two need opposite
-    /// things from the user. "Start it with `copypaste-daemon`" is the wrong
-    /// advice for a daemon that is already running and busy, and a script that
-    /// retried on exit 1 would spend its retries starting a second daemon that
-    /// cannot bind. A running daemon must never be reported as unreachable.
+    /// things from the user. "Open the app" is the wrong advice for a daemon
+    /// that is already running and busy, and a script that retried on exit 1
+    /// would spend its retries starting a second daemon that cannot bind. A running daemon must never be reported as unreachable.
     DaemonTimeout,
     /// The daemon answered `ok: false`. `code` is `None` for an untagged
     /// failure, which the protocol permits and clients must tolerate.
@@ -62,6 +61,11 @@ impl CliError {
     /// Refused without asking the daemon, which serves `what` to the app only.
     pub fn app_only(what: &str, remedy: &str) -> Self {
         CliError::Local(app_only(what, remedy))
+    }
+
+    /// The daemon keeps secret content from the command line.
+    pub fn secrets_locked() -> Self {
+        CliError::Local("secrets are locked; unlock them in the CopyPaste app".into())
     }
 
     /// Map to a process exit status.
@@ -91,8 +95,7 @@ impl CliError {
             CliError::DaemonUnreachable => {
                 // Deliberately no path: naming the socket would disclose the
                 // local username (the privacy contract).
-                "cannot reach the CopyPaste daemon. Start it with `copypaste-daemon`, \
-                 then run this command again."
+                "cannot reach CopyPaste. Open the CopyPaste app, then run this command again."
                     .to_string()
             }
             CliError::DaemonTimeout => {
@@ -300,7 +303,7 @@ mod tests {
     #[test]
     fn unreachable_message_is_actionable_and_pathless() {
         let msg = CliError::DaemonUnreachable.user_message();
-        assert!(msg.contains("copypaste-daemon"), "{msg}");
+        assert!(msg.contains("Open the CopyPaste app"), "{msg}");
         assert!(!msg.contains('/'), "message must not contain a path: {msg}");
     }
 

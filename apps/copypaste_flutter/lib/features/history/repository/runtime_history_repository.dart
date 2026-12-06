@@ -125,6 +125,17 @@ class RuntimeHistoryRepository
   }
 
   @override
+  Future<HistoryClipAnnotations> setHiddenFromIntegrations(
+    String clipId, {
+    required bool hidden,
+  }) async {
+    _ensureActive();
+    return _fromRuntimeAnnotations(
+      await clips.setClipHiddenFromIntegrations(id: clipId, hidden: hidden),
+    );
+  }
+
+  @override
   Future<RuleTrace> ruleTrace(String clipId) {
     _ensureActive();
     return _rules.clipTrace(clipId);
@@ -500,7 +511,7 @@ class RuntimeHistoryRepository
       throw HistoryFileOperationException(ErrorText.describe(error));
     } on PlatformException catch (error) {
       throw HistoryFileOperationException(
-        error.message ?? AppStrings.current.historyFileErrorAccess,
+        ErrorText.reason(error) ?? AppStrings.current.historyFileErrorAccess,
       );
     }
   }
@@ -706,6 +717,7 @@ HistoryClipAnnotations _fromRuntimeAnnotations(
     },
     ruleTagIds: state.ruleTagIds,
     keep: state.keep,
+    hiddenFromIntegrations: state.hiddenFromIntegrations,
   );
 }
 

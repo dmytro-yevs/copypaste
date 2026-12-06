@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
-pub const MANIFEST_VERSION: u32 = 7;
+pub const MANIFEST_VERSION: u32 = 8;
 
 /// Events are delivered by the host only to explicitly enabled modules.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
@@ -124,6 +124,9 @@ pub struct ModuleManifest {
     pub id: String,
     pub title: String,
     pub description: String,
+    /// Short setup and usage steps shown with the module's details (schema 8).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub instructions: String,
     pub version: String,
     pub app_versions: String,
     pub target: ModuleTarget,
@@ -356,6 +359,7 @@ impl ModuleManifest {
                 && (!self.event_handlers.is_empty() || !self.supported_platforms.is_empty()))
             || (self.schema_version < 6 && self.uses_schema_six())
             || (self.schema_version < 7 && self.uses_schema_seven())
+            || (self.schema_version < 8 && !self.instructions.is_empty())
         {
             return Err("This module uses an unsupported API version.".into());
         }
@@ -364,6 +368,7 @@ impl ModuleManifest {
             || self.title.trim().is_empty()
             || self.title.len() > 160
             || self.description.len() > 2048
+            || self.instructions.len() > 2048
             || self.target != target
             || (self.schema_version < 5 && self.target.platform == ModulePlatform::Linux)
             || (self.schema_version >= 2
@@ -962,6 +967,26 @@ mod tests {
                 "{change}"
             );
         }
+    }
+
+    #[test]
+    fn schema_eight_adds_translated_instructions() {
+        let mut module = schema_six();
+        module.instructions = "Open Connect AI tool.".into();
+        assert!(module.validate("1.3.0", module.target).is_err());
+        module.schema_version = 8;
+        let uk = module.localizations.get_mut("uk").unwrap();
+        uk.insert("instructions".into(), "Відкрийте «Підключити».".into());
+        module.validate("1.3.0", module.target).unwrap();
+        assert_eq!(
+            module.localized("uk").instructions,
+            "Відкрийте «Підключити»."
+        );
+        module.instructions.clear();
+        assert!(
+            module.validate("1.3.0", module.target).is_err(),
+            "a translation needs the English original"
+        );
     }
 
     #[test]

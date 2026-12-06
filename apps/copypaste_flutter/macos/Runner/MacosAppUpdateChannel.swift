@@ -49,14 +49,14 @@ final class MacosAppUpdateChannel {
         guard let updater = MacosBundleUpdater.current() else {
           self.complete(result, value: [
             "available": false,
-            "reason": "This macOS installation cannot update automatically.",
+            "reason": "macos_installation_unsupported",
           ])
           return
         }
         if let problem = updater.locationProblem() {
           self.complete(result, value: [
             "available": false,
-            "reason": problem.reason,
+            "reason": problem.code,
           ])
           return
         }

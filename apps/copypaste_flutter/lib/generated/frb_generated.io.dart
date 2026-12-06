@@ -218,6 +218,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RuntimeSyncStatus dco_decode_box_autoadd_runtime_sync_status(dynamic raw);
 
   @protected
+  SyncIssueCode dco_decode_box_autoadd_sync_issue_code(dynamic raw);
+
+  @protected
   TextExportSummary dco_decode_box_autoadd_text_export_summary(dynamic raw);
 
   @protected
@@ -494,6 +497,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RuleErrorView> dco_decode_list_rule_error_view(dynamic raw);
 
   @protected
+  List<RuleMatchRangeView> dco_decode_list_rule_match_range_view(dynamic raw);
+
+  @protected
   List<RulePreviewItemView> dco_decode_list_rule_preview_item_view(dynamic raw);
 
   @protected
@@ -710,6 +716,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SyncIssueCode? dco_decode_opt_box_autoadd_sync_issue_code(dynamic raw);
+
+  @protected
   TextExportSummary? dco_decode_opt_box_autoadd_text_export_summary(
     dynamic raw,
   );
@@ -807,6 +816,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RuleListView dco_decode_rule_list_view(dynamic raw);
 
   @protected
+  RuleMatchRangeView dco_decode_rule_match_range_view(dynamic raw);
+
+  @protected
   RulePreviewCountsView dco_decode_rule_preview_counts_view(dynamic raw);
 
   @protected
@@ -892,6 +904,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncContentKinds dco_decode_sync_content_kinds(dynamic raw);
+
+  @protected
+  SyncIssueCode dco_decode_sync_issue_code(dynamic raw);
 
   @protected
   SyncOutcome dco_decode_sync_outcome(dynamic raw);
@@ -1225,6 +1240,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuntimeSyncStatus sse_decode_box_autoadd_runtime_sync_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SyncIssueCode sse_decode_box_autoadd_sync_issue_code(
     SseDeserializer deserializer,
   );
 
@@ -1573,6 +1593,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<RuleMatchRangeView> sse_decode_list_rule_match_range_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<RulePreviewItemView> sse_decode_list_rule_preview_item_view(
     SseDeserializer deserializer,
   );
@@ -1851,6 +1876,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SyncIssueCode? sse_decode_opt_box_autoadd_sync_issue_code(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TextExportSummary? sse_decode_opt_box_autoadd_text_export_summary(
     SseDeserializer deserializer,
   );
@@ -1980,6 +2010,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RuleListView sse_decode_rule_list_view(SseDeserializer deserializer);
 
   @protected
+  RuleMatchRangeView sse_decode_rule_match_range_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RulePreviewCountsView sse_decode_rule_preview_counts_view(
     SseDeserializer deserializer,
   );
@@ -2093,6 +2128,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncContentKinds sse_decode_sync_content_kinds(SseDeserializer deserializer);
+
+  @protected
+  SyncIssueCode sse_decode_sync_issue_code(SseDeserializer deserializer);
 
   @protected
   SyncOutcome sse_decode_sync_outcome(SseDeserializer deserializer);
@@ -2519,6 +2557,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_runtime_sync_status(
     RuntimeSyncStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sync_issue_code(
+    SyncIssueCode self,
     SseSerializer serializer,
   );
 
@@ -2976,6 +3020,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_rule_match_range_view(
+    List<RuleMatchRangeView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_rule_preview_item_view(
     List<RulePreviewItemView> self,
     SseSerializer serializer,
@@ -3312,6 +3362,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_sync_issue_code(
+    SyncIssueCode? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_text_export_summary(
     TextExportSummary? self,
     SseSerializer serializer,
@@ -3480,6 +3536,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_rule_list_view(RuleListView self, SseSerializer serializer);
 
   @protected
+  void sse_encode_rule_match_range_view(
+    RuleMatchRangeView self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_rule_preview_counts_view(
     RulePreviewCountsView self,
     SseSerializer serializer,
@@ -3628,6 +3690,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     SyncContentKinds self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_sync_issue_code(SyncIssueCode self, SseSerializer serializer);
 
   @protected
   void sse_encode_sync_outcome(SyncOutcome self, SseSerializer serializer);

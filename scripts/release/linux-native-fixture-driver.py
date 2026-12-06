@@ -545,7 +545,7 @@ def capability_report(cli, environment, evidence_dir, architecture, desktop, ses
     names = {
         "clipboard_capture", "clipboard_read_write", "source_attribution",
         "privacy_enforcement", "global_shortcuts", "quick_paste",
-        "secure_storage", "desktop_integration", "updates",
+        "secure_storage",
     }
     if not isinstance(report, dict) or set(report) != {"schema", "capabilities"} or report["schema"] != 1:
         raise RuntimeError("installed CLI capability report has an invalid schema")

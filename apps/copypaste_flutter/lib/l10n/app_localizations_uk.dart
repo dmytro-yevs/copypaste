@@ -725,6 +725,31 @@ class AppLocalizationsUk extends AppLocalizations {
       'Можна імпортувати лише звичайні файли.';
 
   @override
+  String get platformFilePickerBusy => 'Вікно вибору файлів уже відкрите.';
+
+  @override
+  String get platformFilePickerClosed => 'Вікно вибору файлів закрито.';
+
+  @override
+  String get platformFolderSelectionFailed => 'Не вдалося вибрати папку.';
+
+  @override
+  String get platformFolderUnavailable =>
+      'Не вдалося використати вибрану папку.';
+
+  @override
+  String get platformFileOverSizeLimit =>
+      'Файл перевищує ліміт розміру, заданий у Налаштуваннях.';
+
+  @override
+  String get platformFileReadFailed =>
+      'Не вдалося прочитати файл. Перевірте доступ і вільне місце.';
+
+  @override
+  String get platformSelectedFilesUnreadable =>
+      'Не вдалося прочитати вибрані файли.';
+
+  @override
   String get platformModulesUnavailable =>
       'Модулі недоступні на цьому пристрої.';
 
@@ -735,6 +760,21 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get platformSmsAccessVerifyFailed =>
       'Не вдалося перевірити доступ до SMS.';
+
+  @override
+  String get platformSmsAppMissing => 'Спершу встановіть CopyPaste SMS.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Запустіть Shizuku або скористайтеся командами ADB.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'Доступ до SMS не надано. Перевірте дозволи або скористайтеся ADB.';
+
+  @override
+  String get platformSmsAppDownloadFailed =>
+      'Не вдалося відкрити завантаження CopyPaste SMS.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -759,6 +799,34 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       'Це встановлення для macOS не оновлюється автоматично.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'Встановіть підписаний випуск CopyPaste, щоб оновлювати його тут.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'Встановіть CopyPaste як AppImage із правом запису, щоб оновлювати тут.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'Автоматичні оновлення недоступні для цієї архітектури.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'Це встановлення не має довіреного джерела пакета.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid =>
+      'Дані пакета цього встановлення недійсні.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'Служба PackageKit недоступна.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'PackageKit не може встановлювати локальні пакети в цій системі.';
 
   @override
   String get platformUpdateStartFailed =>
@@ -2689,9 +2757,6 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pairingConfirm => 'Підтвердити';
 
   @override
-  String get pairingAccept => 'Прийняти';
-
-  @override
   String get pairingJoinDevice => 'Сполучити пристрій';
 
   @override
@@ -2739,33 +2804,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Почніть сполучення, щоб додати пристрій.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'Захищене сполучення недоступне';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'Цей сеанс сполучення має відкриватися в окремому захищеному вікні.';
-
-  @override
-  String get pairingCancel => 'Скасувати сполучення';
-
-  @override
   String get pairingClose => 'Закрити сполучення';
-
-  @override
-  String get pairingOrEnterCode => 'Або введіть код сполучення';
-
-  @override
-  String get pairingJoinSecurely => 'Безпечно сполучити';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'Покажіть QR-код, відскануйте QR-код іншого пристрою або введіть код сполучення в цьому захищеному вікні.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return 'Діє ще $seconds с';
-  }
 
   @override
   String get pairingInvalidQr => 'Відскануйте QR-код сполучення CopyPaste.';
@@ -2923,6 +2966,184 @@ class AppLocalizationsUk extends AppLocalizations {
     );
     return 'Надіслано $_temp0 · Отримано $_temp1';
   }
+
+  @override
+  String get syncIssueVersionMismatchTitle => 'Несумісні версії';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'Оновіть CopyPaste на обох пристроях.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'З’єднання перервано';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'З’єднання завершилося до кінця синхронізації.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Захищене з’єднання перервано';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'Не вдалося перевірити зашифроване з’єднання.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'Пристрій не відповів';
+
+  @override
+  String get syncIssueTimedOutMessage => 'Пристрій не відповів вчасно.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'Історія зайнята';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'Історія зайнята. Синхронізація повториться автоматично.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Ресурси недоступні';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'Цьому пристрою забракло ресурсів для синхронізації.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'Історія недоступна';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Не вдалося прочитати або зберегти історію на цьому пристрої.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Сховище заповнене';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Звільніть місце на цьому пристрої, щоб продовжити синхронізацію.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle =>
+      'Доступ до сховища заборонено';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Поверніть CopyPaste доступ до сховища на цьому пристрої.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'Історію заблоковано';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Розблокуйте захищене сховище на цьому пристрої, щоб продовжити.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => 'Проблема цілісності історії';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'Історія не пройшла перевірку цілісності на цьому пристрої.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle =>
+      'Версія історії не підтримується';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'Для цієї історії потрібна сумісна версія CopyPaste.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle =>
+      'Не вдається відкрити дані історії';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Не вдалося перевірити або відкрити збережені дані буфера.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Шифрування недоступне';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Захищене сховище не змогло зашифрувати дані буфера.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle =>
+      'Група пристроїв недоступна';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Не вдалося прочитати або зберегти групу сполучених пристроїв.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Групу пристроїв відхилено';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'Не вдалося перевірити оновлення групи пристроїв.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Отримано недійсні дані';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Не вдалося перевірити дані з цього пристрою.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => 'Перевищено ліміт синхронізації';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Дані з цього пристрою перевищують ліміти синхронізації.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle => 'Не вдалося підготувати дані';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'Цей пристрій не зміг підготувати кліпи до синхронізації.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Кліпи перевищують ліміт розміру';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'Ці кліпи перевищують ліміт розміру для синхронізації.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => 'Деякі кліпи недоступні';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'Деякі запитані кліпи не надіслано.';
+
+  @override
+  String get syncIssueItemsRejectedTitle => 'Деякі кліпи не пройшли перевірку';
+
+  @override
+  String get syncIssueItemsRejectedMessage =>
+      'Не вдалося перевірити деякі кліпи.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Перевірте час на пристроях';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Деякі кліпи датовано майбутнім. Перевірте годинники обох пристроїв.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'Ще є кліпи в черзі';
+
+  @override
+  String get syncIssueMorePendingMessage => 'Очікування наступної партії.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Синхронізацію перервано';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'Спроба синхронізації не завершилася. Причину не повідомлено.';
 
   @override
   String syncHeaderSemanticsLabel(String status) {
@@ -4152,7 +4373,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get modulesSmsReady =>
-      'Доступ готовий. Увімкніть модуль SMS Codes, щоб почати копіювати нові коди.';
+      'Доступ готовий. Увімкніть модуль «SMS-коди», щоб почати копіювати нові коди.';
 
   @override
   String get modulesSmsAllowAccess =>
@@ -4163,7 +4384,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get modulesSmsNotificationDescription =>
-      'Потрібне під час роботи SMS Codes';
+      'Потрібне під час роботи модуля «SMS-коди»';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -4346,7 +4567,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get modulesSmsAllowNotifications =>
-      'Дозвольте сповіщення, щоб модуль SMS Codes працював у фоновому режимі.';
+      'Дозвольте сповіщення, щоб модуль «SMS-коди» працював у фоновому режимі.';
 
   @override
   String get modulesSmsNotGranted => 'Доступ до SMS не надано.';
@@ -5500,6 +5721,17 @@ class AppLocalizationsUk extends AppLocalizations {
       'головний екран віджет лаунчер останні';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue у меню «Поділитися»';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Показує «Додати до черги вставлення», коли ви ділитеся текстом або зображенням.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'поділитися меню надіслати черга вставлення paste queue додати';
+
+  @override
   String get snippetsClipTooLarge =>
       'Понад 256 КБ, тому цей кліп відкривається лише для читання.';
 
@@ -5876,12 +6108,36 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'рядків',
-      'bytes': 'байтів',
-      'other': 'символів',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count рядка',
+      many: '$count рядків',
+      few: '$count рядки',
+      one: '$count рядок',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count байта',
+      many: '$count байтів',
+      few: '$count байти',
+      one: '$count байт',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count символу',
+      many: '$count символів',
+      few: '$count символи',
+      one: '$count символ',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5982,6 +6238,7 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Не зберігати',
       'mark_secret': 'Позначити як секрет',
+      'hide_from_integrations': 'Приховати від інтеграцій',
       'delete_after': 'Видалити через',
       'add_tags': 'Додати теги',
       'transform': 'Перетворити',
@@ -6188,6 +6445,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rulesTraceSecret => 'Зберігається як секрет';
 
   @override
+  String get rulesTraceHidden => 'Приховується від інтеграцій';
+
+  @override
   String rulesTraceExpires(String duration) {
     return 'Видаляється через $duration';
   }
@@ -6206,11 +6466,22 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rulesTraceOutput => 'Перетворений текст';
 
   @override
+  String get rulesTraceMatches => 'Збіги в тексті';
+
+  @override
   String get rulesPreviewTitle => 'Застосувати до наявних кліпів';
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Перевірка останніх $count кліпів…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Перевірка останніх $count кліпу…',
+      many: 'Перевірка останніх $count кліпів…',
+      few: 'Перевірка останніх $count кліпів…',
+      one: 'Перевірка останнього $count кліпу…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6257,6 +6528,19 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count буде приховано від інтеграцій',
+      many: '$count буде приховано від інтеграцій',
+      few: '$count буде приховано від інтеграцій',
+      one: '$count буде приховано від інтеграцій',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String rulesPreviewExpiring(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6284,7 +6568,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Перевірено лише останні $count кліпів.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Перевірено лише останні $count кліпу.',
+      many: 'Перевірено лише останні $count кліпів.',
+      few: 'Перевірено лише останні $count кліпи.',
+      one: 'Перевірено лише останній $count кліп.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6423,6 +6715,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get historyActionKeep => 'Залишити';
 
   @override
+  String get historyActionHideFromIntegrations => 'Приховати від інтеграцій';
+
+  @override
+  String get historyActionShowToIntegrations => 'Показувати інтеграціям';
+
+  @override
   String get historyNewClip => 'Новий кліп';
 
   @override
@@ -6451,6 +6749,10 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'Не вдалося залишити цей кліп.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Не вдалося змінити, що бачать інтеграції.';
 
   @override
   String get historyExplainFailed => 'Не вдалося завантажити пояснення.';
@@ -7028,6 +7330,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get modulesDetails => 'Деталі';
+
+  @override
+  String get modulesDetailsInstructions => 'Як користуватися';
 
   @override
   String get modulesDetailsFeatures => 'Що додає';

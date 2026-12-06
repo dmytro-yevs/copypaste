@@ -20,17 +20,18 @@ unicode-segmentation.workspace = true
 # frames over, so that "what a local IPC connection is" has one definition
 # rather than one per crate.
 tokio.workspace = true
+# The app's endpoint name is a digest of its data directory, and the Windows
+# pipe name a digest of the endpoint path.
+sha2.workspace = true
+hex.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
 
 # The Windows endpoint. `interprocess` owns connection waiting, listener
-# instance replacement and the Tokio stream adapter; the digest keeps a path
-# and username out of the machine-global pipe name.
+# instance replacement and the Tokio stream adapter.
 [target.'cfg(windows)'.dependencies]
 interprocess.workspace = true
-sha2.workspace = true
-hex.workspace = true
 # Verifying the pipe server's account before a request is sent.
 windows-sys = { version = "0.61", features = [
   "Win32_Foundation",

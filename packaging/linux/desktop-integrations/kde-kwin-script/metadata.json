@@ -6,7 +6,7 @@
     "Icon": "edit-paste",
     "Version": "1",
     "License": "MIT",
-    "Website": "https://github.com/copypaste/copy-paste"
+    "Website": "https://github.com/dmytro-yevs/copypaste"
   },
   "X-Plasma-API": "javascript",
   "X-Plasma-MainScript": "code/main.js",

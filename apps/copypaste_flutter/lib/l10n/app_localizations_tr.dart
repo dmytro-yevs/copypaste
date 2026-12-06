@@ -714,6 +714,29 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yalnızca normal dosyalar içe aktarılabilir.';
 
   @override
+  String get platformFilePickerBusy => 'Dosya seçici zaten açık.';
+
+  @override
+  String get platformFilePickerClosed => 'Dosya seçici kapatıldı.';
+
+  @override
+  String get platformFolderSelectionFailed => 'Klasör seçilemedi.';
+
+  @override
+  String get platformFolderUnavailable => 'Seçilen klasör kullanılamadı.';
+
+  @override
+  String get platformFileOverSizeLimit =>
+      'Dosya, Ayarlar\'daki boyut sınırını aşıyor.';
+
+  @override
+  String get platformFileReadFailed =>
+      'Dosya okunamadı. Erişimi ve boş alanı kontrol edin.';
+
+  @override
+  String get platformSelectedFilesUnreadable => 'Seçilen dosyalar okunamadı.';
+
+  @override
   String get platformModulesUnavailable =>
       'Modüller bu cihazda kullanılamıyor.';
 
@@ -723,6 +746,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get platformSmsAccessVerifyFailed => 'SMS erişimi doğrulanamadı.';
+
+  @override
+  String get platformSmsAppMissing => 'Önce CopyPaste SMS\'i yükleyin.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Shizuku\'yu başlatın veya ADB kurulum komutlarını kullanın.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'SMS erişimi verilmedi. İzinleri kontrol edin veya ADB kurulumunu kullanın.';
+
+  @override
+  String get platformSmsAppDownloadFailed =>
+      'CopyPaste SMS indirmesi açılamadı.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -747,6 +785,34 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       'Bu macOS kurulumu otomatik olarak güncellenemez.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'Buradan güncellemek için imzalı bir CopyPaste sürümü yükleyin.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'Buradan güncellemek için CopyPaste\'i yazılabilir AppImage olarak yükleyin.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'Bu mimari için otomatik güncellemeler kullanılamıyor.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'Bu kurulumun güvenilir bir paket kaynağı yok.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid =>
+      'Bu kurulumun paket bilgileri geçersiz.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'PackageKit hizmeti kullanılamıyor.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'PackageKit bu sistemde yerel paket yükleyemiyor.';
 
   @override
   String get platformUpdateStartFailed => 'CopyPaste güncellemeyi başlatamadı.';
@@ -2646,9 +2712,6 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingConfirm => 'Onayla';
 
   @override
-  String get pairingAccept => 'Kabul et';
-
-  @override
   String get pairingJoinDevice => 'Cihazı eşle';
 
   @override
@@ -2694,33 +2757,11 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingIdleDescription => 'Cihaz eklemek için eşlemeyi başlatın.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'Korumalı eşleme kullanılamıyor';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'Bu eşleme oturumu ayrı, korumalı bir pencerede açılmalıdır.';
-
-  @override
-  String get pairingCancel => 'Eşlemeyi iptal et';
-
-  @override
   String get pairingClose => 'Eşlemeyi kapat';
-
-  @override
-  String get pairingOrEnterCode => 'Veya eşleme kodu girin';
-
-  @override
-  String get pairingJoinSecurely => 'Güvenli şekilde eşle';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'Bu korumalı pencerede bir QR kodu gösterin, bir QR kodu tarayın veya eşleme kodu girin.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return '$seconds sn içinde sona erer';
-  }
 
   @override
   String get pairingInvalidQr => 'Bir CopyPaste eşleme QR kodu tarayın.';
@@ -2866,6 +2907,183 @@ class AppLocalizationsTr extends AppLocalizations {
     );
     return 'Gönderilen: $_temp0 · Alınan: $_temp1';
   }
+
+  @override
+  String get syncIssueVersionMismatchTitle => 'Uyumsuz sürümler';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'CopyPaste\'i her iki cihazda da güncelleyin.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'Bağlantı kesildi';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'Bağlantı, senkronizasyon bitmeden sona erdi.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Güvenli bağlantı kesildi';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'Şifreli bağlantı doğrulanamadı.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'Cihaz yanıt vermedi';
+
+  @override
+  String get syncIssueTimedOutMessage => 'Cihaz zamanında yanıt vermedi.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'Geçmiş meşgul';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'Geçmiş meşgul. Senkronizasyon otomatik olarak yeniden denenecek.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Kaynaklar kullanılamıyor';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'Bu cihaz senkronizasyon için kaynak ayıramadı.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'Geçmiş kullanılamıyor';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Bu cihazda geçmiş okunamadı veya kaydedilemedi.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Depolama alanı dolu';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Senkronizasyona devam etmek için bu cihazda yer açın.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle =>
+      'Depolama erişimi reddedildi';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Bu cihazda CopyPaste\'in depolama erişimini geri verin.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'Geçmiş kilitli';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Devam etmek için bu cihazda güvenli depolamanın kilidini açın.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => 'Geçmiş bütünlük sorunu';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'Geçmiş bu cihazda bütünlük denetiminden geçemedi.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle =>
+      'Geçmiş sürümü desteklenmiyor';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'Bu geçmiş uyumlu bir CopyPaste sürümü gerektiriyor.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle => 'Geçmiş verileri açılamıyor';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Kayıtlı pano verileri doğrulanamadı veya açılamadı.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Şifreleme kullanılamıyor';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Güvenli depolama pano verilerini şifreleyemedi.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle =>
+      'Cihaz grubu kullanılamıyor';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Eşlenmiş cihaz grubu okunamadı veya kaydedilemedi.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Cihaz grubu reddedildi';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'Cihaz grubu güncellemesi doğrulanamadı.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Geçersiz veri alındı';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Bu cihazdan gelen veriler doğrulanamadı.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => 'Senkronizasyon sınırı aşıldı';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Bu cihazdan gelen veriler senkronizasyon sınırlarını aşıyor.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle =>
+      'Senkronizasyon verisi hazırlanamadı';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'Bu cihaz öğeleri senkronizasyon için hazırlayamadı.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Öğeler boyut sınırını aşıyor';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'Bu öğeler senkronizasyon boyut sınırını aşıyor.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => 'Bazı öğeler kullanılamıyor';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'İstenen bazı öğeler gönderilmedi.';
+
+  @override
+  String get syncIssueItemsRejectedTitle => 'Bazı öğeler doğrulanamadı';
+
+  @override
+  String get syncIssueItemsRejectedMessage => 'Bazı öğeler doğrulanamadı.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Cihaz saatini kontrol edin';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Bazı öğelerin tarihi ileride. İki cihazın saatini kontrol edin.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'Bekleyen başka öğeler var';
+
+  @override
+  String get syncIssueMorePendingMessage => 'Sonraki grup bekleniyor.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Senkronizasyon yarıda kesildi';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'Senkronizasyon tamamlanmadı. Bir neden bildirilmedi.';
 
   @override
   String syncHeaderSemanticsLabel(String status) {
@@ -4069,7 +4287,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modulesSmsReady =>
-      'Erişim hazır. Yeni kodları kopyalamaya başlamak için SMS Codes\'u etkinleştirin.';
+      'Erişim hazır. Yeni kodları kopyalamaya başlamak için SMS kodları modülünü etkinleştirin.';
 
   @override
   String get modulesSmsAllowAccess =>
@@ -4080,7 +4298,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modulesSmsNotificationDescription =>
-      'SMS Codes çalışırken gerekli';
+      'SMS kodları modülü çalışırken gerekli';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -4260,7 +4478,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modulesSmsAllowNotifications =>
-      'SMS Codes\'un arka planda etkin kalması için bildirimlere izin verin.';
+      'SMS kodları modülünün arka planda etkin kalması için bildirimlere izin verin.';
 
   @override
   String get modulesSmsNotGranted => 'SMS erişimi verilmedi.';
@@ -5379,6 +5597,17 @@ class AppLocalizationsTr extends AppLocalizations {
   String get quickAccessWidgetKeywords => 'ana ekran widget başlatıcı son';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paylaş menüsünde Paste Queue';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Metin veya görsel paylaşırken “Yapıştırma kuyruğuna ekle” seçeneğini gösterir.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'paylaş menü gönder kuyruk yapıştırma paste queue ekle';
+
+  @override
   String get snippetsClipTooLarge =>
       '256 KB\'yi aştığı için bu öğe salt okunur açılır.';
 
@@ -5753,12 +5982,30 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'satır',
-      'bytes': 'bayt',
-      'other': 'karakter',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count satır',
+      one: '$count satır',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bayt',
+      one: '$count bayt',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count karakter',
+      one: '$count karakter',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5858,6 +6105,7 @@ class AppLocalizationsTr extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Kaydetme',
       'mark_secret': 'Gizli olarak işaretle',
+      'hide_from_integrations': 'Entegrasyonlardan gizle',
       'delete_after': 'Şu süre sonra sil',
       'add_tags': 'Etiket ekle',
       'transform': 'Dönüştür',
@@ -6054,6 +6302,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rulesTraceSecret => 'Gizli olarak kaydedilir';
 
   @override
+  String get rulesTraceHidden => 'Entegrasyonlardan gizlenir';
+
+  @override
   String rulesTraceExpires(String duration) {
     return '$duration sonra silinir';
   }
@@ -6072,11 +6323,20 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rulesTraceOutput => 'Dönüştürülmüş metin';
 
   @override
+  String get rulesTraceMatches => 'Eşleşen metin';
+
+  @override
   String get rulesPreviewTitle => 'Mevcut öğelere uygula';
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Son $count öğe denetleniyor…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Son $count öğe denetleniyor…',
+      one: 'Son $count öğe denetleniyor…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6113,6 +6373,16 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count öğe entegrasyonlardan gizlenir',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String rulesPreviewExpiring(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6134,7 +6404,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Yalnızca son $count öğe denetlendi.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Yalnızca son $count öğe denetlendi.',
+      one: 'Yalnızca son $count öğe denetlendi.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6263,6 +6539,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historyActionKeep => 'Sakla';
 
   @override
+  String get historyActionHideFromIntegrations => 'Entegrasyonlardan gizle';
+
+  @override
+  String get historyActionShowToIntegrations => 'Entegrasyonlara göster';
+
+  @override
   String get historyNewClip => 'Yeni öğe';
 
   @override
@@ -6289,6 +6571,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'Bu öğe saklanamadı.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Entegrasyonların gördükleri değiştirilemedi.';
 
   @override
   String get historyExplainFailed => 'Açıklama yüklenemedi.';
@@ -6851,6 +7137,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modulesDetails => 'Ayrıntılar';
+
+  @override
+  String get modulesDetailsInstructions => 'Nasıl kullanılır';
 
   @override
   String get modulesDetailsFeatures => 'Neler ekler';

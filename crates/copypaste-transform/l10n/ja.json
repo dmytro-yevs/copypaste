@@ -3,6 +3,11 @@
     "structure.json_format": {
       "name": "JSON を整形",
       "description": "数値、エスケープ、キーの順序を書かれたとおりに保ったまま JSON をインデントします。",
+      "keywords": [
+        "整形",
+        "インデント",
+        "見やすく"
+      ],
       "params": {
         "indent": {
           "label": "インデント",
@@ -27,6 +32,11 @@
     "structure.json_validate": {
       "name": "JSON を検証",
       "description": "テキストが有効な JSON かを確認し、問題の位置を示します。テキストは変更しません。",
+      "keywords": [
+        "検証",
+        "構文",
+        "チェック"
+      ],
       "params": {
         "lenient": {
           "label": "コメントと末尾のカンマを許可"
@@ -36,6 +46,11 @@
     "structure.json_sort_keys": {
       "name": "JSON のキーを並べ替え",
       "description": "オブジェクトのキーをコードポイント順に並べ替えます。配列の順序は保たれます。",
+      "keywords": [
+        "並べ替え",
+        "アルファベット順",
+        "キー"
+      ],
       "params": {
         "recursive": {
           "label": "入れ子のオブジェクトも含める"
@@ -44,15 +59,28 @@
     },
     "structure.json_quote": {
       "name": "JSON 文字列として引用",
-      "description": "テキストを JSON 文字列リテラルで囲み、引用符と改行をエスケープします。"
+      "description": "テキストを JSON 文字列リテラルで囲み、引用符と改行をエスケープします。",
+      "keywords": [
+        "エスケープ",
+        "文字列",
+        "引用符"
+      ]
     },
     "structure.json_unquote": {
       "name": "JSON 文字列を復元",
-      "description": "JSON 文字列リテラルをプレーンテキストに戻します。二重にエンコードされた JSON にも対応します。"
+      "description": "JSON 文字列リテラルをプレーンテキストに戻します。二重にエンコードされた JSON にも対応します。",
+      "keywords": [
+        "エスケープ解除",
+        "文字列",
+        "引用符を外す"
+      ]
     },
     "structure.yaml_to_json": {
       "name": "YAML から JSON",
       "description": "1 つの YAML ドキュメントを JSON に変換します。",
+      "keywords": [
+        "変換"
+      ],
       "params": {
         "indent": {
           "label": "インデント",
@@ -74,6 +102,11 @@
     "structure.csv_to_json": {
       "name": "CSV から JSON",
       "description": "CSV または TSV の行を JSON に変換します。値はテキストのままです。",
+      "keywords": [
+        "スプレッドシート",
+        "表",
+        "変換"
+      ],
       "params": {
         "header": {
           "label": "1 行目をヘッダーにする"
@@ -92,6 +125,11 @@
     "structure.xml_format": {
       "name": "XML を整形",
       "description": "テキストを変えずに XML 要素をインデントします。外部エンティティは読み込みません。",
+      "keywords": [
+        "整形",
+        "インデント",
+        "見やすく"
+      ],
       "params": {
         "indent": {
           "label": "インデント",
@@ -115,6 +153,10 @@
     "encode.base64_encode": {
       "name": "Base64 エンコード",
       "description": "",
+      "keywords": [
+        "エンコード",
+        "符号化"
+      ],
       "params": {
         "variant": {
           "label": "アルファベット",
@@ -134,6 +176,10 @@
     "encode.base64_decode": {
       "name": "Base64 デコード",
       "description": "標準または URL セーフの Base64 をデコードします。改行、パディングの欠落、data: URI の接頭辞は無視します。",
+      "keywords": [
+        "デコード",
+        "復号"
+      ],
       "params": {
         "output": {
           "label": "出力",
@@ -147,6 +193,11 @@
     "encode.url_encode": {
       "name": "URL コンポーネントをエンコード",
       "description": "英数字と - . _ ~ 以外をすべてパーセントエンコードします。クエリ値やパスの一部に使います。",
+      "keywords": [
+        "パーセントエンコード",
+        "エンコード",
+        "クエリ"
+      ],
       "params": {
         "space": {
           "label": "スペースの表記",
@@ -159,11 +210,21 @@
     },
     "encode.url_encode_full": {
       "name": "URL 全体をエンコード",
-      "description": "URL で使えない文字だけをエンコードし、構造と既存の %XX はそのまま残します。"
+      "description": "URL で使えない文字だけをエンコードし、構造と既存の %XX はそのまま残します。",
+      "keywords": [
+        "リンク",
+        "パーセントエンコード",
+        "アドレス"
+      ]
     },
     "encode.url_decode": {
       "name": "URL デコード",
       "description": "%XX をデコードし、不正なシーケンスはその位置を示します。",
+      "keywords": [
+        "デコード",
+        "パーセントエンコード",
+        "リンク"
+      ],
       "params": {
         "plus_as_space": {
           "label": "+ をスペースとして扱う"
@@ -196,11 +257,21 @@
     },
     "encode.hex_decode": {
       "name": "16 進デコード",
-      "description": "16 進数をテキストに戻します。スペースと 0x 接頭辞は無視します。"
+      "description": "16 進数をテキストに戻します。スペースと 0x 接頭辞は無視します。",
+      "keywords": [
+        "16 進数",
+        "バイト",
+        "デコード"
+      ]
     },
     "encode.html_encode": {
       "name": "HTML エンティティにエンコード",
       "description": "& < > \" ' を HTML エンティティに置き換えます。必要に応じて ASCII 以外の文字も数値参照にします。",
+      "keywords": [
+        "文字参照",
+        "エスケープ",
+        "特殊文字"
+      ],
       "params": {
         "scope": {
           "label": "エンコードする文字",
@@ -213,19 +284,39 @@
     },
     "encode.html_decode": {
       "name": "HTML エンティティをデコード",
-      "description": "HTML5 のすべての名前付きエンティティと数値参照をデコードします。不明なエンティティはそのまま残します。"
+      "description": "HTML5 のすべての名前付きエンティティと数値参照をデコードします。不明なエンティティはそのまま残します。",
+      "keywords": [
+        "文字参照",
+        "エスケープ解除",
+        "デコード"
+      ]
     },
     "encode.backslash_escape": {
       "name": "バックスラッシュでエスケープ",
-      "description": "バックスラッシュ、二重引用符、改行、タブ、制御文字を C や JSON の形式でエスケープします。"
+      "description": "バックスラッシュ、二重引用符、改行、タブ、制御文字を C や JSON の形式でエスケープします。",
+      "keywords": [
+        "エスケープ",
+        "バックスラッシュ",
+        "文字列"
+      ]
     },
     "encode.backslash_unescape": {
       "name": "バックスラッシュのエスケープを解除",
-      "description": "\\n、\\t、\\\"、\\uXXXX、\\xXX などを文字に戻します。不明なエスケープは警告付きでそのまま残します。"
+      "description": "\\n、\\t、\\\"、\\uXXXX、\\xXX などを文字に戻します。不明なエスケープは警告付きでそのまま残します。",
+      "keywords": [
+        "エスケープ解除",
+        "バックスラッシュ",
+        "文字列"
+      ]
     },
     "encode.unicode_escape": {
       "name": "Unicode エスケープ",
       "description": "ASCII 以外の文字を \\uXXXX 形式で書き出します。",
+      "keywords": [
+        "エスケープ",
+        "コードポイント",
+        "特殊文字"
+      ],
       "params": {
         "astral": {
           "label": "U+FFFF を超える文字",
@@ -238,13 +329,22 @@
     },
     "encode.unicode_unescape": {
       "name": "Unicode エスケープを解除",
-      "description": "\\uXXXX と \\u{...} を文字に戻し、それ以外のテキストは変更しません。"
+      "description": "\\uXXXX と \\u{...} を文字に戻し、それ以外のテキストは変更しません。",
+      "keywords": [
+        "エスケープ解除",
+        "コードポイント",
+        "特殊文字"
+      ]
     }
   },
   "case": {
     "case.upper": {
       "name": "大文字",
       "description": "",
+      "keywords": [
+        "大文字",
+        "英字"
+      ],
       "params": {
         "locale": {
           "label": "言語の規則",
@@ -258,6 +358,10 @@
     "case.lower": {
       "name": "小文字",
       "description": "",
+      "keywords": [
+        "小文字",
+        "英字"
+      ],
       "params": {
         "locale": {
           "label": "言語の規則",
@@ -271,6 +375,11 @@
     "case.title": {
       "name": "タイトルケース",
       "description": "各単語の先頭を大文字にします。見出しスタイルでは短い語を小文字のままにします。",
+      "keywords": [
+        "先頭大文字",
+        "タイトル",
+        "見出し"
+      ],
       "params": {
         "style": {
           "label": "スタイル",
@@ -287,6 +396,10 @@
     "case.sentence": {
       "name": "文頭のみ大文字",
       "description": "",
+      "keywords": [
+        "文頭大文字",
+        "文"
+      ],
       "params": {
         "keep_acronyms": {
           "label": "略語を保持"
@@ -361,7 +474,12 @@
     },
     "case.swap": {
       "name": "大文字と小文字を反転",
-      "description": ""
+      "description": "",
+      "keywords": [
+        "反転",
+        "大文字小文字",
+        "切り替え"
+      ]
     }
   },
   "hash": {
@@ -436,6 +554,9 @@
     "hash.crc32": {
       "name": "CRC-32 チェックサム",
       "description": "ZIP や PNG で使われる IEEE 多項式を使います。 表示どおりのテキストを UTF-8 としてハッシュし、改行は追加しません。",
+      "keywords": [
+        "チェックサム"
+      ],
       "params": {
         "output": {
           "label": "出力",
@@ -450,11 +571,21 @@
   "lines": {
     "lines.trim": {
       "name": "前後の空白を削除",
-      "description": "テキストの先頭と末尾の空白と改行を削除します。"
+      "description": "テキストの先頭と末尾の空白と改行を削除します。",
+      "keywords": [
+        "空白",
+        "トリム",
+        "前後の空白"
+      ]
     },
     "lines.trim_each": {
       "name": "各行の空白を削除",
       "description": "各行の先頭、末尾、または両端の空白を削除します。",
+      "keywords": [
+        "行末の空白",
+        "トリム",
+        "各行"
+      ],
       "params": {
         "sides": {
           "label": "対象",
@@ -469,6 +600,11 @@
     "lines.collapse_whitespace": {
       "name": "空白をまとめる",
       "description": "連続するスペースとタブを1つのスペースにします。",
+      "keywords": [
+        "空白",
+        "タブ",
+        "正規化"
+      ],
       "params": {
         "keep_line_breaks": {
           "label": "改行を保持"
@@ -478,6 +614,10 @@
     "lines.remove_empty": {
       "name": "空行を削除",
       "description": "",
+      "keywords": [
+        "空行",
+        "削除"
+      ],
       "params": {
         "whitespace_only": {
           "label": "空白だけの行を空行とみなす"
@@ -487,6 +627,11 @@
     "lines.sort": {
       "name": "行を並べ替え",
       "description": "行をアルファベット順、自然順、数値順、または長さ順に並べ替えます。",
+      "keywords": [
+        "並べ替え",
+        "アルファベット順",
+        "昇順"
+      ],
       "params": {
         "order": {
           "label": "順序",
@@ -510,6 +655,11 @@
     "lines.dedupe": {
       "name": "重複行を削除",
       "description": "各行の最初の出現を元の順序のまま残します。",
+      "keywords": [
+        "重複",
+        "重複削除",
+        "一意"
+      ],
       "params": {
         "case_sensitive": {
           "label": "大文字と小文字を区別"
@@ -554,6 +704,11 @@
     "lines.unwrap": {
       "name": "段落の改行を解除",
       "description": "PDFからコピーしたテキストのように、段落内で折り返された行をつなぎます。",
+      "keywords": [
+        "改行",
+        "段落",
+        "ハイフネーション"
+      ],
       "params": {
         "dehyphenate": {
           "label": "ハイフンで分割された単語をつなぐ"
@@ -563,6 +718,12 @@
     "lines.prefix": {
       "name": "行頭に文字を追加",
       "description": "各行の先頭に箇条書き記号、番号、引用符、または任意の文字列を追加します。",
+      "keywords": [
+        "箇条書き",
+        "リスト",
+        "番号",
+        "引用"
+      ],
       "params": {
         "style": {
           "label": "スタイル",
@@ -586,11 +747,23 @@
   "clean": {
     "clean.invisible": {
       "name": "不可視文字を削除",
-      "description": "ゼロ幅文字、双方向制御文字、ソフトハイフンを削除し、ノーブレークスペースを通常のスペースにします。"
+      "description": "ゼロ幅文字、双方向制御文字、ソフトハイフンを削除し、ノーブレークスペースを通常のスペースにします。",
+      "keywords": [
+        "不可視文字",
+        "ゼロ幅",
+        "隠し文字",
+        "ノーブレークスペース"
+      ]
     },
     "clean.quotes": {
       "name": "引用符をまっすぐにする",
       "description": "曲がった引用符をまっすぐな引用符に置き換え、必要に応じてダッシュをハイフンにします。",
+      "keywords": [
+        "引用符",
+        "スマートクォート",
+        "ストレート",
+        "ダッシュ"
+      ],
       "params": {
         "dashes": {
           "label": "ダッシュもまっすぐにする"

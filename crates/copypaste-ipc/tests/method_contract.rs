@@ -66,7 +66,6 @@ fn wire_name(method: &Method) -> &'static str {
         Method::BackupSchedule { .. } => "backup_schedule",
         Method::CloudSignIn { .. } => "cloud_sign_in",
         Method::CloudSignUp { .. } => "cloud_sign_up",
-        Method::CloudSetEndpoint { .. } => "cloud_set_endpoint",
         Method::CloudSignOut => "cloud_sign_out",
         Method::CloudChangePassphrase { .. } => "cloud_change_passphrase",
         Method::CloudSignOutOthers => "cloud_sign_out_others",
@@ -168,7 +167,6 @@ fn catalog() -> Vec<Value> {
         json!({"method":"backup_schedule","params":{}}),
         json!({"method":"cloud_sign_in","params":{"email":"a@example.com","password":"secret","passphrase":"phrase"}}),
         json!({"method":"cloud_sign_up","params":{"email":"a@example.com","password":"secret","passphrase":"phrase"}}),
-        json!({"method":"cloud_set_endpoint","params":{"url":"https://example.supabase.co","anon_key":"anon"}}),
         json!({"method":"cloud_sign_out"}),
         json!({"method":"cloud_change_passphrase","params":{"passphrase":"phrase"}}),
         json!({"method":"cloud_sign_out_others"}),
@@ -205,7 +203,7 @@ fn every_ipc_method_has_one_executable_wire_contract() {
     }
     assert_eq!(
         names.len(),
-        81,
+        80,
         "a Method has no wire fixture, or this count was not bumped with it"
     );
 }
@@ -291,7 +289,6 @@ fn caller(method: &Method) -> Caller {
         // device's history.
         Method::CloudSignIn { .. } => App,
         Method::CloudSignUp { .. } => App,
-        Method::CloudSetEndpoint { .. } => App,
         Method::CloudChangePassphrase { .. } => App,
         Method::CloudSignOut => Anyone,
         Method::CloudSignOutOthers => Anyone,
@@ -332,7 +329,7 @@ fn every_method_has_its_reviewed_privilege() {
             "{method:?}"
         );
     }
-    assert_eq!(names.len(), 81, "every Method has a sample above");
+    assert_eq!(names.len(), 80, "every Method has a sample above");
 }
 
 #[test]

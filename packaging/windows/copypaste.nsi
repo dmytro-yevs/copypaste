@@ -2,6 +2,7 @@ Unicode true
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 !include "LogicLib.nsh"
+!include /CHARSET=UTF8 "installer-strings.nsh"
 
 !ifndef VERSION
   !error "VERSION is required"
@@ -19,6 +20,8 @@ SetCompressor /SOLID lzma
     !error "SOURCE_DIR is required"
   !endif
 !endif
+
+!include "${__FILEDIR__}\user-path.nsh"
 
 !define APP_WINDOW_CLASS "FLUTTER_RUNNER_WIN32_WINDOW"
 ; 30 seconds in 250 ms steps.
@@ -52,7 +55,7 @@ Section "Uninstall"
   SetShellVarContext current
   FindWindow $0 "${APP_WINDOW_CLASS}" "CopyPaste"
   ${If} $0 != 0
-    MessageBox MB_ICONSTOP "Quit CopyPaste before uninstalling it."
+    MessageBox MB_ICONSTOP "$(QuitBeforeUninstall)"
     Abort
   ${EndIf}
   Delete "$SMPROGRAMS\CopyPaste\CopyPaste.lnk"
@@ -61,6 +64,7 @@ Section "Uninstall"
   DeleteRegKey HKCU "Software\CopyPaste"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "CopyPaste"
   DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "CopyPaste"
+  Call un.RemoveInstallDirFromUserPath
   ; Notification registration written by the app and by Windows for its AUMID.
   DeleteRegKey HKCU "Software\Classes\AppUserModelId\com.copypaste.app"
   DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\PushNotifications\Backup\com.copypaste.app"
@@ -72,7 +76,7 @@ Section "Uninstall"
   RMDir /r "$INSTDIR"
 
   ; Silent uninstalls (package managers, upgrades) keep history.
-  MessageBox MB_YESNO|MB_ICONQUESTION "Also delete CopyPaste history, settings and encryption keys from this computer? This cannot be undone." /SD IDNO IDNO keep_data
+  MessageBox MB_YESNO|MB_ICONQUESTION "$(DeleteUserData)" /SD IDNO IDNO keep_data
     ; App data (path_provider) and the standalone CLI daemon's data.
     RMDir /r "$APPDATA\com.copypaste\CopyPaste"
     RMDir "$APPDATA\com.copypaste"
@@ -129,7 +133,7 @@ Section "CopyPaste" SEC_MAIN
   SetShellVarContext current
   Call WaitForApplicationExit
   ${If} $0 != 0
-    MessageBox MB_ICONSTOP "Quit CopyPaste before installing this update."
+    MessageBox MB_ICONSTOP "$(QuitBeforeUpdate)"
     Abort
   ${EndIf}
 
@@ -148,6 +152,7 @@ Section "CopyPaste" SEC_MAIN
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\CopyPaste" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   CreateDirectory "$SMPROGRAMS\CopyPaste"
   CreateShortcut "$SMPROGRAMS\CopyPaste\CopyPaste.lnk" "$INSTDIR\CopyPaste.exe"
+  Call AddInstallDirToUserPath
 SectionEnd
 
 !endif

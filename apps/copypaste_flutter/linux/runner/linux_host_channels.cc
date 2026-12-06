@@ -766,10 +766,8 @@ FlValue* update_availability() {
                              fl_value_new_string("x86_64"));
 #endif
   } else {
-    fl_value_set_string_take(
-        response, "reason",
-        fl_value_new_string(
-            "Install CopyPaste as a writable AppImage to update it here."));
+    fl_value_set_string_take(response, "reason",
+                             fl_value_new_string("appimage_not_writable"));
   }
   return response;
 }
@@ -962,10 +960,8 @@ FlValue* integration_status() {
                  quick_paste ? nullptr : "Focus restoration or input access is unavailable.",
                  wayland && companion && !remote_active && remote_available
                      ? "remoteDesktop" : nullptr);
-  for (const char* key : {"secureStorage", "desktopIntegration", "updates"}) {
-    add_capability(capabilities, key, "error", nullptr, "none",
-                   "No native capability probe is registered.");
-  }
+  add_capability(capabilities, "secureStorage", "error", nullptr, "none",
+                 "No native capability probe is registered.");
   fl_value_set_string_take(response, "capabilities", capabilities);
   return response;
 }
@@ -1085,10 +1081,6 @@ void security_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
 }
 
 void pairing_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
-  if (is_method(call, "isSupported")) {
-    success(call, fl_value_new_bool(false));
-    return;
-  }
   if (is_method(call, "setCaptureProtection")) {
     FlValue* args = fl_method_call_get_args(call);
     FlValue* enabled = args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_MAP
@@ -1130,6 +1122,9 @@ void quick_paste_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
                                         : shortcut_time;
     success(call, fl_value_new_bool(x11 && spawn_quick_paste(
         x11_quick_paste->focused_window(), activation_time)));
+  } else if (is_method(call, "activatePreviousApp")) {
+    // Hiding the focused window lets the window manager focus the previous one.
+    success(call, fl_value_new_bool(true));
   } else if (is_method(call, "dispose")) {
     success(call, fl_value_new_bool(true));
   } else if (!foreground_input_call(call)) {

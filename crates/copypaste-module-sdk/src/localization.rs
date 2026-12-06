@@ -8,7 +8,8 @@ use std::collections::BTreeMap;
 /// `commands/<id>/arguments/<field>/title`, `preferences/<field>/title`, and
 /// `.../<field>/options/<choice>/title` for choice titles, and the surface
 /// titles `surfaces/quick_paste/title`, `surfaces/item_actions/<id>/title` and
-/// `surfaces/tray_actions/<id>/title`.
+/// `surfaces/tray_actions/<id>/title`. Schema 8 adds `instructions` and
+/// `search_provider/models/<id>/title`.
 pub type ModuleLocalizations = BTreeMap<String, BTreeMap<String, String>>;
 
 pub const MAX_LOCALES: usize = 64;
@@ -20,6 +21,21 @@ type Visitor<'a> = dyn FnMut(&str, &mut String, usize) + 'a;
 fn visit(manifest: &mut ModuleManifest, f: &mut Visitor<'_>) {
     f("title", &mut manifest.title, TITLE_BYTES);
     f("description", &mut manifest.description, DESCRIPTION_BYTES);
+    if !manifest.instructions.is_empty() {
+        f(
+            "instructions",
+            &mut manifest.instructions,
+            DESCRIPTION_BYTES,
+        );
+    }
+    let models = match &mut manifest.search_provider {
+        Some(provider) if manifest.schema_version >= 8 => provider.models.as_mut_slice(),
+        _ => &mut [],
+    };
+    for model in models {
+        let key = format!("search_provider/models/{}/title", model.id);
+        f(&key, &mut model.title, TITLE_BYTES);
+    }
     visit_fields("preferences", &mut manifest.preferences, f);
     for command in &mut manifest.commands {
         let key = format!("commands/{}", command.id);

@@ -95,7 +95,7 @@ until the user confirms again. Every host request is checked against
 
 | operation | capabilities | reply |
 |---|---|---|
-| `context` | — | `ModuleHostContext { locale, preferences }` |
+| `context` | — | `ModuleHostContext { locale, preferences, cli_path }` |
 | `history_query` | history_read | `HistoryPage` |
 | `history_get` | history_read | `HistoryItem` (`not_found` for hidden and unknown ids alike) |
 | `history_facets` | history_read | `HistoryFacets` within the scope |
@@ -110,6 +110,12 @@ until the user confirms again. Every host request is checked against
 | `read_state` / `write_state` / `clear_state` | local_state | `{key: value \| null}` / `null` / `null` |
 | `prompt` | prompts | `PromptAnswer` |
 | `endpoint_send` / `endpoint_close` | endpoints | `null` |
+
+`ModuleHostContext.cli_path` is the absolute path of the `copypaste-cli`
+installed with the host, for setup text such as an MCP client's launch
+command. It is absent from older hosts, on Android, and where the tool has no
+stable path (an AppImage); a module then falls back to `copypaste-cli` on
+`PATH`.
 
 Every history request carries a module-side `HistoryScope`:
 `include_other_devices`, `excluded_devices`, `excluded_source_apps`,

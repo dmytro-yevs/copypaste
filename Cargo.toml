@@ -126,6 +126,9 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json"] }
 tracing-appender = "0.2.5"
 clap = { version = "4", features = ["derive"] }
+# Shell completions and the man page generated from the clap definition itself.
+clap_complete = "4"
+clap_mangen = "0.2"
 uuid = { version = "1", features = ["v4"] }
 unicode-segmentation = "1"
 hex = "0.4"

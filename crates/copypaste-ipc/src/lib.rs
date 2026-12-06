@@ -475,12 +475,6 @@ pub enum Method {
         password: String,
         passphrase: String,
     },
-    /// Persist a self-hosted URL and anon key, or clear both to use the hosted
-    /// bake. Empty `url` and `anon_key` together restore the hosted default.
-    CloudSetEndpoint {
-        url: String,
-        anon_key: String,
-    },
     /// Forget the account, the tokens and the sync key on this device.
     ///
     /// Persistent, and it keeps the deployment's URL and anon key — those are
@@ -662,6 +656,21 @@ mod tests {
         assert_eq!(status.counters, DiagnosticCounters::default());
         assert!(status.platform_capabilities.is_empty());
         assert!(status.settings_health.is_none());
+    }
+
+    #[test]
+    fn a_status_skips_capability_kinds_this_build_does_not_know() {
+        let unprobed = r#"{"state":"error","backend":null,"reason":null,"guarantee":"none"}"#;
+        let status: StatusData = serde_json::from_str(&format!(
+            r#"{{"version":"2.0.0","protocol_version":7,"item_count":0,
+                "capture_running":true,"clipboard_backend":"fake","private_mode_epoch":0,
+                "platform_capabilities":{{"quick_paste":{unprobed},"updates":{unprobed}}}}}"#
+        ))
+        .unwrap();
+        assert_eq!(
+            status.platform_capabilities.keys().collect::<Vec<_>>(),
+            [&PlatformCapability::QuickPaste]
+        );
     }
 
     #[test]

@@ -490,11 +490,13 @@ fn wire_record(record: copypaste_core::storage::organization::ModuleRecord) -> M
 mod tests {
     use std::sync::Mutex;
 
+    use copypaste_core::storage::local_state::ClipLocalState;
     use copypaste_core::storage::organization::{
         ProvenanceKind, Record, RecordKey, SnippetBodyRecord, SnippetRecord,
     };
     use copypaste_core::{ClipboardPayload, ClipboardWriteError, Keyring};
-    use copypaste_ipc::content_type;
+    use copypaste_ipc::clips::ClipOp;
+    use copypaste_ipc::{content_type, Method};
     use copypaste_module_sdk::{HistoryContent, HistoryContentKind, HOST_PREFERENCES_RECORD};
 
     use super::*;
@@ -668,6 +670,51 @@ mod tests {
             .record_get("other.module", "grants/1")
             .unwrap()
             .is_none());
+    }
+
+    #[test]
+    fn clips_hidden_from_integrations_stay_out_of_every_module_read() {
+        let (runtime, services, _dir) = open(Arc::default());
+        let shared = capture(&runtime, "shared meeting notes");
+        let hidden = capture(&runtime, "hidden meeting notes");
+        let ruled = capture(&runtime, "ruled meeting notes");
+        let set_hidden = |hidden_now: bool| {
+            let op = ClipOp::SetHiddenFromIntegrations {
+                ids: vec![hidden.clone()],
+                hidden: hidden_now,
+            };
+            assert!(runtime.request_blocking(1, Method::Clips { op }).ok);
+        };
+        set_hidden(true);
+        runtime
+            .store
+            .write_clip_local_state(&ClipLocalState {
+                clip_id: ruled.clone(),
+                rule_hidden_from_integrations: true,
+                ..ClipLocalState::default()
+            })
+            .unwrap();
+
+        let page = services.history_query(MODULE, query()).unwrap();
+        let listed: Vec<_> = page.items.iter().map(|item| item.id.as_str()).collect();
+        assert_eq!(listed, [shared.as_str()]);
+        for id in [&hidden, &ruled] {
+            let not_found = |error: HostError| assert_eq!(error.code, HostErrorCode::NotFound);
+            not_found(services.history_get(MODULE, scope(), id, 0).unwrap_err());
+            not_found(services.set_pinned(MODULE, scope(), id, true).unwrap_err());
+            let source = ClipboardSource::Item {
+                id: id.clone(),
+                scope: scope(),
+            };
+            let provenance = ModuleProvenance {
+                module_id: MODULE.into(),
+                label: "Copy".into(),
+            };
+            not_found(services.clipboard_write(source, provenance).unwrap_err());
+        }
+
+        set_hidden(false);
+        assert!(services.history_get(MODULE, scope(), &hidden, 0).is_ok());
     }
 
     #[test]

@@ -585,6 +585,21 @@ mod tests {
     }
 
     #[test]
+    fn every_locale_has_search_keywords_for_every_transform() {
+        for locale in LOCALES {
+            let parsed = strings(locale);
+            for def in catalogue().iter() {
+                let keywords = entry(&parsed, def).map_or(0, |e| e.keywords.len());
+                assert!(
+                    keywords > 0,
+                    "l10n/{locale}.json: {} has no keywords",
+                    def.id
+                );
+            }
+        }
+    }
+
+    #[test]
     fn apply_refuses_oversized_input_and_old_versions() {
         let big = "a".repeat(MAX_INPUT_BYTES + 1);
         let step = Step::current("case.upper").unwrap();

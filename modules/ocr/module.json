@@ -1,12 +1,18 @@
 {
-  "schema_version": 5,
+  "schema_version": 8,
   "api_version": 1,
   "id": "copypaste.ocr",
   "title": "OCR",
   "description": "Recognize text from an image locally, with automatic script routing.",
-  "version": "0.1.31",
+  "instructions": "Open an image in History and choose Recognize image text.\nThe recognized text opens in a window, ready to copy.\nIt works offline: the models come with the module.",
+  "version": "0.1.32",
   "app_versions": ">=0.1.7, <2.0.0",
-  "supported_platforms": ["macos", "windows", "linux", "android"],
+  "supported_platforms": [
+    "macos",
+    "windows",
+    "linux",
+    "android"
+  ],
   "unload_policy": "process",
   "commands": [
     {
@@ -18,11 +24,109 @@
           "id": "image_path",
           "title": "Image",
           "kind": "file",
-          "accepted_extensions": ["png", "jpg", "jpeg", "webp", "tiff", "tif", "bmp"],
+          "accepted_extensions": [
+            "png",
+            "jpg",
+            "jpeg",
+            "webp",
+            "tiff",
+            "tif",
+            "bmp"
+          ],
           "required": true,
           "max_bytes": 67108864
         }
       ]
     }
-  ]
+  ],
+  "localizations": {
+    "de": {
+      "title": "OCR",
+      "description": "Text in einem Bild lokal erkennen, mit automatischer Schrifterkennung.",
+      "instructions": "Ein Bild im Verlauf öffnen und Text im Bild erkennen wählen.\nDer erkannte Text öffnet sich in einem Fenster, bereit zum Kopieren.\nFunktioniert offline: Die Modelle sind im Modul enthalten.",
+      "commands/recognize-image/title": "Text im Bild erkennen",
+      "commands/recognize-image/description": "Text aus einem Bild extrahieren, ohne es an einen Dienst zu senden.",
+      "commands/recognize-image/arguments/image_path/title": "Bild"
+    },
+    "es": {
+      "title": "OCR",
+      "description": "Reconoce el texto de una imagen en local, con detección automática de la escritura.",
+      "instructions": "Abre una imagen en el Historial y elige Reconocer texto de la imagen.\nEl texto reconocido se abre en una ventana, listo para copiar.\nFunciona sin conexión: los modelos vienen con el módulo.",
+      "commands/recognize-image/title": "Reconocer texto de la imagen",
+      "commands/recognize-image/description": "Extrae el texto de una imagen sin enviarla a ningún servicio.",
+      "commands/recognize-image/arguments/image_path/title": "Imagen"
+    },
+    "fr": {
+      "title": "OCR",
+      "description": "Reconnaît le texte d’une image en local, avec détection automatique de l’écriture.",
+      "instructions": "Dans l’Historique, ouvrez une image : Reconnaître le texte de l’image.\nLe texte reconnu s’ouvre dans une fenêtre, prêt à être copié.\nFonctionne hors ligne : les modèles sont fournis avec le module.",
+      "commands/recognize-image/title": "Reconnaître le texte de l’image",
+      "commands/recognize-image/description": "Extraire le texte d’une image sans l’envoyer à un service.",
+      "commands/recognize-image/arguments/image_path/title": "Image"
+    },
+    "it": {
+      "title": "OCR",
+      "description": "Riconosce il testo di un'immagine in locale, con rilevamento automatico della scrittura.",
+      "instructions": "Apri un'immagine in Cronologia e scegli Riconosci testo nell'immagine.\nIl testo riconosciuto si apre in una finestra, pronto da copiare.\nFunziona offline: i modelli sono inclusi nel modulo.",
+      "commands/recognize-image/title": "Riconosci testo nell'immagine",
+      "commands/recognize-image/description": "Estrai il testo da un'immagine senza inviarla a nessun servizio.",
+      "commands/recognize-image/arguments/image_path/title": "Immagine"
+    },
+    "ja": {
+      "title": "OCR",
+      "description": "画像内のテキストを、文字体系を自動判別してローカルで認識します。",
+      "instructions": "履歴で画像を開き、「画像内のテキストを認識」を選びます。\n認識されたテキストがウィンドウに表示され、すぐにコピーできます。\nオフラインで動作します。モデルはモジュールに含まれています。",
+      "commands/recognize-image/title": "画像内のテキストを認識",
+      "commands/recognize-image/description": "画像をサービスに送信せずに、画像からテキストを抽出します。",
+      "commands/recognize-image/arguments/image_path/title": "画像"
+    },
+    "ko": {
+      "title": "OCR",
+      "description": "문자 체계를 자동으로 판별해 이미지 속 텍스트를 로컬에서 인식합니다.",
+      "instructions": "기록에서 이미지를 열고 '이미지 텍스트 인식'을 선택하세요.\n인식된 텍스트가 창에 열리며 바로 복사할 수 있습니다.\n오프라인으로 작동합니다. 모델은 모듈에 포함되어 있습니다.",
+      "commands/recognize-image/title": "이미지 텍스트 인식",
+      "commands/recognize-image/description": "이미지를 서비스로 보내지 않고 이미지에서 텍스트를 추출합니다.",
+      "commands/recognize-image/arguments/image_path/title": "이미지"
+    },
+    "pl": {
+      "title": "OCR",
+      "description": "Rozpoznaje tekst na obrazie lokalnie, z automatycznym wykrywaniem pisma.",
+      "instructions": "Otwórz obraz w Historii i wybierz Rozpoznaj tekst na obrazie.\nRozpoznany tekst otworzy się w oknie, gotowy do skopiowania.\nDziała offline: modele są dołączone do modułu.",
+      "commands/recognize-image/title": "Rozpoznaj tekst na obrazie",
+      "commands/recognize-image/description": "Wyodrębnij tekst z obrazu bez wysyłania go do żadnej usługi.",
+      "commands/recognize-image/arguments/image_path/title": "Obraz"
+    },
+    "pt": {
+      "title": "OCR",
+      "description": "Reconhece o texto de uma imagem localmente, com detecção automática da escrita.",
+      "instructions": "Abra uma imagem no Histórico e escolha Reconhecer texto da imagem.\nO texto reconhecido abre em uma janela, pronto para copiar.\nFunciona offline: os modelos vêm com o módulo.",
+      "commands/recognize-image/title": "Reconhecer texto da imagem",
+      "commands/recognize-image/description": "Extrair o texto de uma imagem sem enviá-la a nenhum serviço.",
+      "commands/recognize-image/arguments/image_path/title": "Imagem"
+    },
+    "tr": {
+      "title": "OCR",
+      "description": "Bir görüntüdeki metni, yazı sistemini otomatik algılayarak yerel olarak tanır.",
+      "instructions": "Geçmiş'te bir görüntü açın ve Görüntüdeki metni tanı'yı seçin.\nTanınan metin, kopyalanmaya hazır şekilde bir pencerede açılır.\nÇevrimdışı çalışır: modeller modülle birlikte gelir.",
+      "commands/recognize-image/title": "Görüntüdeki metni tanı",
+      "commands/recognize-image/description": "Bir görüntüdeki metni herhangi bir hizmete göndermeden çıkarır.",
+      "commands/recognize-image/arguments/image_path/title": "Görüntü"
+    },
+    "uk": {
+      "title": "OCR",
+      "description": "Розпізнає текст на зображенні локально й сам визначає систему письма.",
+      "instructions": "Відкрийте зображення в Історії, далі «Розпізнати текст на зображенні».\nРозпізнаний текст відкриється у вікні, готовий до копіювання.\nПрацює офлайн: моделі постачаються разом із модулем.",
+      "commands/recognize-image/title": "Розпізнати текст на зображенні",
+      "commands/recognize-image/description": "Витягнути текст із зображення, не надсилаючи його в жоден сервіс.",
+      "commands/recognize-image/arguments/image_path/title": "Зображення"
+    },
+    "zh": {
+      "title": "OCR",
+      "description": "在本地识别图片中的文字，并自动判断文字体系。",
+      "instructions": "在历史记录中打开图片，选择“识别图片文字”。\n识别出的文字会在窗口中打开，可直接复制。\n离线运行：模型随模块提供。",
+      "commands/recognize-image/title": "识别图片文字",
+      "commands/recognize-image/description": "从图片中提取文字，不会将其发送到任何服务。",
+      "commands/recognize-image/arguments/image_path/title": "图片"
+    }
+  }
 }

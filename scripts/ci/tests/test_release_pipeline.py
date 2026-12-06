@@ -201,12 +201,21 @@ class ReleasePipelineTest(unittest.TestCase):
                 self.assertIs(producer["with"]["linux_only"], False)
                 self.assertIs(producer["with"]["publish"], False)
                 self.assertIn("qualification-" + module, workflow["jobs"]["linux-native-current"]["needs"])
-        sms = workflow["jobs"]["qualification-sms-codes"]
-        self.assertEqual(sms["uses"], "./.github/workflows/module.yml")
-        self.assertEqual(sms["with"]["module"], "sms-codes")
-        self.assertIs(sms["with"]["publish"], False)
-        self.assertIn("qualification-sms-codes", workflow["jobs"]["qualify"]["needs"])
-        self.assertIn("needs.qualification-sms-codes.result == 'success'", workflow["jobs"]["qualify"]["if"])
+        for module in ("sms-codes", "snippets", "ai-tools"):
+            with self.subTest(module=module):
+                producer = workflow["jobs"]["qualification-" + module]
+                self.assertEqual(producer["uses"], "./.github/workflows/module.yml")
+                self.assertEqual(producer["with"]["module"], module)
+                self.assertIs(producer["with"]["publish"], False)
+                self.assertIn("qualification-" + module, workflow["jobs"]["qualify"]["needs"])
+                self.assertIn(f"needs.qualification-{module}.result == 'success'", workflow["jobs"]["qualify"]["if"])
+        # Every module the release qualifies is published from that exact run.
+        contract = json.loads((ROOT / "config/module-platforms.json").read_text())
+        publisher = read_workflow(ROOT / ".github/workflows/publish-qualified-modules.yml")
+        published = {row["module"]: row["artifact_pattern"]
+                     for row in publisher["jobs"]["publish"]["strategy"]["matrix"]["include"]}
+        self.assertEqual(published, {name: settings["artifact"] + "-*"
+                                     for name, settings in contract["modules"].items()})
 
     def test_publication_stays_draft_until_every_asset_matches(self):
         publish = load("publish-release.py")["publish"]

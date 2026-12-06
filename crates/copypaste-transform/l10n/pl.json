@@ -3,6 +3,11 @@
     "structure.json_format": {
       "name": "Formatuj JSON",
       "description": "Dodaje wcięcia do JSON, zachowując liczby, sekwencje ucieczki i kolejność kluczy bez zmian.",
+      "keywords": [
+        "formatuj",
+        "wcięcia",
+        "upiększ"
+      ],
       "params": {
         "indent": {
           "label": "Wcięcie",
@@ -27,6 +32,11 @@
     "structure.json_validate": {
       "name": "Sprawdź JSON",
       "description": "Sprawdza, czy tekst jest poprawnym JSON, i wskazuje błędy, nie zmieniając go.",
+      "keywords": [
+        "sprawdź",
+        "składnia",
+        "walidacja"
+      ],
       "params": {
         "lenient": {
           "label": "Zezwalaj na komentarze i końcowe przecinki"
@@ -36,6 +46,11 @@
     "structure.json_sort_keys": {
       "name": "Sortuj klucze JSON",
       "description": "Porządkuje klucze obiektów według punktów kodowych; tablice zachowują kolejność.",
+      "keywords": [
+        "sortuj",
+        "alfabetycznie",
+        "klucze"
+      ],
       "params": {
         "recursive": {
           "label": "Uwzględnij zagnieżdżone obiekty"
@@ -44,15 +59,29 @@
     },
     "structure.json_quote": {
       "name": "Ujmij jako ciąg JSON",
-      "description": "Umieszcza tekst w literale ciągu JSON, poprzedzając cudzysłowy i podziały wierszy znakiem ucieczki."
+      "description": "Umieszcza tekst w literale ciągu JSON, poprzedzając cudzysłowy i podziały wierszy znakiem ucieczki.",
+      "keywords": [
+        "escapowanie",
+        "ciąg znaków",
+        "cudzysłów"
+      ]
     },
     "structure.json_unquote": {
       "name": "Rozpakuj ciąg JSON",
-      "description": "Dekoduje literał ciągu JSON do zwykłego tekstu, także podwójnie zakodowany JSON."
+      "description": "Dekoduje literał ciągu JSON do zwykłego tekstu, także podwójnie zakodowany JSON.",
+      "keywords": [
+        "usuń escapowanie",
+        "ciąg znaków",
+        "usuń cudzysłów"
+      ]
     },
     "structure.yaml_to_json": {
       "name": "YAML na JSON",
       "description": "Konwertuje pojedynczy dokument YAML na JSON.",
+      "keywords": [
+        "konwertuj",
+        "przekształć"
+      ],
       "params": {
         "indent": {
           "label": "Wcięcie",
@@ -74,6 +103,11 @@
     "structure.csv_to_json": {
       "name": "CSV na JSON",
       "description": "Konwertuje wiersze CSV lub TSV na JSON; wartości pozostają tekstem.",
+      "keywords": [
+        "arkusz kalkulacyjny",
+        "tabela",
+        "konwertuj"
+      ],
       "params": {
         "header": {
           "label": "Pierwszy wiersz to nagłówek"
@@ -92,6 +126,11 @@
     "structure.xml_format": {
       "name": "Formatuj XML",
       "description": "Dodaje wcięcia do elementów XML bez zmiany tekstu; zewnętrzne encje nigdy nie są wczytywane.",
+      "keywords": [
+        "formatuj",
+        "wcięcia",
+        "upiększ"
+      ],
       "params": {
         "indent": {
           "label": "Wcięcie",
@@ -137,6 +176,9 @@
     "encode.base64_decode": {
       "name": "Dekodowanie Base64",
       "description": "Dekoduje standardowe lub bezpieczne dla URL Base64, pomijając podziały wierszy, brak dopełnienia i prefiks data: URI.",
+      "keywords": [
+        "dekoduj"
+      ],
       "params": {
         "output": {
           "label": "Wynik",
@@ -150,6 +192,11 @@
     "encode.url_encode": {
       "name": "Koduj składnik URL",
       "description": "Koduje procentowo wszystko poza literami, cyframi i - . _ ~, do wartości zapytania lub segmentu ścieżki.",
+      "keywords": [
+        "kodowanie procentowe",
+        "koduj",
+        "zapytanie"
+      ],
       "params": {
         "space": {
           "label": "Koduj spacje jako",
@@ -162,11 +209,21 @@
     },
     "encode.url_encode_full": {
       "name": "Koduj cały URL",
-      "description": "Koduje tylko znaki niedozwolone w URL i zachowuje jego strukturę oraz istniejące sekwencje %XX."
+      "description": "Koduje tylko znaki niedozwolone w URL i zachowuje jego strukturę oraz istniejące sekwencje %XX.",
+      "keywords": [
+        "link",
+        "kodowanie procentowe",
+        "adres"
+      ]
     },
     "encode.url_decode": {
       "name": "Dekodowanie URL",
       "description": "Dekoduje sekwencje %XX i wskazuje pozycję błędnej sekwencji.",
+      "keywords": [
+        "dekoduj",
+        "kodowanie procentowe",
+        "link"
+      ],
       "params": {
         "plus_as_space": {
           "label": "Traktuj + jako spację"
@@ -198,11 +255,21 @@
     },
     "encode.hex_decode": {
       "name": "Dekodowanie szesnastkowe",
-      "description": "Zamienia cyfry szesnastkowe z powrotem na tekst, pomijając spacje i prefiksy 0x."
+      "description": "Zamienia cyfry szesnastkowe z powrotem na tekst, pomijając spacje i prefiksy 0x.",
+      "keywords": [
+        "szesnastkowy",
+        "bajty",
+        "dekoduj"
+      ]
     },
     "encode.html_encode": {
       "name": "Koduj encje HTML",
       "description": "Zastępuje & < > \" i ' encjami HTML, a opcjonalnie każdy znak spoza ASCII odwołaniem numerycznym.",
+      "keywords": [
+        "encje",
+        "escapowanie",
+        "znaki specjalne"
+      ],
       "params": {
         "scope": {
           "label": "Znaki do zakodowania",
@@ -215,19 +282,39 @@
     },
     "encode.html_decode": {
       "name": "Dekoduj encje HTML",
-      "description": "Dekoduje wszystkie nazwane encje HTML5 i odwołania numeryczne; nieznane encje pozostają bez zmian."
+      "description": "Dekoduje wszystkie nazwane encje HTML5 i odwołania numeryczne; nieznane encje pozostają bez zmian.",
+      "keywords": [
+        "encje",
+        "usuń escapowanie",
+        "dekoduj"
+      ]
     },
     "encode.backslash_escape": {
       "name": "Escapowanie ukośnikiem",
-      "description": "Poprzedza ukośnikiem odwrotnym ukośniki, cudzysłowy, podziały wierszy, tabulatory i znaki sterujące w stylu C i JSON."
+      "description": "Poprzedza ukośnikiem odwrotnym ukośniki, cudzysłowy, podziały wierszy, tabulatory i znaki sterujące w stylu C i JSON.",
+      "keywords": [
+        "escapowanie",
+        "ukośnik wsteczny",
+        "ciąg znaków"
+      ]
     },
     "encode.backslash_unescape": {
       "name": "Usuń escapowanie ukośnikiem",
-      "description": "Zamienia \\n, \\t, \\\", \\uXXXX, \\xXX i podobne sekwencje z powrotem na znaki; nieznane pozostają z ostrzeżeniem."
+      "description": "Zamienia \\n, \\t, \\\", \\uXXXX, \\xXX i podobne sekwencje z powrotem na znaki; nieznane pozostają z ostrzeżeniem.",
+      "keywords": [
+        "usuń escapowanie",
+        "ukośnik wsteczny",
+        "ciąg znaków"
+      ]
     },
     "encode.unicode_escape": {
       "name": "Escapowanie Unicode",
       "description": "Zapisuje każdy znak spoza ASCII jako sekwencję \\uXXXX.",
+      "keywords": [
+        "escapowanie",
+        "punkt kodowy",
+        "znaki specjalne"
+      ],
       "params": {
         "astral": {
           "label": "Znaki powyżej U+FFFF",
@@ -240,13 +327,23 @@
     },
     "encode.unicode_unescape": {
       "name": "Usuń escapowanie Unicode",
-      "description": "Zamienia sekwencje \\uXXXX i \\u{...} z powrotem na znaki, a resztę tekstu zostawia bez zmian."
+      "description": "Zamienia sekwencje \\uXXXX i \\u{...} z powrotem na znaki, a resztę tekstu zostawia bez zmian.",
+      "keywords": [
+        "usuń escapowanie",
+        "punkt kodowy",
+        "znaki specjalne"
+      ]
     }
   },
   "case": {
     "case.upper": {
       "name": "WIELKIE LITERY",
       "description": "",
+      "keywords": [
+        "wielkie litery",
+        "duże litery",
+        "litery"
+      ],
       "params": {
         "locale": {
           "label": "Reguły językowe",
@@ -260,6 +357,10 @@
     "case.lower": {
       "name": "małe litery",
       "description": "",
+      "keywords": [
+        "małe litery",
+        "litery"
+      ],
       "params": {
         "locale": {
           "label": "Reguły językowe",
@@ -273,6 +374,11 @@
     "case.title": {
       "name": "Styl Tytułowy",
       "description": "Zaczyna słowa wielką literą; styl nagłówka zostawia krótkie słowa małymi.",
+      "keywords": [
+        "wielka litera",
+        "tytuł",
+        "nagłówek"
+      ],
       "params": {
         "style": {
           "label": "Styl",
@@ -368,13 +474,23 @@
     },
     "case.swap": {
       "name": "Zamień wielkość liter",
-      "description": ""
+      "description": "",
+      "keywords": [
+        "odwróć",
+        "przełącz",
+        "wielkość liter"
+      ]
     }
   },
   "hash": {
     "hash.md5": {
       "name": "Skrót MD5",
       "description": "Nie do zastosowań bezpieczeństwa. Haszuje tekst jako UTF-8 dokładnie tak, jak jest pokazany, bez dodawania nowego wiersza.",
+      "keywords": [
+        "suma kontrolna",
+        "skrót",
+        "hasz"
+      ],
       "params": {
         "output": {
           "label": "Wynik",
@@ -389,6 +505,11 @@
     "hash.sha1": {
       "name": "Skrót SHA-1",
       "description": "Nie do zastosowań bezpieczeństwa. Haszuje tekst jako UTF-8 dokładnie tak, jak jest pokazany, bez dodawania nowego wiersza.",
+      "keywords": [
+        "suma kontrolna",
+        "skrót",
+        "hasz"
+      ],
       "params": {
         "output": {
           "label": "Wynik",
@@ -403,6 +524,11 @@
     "hash.sha256": {
       "name": "Skrót SHA-256",
       "description": "Haszuje tekst jako UTF-8 dokładnie tak, jak jest pokazany, bez dodawania nowego wiersza.",
+      "keywords": [
+        "suma kontrolna",
+        "skrót",
+        "hasz"
+      ],
       "params": {
         "output": {
           "label": "Wynik",
@@ -417,6 +543,11 @@
     "hash.sha512": {
       "name": "Skrót SHA-512",
       "description": "Haszuje tekst jako UTF-8 dokładnie tak, jak jest pokazany, bez dodawania nowego wiersza.",
+      "keywords": [
+        "suma kontrolna",
+        "skrót",
+        "hasz"
+      ],
       "params": {
         "output": {
           "label": "Wynik",
@@ -431,6 +562,9 @@
     "hash.crc32": {
       "name": "Suma kontrolna CRC-32",
       "description": "Z wielomianem IEEE używanym przez ZIP i PNG. Haszuje tekst jako UTF-8 dokładnie tak, jak jest pokazany, bez dodawania nowego wiersza.",
+      "keywords": [
+        "suma kontrolna"
+      ],
       "params": {
         "output": {
           "label": "Wynik",
@@ -445,11 +579,21 @@
   "lines": {
     "lines.trim": {
       "name": "Przytnij",
-      "description": "Usuwa spacje i podziały wiersza z początku i końca tekstu."
+      "description": "Usuwa spacje i podziały wiersza z początku i końca tekstu.",
+      "keywords": [
+        "spacje",
+        "przytnij",
+        "białe znaki"
+      ]
     },
     "lines.trim_each": {
       "name": "Przytnij każdy wiersz",
       "description": "Usuwa spacje na początku, na końcu lub po obu stronach każdego wiersza.",
+      "keywords": [
+        "spacje na końcu",
+        "przytnij",
+        "każdy wiersz"
+      ],
       "params": {
         "sides": {
           "label": "Strony",
@@ -464,6 +608,11 @@
     "lines.collapse_whitespace": {
       "name": "Scal białe znaki",
       "description": "Zamienia ciągi spacji i tabulatorów na jedną spację.",
+      "keywords": [
+        "spacje",
+        "tabulatory",
+        "normalizuj"
+      ],
       "params": {
         "keep_line_breaks": {
           "label": "Zachowaj podziały wierszy"
@@ -473,6 +622,10 @@
     "lines.remove_empty": {
       "name": "Usuń puste wiersze",
       "description": "",
+      "keywords": [
+        "puste wiersze",
+        "usuń"
+      ],
       "params": {
         "whitespace_only": {
           "label": "Wiersze z samymi spacjami są puste"
@@ -482,6 +635,11 @@
     "lines.sort": {
       "name": "Sortuj wiersze",
       "description": "Sortuje wiersze alfabetycznie, naturalnie, liczbowo lub według długości.",
+      "keywords": [
+        "sortuj",
+        "alfabetycznie",
+        "kolejność"
+      ],
       "params": {
         "order": {
           "label": "Kolejność",
@@ -505,6 +663,11 @@
     "lines.dedupe": {
       "name": "Usuń zduplikowane wiersze",
       "description": "Zachowuje pierwsze wystąpienie każdego wiersza w pierwotnej kolejności.",
+      "keywords": [
+        "duplikaty",
+        "powtórzenia",
+        "unikalne"
+      ],
       "params": {
         "case_sensitive": {
           "label": "Uwzględniaj wielkość liter"
@@ -524,6 +687,12 @@
     "lines.join": {
       "name": "Połącz wiersze",
       "description": "",
+      "keywords": [
+        "połącz",
+        "scal",
+        "jeden wiersz",
+        "separator"
+      ],
       "params": {
         "separator": {
           "label": "Separator",
@@ -545,6 +714,11 @@
     "lines.unwrap": {
       "name": "Rozwiń akapity",
       "description": "Łączy łamane wiersze w akapitach, np. w tekście skopiowanym z PDF.",
+      "keywords": [
+        "podziały wierszy",
+        "akapit",
+        "dzielenie wyrazów"
+      ],
       "params": {
         "dehyphenate": {
           "label": "Scal wyrazy z łącznikiem"
@@ -554,6 +728,12 @@
     "lines.prefix": {
       "name": "Dodaj prefiks do wierszy",
       "description": "Dodaje punktor, numer, znak cytatu lub własny tekst do każdego wiersza.",
+      "keywords": [
+        "punktor",
+        "lista",
+        "numeracja",
+        "cytat"
+      ],
       "params": {
         "style": {
           "label": "Styl",
@@ -577,11 +757,23 @@
   "clean": {
     "clean.invisible": {
       "name": "Usuń niewidoczne znaki",
-      "description": "Usuwa znaki o zerowej szerokości, bidi i miękkie łączniki oraz zamienia twarde spacje na zwykłe."
+      "description": "Usuwa znaki o zerowej szerokości, bidi i miękkie łączniki oraz zamienia twarde spacje na zwykłe.",
+      "keywords": [
+        "niewidoczne",
+        "zerowa szerokość",
+        "ukryte",
+        "twarda spacja"
+      ]
     },
     "clean.quotes": {
       "name": "Wyprostuj cudzysłowy",
       "description": "Zastępuje drukarskie cudzysłowy prostymi, a opcjonalnie pauzy łącznikami.",
+      "keywords": [
+        "cudzysłowy",
+        "typograficzne",
+        "proste",
+        "myślniki"
+      ],
       "params": {
         "dashes": {
           "label": "Prostuj też pauzy"

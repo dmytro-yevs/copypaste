@@ -731,6 +731,34 @@ class AppLocalizationsFr extends AppLocalizations {
       'Seuls les fichiers standard peuvent être importés.';
 
   @override
+  String get platformFilePickerBusy =>
+      'Le sélecteur de fichiers est déjà ouvert.';
+
+  @override
+  String get platformFilePickerClosed =>
+      'Le sélecteur de fichiers a été fermé.';
+
+  @override
+  String get platformFolderSelectionFailed =>
+      'Impossible de sélectionner un dossier.';
+
+  @override
+  String get platformFolderUnavailable =>
+      'Impossible d’utiliser le dossier sélectionné.';
+
+  @override
+  String get platformFileOverSizeLimit =>
+      'Le fichier dépasse la taille maximale définie dans les Paramètres.';
+
+  @override
+  String get platformFileReadFailed =>
+      'Impossible de lire le fichier. Vérifiez l’accès et l’espace libre.';
+
+  @override
+  String get platformSelectedFilesUnreadable =>
+      'Impossible de lire les fichiers sélectionnés.';
+
+  @override
   String get platformModulesUnavailable =>
       'Les modules ne sont pas disponibles sur cet appareil.';
 
@@ -741,6 +769,21 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get platformSmsAccessVerifyFailed =>
       'Impossible de vérifier l’accès aux SMS.';
+
+  @override
+  String get platformSmsAppMissing => 'Installez d’abord CopyPaste SMS.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Démarrez Shizuku ou utilisez les commandes ADB.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'L’accès aux SMS n’a pas été accordé. Vérifiez les autorisations ou utilisez ADB.';
+
+  @override
+  String get platformSmsAppDownloadFailed =>
+      'Impossible d’ouvrir le téléchargement de CopyPaste SMS.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -765,6 +808,34 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       'Cette installation macOS ne peut pas se mettre à jour automatiquement.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'Installez une version signée de CopyPaste pour la mettre à jour ici.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'Installez CopyPaste en AppImage modifiable pour le mettre à jour ici.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'Les mises à jour automatiques ne sont pas disponibles pour cette architecture.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'Cette installation n’a pas de source de paquet fiable.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid =>
+      'Les informations de paquet de cette installation ne sont pas valides.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'Le service PackageKit est indisponible.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'PackageKit ne peut pas installer de paquets locaux sur ce système.';
 
   @override
   String get platformUpdateStartFailed =>
@@ -2692,9 +2763,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pairingConfirm => 'Confirmer';
 
   @override
-  String get pairingAccept => 'Accepter';
-
-  @override
   String get pairingJoinDevice => 'Associer l’appareil';
 
   @override
@@ -2742,33 +2810,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Lancez l’association pour ajouter un appareil.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'L’association protégée n’est pas disponible';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'Cette session d’association doit s’ouvrir dans une fenêtre protégée dédiée.';
-
-  @override
-  String get pairingCancel => 'Annuler l’association';
-
-  @override
   String get pairingClose => 'Fermer l’association';
-
-  @override
-  String get pairingOrEnterCode => 'Ou saisissez un code d’association';
-
-  @override
-  String get pairingJoinSecurely => 'Associer en toute sécurité';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'Affichez un code QR, scannez-en un ou saisissez un code d’association dans cette fenêtre protégée.';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return 'Expire dans $seconds s';
-  }
 
   @override
   String get pairingInvalidQr => 'Scannez un code QR d’association CopyPaste.';
@@ -2920,6 +2966,189 @@ class AppLocalizationsFr extends AppLocalizations {
     );
     return '$_temp0 · $_temp1';
   }
+
+  @override
+  String get syncIssueVersionMismatchTitle => 'Versions incompatibles';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'Mettez à jour CopyPaste sur les deux appareils.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'Connexion interrompue';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'La connexion s’est arrêtée avant la fin de la synchronisation.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Connexion sécurisée interrompue';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'Impossible de vérifier la connexion chiffrée.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'L’appareil n’a pas répondu';
+
+  @override
+  String get syncIssueTimedOutMessage => 'L’appareil n’a pas répondu à temps.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'Historique occupé';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'L’historique est occupé. La synchronisation reprendra seule.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Ressources indisponibles';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'Cet appareil n’a pas pu allouer de ressources à la synchronisation.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'Historique indisponible';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Impossible de lire ou d’enregistrer l’historique sur cet appareil.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Stockage plein';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Libérez de l’espace sur cet appareil pour continuer la synchronisation.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle =>
+      'Accès au stockage refusé';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Rétablissez l’accès de CopyPaste au stockage sur cet appareil.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'Historique verrouillé';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Déverrouillez le stockage sécurisé de cet appareil pour continuer.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle =>
+      'Problème d’intégrité de l’historique';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'L’historique a échoué au contrôle d’intégrité sur cet appareil.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle =>
+      'Version de l’historique non prise en charge';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'Cet historique nécessite une version compatible de CopyPaste.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle =>
+      'Impossible d’ouvrir les données de l’historique';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Les données enregistrées du presse-papiers n’ont pas pu être vérifiées ni ouvertes.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Chiffrement indisponible';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Le stockage sécurisé n’a pas pu chiffrer les données du presse-papiers.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle =>
+      'Groupe d’appareils indisponible';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Impossible de lire ou d’enregistrer le groupe d’appareils associés.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Groupe d’appareils refusé';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'Impossible de vérifier la mise à jour du groupe d’appareils.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Données reçues non valides';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Impossible de valider les données de cet appareil.';
+
+  @override
+  String get syncIssueProtocolLimitTitle =>
+      'Limite de synchronisation dépassée';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Les données de cet appareil dépassent les limites de synchronisation.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle =>
+      'Données de synchronisation non préparées';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'Cet appareil n’a pas pu préparer les éléments à synchroniser.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Éléments trop volumineux';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'Ces éléments dépassent la taille maximale de synchronisation.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle =>
+      'Certains éléments sont indisponibles';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'Certains éléments demandés n’ont pas été envoyés.';
+
+  @override
+  String get syncIssueItemsRejectedTitle =>
+      'Certains éléments n’ont pas été validés';
+
+  @override
+  String get syncIssueItemsRejectedMessage =>
+      'Impossible de valider certains éléments.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Vérifiez l’heure des appareils';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Certains éléments sont datés dans le futur. Vérifiez les deux horloges.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'D’autres éléments en attente';
+
+  @override
+  String get syncIssueMorePendingMessage => 'En attente du lot suivant.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Synchronisation interrompue';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'La synchronisation n’a pas abouti. Aucune cause n’a été signalée.';
 
   @override
   String syncHeaderSemanticsLabel(String status) {
@@ -4158,7 +4387,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get modulesSmsReady =>
-      'L’accès est prêt. Activez SMS Codes pour commencer à copier les nouveaux codes.';
+      'L’accès est prêt. Activez Codes SMS pour commencer à copier les nouveaux codes.';
 
   @override
   String get modulesSmsAllowAccess =>
@@ -4169,7 +4398,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get modulesSmsNotificationDescription =>
-      'Requise pendant l’exécution de SMS Codes';
+      'Requise pendant l’exécution de Codes SMS';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -4361,7 +4590,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get modulesSmsAllowNotifications =>
-      'Autorisez les notifications pour que SMS Codes reste actif en arrière-plan.';
+      'Autorisez les notifications pour que Codes SMS reste actif en arrière-plan.';
 
   @override
   String get modulesSmsNotGranted => 'L’accès aux SMS n’a pas été accordé.';
@@ -5517,6 +5746,17 @@ class AppLocalizationsFr extends AppLocalizations {
       'écran d\'accueil widget lanceur récents';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue dans le menu Partager';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Affiche « Ajouter à la file de collage » quand vous partagez du texte ou des images.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'partager menu envoyer file collage paste queue ajouter';
+
+  @override
   String get snippetsClipTooLarge =>
       'Plus de 256 Ko : cet élément s\'ouvre en lecture seule.';
 
@@ -5894,12 +6134,33 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'lignes',
-      'bytes': 'octets',
-      'other': 'caractères',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lignes',
+      many: '$count lignes',
+      one: '$count ligne',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count octets',
+      many: '$count octets',
+      one: '$count octet',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count caractères',
+      many: '$count caractères',
+      one: '$count caractère',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -6000,6 +6261,7 @@ class AppLocalizationsFr extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Ne pas enregistrer',
       'mark_secret': 'Marquer comme secret',
+      'hide_from_integrations': 'Masquer aux intégrations',
       'delete_after': 'Supprimer après',
       'add_tags': 'Ajouter des étiquettes',
       'transform': 'Transformer',
@@ -6208,6 +6470,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rulesTraceSecret => 'Enregistré comme secret';
 
   @override
+  String get rulesTraceHidden => 'Masqué aux intégrations';
+
+  @override
   String rulesTraceExpires(String duration) {
     return 'Supprimé après $duration';
   }
@@ -6226,11 +6491,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get rulesTraceOutput => 'Texte transformé';
 
   @override
+  String get rulesTraceMatches => 'Texte correspondant';
+
+  @override
   String get rulesPreviewTitle => 'Appliquer aux éléments existants';
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Vérification des $count derniers éléments…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Vérification des $count derniers éléments…',
+      many: 'Vérification des $count derniers éléments…',
+      one: 'Vérification du dernier élément…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6271,6 +6546,17 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count seraient masqués aux intégrations',
+      one: '1 serait masqué aux intégrations',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String rulesPreviewExpiring(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -6294,7 +6580,14 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Seuls les $count derniers éléments ont été vérifiés.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Seuls les $count derniers éléments ont été vérifiés.',
+      many: 'Seuls les $count derniers éléments ont été vérifiés.',
+      one: 'Seul le dernier élément a été vérifié.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6427,6 +6720,12 @@ class AppLocalizationsFr extends AppLocalizations {
   String get historyActionKeep => 'Conserver';
 
   @override
+  String get historyActionHideFromIntegrations => 'Masquer aux intégrations';
+
+  @override
+  String get historyActionShowToIntegrations => 'Montrer aux intégrations';
+
+  @override
   String get historyNewClip => 'Nouvel élément';
 
   @override
@@ -6453,6 +6752,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'Impossible de conserver cet élément.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Impossible de modifier ce que voient les intégrations.';
 
   @override
   String get historyExplainFailed => 'Impossible de charger l\'explication.';
@@ -7022,6 +7325,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get modulesDetails => 'Détails';
+
+  @override
+  String get modulesDetailsInstructions => 'Utilisation';
 
   @override
   String get modulesDetailsFeatures => 'Ce qu’il ajoute';

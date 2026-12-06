@@ -29,8 +29,9 @@ jq -e '
 
 jq -e '
   .uuid == "copypaste-quick-paste@copypaste.app" and
-  .["shell-version"] == ["46", "47", "48"]
-' "$gnome/metadata.json" >/dev/null
+  .["shell-version"] == $manifest[0].integrations[0].supportedShellVersions and
+  .url == "https://github.com/dmytro-yevs/copypaste"
+' --slurpfile manifest "$manifest" "$gnome/metadata.json" >/dev/null
 jq -e '
   .KPlugin.Id == "copypaste-quick-paste" and
   .["X-Plasma-API"] == "javascript" and

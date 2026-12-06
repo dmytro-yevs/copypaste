@@ -208,6 +208,7 @@ class ModuleCatalogParser {
         final id = entry['id'] as String;
         final title = entry['title'] as String;
         final description = entry['description'] as String;
+        final instructions = entry['instructions'] as String? ?? '';
         final localizations = _localizations(entry['localizations']);
         final version = Version.parse(entry['version'] as String);
         final compatibility = VersionConstraint.parse(
@@ -219,6 +220,7 @@ class ModuleCatalogParser {
             title.length > 200 ||
             description.trim().isEmpty ||
             description.length > 4000 ||
+            instructions.length > 4000 ||
             version.isPreRelease) {
           throw const FormatException();
         }
@@ -321,6 +323,7 @@ class ModuleCatalogParser {
             id: id,
             title: title,
             description: description,
+            instructions: instructions,
             localizations: localizations,
             version: version,
             artifact: selected,
@@ -358,7 +361,7 @@ class ModuleCatalogParser {
         locale: Map<String, String>.unmodifiable({
           for (final MapEntry(:key, :value)
               in (strings as Map<String, dynamic>).entries)
-            if (key == 'title' || key == 'description')
+            if (key == 'title' || key == 'description' || key == 'instructions')
               key: ?_translation(value as String, key == 'title' ? 200 : 4000),
         }),
     });

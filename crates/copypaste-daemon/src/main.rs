@@ -176,6 +176,9 @@ async fn run() -> anyhow::Result<()> {
         clipboard: source,
     })?);
     state.set_ready(true);
+    if let Err(error) = state.runtime.modules().set_cli_path(startup::bundled_cli()) {
+        warn!(%error, "modules will not be told where the command-line tool is");
+    }
     info!(
         version = DAEMON_VERSION,
         backend = state.backend_name(),

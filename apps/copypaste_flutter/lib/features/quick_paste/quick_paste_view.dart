@@ -139,8 +139,8 @@ class _QuickPasteViewState extends State<QuickPasteView>
       // Masked rows never load content they would not show.
       final masked =
           controller.maskedMode ||
-          (clip.secret && !controller.secretAllowed(clip.id));
-      if (clip.secret && !masked) {
+          (clip.masked && !controller.secretAllowed(clip.id));
+      if (clip.masked && !masked) {
         clip = await controller.history.media.spoilerContent(clip.id);
       }
       final loads = <Future<void>>[];
@@ -1544,10 +1544,10 @@ class _ClipContent extends StatelessWidget {
     if (controller.maskedMode) {
       return _MaskedClip(clip: clip, controller: controller);
     }
-    if (clip.secret && !controller.secretAllowed(clip.id)) {
+    if (clip.masked && !controller.secretAllowed(clip.id)) {
       return _MaskedClip(clip: clip, controller: controller, unlockable: true);
     }
-    if (clip.secret && !revealed) {
+    if (clip.masked && !revealed) {
       return FutureBuilder<HistoryClip>(
         future: controller.history.media.spoilerContent(clip.id),
         builder: (context, snapshot) => Align(

@@ -13,7 +13,6 @@ mod export_file;
 mod export_reader;
 #[cfg(target_os = "android")]
 mod inference_android;
-mod native_pairing_abi;
 mod protected;
 mod runtime;
 #[cfg(target_os = "android")]

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:developer' as developer;
 
+import 'package:flutter/services.dart' show PlatformException;
+
 import '../generated/api/error.dart' as runtime;
 import '../l10n/l10n.dart';
 
@@ -26,6 +28,10 @@ abstract final class ErrorText {
   /// known. Use it as the optional line under a title that already says
   /// what failed, so the two never repeat each other.
   static String? reason(Object error) {
+    // Native hosts report codes; their message text is never shown.
+    if (error is PlatformException) {
+      return _forPlatformCode(error.code) ?? _unknown(error);
+    }
     final (code, message) = switch (error) {
       runtime.RuntimeError(:final code, :final message) => (code, message),
       RuntimeFailure(:final code, :final message) => (code, message),
@@ -65,6 +71,27 @@ abstract final class ErrorText {
       'peer_version' => l10n.errorPeerVersion,
       'rate_limited' => l10n.errorRateLimited,
       'pairing_limit' => l10n.errorPairingLimit,
+      _ => null,
+    };
+  }
+
+  static String? _forPlatformCode(String code) {
+    final l10n = AppStrings.current;
+    return switch (code) {
+      'picker_busy' => l10n.platformFilePickerBusy,
+      'picker_closed' => l10n.platformFilePickerClosed,
+      'picker_unavailable' => l10n.platformFilesSelectionFailed,
+      'folder_picker_unavailable' => l10n.platformFolderSelectionFailed,
+      'folder_unavailable' => l10n.platformFolderUnavailable,
+      'file_too_large' => l10n.platformFileOverSizeLimit,
+      'insufficient_space' ||
+      'file_import_failed' => l10n.platformFileReadFailed,
+      'file_metadata_failed' => l10n.platformSelectedFilesUnreadable,
+      'notifications_required' => l10n.modulesSmsAllowNotifications,
+      'sms_app_missing' => l10n.platformSmsAppMissing,
+      'shizuku_unavailable' => l10n.platformSmsShizukuUnavailable,
+      'sms_access_denied' => l10n.platformSmsAccessDenied,
+      'sms_app_download_failed' => l10n.platformSmsAppDownloadFailed,
       _ => null,
     };
   }

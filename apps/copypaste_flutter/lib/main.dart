@@ -225,7 +225,10 @@ Future<void> quickPasteMain() async {
           repository: RuntimePasteQueueRepository(),
           pasteHost: host,
           requestAccessibility: host.requestAccessibility,
-          hideWindow: hideWindow,
+          hideWindow: () async {
+            await hideWindow();
+            return true;
+          },
         );
         unawaited(
           SharedPreferencesPasteQueueShortcutsStore().read().then(
@@ -913,13 +916,20 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
     final host = _quickPasteHost;
     final registrar = _shortcutRegistrar;
     final desktopWindow = _desktopWindow;
-    // Without hideWindow, deliveries from this window only copy; the global
-    // shortcuts paste into the foreground application.
+    // Deliveries from this window hide it and paste into the application
+    // that was in front before; Android has no such target and only copies.
     final pasteQueue = PasteQueueController(
       repository: RuntimePasteQueueRepository(),
       pasteHost: host ?? const _ClipboardOnlyPasteHost(),
       notifier: desktop ? SystemPasteQueueNotifier() : null,
       requestAccessibility: host?.requestAccessibility,
+      hideWindow: host == null || desktopWindow == null
+          ? null
+          : () async {
+              if (!await desktopWindow.hideToTray()) return false;
+              await host.activatePreviousApp();
+              return true;
+            },
     );
     return AppFeatures(
       pasteQueue: pasteQueue,

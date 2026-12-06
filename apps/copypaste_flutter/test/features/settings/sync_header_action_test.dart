@@ -175,9 +175,7 @@ void main() {
                 connection: DeviceConnectionState.online,
                 issues: [
                   SyncIssue(
-                    code: 'items_unavailable',
-                    title: 'Some clips are unavailable',
-                    message: 'Requested clips could not be supplied.',
+                    code: SyncIssueCode.itemsUnavailable,
                     severity: 'warning',
                     blocking: false,
                     pending: true,
@@ -202,10 +200,7 @@ void main() {
       );
       expect(find.text('Up to date'), findsNothing);
       expect(find.text('Some clips are unavailable (5)'), findsOneWidget);
-      expect(
-        find.text('Requested clips could not be supplied.'),
-        findsOneWidget,
-      );
+      expect(find.text('Some requested clips weren\'t sent.'), findsOneWidget);
       expect(find.text('Synchronization needs attention'), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -352,7 +347,7 @@ void main() {
           peerId: 'phone',
           timestamp: DateTime(2026, 10, 25, 10, 10),
           kind: 'problem_detected',
-          issueTitle: 'Update required',
+          issueCode: SyncIssueCode.versionMismatch,
           issueSeverity: 'error',
         ),
       ];
@@ -386,16 +381,13 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('sync-header-open')));
       await tester.pumpAndSettle();
       expect(
-        find.text('Update required'),
+        find.text('Incompatible versions'),
         findsNWidgets(2),
       ); // Current condition and its historical event.
-      expect(
-        find.text('Update CopyPaste on the paired devices.'),
-        findsOneWidget,
-      );
+      expect(find.text('Update CopyPaste on both devices.'), findsOneWidget);
       publish(2, connection: DeviceConnectionState.offline, blocked: true);
       await tester.pumpAndSettle();
-      expect(find.text('Update required'), findsNWidgets(2));
+      expect(find.text('Incompatible versions'), findsNWidgets(2));
       expect(
         find.textContaining('Offline', findRichText: true),
         findsOneWidget,
@@ -409,13 +401,10 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(
-        find.text('Update required'),
+        find.text('Incompatible versions'),
         findsOneWidget,
       ); // History alone remains after resolution.
-      expect(
-        find.text('Update CopyPaste on the paired devices.'),
-        findsNothing,
-      );
+      expect(find.text('Update CopyPaste on both devices.'), findsNothing);
       expect(find.text('Up to date'), findsNothing);
       publish(
         4,
@@ -455,7 +444,7 @@ void main() {
               timestamp: DateTime(2026, 10, 25, 10, 10),
               resolved: DateTime(2026, 10, 25, 10, 18),
               kind: 'problem_detected',
-              issueTitle: 'Storage full',
+              issueCode: SyncIssueCode.storageFull,
               issueSeverity: 'error',
             ),
           ],
@@ -499,7 +488,9 @@ void main() {
                 peerId: 'phone',
                 timestamp: DateTime(2026, 10, 25, 10, index),
                 kind: 'problem_detected',
-                issueTitle: 'Problem $index',
+                issueCode: index == 0
+                    ? SyncIssueCode.storageFull
+                    : SyncIssueCode.historyLocked,
               ),
           ],
         ),
@@ -514,13 +505,13 @@ void main() {
       (widget) => widget is DeviceLabel && widget.name == 'Android phone',
     );
     final before = tester.getTopLeft(device);
-    expect(find.text('Problem 0'), findsOneWidget);
+    expect(find.text('Storage full'), findsOneWidget);
     await tester.drag(
       find.byKey(const ValueKey<String>('sync-details-activity')),
       const Offset(0, -600),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Problem 0'), findsNothing);
+    expect(find.text('Storage full'), findsNothing);
     expect(tester.getTopLeft(device), before);
     expect(tester.takeException(), isNull);
   });
@@ -598,9 +589,7 @@ void main() {
 }
 
 SyncIssue _versionIssue() => SyncIssue(
-  code: 'version_mismatch',
-  title: 'Update required',
-  message: 'Update CopyPaste on the paired devices.',
+  code: SyncIssueCode.versionMismatch,
   severity: 'error',
   blocking: true,
   pending: false,

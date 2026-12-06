@@ -1,0 +1,2 @@
+/* Shown when macOS asks for camera access to scan a pairing QR code. */
+"NSCameraUsageDescription" = "CopyPaste usa la fotocamera per scansionare il codice di abbinamento di un dispositivo.";

@@ -17,8 +17,7 @@ TARGETS = tuple(CONTRACT.get("targets", ()))
 APPIMAGETOOL = CONTRACT["appimagetool"]
 CAPABILITIES = {
     "clipboardCapture", "clipboardReadWrite", "sourceAttribution",
-    "privacyEnforcement", "globalShortcuts", "quickPaste",
-    "secureStorage", "desktopIntegration", "updates",
+    "privacyEnforcement", "globalShortcuts", "quickPaste", "secureStorage",
 }
 RPM_PREVIEW_ASSERTIONS = (
     "dnf_install", "rpm_verify", "elf_dependencies", "keybinder", "version",

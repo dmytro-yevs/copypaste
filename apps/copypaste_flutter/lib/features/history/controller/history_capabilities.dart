@@ -68,6 +68,16 @@ class HistoryCapabilities {
   Future<bool> keep(HistoryClip clip) =>
       _annotate(clip.id, (repository) => repository.keep(clip.id));
 
+  /// Hides [clip] from modules that read history, or shows it again.
+  Future<bool> setHiddenFromIntegrations(
+    HistoryClip clip, {
+    required bool hidden,
+  }) => _annotate(
+    clip.id,
+    (repository) =>
+        repository.setHiddenFromIntegrations(clip.id, hidden: hidden),
+  );
+
   /// Appends [clipIds] to the queue in the given order; returns the pending
   /// count, or null when the queue refused or failed.
   Future<int?> addToQueue(List<String> clipIds) async {

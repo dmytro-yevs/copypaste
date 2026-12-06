@@ -155,7 +155,6 @@ fn write_bundle(
             pinned: meta.pinned,
             concealed: meta.concealed,
             body_text: body.content().to_owned(),
-            body_rich: body.rich_html.clone(),
         };
         serde_json::to_writer(&mut *out, &entry).map_err(io::Error::from)?;
         written += 1;

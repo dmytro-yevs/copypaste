@@ -47,7 +47,8 @@ class SystemHistoryFilePicker implements HistoryFilePicker {
           .toList(growable: false);
     } on PlatformException catch (error) {
       throw HistoryFileOperationException(
-        error.message ?? AppStrings.current.platformFilesSelectionFailed,
+        ErrorText.reason(error) ??
+            AppStrings.current.platformFilesSelectionFailed,
       );
     }
   }
@@ -104,7 +105,8 @@ class SystemHistoryFilePicker implements HistoryFilePicker {
       return await call();
     } on PlatformException catch (error) {
       throw PlatformFileException(
-        error.message ?? AppStrings.current.platformFilesSelectionFailed,
+        ErrorText.reason(error) ??
+            AppStrings.current.platformFilesSelectionFailed,
         tooLarge: error.code == 'file_too_large',
       );
     }

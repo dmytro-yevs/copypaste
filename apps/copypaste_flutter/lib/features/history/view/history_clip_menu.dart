@@ -102,7 +102,8 @@ enum HistoryClipAction {
   addToQueue('add-queue'),
   sendTo('send-to'),
   keep('keep'),
-  explain('explain');
+  explain('explain'),
+  integrations('integrations');
 
   const HistoryClipAction(this.id);
 
@@ -116,6 +117,10 @@ enum HistoryClipAction {
     sendTo => context.l10n.historyActionSendTo,
     keep => context.l10n.historyActionKeep,
     explain => context.l10n.historyActionExplain,
+    integrations =>
+      clip.annotations.hiddenFromIntegrations
+          ? context.l10n.historyActionShowToIntegrations
+          : context.l10n.historyActionHideFromIntegrations,
   };
 
   IconData icon(HistoryClip clip) => switch (this) {
@@ -125,7 +130,15 @@ enum HistoryClipAction {
     sendTo => LucideIcons.send,
     keep => LucideIcons.timerOff,
     explain => LucideIcons.circleHelp,
+    integrations =>
+      clip.annotations.hiddenFromIntegrations
+          ? LucideIcons.eye
+          : LucideIcons.eyeOff,
   };
+
+  /// The on state of an action that toggles one; null for the others.
+  bool? toggled(HistoryClip clip) =>
+      this == integrations ? clip.annotations.hiddenFromIntegrations : null;
 }
 
 /// The feature actions available for [clip], in display order. An action
@@ -147,6 +160,11 @@ List<HistoryClipAction> historyClipActions(
         !clip.annotations.keep)
       HistoryClipAction.keep,
     if (annotated) HistoryClipAction.explain,
+    // Masked clips are never shown to integrations.
+    if (annotated &&
+        !clip.masked &&
+        (controller.moduleActions?.readsHistory ?? false))
+      HistoryClipAction.integrations,
   ];
 }
 
@@ -337,6 +355,15 @@ Future<void> runHistoryClipAction(
       }
     case HistoryClipAction.explain:
       await _showRuleTraceDialog(context, controller, clip.id);
+    case HistoryClipAction.integrations:
+      if (capabilities.isAnnotationPending(clip.id)) return;
+      final changed = await capabilities.setHiddenFromIntegrations(
+        clip,
+        hidden: !clip.annotations.hiddenFromIntegrations,
+      );
+      if (!changed && context.mounted) {
+        _failure(context, context.l10n.historyIntegrationsFailed);
+      }
   }
 }
 

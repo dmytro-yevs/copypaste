@@ -6,9 +6,7 @@ import file_selector_macos
 import shared_preferences_foundation
 
 private let pairingPresentationHostChannel = "com.copypaste.app/pairing_presentation_host"
-private let pairingPresentationContextChannel = "com.copypaste.app/pairing_presentation_context"
 private let pairingLinksChannel = "com.copypaste.app/pairing_links"
-private let protectedPairingRoutePrefix = "/protected-pairing/"
 private let quickPasteHostChannel = "com.copypaste.app/quick_paste_host"
 private let quickPasteContextChannel = "com.copypaste.app/quick_paste_context"
 
@@ -26,7 +24,6 @@ class MainFlutterWindow: NSWindow {
   private var applicationLifecycle: MacosApplicationLifecycle?
   private var trayMenuChannel: MacosTrayMenuChannel?
   private var windowMaterial: WindowMaterialHost?
-  private var protectedPresentation: ProtectedPairingPresentationWindow?
   private var quickPastePresentation: QuickPastePresentationWindow?
   private var quickPasteInspectorVisible = false
   private var pendingPairingURI: String?
@@ -282,6 +279,16 @@ class MainFlutterWindow: NSWindow {
         result(MacosAccessibility.isTrusted(prompt: false))
       case "requestAccessibility":
         result(MacosAccessibility.isTrusted(prompt: true))
+      case "activatePreviousApp":
+        // The app stays active after its last window hides. Hiding the app
+        // activates the one used before it; leaving the hidden state at once
+        // keeps Quick Paste and the menu bar item able to show windows.
+        self.orderOut(nil)
+        NSApplication.shared.hide(nil)
+        DispatchQueue.main.async {
+          if NSApplication.shared.isHidden { NSApplication.shared.unhideWithoutActivation() }
+        }
+        result(true)
       case "dispose":
         self.quickPastePresentation?.shutdown()
         result(true)
@@ -378,40 +385,13 @@ class MainFlutterWindow: NSWindow {
   private func configurePairingPresentationChannel(_ controller: FlutterViewController) {
     let channel = FlutterMethodChannel(name: pairingPresentationHostChannel, binaryMessenger: controller.engine.binaryMessenger)
     pairingPresentationMethodChannel = channel
-    channel.setMethodCallHandler { [weak self] call, result in
-      guard let self else { result(FlutterError(code: "window_unavailable", message: nil, details: nil)); return }
+    channel.setMethodCallHandler { call, result in
       switch call.method {
-      case "isSupported": result(true)
       case "setCaptureProtection":
         guard let arguments = call.arguments as? [String: Any], arguments["enabled"] is Bool else {
           result(FlutterError(code: "invalid_arguments", message: nil, details: nil)); return
         }
         result(MacosScreenshotProtection.shared.applyCurrentPolicy())
-      case "open":
-        guard let arguments = call.arguments as? [String: Any], let ceremonyId = arguments["ceremonyId"] as? String, !ceremonyId.isEmpty else {
-          result(FlutterError(code: "invalid_arguments", message: nil, details: nil)); return
-        }
-        guard self.protectedPresentation == nil else { result(FlutterError(code: "context_active", message: nil, details: nil)); return }
-        let contextId = UUID().uuidString
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-          let generation = CPPairingBegin(ceremonyId, contextId)
-          DispatchQueue.main.async { [weak self] in
-            guard let self, generation != 0, self.protectedPresentation == nil else {
-              result(FlutterError(code: "protected_context_unavailable", message: nil, details: nil)); return
-            }
-            let presentation = ProtectedPairingPresentationWindow(contextId: contextId, ceremonyId: ceremonyId, generation: generation) { [weak self] closedContextId in
-              guard self?.protectedPresentation?.contextId == closedContextId else { return }
-              self?.protectedPresentation = nil
-            }
-            self.protectedPresentation = presentation
-            presentation.show()
-            result(["contextId": contextId])
-          }
-        }
-      case "close":
-        guard let arguments = call.arguments as? [String: Any], let contextId = arguments["contextId"] as? String,
-              let presentation = self.protectedPresentation, presentation.contextId == contextId else { result(false); return }
-        presentation.requestClose(result: result)
       default: result(FlutterMethodNotImplemented)
       }
     }
@@ -1057,132 +1037,6 @@ private final class QuickPastePresentationWindow: NSObject, NSWindowDelegate {
         if !MacosForegroundInput.handle(call, secureField: { self.secureInputAtOpen }, result: result) {
           result(FlutterMethodNotImplemented)
         }
-      }
-    }
-  }
-}
-
-private final class ProtectedPairingPresentationWindow: NSObject, NSWindowDelegate {
-  let contextId: String
-  private let ceremonyId: String
-  private let generation: UInt64
-  private let onClose: (String) -> Void
-  private let window: NSWindow
-  private let controller: FlutterViewController
-  private var contextChannel: FlutterMethodChannel?
-  private var closed = false
-  private var closeApproved = false
-
-  init(contextId: String, ceremonyId: String, generation: UInt64, onClose: @escaping (String) -> Void) {
-    self.contextId = contextId
-    self.ceremonyId = ceremonyId
-    self.generation = generation
-    self.onClose = onClose
-    window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 520, height: 640), styleMask: [.titled, .closable], backing: .buffered, defer: false)
-    let project = FlutterDartProject()
-    project.dartEntrypointArguments = ["--route=\(protectedPairingRoutePrefix)\(contextId)"]
-    controller = FlutterViewController(project: project)
-    super.init()
-    window.title = "CopyPaste"
-    window.isReleasedWhenClosed = false
-    window.delegate = self
-    window.contentViewController = controller
-    MacosScreenshotProtection.shared.register(window: window, view: controller.view)
-    RegisterGeneratedPlugins(registry: controller)
-    MacosMemoryPressure.shared.register(engine: controller.engine)
-    configureContextChannel()
-  }
-
-  func show() {
-    window.center()
-    MacosScreenshotProtection.shared.resume(window: window)
-    window.makeKeyAndOrderFront(nil)
-    NSApplication.shared.activate(ignoringOtherApps: true)
-  }
-
-  func requestClose(result: FlutterResult? = nil) {
-    guard !closed else { result?(true); return }
-    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-      guard let self else { return }
-      let active = CPPairingActive(self.contextId)
-      let canClose = !active || CPPairingCancel(self.contextId)
-      if !active { _ = CPPairingDetach(self.contextId) }
-      DispatchQueue.main.async {
-        guard !self.closed else { result?(true); return }
-        guard canClose else { result?(FlutterError(code: "decision_busy", message: nil, details: nil)); return }
-        self.closeApproved = true
-        result?(true)
-        self.window.close()
-      }
-    }
-  }
-
-  func windowShouldClose(_ sender: NSWindow) -> Bool {
-    if closed || closeApproved { return true }
-    requestClose()
-    return false
-  }
-
-  func windowWillClose(_ notification: Notification) {
-    guard !closed else { return }
-    closed = true
-    // As for Quick Paste: AppKit retains the last first responder, and with
-    // it the Flutter view and its surfaces, until another responder change.
-    _ = window.makeFirstResponder(nil)
-    contextChannel?.setMethodCallHandler(nil)
-    contextChannel = nil
-    MacosMemoryPressure.shared.unregister(engine: controller.engine)
-    DispatchQueue.global(qos: .utility).async { [contextId] in _ = CPPairingDetach(contextId) }
-    onClose(contextId)
-  }
-
-  private func configureContextChannel() {
-    let channel = FlutterMethodChannel(name: pairingPresentationContextChannel, binaryMessenger: controller.engine.binaryMessenger)
-    contextChannel = channel
-    channel.setMethodCallHandler { [weak self] call, result in
-      guard let self, !self.closed else { result(FlutterError(code: "context_closed", message: nil, details: nil)); return }
-      switch call.method {
-      case "isContextActive": self.performNative(result) { CPPairingActive(self.contextId) }
-      case "ceremonyId": self.performNative(result) { CPPairingActive(self.contextId) ? self.ceremonyId : nil }
-      case "status": self.performNative(result) {
-        var state: UInt32 = 0; var expiresInMs: UInt64 = 0
-        guard CPPairingStatus(self.contextId, self.generation, &state, &expiresInMs) else { return nil }
-        return ["state": state, "expiresInMs": expiresInMs]
-      }
-      case "revealQr": self.performNative(result) {
-        guard let data = CPPairingRevealQr(self.ceremonyId, self.contextId, self.generation) else { return nil }
-        return FlutterStandardTypedData(bytes: data)
-      }
-      case "revealSas": self.performNative(result) {
-        guard let data = CPPairingRevealSas(self.contextId, self.generation) else { return nil }
-        return FlutterStandardTypedData(bytes: data)
-      }
-      case "joinManual":
-        guard let arguments = call.arguments as? [String: Any], let code = arguments["code"] as? String,
-              let address = arguments["address"] as? String, !code.isEmpty, !address.isEmpty else { result(FlutterError(code: "invalid_arguments", message: nil, details: nil)); return }
-        self.performNative(result) { CPPairingJoin(self.contextId, self.generation, code, address) }
-      case "joinQr":
-        guard let arguments = call.arguments as? [String: Any], let uri = arguments["uri"] as? String,
-              !uri.isEmpty else { result(FlutterError(code: "invalid_arguments", message: nil, details: nil)); return }
-        self.performNative(result) { CPPairingJoinURI(self.contextId, self.generation, uri) }
-      case "confirm":
-        guard let arguments = call.arguments as? [String: Any], let sas = arguments["sas"] as? String,
-              let accept = arguments["accept"] as? Bool, !sas.isEmpty else { result(FlutterError(code: "invalid_arguments", message: nil, details: nil)); return }
-        self.performNative(result) { CPPairingDecide(self.contextId, self.generation, sas, accept) }
-      case "cancel": self.performNative(result) { CPPairingCancel(self.contextId) }
-      case "closeContext": self.requestClose(result: result)
-      default: result(FlutterMethodNotImplemented)
-      }
-    }
-  }
-
-  private func performNative(_ result: @escaping FlutterResult, operation: @escaping () -> Any?) {
-    DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-      let output = operation()
-      DispatchQueue.main.async {
-        guard let self, !self.closed else { result(FlutterError(code: "context_closed", message: nil, details: nil)); return }
-        guard let output else { result(FlutterError(code: "operation_rejected", message: nil, details: nil)); return }
-        result(output)
       }
     }
   }

@@ -7,19 +7,26 @@
 
 #[cfg(any(windows, test))]
 use clap::error::ErrorKind;
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 use copypaste_ipc::import_sources::ImportSource;
-use copypaste_ipc::{ConfigPatch, DEFAULT_LIST_PAGE, DEFAULT_SEARCH_PAGE};
+use copypaste_ipc::{
+    ConfigPatch, ContentClass, EventKindFilter, HistoryQuery, HistorySort, LibraryKinds,
+    DEFAULT_LIST_PAGE, DEFAULT_SEARCH_PAGE,
+};
 use std::path::PathBuf;
+
+/// The one name the tool has on every desktop: `copypaste` is the app itself
+/// on Linux and Windows.
+pub(crate) const BIN_NAME: &str = "copypaste-cli";
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "copypaste",
+    name = BIN_NAME,
+    bin_name = BIN_NAME,
     version,
     about = "Clipboard history, from the terminal.",
     long_about = "Clipboard history, from the terminal.\n\n\
-                  Talks to the CopyPaste daemon over a local socket; start it with \
-                  `copypaste-daemon` if commands report that it is unreachable."
+                  Works with the CopyPaste app, which must be running."
 )]
 pub(crate) struct Cli {
     /// Print the daemon's raw response as JSON, for scripting.
@@ -44,6 +51,8 @@ pub(crate) enum Command {
         /// at all. `list` prints the marker for the next page when there is one.
         #[arg(long)]
         cursor: Option<String>,
+        #[command(flatten)]
+        filter: HistoryFilter,
     },
 
     /// Full-text search over clipboard history.
@@ -55,6 +64,15 @@ pub(crate) enum Command {
         limit: u32,
     },
 
+    /// Print one item's content to stdout.
+    ///
+    /// Text is written exactly as stored. An image or a file is not text:
+    /// `get` says so on stderr and exits 3; `copy` puts it on the clipboard.
+    Get {
+        /// The item id, as shown by `copypaste-cli list`.
+        id: String,
+    },
+
     /// Add an item to history without going through the clipboard.
     Add {
         /// The text to add. Read from stdin when omitted.
@@ -63,13 +81,13 @@ pub(crate) enum Command {
 
     /// Put an item back on the system clipboard.
     Copy {
-        /// The item id, as shown by `copypaste list`.
+        /// The item id, as shown by `copypaste-cli list`.
         id: String,
     },
 
     /// Delete one item.
     Delete {
-        /// The item id, as shown by `copypaste list`.
+        /// The item id, as shown by `copypaste-cli list`.
         id: String,
     },
 
@@ -82,14 +100,39 @@ pub(crate) enum Command {
 
     /// Pin an item so it stays at the top and survives `clear`.
     Pin {
-        /// The item id, as shown by `copypaste list`.
+        /// The item id, as shown by `copypaste-cli list`.
         id: String,
     },
 
     /// Remove a pin.
     Unpin {
-        /// The item id, as shown by `copypaste list`.
+        /// The item id, as shown by `copypaste-cli list`.
         id: String,
+    },
+
+    /// Mark an item secret: concealed in the app and kept from integrations.
+    Secret {
+        /// The item id, as shown by `copypaste-cli list`.
+        id: String,
+    },
+
+    /// Remove an item's secret mark.
+    Unsecret {
+        /// The item id, as shown by `copypaste-cli list`.
+        id: String,
+    },
+
+    /// Tags for pinned items.
+    Tag {
+        #[command(subcommand)]
+        action: TagAction,
+    },
+
+    /// Show private mode, or turn it on or off. While it is on, nothing is
+    /// captured.
+    Private {
+        #[arg(value_enum)]
+        state: Option<Switch>,
     },
 
     /// Set the order pinned items are shown in.
@@ -150,7 +193,7 @@ pub(crate) enum Command {
     /// have. Use `space remove` instead.
     #[command(hide = true)]
     Unpair {
-        /// The pairing id, as shown by `copypaste peers`.
+        /// The pairing id, as shown by `copypaste-cli peers`.
         pairing_id: String,
     },
 
@@ -163,7 +206,7 @@ pub(crate) enum Command {
     /// again means a new code on both. Use `space remove` instead.
     #[command(hide = true)]
     Revoke {
-        /// The pairing id, as shown by `copypaste peers`.
+        /// The pairing id, as shown by `copypaste-cli peers`.
         pairing_id: String,
 
         /// Skip the confirmation prompt.
@@ -180,7 +223,7 @@ pub(crate) enum Command {
 
     /// Send one item to paired devices now, even while sync is paused.
     Send {
-        /// The item id, as shown by `copypaste list`.
+        /// The item id, as shown by `copypaste-cli list`.
         id: String,
         /// A device to send to; repeat for several.
         #[arg(long = "to", value_name = "PAIRING_ID", required = true)]
@@ -188,14 +231,14 @@ pub(crate) enum Command {
     },
 
     /// Pause automatic sync, everywhere or with one device. Sending with
-    /// `copypaste send` still works.
+    /// `copypaste-cli send` still works.
     Pause {
         /// Pause only this device.
         #[arg(long, value_name = "PAIRING_ID")]
         peer: Option<String>,
     },
 
-    /// Resume automatic sync paused with `copypaste pause`.
+    /// Resume automatic sync paused with `copypaste-cli pause`.
     Resume {
         /// Resume only this device.
         #[arg(long, value_name = "PAIRING_ID")]
@@ -228,8 +271,8 @@ pub(crate) enum Command {
         limit: u32,
     },
 
-    /// Read a file written by `copypaste export` back into history, or import
-    /// the history another clipboard manager keeps on this device.
+    /// Read a file written by `copypaste-cli export` back into history, or
+    /// import the history another clipboard manager keeps on this device.
     Import {
         /// The file to read. Read from stdin when omitted.
         #[arg(conflicts_with = "from")]
@@ -285,13 +328,326 @@ pub(crate) enum Command {
     ///
     /// A push subscription, not a poll: the daemon writes when something
     /// happens and this process is idle in between.
-    Watch,
+    Watch {
+        /// Watch these kinds of change instead; repeat for several.
+        #[arg(long = "kind", value_enum, value_name = "KIND")]
+        kinds: Vec<WatchKind>,
+    },
+
+    /// The Paste Queue on this device.
+    Queue {
+        #[command(subcommand)]
+        action: Option<QueueAction>,
+    },
+
+    /// Text transforms and saved pipelines.
+    Transform {
+        #[command(subcommand)]
+        action: TransformAction,
+    },
+
+    /// Content rules.
+    Rules {
+        #[command(subcommand)]
+        action: Option<RulesAction>,
+    },
+
+    /// Local storage use and pre-upgrade backups.
+    Storage {
+        #[command(subcommand)]
+        action: Option<StorageAction>,
+    },
+
+    /// Print a shell completion script.
+    Completions {
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
+    },
+
+    /// Print the manual page as roff.
+    #[command(hide = true)]
+    Man,
 
     /// Work with installed modules.
     Module {
         #[command(subcommand)]
         action: ModuleAction,
     },
+}
+
+/// On or off.
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Switch {
+    On,
+    Off,
+}
+
+impl Switch {
+    pub(crate) fn on(self) -> bool {
+        self == Self::On
+    }
+}
+
+/// Filters for `list`. Any of them makes it a filtered query.
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct HistoryFilter {
+    /// Only this kind of content; repeat for several.
+    #[arg(long = "type", value_enum, value_name = "TYPE")]
+    pub(crate) types: Vec<ContentType>,
+    /// Only pinned items.
+    #[arg(long)]
+    pub(crate) pinned: bool,
+    /// Only items copied in this application, by bundle or package id.
+    #[arg(long, value_name = "APP_ID")]
+    pub(crate) app: Option<String>,
+    /// Only pinned items with this tag, by id from `tag list`; repeat for several.
+    #[arg(long = "tag", value_name = "TAG_ID")]
+    pub(crate) tags: Vec<String>,
+    /// Only pinned items without a tag.
+    #[arg(long, conflicts_with = "tags")]
+    pub(crate) untagged: bool,
+    /// Only items newer than this age, such as 30m, 12h, 7d or 2w.
+    #[arg(long, value_name = "AGE", value_parser = parse_age)]
+    pub(crate) newer_than: Option<i64>,
+    /// Only items older than this age.
+    #[arg(long, value_name = "AGE", value_parser = parse_age)]
+    pub(crate) older_than: Option<i64>,
+    /// Oldest first.
+    #[arg(long)]
+    pub(crate) oldest: bool,
+}
+
+impl HistoryFilter {
+    pub(crate) fn is_active(&self) -> bool {
+        *self != Self::default()
+    }
+
+    /// The server-side query, with ages measured back from `now_ms`.
+    pub(crate) fn query(&self, now_ms: i64) -> HistoryQuery {
+        HistoryQuery {
+            content_classes: self.types.iter().map(|kind| kind.class()).collect(),
+            pinned_only: self.pinned,
+            source_app_bundle_id: self.app.clone(),
+            captured_from_ms: self.newer_than.map(|age| now_ms - age),
+            captured_before_ms: self.older_than.map(|age| now_ms - age),
+            tag_ids: self.tags.clone(),
+            untagged_only: self.untagged,
+            sort: if self.oldest {
+                HistorySort::Oldest
+            } else {
+                HistorySort::Newest
+            },
+            ..HistoryQuery::default()
+        }
+    }
+}
+
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ContentType {
+    Text,
+    Image,
+    File,
+    Other,
+}
+
+impl ContentType {
+    fn class(self) -> ContentClass {
+        match self {
+            Self::Text => ContentClass::Text,
+            Self::Image => ContentClass::Image,
+            Self::File => ContentClass::File,
+            Self::Other => ContentClass::Other,
+        }
+    }
+}
+
+/// An age such as `90s`, `30m`, `12h`, `7d` or `2w`, in milliseconds.
+fn parse_age(raw: &str) -> Result<i64, String> {
+    let unit_at = raw.len().saturating_sub(1);
+    let (count, unit) = raw.split_at(unit_at);
+    let seconds: i64 = match unit {
+        "s" => 1,
+        "m" => 60,
+        "h" => 3_600,
+        "d" => 86_400,
+        "w" => 604_800,
+        _ => return Err("use a number and a unit: s, m, h, d or w, such as 7d".into()),
+    };
+    count
+        .parse::<i64>()
+        .ok()
+        .filter(|count| *count > 0)
+        .and_then(|count| count.checked_mul(seconds * 1_000))
+        .ok_or_else(|| "use a positive number before the unit, such as 7d".into())
+}
+
+/// What `watch --kind` subscribes to.
+#[derive(ValueEnum, Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum WatchKind {
+    /// History changes.
+    Items,
+    /// Paired devices and pairing.
+    Devices,
+    /// The Paste Queue.
+    PasteQueue,
+    /// Rules, pipelines and transform settings.
+    Library,
+    /// Progress of long operations.
+    Progress,
+    /// Module prompts waiting for an answer.
+    ModulePrompts,
+    /// Capture state, including private mode.
+    Capture,
+    /// File transfers.
+    Transfers,
+}
+
+impl WatchKind {
+    pub(crate) fn filter(self) -> EventKindFilter {
+        match self {
+            Self::Items => EventKindFilter::Items,
+            Self::Devices => EventKindFilter::Peers,
+            Self::PasteQueue => EventKindFilter::PasteQueue,
+            Self::Library => EventKindFilter::Library {
+                kinds: LibraryKinds::all(),
+            },
+            Self::Progress => EventKindFilter::Progress,
+            Self::ModulePrompts => EventKindFilter::ModulePrompt,
+            Self::Capture => EventKindFilter::Status,
+            Self::Transfers => EventKindFilter::Transfers,
+        }
+    }
+}
+
+#[derive(Subcommand, Debug)]
+pub(crate) enum TagAction {
+    /// List tags with their ids.
+    List,
+    /// Create a tag.
+    Create { name: String },
+    /// Rename a tag.
+    Rename { id: String, name: String },
+    /// Delete a tag. The items stay pinned.
+    Delete { id: String },
+    /// Tag pinned items.
+    Add {
+        /// The tag id, as shown by `copypaste-cli tag list`.
+        tag_id: String,
+        /// Pinned item ids.
+        #[arg(required = true, num_args = 1..)]
+        ids: Vec<String>,
+    },
+    /// Remove a tag from items.
+    Remove {
+        /// The tag id, as shown by `copypaste-cli tag list`.
+        tag_id: String,
+        /// Item ids.
+        #[arg(required = true, num_args = 1..)]
+        ids: Vec<String>,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub(crate) enum QueueAction {
+    /// Show the queue. The default.
+    Show,
+    /// Add items to the end of the queue.
+    Add {
+        /// Item ids, as shown by `copypaste-cli list`.
+        #[arg(required = true, num_args = 1..)]
+        ids: Vec<String>,
+    },
+    /// Remove entries from the queue.
+    Remove {
+        /// Entry ids, as shown by `copypaste-cli queue`.
+        #[arg(required = true, num_args = 1..)]
+        entry_ids: Vec<String>,
+    },
+    /// Empty the queue.
+    Clear,
+    /// Start or stop adding every copy to the queue.
+    Collect {
+        #[arg(value_enum)]
+        state: Switch,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub(crate) enum TransformAction {
+    /// List the built-in transforms.
+    List,
+    /// List saved pipelines.
+    Pipelines,
+    /// Transform text and print the result. Nothing is copied or saved.
+    ///
+    /// The text comes from --text, an item (--item), stdin, or else the
+    /// clipboard.
+    Run {
+        /// Transform ids from `transform list`, applied in order.
+        #[arg(required_unless_present = "pipeline", conflicts_with = "pipeline")]
+        transforms: Vec<String>,
+        /// Run a saved pipeline, by id from `transform pipelines`.
+        #[arg(long, value_name = "PIPELINE_ID")]
+        pipeline: Option<String>,
+        /// A parameter of a single transform; repeat for several.
+        #[arg(long = "param", value_name = "KEY=VALUE", value_parser = parse_param)]
+        params: Vec<(String, serde_json::Value)>,
+        #[command(flatten)]
+        sample: Sample,
+    },
+}
+
+/// Where a transform or a rule test reads its text. Stdin when neither is
+/// given.
+#[derive(Args, Debug, Default, Clone, PartialEq, Eq)]
+pub(crate) struct Sample {
+    /// Use this text.
+    #[arg(long, conflicts_with = "item")]
+    pub(crate) text: Option<String>,
+    /// Use this item, by id from `copypaste-cli list`.
+    #[arg(long, value_name = "ITEM_ID")]
+    pub(crate) item: Option<String>,
+}
+
+/// `KEY=VALUE`, with VALUE read as JSON when it parses and as text otherwise.
+fn parse_param(raw: &str) -> Result<(String, serde_json::Value), String> {
+    let (key, value) = raw
+        .split_once('=')
+        .filter(|(key, _)| !key.is_empty())
+        .ok_or("use KEY=VALUE")?;
+    let value = serde_json::from_str(value).unwrap_or_else(|_| value.into());
+    Ok((key.to_string(), value))
+}
+
+#[derive(Subcommand, Debug)]
+pub(crate) enum RulesAction {
+    /// List rules. The default.
+    List,
+    /// Turn a rule on.
+    Enable {
+        /// The rule id, as shown by `copypaste-cli rules`.
+        id: String,
+    },
+    /// Turn a rule off.
+    Disable {
+        /// The rule id, as shown by `copypaste-cli rules`.
+        id: String,
+    },
+    /// Show how a rule treats a text or an item, changing nothing.
+    Test {
+        /// The rule id, as shown by `copypaste-cli rules`.
+        id: String,
+        #[command(flatten)]
+        sample: Sample,
+    },
+}
+
+#[derive(Subcommand, Debug)]
+pub(crate) enum StorageAction {
+    /// What history, files and caches take on disk. The default.
+    Usage,
+    /// Copies kept before data-format upgrades. `restore` takes their path.
+    Backups,
 }
 
 #[derive(Subcommand, Debug)]
@@ -398,7 +754,7 @@ pub(crate) enum SpaceAction {
     Invite,
     /// Join another device's space with the code it shows.
     Join {
-        /// The code shown by `copypaste space invite` on the other device.
+        /// The code shown by `copypaste-cli space invite` on the other device.
         code: String,
         /// Where that device is listening, as `host:port`.
         #[arg(long, value_name = "HOST:PORT")]
@@ -413,7 +769,7 @@ pub(crate) enum SpaceAction {
     /// Set a new sync passphrase afterwards in the CopyPaste app, so the old
     /// one no longer recovers the new cloud key.
     Remove {
-        /// The pairing id, as shown by `copypaste space`.
+        /// The pairing id, as shown by `copypaste-cli space`.
         pairing_id: String,
         /// Only the CopyPaste app can set a new sync passphrase.
         #[arg(long, hide = true)]
@@ -444,7 +800,7 @@ pub(crate) enum PairAction {
 
     /// Join the ceremony started on another device.
     Join {
-        /// The code shown by `copypaste pair create` on the other device.
+        /// The code shown by `copypaste-cli pair create` on the other device.
         code: String,
         /// Where that device is listening, as `host:port`.
         #[arg(long, value_name = "HOST:PORT")]
@@ -588,6 +944,50 @@ mod tests {
             #[arg(long)]
             wait_for_exit: bool,
         },
+    }
+
+    /// Help, usage and errors use the one name the tool has on every
+    /// desktop, even when Cargo built the file as `copypaste`.
+    #[test]
+    fn the_tool_names_itself_copypaste_cli() {
+        use clap::CommandFactory;
+        assert!(Cli::command()
+            .render_usage()
+            .to_string()
+            .contains("copypaste-cli"));
+        let error = Cli::try_parse_from(["copypaste", "nope"])
+            .unwrap_err()
+            .to_string();
+        assert!(error.contains("copypaste-cli"), "{error}");
+    }
+
+    #[test]
+    fn list_filters_become_one_history_query() {
+        const DAY: i64 = 86_400_000;
+        let cli = Cli::try_parse_from([
+            "copypaste-cli",
+            "list",
+            "--type",
+            "image",
+            "--pinned",
+            "--newer-than",
+            "2d",
+            "--oldest",
+        ])
+        .expect("filters parse");
+        let Command::List { filter, .. } = cli.command else {
+            panic!("expected list");
+        };
+        assert!(filter.is_active());
+        let query = filter.query(10 * DAY);
+        assert_eq!(query.content_classes, vec![ContentClass::Image]);
+        assert!(query.pinned_only);
+        assert_eq!(query.captured_from_ms, Some(8 * DAY));
+        assert_eq!(query.sort, HistorySort::Oldest);
+        assert!(!HistoryFilter::default().is_active());
+        for bad in ["7", "7x", "0d", "-1h"] {
+            assert!(parse_age(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

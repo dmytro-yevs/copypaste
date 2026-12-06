@@ -424,6 +424,10 @@ pub struct ModuleHostContext {
     /// The module's current preference values, synced ones included.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub preferences: Option<BTreeMap<String, serde_json::Value>>,
+    /// Absolute path of the command-line tool installed with the host, for
+    /// setup text. Absent from older hosts and where no stable path exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cli_path: Option<String>,
 }
 
 /// The `clipboard_write` reply.

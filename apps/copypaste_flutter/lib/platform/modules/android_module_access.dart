@@ -2,6 +2,7 @@ import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter/services.dart';
 
 import '../android/android_capture_setup_gateway.dart';
+import '../../shared/error_text.dart';
 import '../../features/modules/models/module_models.dart';
 import '../../features/modules/repository/module_access_repository.dart';
 
@@ -47,7 +48,8 @@ class AndroidModuleAccess implements ModuleAccessRepository {
       await _channel.invokeMethod<void>('installCompanion');
     } on PlatformException catch (error) {
       throw ModulesException(
-        error.message ?? AppStrings.current.platformSmsAccessConfigureFailed,
+        ErrorText.reason(error) ??
+            AppStrings.current.platformSmsAccessConfigureFailed,
       );
     }
   }
@@ -57,7 +59,8 @@ class AndroidModuleAccess implements ModuleAccessRepository {
       return _decode(await _channel.invokeMapMethod<String, Object?>(method));
     } on PlatformException catch (error) {
       throw ModulesException(
-        error.message ?? AppStrings.current.platformSmsAccessConfigureFailed,
+        ErrorText.reason(error) ??
+            AppStrings.current.platformSmsAccessConfigureFailed,
       );
     }
   }

@@ -175,6 +175,14 @@ abstract final class AppTheme {
     };
   }
 
+  /// Marks the part of a shown text that changed or matched.
+  static TextStyle textHighlight(BuildContext context) => TextStyle(
+    backgroundColor: statusColor(
+      context,
+      AppStatusTone.info,
+    ).withValues(alpha: 0.24),
+  );
+
   static const navigationAccent = Color(0xFF0285FF);
   static const lightShellSurface = Color(0xFFEDEDED);
   static const darkShellSurface = Color(0xFF212121);

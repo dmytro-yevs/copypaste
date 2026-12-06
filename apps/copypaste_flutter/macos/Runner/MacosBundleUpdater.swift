@@ -27,17 +27,6 @@ enum MacosBundleUpdateError: Error, Equatable {
     case .failed: return "update_failed"
     }
   }
-
-  var reason: String {
-    switch self {
-    case .translocated:
-      return "Move CopyPaste to the Applications folder and open it from there to update."
-    case .unwritable:
-      return "CopyPaste cannot replace itself in its current folder. Use the release page to update."
-    default:
-      return "CopyPaste could not install the update."
-    }
-  }
 }
 
 /// Replaces a non-Homebrew bundle with the app from a release disk image whose

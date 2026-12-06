@@ -6,6 +6,7 @@ import 'package:copypaste_flutter/app/theme/app_toast.dart';
 import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/content_rules/models/content_rule_models.dart';
 import 'package:copypaste_flutter/features/history/controller/history_controller.dart';
+import 'package:copypaste_flutter/features/history/controller/history_module_actions.dart';
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/features/history/presentation/history_expiry_text.dart';
 import 'package:copypaste_flutter/features/history/repository/history_file_importer.dart';
@@ -18,6 +19,8 @@ import 'package:copypaste_flutter/features/history/view/history_selectable_text.
 import 'package:copypaste_flutter/features/history/view/history_screen.dart';
 import 'package:copypaste_flutter/features/history/repository/clip_edit_preferences.dart';
 import 'package:copypaste_flutter/features/history/repository/clip_edit_repository.dart';
+import 'package:copypaste_flutter/features/modules/controller/modules_controller.dart';
+import 'package:copypaste_flutter/features/modules/models/module_models.dart';
 import 'package:copypaste_flutter/features/transforms/repository/transform_recents_store.dart';
 import 'package:copypaste_flutter/features/transforms/repository/transform_repository.dart';
 import 'package:copypaste_flutter/generated/api/devices.dart' as runtime;
@@ -26,6 +29,8 @@ import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/platform/share/platform_share_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+
+import '../modules/modules_test_support.dart';
 
 void main() {
   final now = DateTime.now();
@@ -117,10 +122,12 @@ void main() {
       }
     }
 
-    expect(inspector, HistoryClipAction.values.toSet());
+    // Hiding from integrations waits for a module that reads history.
+    final offered = HistoryClipAction.values.toSet()
+      ..remove(HistoryClipAction.integrations);
+    expect(inspector, offered);
     expect(rowMenu, {
-      for (final action in HistoryClipAction.values)
-        'history-menu-${action.id}-a',
+      for (final action in offered) 'history-menu-${action.id}-a',
       'history-menu-copy-plain-a',
       'history-menu-share-a',
       'history-menu-secret-a',
@@ -283,6 +290,56 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('a module that reads history offers hiding a clip from it', (
+    tester,
+  ) async {
+    final modules = ModulesController(
+      repository: MemoryModulesRepository()
+        ..modules = [
+          InstalledModule(
+            id: testModule.id,
+            title: testModule.title,
+            description: testModule.description,
+            version: testModule.version,
+            enabled: true,
+            sizeBytes: testModule.sizeBytes,
+            commands: const [],
+            preferenceFields: const [],
+            preferences: const {},
+            capabilities: const [ModuleCapability.historyRead],
+          ),
+        ],
+      marketplace: MemoryModuleMarketplace(),
+    );
+    addTearDown(modules.dispose);
+    final repository = _FeatureRepository([textClip('a')]);
+    final controller = HistoryController(
+      repository,
+      moduleActions: HistoryModuleActions(modules: modules),
+    );
+    addTearDown(controller.dispose);
+    expect(
+      historyClipActions(controller, textClip('a')),
+      isNot(contains(HistoryClipAction.integrations)),
+    );
+
+    await modules.initialize();
+    final clip = repository.clips.single;
+    expect(
+      historyClipActions(controller, clip),
+      contains(HistoryClipAction.integrations),
+    );
+    expect(
+      await controller.capabilities.setHiddenFromIntegrations(
+        clip,
+        hidden: true,
+      ),
+      isTrue,
+    );
+    expect(repository.hidden, ['a']);
+    expect(repository.clips.single.annotations.hiddenFromIntegrations, isTrue);
   });
 
   testWidgets('keeping updates the selected clip', (tester) async {
@@ -548,6 +605,7 @@ void main() {
           ),
           ruleTagIds: const ['t'],
           keep: false,
+          hiddenFromIntegrations: false,
         ),
       ),
     );
@@ -666,6 +724,7 @@ class _FeatureRepository extends _PlainRepository
   _FeatureRepository(super.clips);
 
   final kept = <String>[];
+  final hidden = <String>[];
   final queued = <List<String>>[];
   String separator = '\n';
   final sent = <(List<String>, List<String>)>[];
@@ -723,6 +782,19 @@ class _FeatureRepository extends _PlainRepository
   Future<HistoryClipAnnotations> keep(String clipId) async {
     kept.add(clipId);
     _update(clipId, (current) => const HistoryClipAnnotations(keep: true));
+    return (await get(clipId)).annotations;
+  }
+
+  @override
+  Future<HistoryClipAnnotations> setHiddenFromIntegrations(
+    String clipId, {
+    required bool hidden,
+  }) async {
+    if (hidden) this.hidden.add(clipId);
+    _update(
+      clipId,
+      (current) => HistoryClipAnnotations(hiddenFromIntegrations: hidden),
+    );
     return (await get(clipId)).annotations;
   }
 

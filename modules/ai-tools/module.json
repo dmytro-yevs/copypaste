@@ -1,10 +1,11 @@
 {
-  "schema_version": 6,
+  "schema_version": 8,
   "api_version": 1,
   "id": "copypaste.ai-tools",
   "title": "AI Tools",
   "description": "Connect AI assistants and control what they can see.",
-  "version": "0.1.0",
+  "instructions": "In the module settings, open Connect AI tool.\nAdd the shown settings to your AI tool and restart it.\nApprove its first connection when CopyPaste asks.\nSet what tools see and revoke them in the module settings.\nOn Android, AI tools connect through your computer.",
+  "version": "0.1.1",
   "app_versions": ">=0.1.7, <2.0.0",
   "supported_platforms": [
     "macos",
@@ -200,6 +201,7 @@
     "de": {
       "title": "KI-Tools",
       "description": "KI-Assistenten verbinden und festlegen, was sie sehen dürfen.",
+      "instructions": "In den Moduleinstellungen KI-Tool verbinden öffnen.\nDie angezeigten Einstellungen zum KI-Tool hinzufügen und es neu starten.\nDie erste Verbindung bestätigen, wenn CopyPaste fragt.\nIn den Moduleinstellungen festlegen, was Tools sehen, und sie widerrufen.\nUnter Android verbinden sich KI-Tools über deinen Computer.",
       "commands/connections/title": "Verbundene Tools",
       "commands/connections/description": "Verbundene KI-Tools ansehen, einschränken und widerrufen.",
       "commands/setup/title": "KI-Tool verbinden",
@@ -222,6 +224,7 @@
     "es": {
       "title": "Herramientas de IA",
       "description": "Conecta asistentes de IA y controla lo que pueden ver.",
+      "instructions": "En los ajustes del módulo, abre Conectar herramienta de IA.\nAñade los ajustes mostrados a tu herramienta de IA y reiníciala.\nAprueba su primera conexión cuando CopyPaste te lo pida.\nEn los ajustes del módulo, elige qué ven las herramientas y revócalas.\nEn Android, las herramientas de IA se conectan a través de tu equipo.",
       "commands/connections/title": "Herramientas conectadas",
       "commands/connections/description": "Consulta, limita y revoca las herramientas de IA conectadas.",
       "commands/setup/title": "Conectar herramienta de IA",
@@ -244,6 +247,7 @@
     "fr": {
       "title": "Outils d’IA",
       "description": "Connecter des assistants d’IA et contrôler ce qu’ils peuvent voir.",
+      "instructions": "Dans les paramètres du module, ouvrez Connecter un outil d’IA.\nAjoutez les réglages affichés à votre outil d’IA et redémarrez-le.\nApprouvez sa première connexion quand CopyPaste le demande.\nRéglez ce que voient les outils et révoquez-les dans les paramètres.\nSur Android, les outils d’IA se connectent via votre ordinateur.",
       "commands/connections/title": "Outils connectés",
       "commands/connections/description": "Voir, limiter et révoquer les outils d’IA connectés.",
       "commands/setup/title": "Connecter un outil d’IA",
@@ -266,6 +270,7 @@
     "it": {
       "title": "Strumenti IA",
       "description": "Collega assistenti IA e controlla cosa possono vedere.",
+      "instructions": "Nelle impostazioni del modulo, apri Collega strumento IA.\nAggiungi le impostazioni mostrate al tuo strumento IA e riavvialo.\nApprova la sua prima connessione quando CopyPaste lo chiede.\nScegli cosa vedono gli strumenti e revocali nelle impostazioni.\nSu Android gli strumenti IA si collegano tramite il tuo computer.",
       "commands/connections/title": "Strumenti collegati",
       "commands/connections/description": "Visualizza, limita e revoca gli strumenti IA collegati.",
       "commands/setup/title": "Collega strumento IA",
@@ -288,6 +293,7 @@
     "ja": {
       "title": "AI ツール",
       "description": "AI アシスタントを接続し、参照できる内容を管理します。",
+      "instructions": "モジュールの設定で「AI ツールを接続」を開きます。\n表示された設定を AI ツールに追加し、ツールを再起動します。\nCopyPaste で確認されたら、最初の接続を承認します。\nツールに見せる範囲の設定や取り消しは、モジュールの設定で行います。\nAndroid では、AI ツールはコンピュータ経由で接続します。",
       "commands/connections/title": "接続済みのツール",
       "commands/connections/description": "接続された AI ツールを確認、制限、取り消します。",
       "commands/setup/title": "AI ツールを接続",
@@ -310,6 +316,7 @@
     "ko": {
       "title": "AI 도구",
       "description": "AI 어시스턴트를 연결하고 볼 수 있는 내용을 관리합니다.",
+      "instructions": "모듈 설정에서 'AI 도구 연결'을 여세요.\n표시된 설정을 AI 도구에 추가하고 도구를 다시 시작하세요.\nCopyPaste가 물으면 첫 연결을 승인하세요.\n도구가 볼 수 있는 범위 설정과 권한 취소는 모듈 설정에서 합니다.\nAndroid에서는 AI 도구가 컴퓨터를 통해 연결됩니다.",
       "commands/connections/title": "연결된 도구",
       "commands/connections/description": "연결된 AI 도구를 확인, 제한, 취소합니다.",
       "commands/setup/title": "AI 도구 연결",
@@ -332,6 +339,7 @@
     "pl": {
       "title": "Narzędzia AI",
       "description": "Połącz asystentów AI i decyduj, co mogą zobaczyć.",
+      "instructions": "W ustawieniach modułu otwórz Połącz narzędzie AI.\nDodaj pokazane ustawienia do narzędzia AI i uruchom je ponownie.\nZatwierdź jego pierwsze połączenie, gdy CopyPaste zapyta.\nW ustawieniach modułu ustaw, co widzą narzędzia, i odbieraj im dostęp.\nNa Androidzie narzędzia AI łączą się przez Twój komputer.",
       "commands/connections/title": "Połączone narzędzia",
       "commands/connections/description": "Przeglądaj, ograniczaj i odwołuj połączone narzędzia AI.",
       "commands/setup/title": "Połącz narzędzie AI",
@@ -354,6 +362,7 @@
     "pt": {
       "title": "Ferramentas de IA",
       "description": "Conecte assistentes de IA e controle o que eles podem ver.",
+      "instructions": "Nas configurações do módulo, abra Conectar ferramenta de IA.\nAdicione as configurações mostradas à ferramenta de IA e reinicie-a.\nAprove a primeira conexão dela quando o CopyPaste pedir.\nDefina o que as ferramentas veem e revogue-as nas configurações.\nNo Android, as ferramentas de IA se conectam pelo seu computador.",
       "commands/connections/title": "Ferramentas conectadas",
       "commands/connections/description": "Veja, limite e revogue ferramentas de IA conectadas.",
       "commands/setup/title": "Conectar ferramenta de IA",
@@ -376,6 +385,7 @@
     "tr": {
       "title": "Yapay zekâ araçları",
       "description": "Yapay zekâ asistanlarını bağlayın ve neleri görebileceklerini denetleyin.",
+      "instructions": "Modül ayarlarında Yapay zekâ aracı bağla'yı açın.\nGösterilen ayarları yapay zekâ aracınıza ekleyip aracı yeniden başlatın.\nCopyPaste sorduğunda aracın ilk bağlantısını onaylayın.\nAraçların ne göreceğini ve erişim iptalini modül ayarlarında yönetin.\nAndroid'de yapay zekâ araçları bilgisayarınız üzerinden bağlanır.",
       "commands/connections/title": "Bağlı araçlar",
       "commands/connections/description": "Bağlı yapay zekâ araçlarını görün, sınırlayın ve iptal edin.",
       "commands/setup/title": "Yapay zekâ aracı bağla",
@@ -398,6 +408,7 @@
     "uk": {
       "title": "Інструменти ШІ",
       "description": "Підключайте ШІ-асистентів і керуйте тим, що вони бачать.",
+      "instructions": "У налаштуваннях модуля відкрийте «Підключити інструмент ШІ».\nДодайте показані налаштування до інструмента ШІ й перезапустіть його.\nСхваліть його перше підключення, коли CopyPaste запитає.\nУ налаштуваннях модуля задайте, що бачать інструменти, і відкликайте їх.\nНа Android інструменти ШІ підключаються через ваш комп’ютер.",
       "commands/connections/title": "Підключені інструменти",
       "commands/connections/description": "Переглядайте, обмежуйте й відкликайте підключені інструменти ШІ.",
       "commands/setup/title": "Підключити інструмент ШІ",
@@ -420,6 +431,7 @@
     "zh": {
       "title": "AI 工具",
       "description": "连接 AI 助手并控制它们可以查看的内容。",
+      "instructions": "在模块设置中打开“连接 AI 工具”。\n将显示的设置添加到 AI 工具中，然后重启该工具。\nCopyPaste 询问时，批准它的首次连接。\n在模块设置中设定工具可见的内容，并可撤销其访问。\n在 Android 上，AI 工具通过你的电脑连接。",
       "commands/connections/title": "已连接的工具",
       "commands/connections/description": "查看、限制和撤销已连接的 AI 工具。",
       "commands/setup/title": "连接 AI 工具",

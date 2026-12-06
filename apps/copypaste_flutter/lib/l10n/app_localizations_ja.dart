@@ -670,6 +670,27 @@ class AppLocalizationsJa extends AppLocalizations {
   String get platformFilesOnlyRegular => 'インポートできるのは通常のファイルのみです。';
 
   @override
+  String get platformFilePickerBusy => 'ファイル選択画面はすでに開いています。';
+
+  @override
+  String get platformFilePickerClosed => 'ファイル選択画面が閉じられました。';
+
+  @override
+  String get platformFolderSelectionFailed => 'フォルダを選択できませんでした。';
+
+  @override
+  String get platformFolderUnavailable => '選択したフォルダを使用できませんでした。';
+
+  @override
+  String get platformFileOverSizeLimit => 'ファイルが設定のサイズ上限を超えています。';
+
+  @override
+  String get platformFileReadFailed => 'ファイルを読み取れませんでした。アクセス権と空き容量を確認してください。';
+
+  @override
+  String get platformSelectedFilesUnreadable => '選択したファイルを読み取れませんでした。';
+
+  @override
   String get platformModulesUnavailable => 'このデバイスではモジュールを利用できません。';
 
   @override
@@ -677,6 +698,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get platformSmsAccessVerifyFailed => 'SMS へのアクセスを確認できませんでした。';
+
+  @override
+  String get platformSmsAppMissing => '先に CopyPaste SMS をインストールしてください。';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Shizuku を起動するか、ADB の設定コマンドを使用してください。';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'SMS へのアクセスが許可されませんでした。権限を確認するか、ADB で設定してください。';
+
+  @override
+  String get platformSmsAppDownloadFailed => 'CopyPaste SMS のダウンロードを開けませんでした。';
 
   @override
   String get platformUpdatesUnavailableHere => 'ここではアプリのアップデートを利用できません。';
@@ -697,6 +732,32 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get platformUpdateMacosUnsupported => 'この macOS 環境では自動アップデートできません。';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'ここでアップデートするには、署名済みの CopyPaste をインストールしてください。';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'ここでアップデートするには、書き込み可能な AppImage として CopyPaste をインストールしてください。';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'このアーキテクチャでは自動アップデートを利用できません。';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'このインストールには信頼できるパッケージの提供元がありません。';
+
+  @override
+  String get platformUpdatePackageSourceInvalid => 'このインストールのパッケージ情報が無効です。';
+
+  @override
+  String get platformUpdatePackageKitUnavailable => 'PackageKit サービスを利用できません。';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'このシステムの PackageKit はローカルパッケージをインストールできません。';
 
   @override
   String get platformUpdateStartFailed => 'CopyPaste はアップデートを開始できませんでした。';
@@ -2502,9 +2563,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingConfirm => '確認';
 
   @override
-  String get pairingAccept => '承認';
-
-  @override
   String get pairingJoinDevice => 'デバイスをペアリング';
 
   @override
@@ -2547,32 +2605,11 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingIdleDescription => 'デバイスを追加するには、ペアリングを開始してください。';
 
   @override
-  String get pairingProtectedUnavailableTitle => '保護されたペアリングを利用できません';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'このペアリングセッションは、専用の保護されたウインドウで開く必要があります。';
-
-  @override
-  String get pairingCancel => 'ペアリングをキャンセル';
-
-  @override
   String get pairingClose => 'ペアリングを閉じる';
-
-  @override
-  String get pairingOrEnterCode => 'またはペアリングコードを入力';
-
-  @override
-  String get pairingJoinSecurely => '安全にペアリング';
 
   @override
   String get pairingProtectedWaitingDescription =>
       'この保護されたウインドウで、QR コードを表示するか、QR コードをスキャンするか、ペアリングコードを入力してください。';
-
-  @override
-  String pairingExpiresInSeconds(int seconds) {
-    return '残り $seconds 秒';
-  }
 
   @override
   String get pairingInvalidQr => 'CopyPaste のペアリング用 QR コードをスキャンしてください。';
@@ -2710,6 +2747,166 @@ class AppLocalizationsJa extends AppLocalizations {
     );
     return '$_temp0を送信 · $_temp1を受信';
   }
+
+  @override
+  String get syncIssueVersionMismatchTitle => 'バージョンに互換性がありません';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      '両方のデバイスで CopyPaste をアップデートしてください。';
+
+  @override
+  String get syncIssueConnectionLostTitle => '接続が中断されました';
+
+  @override
+  String get syncIssueConnectionLostMessage => '同期の完了前に接続が切れました。';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle => 'セキュリティ保護された接続が中断されました';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage => '暗号化された接続を確認できませんでした。';
+
+  @override
+  String get syncIssueTimedOutTitle => 'デバイスが応答しません';
+
+  @override
+  String get syncIssueTimedOutMessage => 'デバイスが時間内に応答しませんでした。';
+
+  @override
+  String get syncIssueHistoryBusyTitle => '履歴が使用中です';
+
+  @override
+  String get syncIssueHistoryBusyMessage => '履歴が使用中です。同期は自動的に再試行されます。';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'リソースを利用できません';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'このデバイスで同期に必要なリソースを確保できませんでした。';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => '履歴を利用できません';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'このデバイスで履歴を読み取りまたは保存できませんでした。';
+
+  @override
+  String get syncIssueStorageFullTitle => 'ストレージがいっぱいです';
+
+  @override
+  String get syncIssueStorageFullMessage => '同期を続けるには、このデバイスの空き容量を増やしてください。';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle => 'ストレージへのアクセスが拒否されました';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'このデバイスで CopyPaste のストレージへのアクセスを許可し直してください。';
+
+  @override
+  String get syncIssueHistoryLockedTitle => '履歴がロックされています';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      '同期を続けるには、このデバイスの安全なストレージのロックを解除してください。';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => '履歴の整合性に問題があります';
+
+  @override
+  String get syncIssueHistoryCorruptMessage => 'このデバイスで履歴が整合性チェックに失敗しました。';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle => '履歴のバージョンに対応していません';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'この履歴には互換性のある CopyPaste のバージョンが必要です。';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle => '履歴データを開けません';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      '保存されたクリップボードデータを検証または開くことができませんでした。';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => '暗号化を利用できません';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      '安全なストレージでクリップボードデータを暗号化できませんでした。';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle => 'デバイスグループを利用できません';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'ペアリングしたデバイスのグループを読み取りまたは保存できませんでした。';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'デバイスグループが拒否されました';
+
+  @override
+  String get syncIssueMembershipRejectedMessage => 'デバイスグループの更新を確認できませんでした。';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => '無効なデータを受信しました';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage => 'このデバイスからのデータを検証できませんでした。';
+
+  @override
+  String get syncIssueProtocolLimitTitle => '同期の上限を超えました';
+
+  @override
+  String get syncIssueProtocolLimitMessage => 'このデバイスのデータが同期の上限を超えています。';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle => '同期データを準備できません';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'このデバイスでクリップを同期用に準備できませんでした。';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'クリップがサイズ上限を超えています';
+
+  @override
+  String get syncIssueItemsTooLargeMessage => 'これらのクリップは同期のサイズ上限を超えています。';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => '一部のクリップを利用できません';
+
+  @override
+  String get syncIssueItemsUnavailableMessage => '要求した一部のクリップが送信されませんでした。';
+
+  @override
+  String get syncIssueItemsRejectedTitle => '一部のクリップの検証に失敗しました';
+
+  @override
+  String get syncIssueItemsRejectedMessage => '一部のクリップを検証できませんでした。';
+
+  @override
+  String get syncIssueClockSkewTitle => 'デバイスの時刻を確認してください';
+
+  @override
+  String get syncIssueClockSkewMessage => '一部のクリップが未来の日時です。両方の時計を確認してください。';
+
+  @override
+  String get syncIssueMorePendingTitle => '保留中のクリップがあります';
+
+  @override
+  String get syncIssueMorePendingMessage => '次のバッチを待っています。';
+
+  @override
+  String get syncIssueUnknownFailureTitle => '同期が中断されました';
+
+  @override
+  String get syncIssueUnknownFailureMessage => '同期が完了しませんでした。原因は報告されていません。';
 
   @override
   String syncHeaderSemanticsLabel(String status) {
@@ -3864,7 +4061,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get modulesSmsReady =>
-      'アクセスの準備ができました。新しいコードのコピーを開始するには、SMS Codes を有効にしてください。';
+      'アクセスの準備ができました。新しいコードのコピーを開始するには、SMS コードを有効にしてください。';
 
   @override
   String get modulesSmsAllowAccess =>
@@ -3874,7 +4071,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get modulesSmsNotification => 'SMS の通知';
 
   @override
-  String get modulesSmsNotificationDescription => 'SMS Codes の実行中に必要です';
+  String get modulesSmsNotificationDescription => 'SMS コードの実行中に必要です';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -4041,7 +4238,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get modulesSmsAllowNotifications =>
-      'SMS Codes をバックグラウンドで動作させ続けるには、通知を許可してください。';
+      'SMS コードをバックグラウンドで動作させ続けるには、通知を許可してください。';
 
   @override
   String get modulesSmsNotGranted => 'SMS へのアクセスが許可されませんでした。';
@@ -5119,6 +5316,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get quickAccessWidgetKeywords => 'ホーム画面 ウィジェット ランチャー 最近';
 
   @override
+  String get quickAccessShareTargetTitle => '共有メニューの Paste Queue';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'テキストや画像を共有するときに「貼り付けキューに追加」を表示します。';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      '共有 メニュー 送信 キュー 貼り付け paste queue 追加';
+
+  @override
   String get snippetsClipTooLarge => '256 KB を超えるため、このクリップは読み取り専用で開きます。';
 
   @override
@@ -5482,12 +5690,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': '行',
-      'bytes': 'バイト',
-      'other': '文字',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 行',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count バイト',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 文字',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5585,6 +5808,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': '保存しない',
       'mark_secret': 'シークレットにする',
+      'hide_from_integrations': '連携から隠す',
       'delete_after': '次の時間後に削除',
       'add_tags': 'タグを追加',
       'transform': '変換',
@@ -5773,6 +5997,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulesTraceSecret => 'シークレットとして保存';
 
   @override
+  String get rulesTraceHidden => '連携から非表示';
+
+  @override
   String rulesTraceExpires(String duration) {
     return '$duration後に削除';
   }
@@ -5791,11 +6018,19 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulesTraceOutput => '変換後のテキスト';
 
   @override
+  String get rulesTraceMatches => '一致したテキスト';
+
+  @override
   String get rulesPreviewTitle => '既存のクリップに適用';
 
   @override
   String rulesPreviewRunning(int count) {
-    return '最新の $count 件のクリップを確認しています…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '最新の $count 件のクリップを確認しています…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5832,6 +6067,16 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件が連携から非表示になります',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String rulesPreviewExpiring(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5853,7 +6098,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return '確認したのは最新の $count 件のクリップだけです。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '確認したのは最新の $count 件のクリップだけです。',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5977,6 +6227,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get historyActionKeep => '保持';
 
   @override
+  String get historyActionHideFromIntegrations => '連携から隠す';
+
+  @override
+  String get historyActionShowToIntegrations => '連携に表示';
+
+  @override
   String get historyNewClip => '新規クリップ';
 
   @override
@@ -6001,6 +6257,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'このクリップを保持できませんでした。';
+
+  @override
+  String get historyIntegrationsFailed => '連携から見える内容を変更できませんでした。';
 
   @override
   String get historyExplainFailed => '説明を読み込めませんでした。';
@@ -6538,6 +6797,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get modulesDetails => '詳細';
+
+  @override
+  String get modulesDetailsInstructions => '使い方';
 
   @override
   String get modulesDetailsFeatures => '追加される機能';

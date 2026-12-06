@@ -30,9 +30,6 @@ uuid.workspace = true
 image.workspace = true
 qrcode.workspace = true
 zeroize.workspace = true
-# A stable, pathless digest names the per-data-directory socket.
-sha2.workspace = true
-hex.workspace = true
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 copypaste-source-app = { path = "../copypaste-source-app" }

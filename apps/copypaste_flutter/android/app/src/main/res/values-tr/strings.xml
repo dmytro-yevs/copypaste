@@ -15,6 +15,4 @@
     <string name="chooser_open_file">CopyPaste dosyasını aç</string>
     <string name="pairing_invalid_qr">Bir CopyPaste eşleme QR kodu tarayın.</string>
     <string name="pairing_scanner_unavailable">Google tarayıcı açılamadı. Bunun yerine eşleme kodunu girin.</string>
-    <string name="files_read_failed">Seçilen dosya okunamadı. Dosya erişimini ve kullanılabilir disk alanını kontrol edin.</string>
-    <string name="files_picker_closed">Dosya seçici kapatıldı.</string>
 </resources>

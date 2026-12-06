@@ -20,6 +20,22 @@ pub fn relocate(canonical: &std::path::Path, dir: &std::path::Path) -> PathBuf {
         .file_name()
         .map_or_else(|| canonical.to_path_buf(), |name| dir.join(name))
 }
+/// The command-line tool installed beside this daemon, which modules name in
+/// their setup text. `None` inside an AppImage, whose mount point changes on
+/// every launch.
+pub fn bundled_cli() -> Option<PathBuf> {
+    if std::env::var_os("APPIMAGE").is_some() {
+        return None;
+    }
+    let exe = std::env::current_exe().ok()?;
+    let cli = exe.with_file_name(if cfg!(windows) {
+        "copypaste-cli.exe"
+    } else {
+        "copypaste-cli"
+    });
+    cli.is_file().then_some(cli)
+}
+
 /// A startup failure that has a fixed sentence holds the socket instead of
 /// exiting, so the app hears the condition rather than inferring a crash.
 ///

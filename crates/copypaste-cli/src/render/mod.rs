@@ -7,10 +7,16 @@
 //! This file holds the tables — a row per record — and the two string helpers
 //! every one of them uses. [`service`] holds the key/value blocks.
 
+mod library;
 mod service;
 
+pub use library::{
+    backups_table, pipelines_table, queue_text, rule_trace_text, rules_table, storage_text,
+    tags_table, transforms_table,
+};
 pub use service::{
-    cloud_status_text, cloud_sync_text, config_text, event_text, export_summary, status_text,
+    cloud_status_text, cloud_sync_text, config_text, event_text, export_summary,
+    runtime_event_text, status_text,
 };
 
 use comfy_table::{presets, ContentArrangement, Table};
@@ -204,8 +210,8 @@ pub fn peers_table(peers: &[PeerInfo], now_ms: i64, empty: &str) -> String {
 pub fn discovered_table(devices: &[DiscoveredDevice], now_ms: i64, empty: &str) -> String {
     if devices.is_empty() {
         return format!(
-            "{empty}\n\nPair with an address instead: copypaste pair create, then \
-             copypaste pair join CODE --addr HOST:PORT on the other device."
+            "{empty}\n\nPair with an address instead: copypaste-cli pair create, then \
+             copypaste-cli pair join CODE --addr HOST:PORT on the other device."
         );
     }
 
@@ -289,7 +295,7 @@ pub fn pairing_text(pairing: &PairingInviteData) -> String {
     lines.push(String::new());
     lines.push("On the other device, run:".to_string());
     lines.push(format!(
-        "  copypaste pair join {} --addr {}",
+        "  copypaste-cli pair join {} --addr {}",
         pairing.code,
         pairing.listen_addr.as_deref().unwrap_or("HOST:PORT")
     ));
@@ -619,7 +625,7 @@ mod tests {
         assert!(text.contains("secret"), "{text}");
         // The command to run on the other device must be copy-pasteable whole.
         assert!(
-            text.contains("copypaste pair join ABCD-EFGH-JKMN --addr 192.168.1.24:47654"),
+            text.contains("copypaste-cli pair join ABCD-EFGH-JKMN --addr 192.168.1.24:47654"),
             "{text}"
         );
     }

@@ -1288,6 +1288,48 @@ abstract class AppLocalizations {
   /// **'Only regular files can be imported.'**
   String get platformFilesOnlyRegular;
 
+  /// Error shown when the user opens the system file picker while it is already open.
+  ///
+  /// In en, this message translates to:
+  /// **'The file picker is already open.'**
+  String get platformFilePickerBusy;
+
+  /// Error shown when the system file picker closed before the user chose a file.
+  ///
+  /// In en, this message translates to:
+  /// **'The file picker was closed.'**
+  String get platformFilePickerClosed;
+
+  /// Error shown when the system folder picker cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t select a folder.'**
+  String get platformFolderSelectionFailed;
+
+  /// Error shown when the app cannot keep access to the folder the user chose.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t use the selected folder.'**
+  String get platformFolderUnavailable;
+
+  /// Error shown when a chosen file is larger than the maximum file size set in Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'The file is over the size limit set in Settings.'**
+  String get platformFileOverSizeLimit;
+
+  /// Error shown when a chosen file cannot be copied into the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the file. Check file access and free space.'**
+  String get platformFileReadFailed;
+
+  /// Error shown when the details of the files the user chose cannot be read.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read the selected files.'**
+  String get platformSelectedFilesUnreadable;
+
   /// Error when optional modules are not supported on this processor architecture.
   ///
   /// In en, this message translates to:
@@ -1305,6 +1347,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t verify SMS access.'**
   String get platformSmsAccessVerifyFailed;
+
+  /// Error shown when SMS access is set up before the companion app is installed. CopyPaste SMS is an app name.
+  ///
+  /// In en, this message translates to:
+  /// **'Install CopyPaste SMS first.'**
+  String get platformSmsAppMissing;
+
+  /// Error shown when SMS access needs Shizuku but it is not running. Shizuku and ADB are tool names.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Shizuku, or use the ADB setup commands.'**
+  String get platformSmsShizukuUnavailable;
+
+  /// Error shown when Android did not grant SMS access to the companion app. ADB is a tool name.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS access wasn\'t granted. Check permissions or use ADB setup.'**
+  String get platformSmsAccessDenied;
+
+  /// Error shown when the download page of the companion app cannot be opened. CopyPaste SMS is an app name.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the CopyPaste SMS download.'**
+  String get platformSmsAppDownloadFailed;
 
   /// Update error on an operating system without application update support.
   ///
@@ -1341,6 +1407,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This macOS installation can\'t update automatically.'**
   String get platformUpdateMacosUnsupported;
+
+  /// Shown when automatic updates are unavailable because the installed Windows build is not signed.
+  ///
+  /// In en, this message translates to:
+  /// **'Install a signed CopyPaste release to update it here.'**
+  String get platformUpdateUnsignedInstallation;
+
+  /// Shown when automatic updates are unavailable because the Linux AppImage cannot be replaced. AppImage is a package format name.
+  ///
+  /// In en, this message translates to:
+  /// **'Install CopyPaste as a writable AppImage to update it here.'**
+  String get platformUpdateAppImageNotWritable;
+
+  /// Shown when the Linux build's processor architecture has no update packages.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic updates aren\'t available for this architecture.'**
+  String get platformUpdateArchitectureUnsupported;
+
+  /// Shown when the Linux installation did not come from a trusted CopyPaste package, so it cannot update itself.
+  ///
+  /// In en, this message translates to:
+  /// **'This installation has no trusted package source.'**
+  String get platformUpdatePackageSourceMissing;
+
+  /// Shown when the package details recorded for the Linux installation cannot be trusted.
+  ///
+  /// In en, this message translates to:
+  /// **'This installation\'s package details are invalid.'**
+  String get platformUpdatePackageSourceInvalid;
+
+  /// Shown when Linux updates need the PackageKit system service and it cannot be reached. PackageKit is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'The PackageKit service is unavailable.'**
+  String get platformUpdatePackageKitUnavailable;
+
+  /// Shown when the PackageKit service on Linux cannot install a downloaded package file. PackageKit is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'PackageKit can\'t install local packages on this system.'**
+  String get platformUpdatePackageKitUnsupported;
 
   /// Update error when installing a downloaded update cannot start. CopyPaste is the product name.
   ///
@@ -4486,12 +4594,6 @@ abstract class AppLocalizations {
   /// **'Confirm'**
   String get pairingConfirm;
 
-  /// Verb. Button in the protected pairing window that accepts the pairing after comparing verification codes.
-  ///
-  /// In en, this message translates to:
-  /// **'Accept'**
-  String get pairingAccept;
-
   /// Button that pairs with another device using the entered code and address.
   ///
   /// In en, this message translates to:
@@ -4576,53 +4678,17 @@ abstract class AppLocalizations {
   /// **'Start pairing to add a device.'**
   String get pairingIdleDescription;
 
-  /// Error title when the screen-capture-protected pairing window cannot be used.
-  ///
-  /// In en, this message translates to:
-  /// **'Protected pairing is unavailable'**
-  String get pairingProtectedUnavailableTitle;
-
-  /// Error message when the screen-capture-protected pairing window cannot be used.
-  ///
-  /// In en, this message translates to:
-  /// **'This pairing session must open in a dedicated protected window.'**
-  String get pairingProtectedUnavailableMessage;
-
-  /// Button in the protected pairing window that stops the pairing.
-  ///
-  /// In en, this message translates to:
-  /// **'Cancel pairing'**
-  String get pairingCancel;
-
   /// Screen reader label of the button that closes the pairing panel on the Devices screen; closing also stops a pairing in progress.
   ///
   /// In en, this message translates to:
   /// **'Close pairing'**
   String get pairingClose;
 
-  /// Heading in the protected pairing window above the field for typing a pairing code instead of scanning.
-  ///
-  /// In en, this message translates to:
-  /// **'Or enter a pairing code'**
-  String get pairingOrEnterCode;
-
-  /// Button in the protected pairing window that pairs using the typed code.
-  ///
-  /// In en, this message translates to:
-  /// **'Pair securely'**
-  String get pairingJoinSecurely;
-
   /// Description in the protected pairing window while waiting for the user to choose a pairing method.
   ///
   /// In en, this message translates to:
   /// **'Reveal a QR code, scan one, or enter a pairing code in this protected window.'**
   String get pairingProtectedWaitingDescription;
-
-  /// Badge with the time left before the pairing code expires; 's' is the abbreviation for seconds.
-  ///
-  /// In en, this message translates to:
-  /// **'Expires in {seconds}s'**
-  String pairingExpiresInSeconds(int seconds);
 
   /// Error when the scanned QR code is not a pairing code. CopyPaste is the product name.
   ///
@@ -4809,6 +4875,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sent {sent, plural, =1{1 clip} other{{sent} clips}} · Received {received, plural, =1{1 clip} other{{received} clips}}'**
   String syncLogClipsTransferred(int sent, int received);
+
+  /// Title of the synchronization problem 'VersionMismatch' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Incompatible versions'**
+  String get syncIssueVersionMismatchTitle;
+
+  /// Explanation of the synchronization problem 'VersionMismatch' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Update CopyPaste on both devices.'**
+  String get syncIssueVersionMismatchMessage;
+
+  /// Title of the synchronization problem 'ConnectionLost' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection interrupted'**
+  String get syncIssueConnectionLostTitle;
+
+  /// Explanation of the synchronization problem 'ConnectionLost' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection ended before sync finished.'**
+  String get syncIssueConnectionLostMessage;
+
+  /// Title of the synchronization problem 'SecureChannelInterrupted' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure connection interrupted'**
+  String get syncIssueSecureChannelInterruptedTitle;
+
+  /// Explanation of the synchronization problem 'SecureChannelInterrupted' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'The encrypted connection couldn\'t be verified.'**
+  String get syncIssueSecureChannelInterruptedMessage;
+
+  /// Title of the synchronization problem 'TimedOut' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Device didn\'t respond'**
+  String get syncIssueTimedOutTitle;
+
+  /// Explanation of the synchronization problem 'TimedOut' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'The device didn\'t respond in time.'**
+  String get syncIssueTimedOutMessage;
+
+  /// Title of the synchronization problem 'HistoryBusy' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History is busy'**
+  String get syncIssueHistoryBusyTitle;
+
+  /// Explanation of the synchronization problem 'HistoryBusy' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'History is busy. Sync will retry automatically.'**
+  String get syncIssueHistoryBusyMessage;
+
+  /// Title of the synchronization problem 'ResourcesUnavailable' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Resources unavailable'**
+  String get syncIssueResourcesUnavailableTitle;
+
+  /// Explanation of the synchronization problem 'ResourcesUnavailable' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'This device couldn\'t allocate resources for sync.'**
+  String get syncIssueResourcesUnavailableMessage;
+
+  /// Title of the synchronization problem 'HistoryUnavailable' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History unavailable'**
+  String get syncIssueHistoryUnavailableTitle;
+
+  /// Explanation of the synchronization problem 'HistoryUnavailable' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read or save history on this device.'**
+  String get syncIssueHistoryUnavailableMessage;
+
+  /// Title of the synchronization problem 'StorageFull' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage full'**
+  String get syncIssueStorageFullTitle;
+
+  /// Explanation of the synchronization problem 'StorageFull' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Free up storage on this device to keep syncing.'**
+  String get syncIssueStorageFullMessage;
+
+  /// Title of the synchronization problem 'StoragePermissionDenied' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage access denied'**
+  String get syncIssueStoragePermissionDeniedTitle;
+
+  /// Explanation of the synchronization problem 'StoragePermissionDenied' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore CopyPaste\'s storage access on this device.'**
+  String get syncIssueStoragePermissionDeniedMessage;
+
+  /// Title of the synchronization problem 'HistoryLocked' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History locked'**
+  String get syncIssueHistoryLockedTitle;
+
+  /// Explanation of the synchronization problem 'HistoryLocked' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock secure storage on this device to keep syncing.'**
+  String get syncIssueHistoryLockedMessage;
+
+  /// Title of the synchronization problem 'HistoryCorrupt' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History integrity problem'**
+  String get syncIssueHistoryCorruptTitle;
+
+  /// Explanation of the synchronization problem 'HistoryCorrupt' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'History failed an integrity check on this device.'**
+  String get syncIssueHistoryCorruptMessage;
+
+  /// Title of the synchronization problem 'HistoryIncompatible' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History version unsupported'**
+  String get syncIssueHistoryIncompatibleTitle;
+
+  /// Explanation of the synchronization problem 'HistoryIncompatible' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'This history needs a compatible CopyPaste version.'**
+  String get syncIssueHistoryIncompatibleMessage;
+
+  /// Title of the synchronization problem 'LocalPayloadInvalid' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History data can\'t be opened'**
+  String get syncIssueLocalPayloadInvalidTitle;
+
+  /// Explanation of the synchronization problem 'LocalPayloadInvalid' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored clipboard data couldn\'t be verified or opened.'**
+  String get syncIssueLocalPayloadInvalidMessage;
+
+  /// Title of the synchronization problem 'EncryptionUnavailable' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption unavailable'**
+  String get syncIssueEncryptionUnavailableTitle;
+
+  /// Explanation of the synchronization problem 'EncryptionUnavailable' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure storage couldn\'t encrypt clipboard data.'**
+  String get syncIssueEncryptionUnavailableMessage;
+
+  /// Title of the synchronization problem 'MembershipUnavailable' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Device group unavailable'**
+  String get syncIssueMembershipUnavailableTitle;
+
+  /// Explanation of the synchronization problem 'MembershipUnavailable' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read or save the paired device group.'**
+  String get syncIssueMembershipUnavailableMessage;
+
+  /// Title of the synchronization problem 'MembershipRejected' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Device group rejected'**
+  String get syncIssueMembershipRejectedTitle;
+
+  /// Explanation of the synchronization problem 'MembershipRejected' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'The device group update couldn\'t be verified.'**
+  String get syncIssueMembershipRejectedMessage;
+
+  /// Title of the synchronization problem 'InvalidPeerData' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid data received'**
+  String get syncIssueInvalidPeerDataTitle;
+
+  /// Explanation of the synchronization problem 'InvalidPeerData' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from this device couldn\'t be validated.'**
+  String get syncIssueInvalidPeerDataMessage;
+
+  /// Title of the synchronization problem 'ProtocolLimit' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync limit exceeded'**
+  String get syncIssueProtocolLimitTitle;
+
+  /// Explanation of the synchronization problem 'ProtocolLimit' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from this device exceeds sync limits.'**
+  String get syncIssueProtocolLimitMessage;
+
+  /// Title of the synchronization problem 'LocalProtocolError' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync data couldn\'t be prepared'**
+  String get syncIssueLocalProtocolErrorTitle;
+
+  /// Explanation of the synchronization problem 'LocalProtocolError' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'This device couldn\'t prepare clips for sync.'**
+  String get syncIssueLocalProtocolErrorMessage;
+
+  /// Title of the synchronization problem 'ItemsTooLarge' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips exceed the size limit'**
+  String get syncIssueItemsTooLargeTitle;
+
+  /// Explanation of the synchronization problem 'ItemsTooLarge' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'These clips exceed the sync size limit.'**
+  String get syncIssueItemsTooLargeMessage;
+
+  /// Title of the synchronization problem 'ItemsUnavailable' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Some clips are unavailable'**
+  String get syncIssueItemsUnavailableTitle;
+
+  /// Explanation of the synchronization problem 'ItemsUnavailable' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Some requested clips weren\'t sent.'**
+  String get syncIssueItemsUnavailableMessage;
+
+  /// Title of the synchronization problem 'ItemsRejected' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Some clips failed validation'**
+  String get syncIssueItemsRejectedTitle;
+
+  /// Explanation of the synchronization problem 'ItemsRejected' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Some clips couldn\'t be validated.'**
+  String get syncIssueItemsRejectedMessage;
+
+  /// Title of the synchronization problem 'ClockSkew' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Check device time'**
+  String get syncIssueClockSkewTitle;
+
+  /// Explanation of the synchronization problem 'ClockSkew' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Some clips are dated in the future. Check both clocks.'**
+  String get syncIssueClockSkewMessage;
+
+  /// Title of the synchronization problem 'MorePending' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'More clips pending'**
+  String get syncIssueMorePendingTitle;
+
+  /// Explanation of the synchronization problem 'MorePending' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the next batch.'**
+  String get syncIssueMorePendingMessage;
+
+  /// Title of the synchronization problem 'UnknownFailure' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync interrupted'**
+  String get syncIssueUnknownFailureTitle;
+
+  /// Explanation of the synchronization problem 'UnknownFailure' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync attempt didn\'t finish. No cause was reported.'**
+  String get syncIssueUnknownFailureMessage;
 
   /// Screen reader label of the header button that opens synchronization details; {status} is the current synchronization status.
   ///
@@ -8931,6 +9297,24 @@ abstract class AppLocalizations {
   /// **'home screen widget launcher recent'**
   String get quickAccessWidgetKeywords;
 
+  /// Setting row title: whether the Android Share menu offers Add to Paste Queue. Keep 'Paste Queue' as the feature name.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste Queue in Share menu'**
+  String get quickAccessShareTargetTitle;
+
+  /// Setting row description; quote the Android share entry label 'Add to Paste Queue' as it appears in this language.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows Add to Paste Queue when you share text or images.'**
+  String get quickAccessShareTargetDescription;
+
+  /// Space-separated search keywords for the Share menu row; translate and add local synonyms.
+  ///
+  /// In en, this message translates to:
+  /// **'share sheet menu send paste queue add'**
+  String get quickAccessShareTargetKeywords;
+
   /// Notice in the clip editor for clips over 256 KB.
   ///
   /// In en, this message translates to:
@@ -9444,7 +9828,7 @@ abstract class AppLocalizations {
   /// A size with its unit in a rule summary.
   ///
   /// In en, this message translates to:
-  /// **'{count} {unit, select, lines{lines} bytes{bytes} other{characters}}'**
+  /// **'{unit, select, lines{{count, plural, =1{1 line} other{{count} lines}}} bytes{{count, plural, =1{1 byte} other{{count} bytes}}} other{{count, plural, =1{1 character} other{{count} characters}}}}'**
   String rulesSizeValue(int count, String unit);
 
   /// A content type a condition can match.
@@ -9540,7 +9924,7 @@ abstract class AppLocalizations {
   /// Name of a rule action.
   ///
   /// In en, this message translates to:
-  /// **'{type, select, dont_save{Don\'t save} mark_secret{Mark as secret} delete_after{Delete after} add_tags{Add tags} transform{Transform} other{Unknown action}}'**
+  /// **'{type, select, dont_save{Don\'t save} mark_secret{Mark as secret} hide_from_integrations{Hide from integrations} delete_after{Delete after} add_tags{Add tags} transform{Transform} other{Unknown action}}'**
   String rulesActionType(String type);
 
   /// Why an action cannot be added to the rule.
@@ -9759,6 +10143,12 @@ abstract class AppLocalizations {
   /// **'Saved as secret'**
   String get rulesTraceSecret;
 
+  /// Rule test result line: modules that read history, such as connected AI tools, will not see the clip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from integrations'**
+  String get rulesTraceHidden;
+
   /// Trace result: the copy is deleted after a duration.
   ///
   /// In en, this message translates to:
@@ -9783,6 +10173,12 @@ abstract class AppLocalizations {
   /// **'Transformed text'**
   String get rulesTraceOutput;
 
+  /// Rule test heading over the tested sample, with the parts that text conditions matched highlighted.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched text'**
+  String get rulesTraceMatches;
+
   /// Title of the dialog that previews and applies a rule to existing items.
   ///
   /// In en, this message translates to:
@@ -9792,7 +10188,7 @@ abstract class AppLocalizations {
   /// Shown while the preview checks recent clips.
   ///
   /// In en, this message translates to:
-  /// **'Checking the latest {count} clips…'**
+  /// **'{count, plural, =1{Checking the latest clip…} other{Checking the latest {count} clips…}}'**
   String rulesPreviewRunning(int count);
 
   /// Preview result when no recent clip matches.
@@ -9819,6 +10215,12 @@ abstract class AppLocalizations {
   /// **'{count, plural, =1{1 would be marked secret} other{{count} would be marked secret}}'**
   String rulesPreviewSecret(int count);
 
+  /// Preview effect: clips that applying would hide from modules that read history, such as connected AI tools.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 would be hidden from integrations} other{{count} would be hidden from integrations}}'**
+  String rulesPreviewHidden(int count);
+
   /// Preview effect: clips that applying would give a deletion time.
   ///
   /// In en, this message translates to:
@@ -9834,7 +10236,7 @@ abstract class AppLocalizations {
   /// Preview note: older clips past the limit were not checked.
   ///
   /// In en, this message translates to:
-  /// **'Only the latest {count} clips were checked.'**
+  /// **'{count, plural, =1{Only the latest clip was checked.} other{Only the latest {count} clips were checked.}}'**
   String rulesPreviewTruncated(int count);
 
   /// Preview list note: more matching clips than the list shows.
@@ -10005,6 +10407,18 @@ abstract class AppLocalizations {
   /// **'Keep'**
   String get historyActionKeep;
 
+  /// History clip action that hides the clip from modules that read history, such as connected AI tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide from integrations'**
+  String get historyActionHideFromIntegrations;
+
+  /// History clip action that lets modules that read history, such as connected AI tools, see a hidden clip again.
+  ///
+  /// In en, this message translates to:
+  /// **'Show to integrations'**
+  String get historyActionShowToIntegrations;
+
   /// Button and tooltip that opens the editor for a new clip the user types.
   ///
   /// In en, this message translates to:
@@ -10040,6 +10454,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t keep this clip.'**
   String get historyKeepFailed;
+
+  /// Error toast when hiding a clip from integrations, or showing it to them again, failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change what integrations see.'**
+  String get historyIntegrationsFailed;
 
   /// Error shown when the content-rule explanation of a clip could not be loaded.
   ///
@@ -10940,6 +11360,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Details'**
   String get modulesDetails;
+
+  /// Module details drawer: heading above the module's setup and usage steps
+  ///
+  /// In en, this message translates to:
+  /// **'How to use'**
+  String get modulesDetailsInstructions;
 
   /// Module details drawer: Features
   ///

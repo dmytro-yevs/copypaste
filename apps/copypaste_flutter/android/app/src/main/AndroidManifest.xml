@@ -121,13 +121,6 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".PairingPresentationActivity"
-            android:exported="false"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".ClipboardFloatingActivity"
             android:exported="false"
             android:excludeFromRecents="true"

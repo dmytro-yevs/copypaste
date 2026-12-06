@@ -89,11 +89,11 @@ void main() {
     await expectLater(access.smsState(), throwsA(isA<ModulesException>()));
   });
 
-  test('native grant refusal preserves its actionable explanation', () async {
+  test('native grant refusal reads as its localized explanation', () async {
     messenger.setMockMethodCallHandler(sms, (_) async {
       throw PlatformException(
         code: 'sms_access_denied',
-        message: 'SMS access was not granted. Use ADB setup.',
+        message: 'Native text never reaches the user.',
       );
     });
     await expectLater(
@@ -102,7 +102,7 @@ void main() {
         isA<ModulesException>().having(
           (error) => error.message,
           'message',
-          contains('Use ADB setup'),
+          "SMS access wasn't granted. Check permissions or use ADB setup.",
         ),
       ),
     );

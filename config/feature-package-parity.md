@@ -31,8 +31,8 @@ Every row below still needs native verification on macOS, Windows and Android (p
 | Entry point | macOS | Windows | Android |
 |---|---|---|---|
 | Start or stop Collecting | Global hotkey (⌃⌘C bound by default); queue drawer from the header action; Quick Paste Queue tab; menu bar row opens the drawer | Hotkey **unbound** by default, with a "Set shortcuts" prompt (decision P2); drawer; Quick Paste Queue tab; tray row opens the drawer | IME Queue tab (Collect); app queue drawer (header action). Tile long-press: not provided (decision A3) |
-| Add specific items | History multi-select and row menu, keeping selection order; Quick Paste Mod+Shift+Q; snippet "Add to queue" | Same as macOS | History (inspector drawer and bulk selection); IME module tab "Add to queue" (the delivered text is queued as a stored copy; a secret one stays masked); text-selection "Add to Paste Queue"; Share sheet |
-| Paste next | Global hotkey ⌃⌘V; Quick Paste Queue tab. The main-window drawer only copies (see 7.4) | Hotkey unbound by default; Quick Paste Queue tab | IME "Insert next". **G**: widget "Copy next" (decision P4) is not implemented. Tile "Copy next": Dev (decision A3) |
+| Add specific items | History multi-select and row menu, keeping selection order; Quick Paste Mod+Shift+Q; snippet "Add to queue" | Same as macOS | History (inspector drawer and bulk selection); IME module tab "Add to queue" (the delivered text is queued as a stored copy; a secret one stays masked); text-selection "Add to Paste Queue"; Share sheet (Quick access setting turns this entry off) |
+| Paste next | Global hotkey ⌃⌘V; Quick Paste Queue tab; main-window drawer, which hides to the tray and pastes into the app used before (copies while Accessibility is missing or when Paste next copies only) | Hotkey unbound by default; Quick Paste Queue tab; main-window drawer, as on macOS (without a tray the window stays and copies) | IME "Insert next"; the app queue drawer copies, since Android has no previous app to paste into. **G**: widget "Copy next" (decision P4) is not implemented. Tile "Copy next": Dev (decision A3) |
 | Paste all | Quick Paste Queue tab; queue drawer | Same | IME Queue tab; app queue drawer |
 | Manage (reorder, edit, remove, Reverse, separator) | Queue drawer and Quick Paste Queue tab | Same | IME Queue tab (drag handles, move actions) and app queue drawer |
 | Floating mini panel | X (decision P3) | X | — |
@@ -87,12 +87,12 @@ AI tools are not part of the core app. They ship as the optional `copypaste.ai-t
 | Entry point | macOS | Windows | Linux | Android |
 |---|---|---|---|---|
 | Settings → Modules → AI Tools: exposure policy, connected tools, activity, connection instructions | Yes | Yes | Yes | Yes, management only |
-| MCP server (`copypaste module connect copypaste.ai-tools mcp`) | Yes | Yes | Yes | No endpoint; served through a computer |
+| MCP server (`copypaste-cli module connect copypaste.ai-tools mcp`) | Yes | Yes | Yes | No endpoint; served through a computer |
 | First-use and read-volume approval | Host prompt | Host prompt | Host prompt | — |
 
 MCP acceptance criteria have not been re-established for the module, and native evidence is pending on every platform.
 
-Core keeps only a neutral hook for such a module: the synced per-clip flag `hidden_from_integrations` and the `hide_from_integrations` rule action. The app shows neither while no integration module is installed. Built-in rules only mark detected credentials and payment cards secret; secret clips are excluded from any integration.
+Core keeps only a neutral hook for such a module: the synced per-clip flag `hidden_from_integrations` and the `hide_from_integrations` rule action. On every platform the content-rules editor offers the action, and History offers "Hide from integrations" for one clip (inspector and row menu) while an enabled module has `history_read`; masked clips, which no integration sees, do not offer it. The module host filters every history read (`HistoryQuery`, `HistoryGet`, `HistoryFacets`) and every item a module pins or copies by the flag, whether the user or a rule set it, in the desktop daemon and the Android runtime alike, so AI Tools and any other module never see such a clip. `ClipboardRead` answers what is on the clipboard now, as any app can read it, and is not filtered. Built-in rules only mark detected credentials and payment cards secret; secret clips are excluded from any integration.
 
 ## 2. Acceptance-criteria status
 
@@ -161,7 +161,7 @@ The owning work package (WP) follows the plan's section 8.
 | 45, 46 | U | No network crate in the transform dependency tree; log assertions |
 | 47 | N | Screen readers (T6, A2) |
 | Desktop selection hotkey and Services | X | Decision T2 |
-| CLI `copypaste transform` | X | Decision T4 |
+| CLI `copypaste-cli transform` | U | `list`, `pipelines` and `run`, which prints the result and copies or saves nothing (replaces the decision T4 exclusion) |
 | Tier 2 transforms | X | Decision T1 |
 
 ### 2.4 Content Rules (spec section 7)
@@ -174,7 +174,7 @@ The owning work package (WP) follows the plan's section 8.
 | 4–7, 9–12, 33 | U | R1 engine |
 | 8 | X | "Move to collection" removed (decision R3) |
 | 13 | U + N | R1 on the host; Android runs the same crate |
-| 14 | U + Dev | Per-condition trace and transformed output (R4, R5). Regex match highlighting is missing: the IPC has no match ranges |
+| 14 | U + Dev | Per-condition trace, the tested sample with its matches highlighted, and transformed output (R4, R5). `Test` replies carry at most 64 match ranges in UTF-16 code units |
 | 15, 16, 29–32 | U | R4 |
 | 19, 22, 23, 25, 27 | U | R3 |
 | 20 | U + N | Purge within 5 s of wake (RUN-107) |
@@ -242,7 +242,7 @@ Un-hiding a clip from integrations (`ClipOp::SetHiddenFromIntegrations { hidden:
 - Linux (weaker): the canonical `/proc/<pid>/exe` path must equal the installed app binary. It is path-based, has no signature, and pid reuse is possible between capture and check.
 - Unsigned development builds: only in debug builds with an unsigned daemon, a peer whose path is the development app path is accepted.
 
-Choosing where cloud sync sends history is also accepted only from the app: `CloudSetEndpoint`, `CloudSignIn`, `CloudSignUp`, `CloudChangePassphrase`, and a module `Invoke` of the Supabase provider's `sign-in`, `sign-up` and `change-passphrase` commands. Otherwise any local client could point sync at a Supabase project or account it controls. The CLI no longer signs in or sets a sync passphrase and directs the user to the app. `ModuleHost::request` and the runtime's cloud dispatch refuse privileged operations to other callers themselves, so the rule does not depend on the daemon's socket gate alone.
+Choosing where cloud sync sends history is also accepted only from the app: the Supabase Sync module's `url` and `anon_key` preferences (module preference changes are app-only), `CloudSignIn`, `CloudSignUp`, `CloudChangePassphrase`, and a module `Invoke` of the Supabase provider's `sign-in`, `sign-up` and `change-passphrase` commands. Otherwise any local client could point sync at a Supabase project or account it controls. The CLI no longer signs in or sets a sync passphrase and directs the user to the app. `ModuleHost::request` and the runtime's cloud dispatch refuse privileged operations to other callers themselves, so the rule does not depend on the daemon's socket gate alone.
 
 `Method::policy()` in `copypaste-ipc` is the single classification of every method (privilege, caller identity, readiness, reactor or blocking, admission). Its `match` has no wildcard arm, and the `every_method_has_its_reviewed_privilege` contract test lists who may call each method.
 
@@ -371,9 +371,7 @@ Still to measure:
    - IME "Save as snippet" item action;
    - widget "Copy next" (decision P4);
    - Android app and widget "Copy latest from other device" (decision A3).
-2. A native hook that hides the main window and reactivates the previous app, so the main-window queue drawer can paste instead of only copying (I3).
-3. Quick Paste masks only authenticated secrets (`clip.secret`). History also masks clips that a rule marked secret (`HistoryClip.masked`). Aligning the two is a possible follow-up.
-4. Report the target app from the Wayland companions so Quick Paste applies per-app default paste pipelines there (section 4.3).
-5. Decide whether `SnippetOp::SetPreference` (`snippets.require_auth`) should be a privileged operation (section 4.2).
-6. Add the AGENTS.md line in section 4.5.
-7. Record native evidence for every N row, then the resource measurements in section 5, before claiming any qualification.
+2. Report the target app from the Wayland companions so Quick Paste applies per-app default paste pipelines there (section 4.3).
+3. Decide whether `SnippetOp::SetPreference` (`snippets.require_auth`) should be a privileged operation (section 4.2).
+4. Add the AGENTS.md line in section 4.5.
+5. Record native evidence for every N row, then the resource measurements in section 5, before claiming any qualification.

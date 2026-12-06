@@ -151,6 +151,7 @@ class RuntimeContentRuleRepository implements ContentRuleRepository {
         matched: counts.matched,
         deleted: counts.deleted,
         secret: counts.secret,
+        hiddenFromIntegrations: counts.hiddenFromIntegrations,
         expiring: counts.expiring,
         tagged: counts.tagged,
       ),
@@ -322,6 +323,10 @@ class RuntimeContentRuleRepository implements ContentRuleRepository {
                 index: condition.index,
                 result: _result(condition.result),
                 unknownReason: condition.unknownReason,
+                matches: [
+                  for (final range in condition.matches)
+                    RuleMatchRange(range.start, range.end),
+                ],
               ),
           ],
           actions: step.actions,
@@ -330,6 +335,7 @@ class RuntimeContentRuleRepository implements ContentRuleRepository {
     ],
     skipped: view.skipped,
     secret: view.secret,
+    hiddenFromIntegrations: view.hiddenFromIntegrations,
     expiresAfter: view.expiresAfterMs == null
         ? null
         : Duration(milliseconds: view.expiresAfterMs!.toInt()),

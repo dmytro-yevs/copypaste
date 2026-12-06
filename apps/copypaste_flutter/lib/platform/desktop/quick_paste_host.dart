@@ -197,6 +197,16 @@ class MethodChannelQuickPasteWindowHost
   Future<bool> requestAccessibility() async =>
       await _channel.invokeMethod<bool>('requestAccessibility') ?? false;
 
+  /// Returns focus to the application in front before the main window, once
+  /// that window has hidden. A failure leaves the paste to report no target.
+  Future<void> activatePreviousApp() async {
+    try {
+      await _channel.invokeMethod<bool>('activatePreviousApp');
+    } on Exception {
+      // Best effort: the paste that follows reports when no app has focus.
+    }
+  }
+
   @override
   void setOpenSettingsHandler(VoidCallback? handler) {
     _openSettings = handler;

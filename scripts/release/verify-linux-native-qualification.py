@@ -45,7 +45,7 @@ UPGRADE_CANARY_SHA256 = hashlib.sha256(b"copypaste-upgrade-canary").hexdigest()
 CAPABILITY_NAMES = {
     "clipboard_capture", "clipboard_read_write", "source_attribution",
     "privacy_enforcement", "global_shortcuts", "quick_paste",
-    "secure_storage", "desktop_integration", "updates",
+    "secure_storage",
 }
 
 

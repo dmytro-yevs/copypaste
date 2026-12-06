@@ -15,6 +15,4 @@
     <string name="chooser_open_file">CopyPaste ファイルを開く</string>
     <string name="pairing_invalid_qr">CopyPaste のペアリング用 QR コードをスキャンしてください。</string>
     <string name="pairing_scanner_unavailable">Google スキャナを開けませんでした。代わりにペアリングコードを入力してください。</string>
-    <string name="files_read_failed">選択したファイルを読み取れませんでした。ファイルへのアクセス権とディスクの空き容量を確認してください。</string>
-    <string name="files_picker_closed">ファイル選択画面が閉じられました。</string>
 </resources>

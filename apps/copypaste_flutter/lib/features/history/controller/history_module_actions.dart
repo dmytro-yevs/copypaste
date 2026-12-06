@@ -30,6 +30,11 @@ class HistoryModuleActions extends ChangeNotifier {
   final ModulesController modules;
   final ModuleViewServices services;
 
+  /// An enabled module reads history, so hiding a clip from it matters.
+  bool get readsHistory => modules.activeModules.any(
+    (module) => module.capabilities.contains(ModuleCapability.historyRead),
+  );
+
   List<HistoryModuleClipAction> actionsFor(HistoryClip clip) => [
     if (clip.contentKind.isTextual)
       for (final module in modules.activeModules)

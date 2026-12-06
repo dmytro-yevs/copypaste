@@ -15,7 +15,6 @@ REQUIRED_LIBRARIES = (
     "libflutter.so",
     "libapp.so",
     "libcopypaste_flutter_bridge.so",
-    "libcopypaste_pairing_host.so",
 )
 
 

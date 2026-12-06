@@ -101,8 +101,6 @@ impl RuntimeHost for DaemonHost {
         for kind in [
             PlatformCapability::GlobalShortcuts,
             PlatformCapability::QuickPaste,
-            PlatformCapability::DesktopIntegration,
-            PlatformCapability::Updates,
         ] {
             capabilities.insert(kind, unprobed.clone());
         }
