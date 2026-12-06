@@ -35,16 +35,18 @@ pub fn for_item(
     if !has(HTML) && !has(RICH_TEXT) {
         return None;
     }
-    let sealed = match store.representations(item_id) {
-        Ok(sealed) => sealed,
-        Err(error) => {
-            tracing::warn!(?error, "a formatted preview could not be read");
+    [HTML, RICH_TEXT].into_iter().find_map(|kind| {
+        if !has(kind) {
             return None;
         }
-    };
-    [HTML, RICH_TEXT].into_iter().find_map(|kind| {
-        let form = sealed.iter().find(|rep| rep.content_type == kind)?;
-        match crate::representations::open(item_id, form, key) {
+        let form = match store.representation(item_id, kind) {
+            Ok(form) => form?,
+            Err(error) => {
+                tracing::warn!(?error, "a formatted preview could not be read");
+                return None;
+            }
+        };
+        match crate::representations::open(item_id, &form, key) {
             Ok(rep) => preview(&rep),
             Err(error) => {
                 tracing::warn!(?error, "a formatted preview could not be opened");

@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 
 use super::model::StoreError;
 use super::store::Store;
@@ -85,7 +85,6 @@ impl Store {
         content_hash: &str,
         sealed: &[SealedRepresentation],
     ) -> Result<bool, StoreError> {
-        use rusqlite::OptionalExtension;
         let mut conn = self.conn()?;
         let tx = super::connection::write_tx(&mut conn)?;
         let current = tx
@@ -120,6 +119,25 @@ impl Store {
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(rows)
+    }
+
+    /// One sealed extra of a clip, without reading its others.
+    pub fn representation(
+        &self,
+        item_id: &str,
+        content_type: &str,
+    ) -> Result<Option<SealedRepresentation>, StoreError> {
+        let conn = self.conn()?;
+        let mut statement = conn.prepare_cached(
+            "SELECT ciphertext FROM clip_representations WHERE item_id = ?1 AND content_type = ?2",
+        )?;
+        let ciphertext: Option<Vec<u8>> = statement
+            .query_row([item_id, content_type], |row| row.get(0))
+            .optional()?;
+        Ok(ciphertext.map(|ciphertext| SealedRepresentation {
+            content_type: content_type.to_owned(),
+            ciphertext,
+        }))
     }
 
     /// The extra content types of each clip among `ids`, without any payload.
