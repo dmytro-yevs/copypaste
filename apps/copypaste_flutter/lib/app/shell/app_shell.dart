@@ -231,7 +231,9 @@ class _AppShellState extends State<AppShell> {
               desktopShortcut(LogicalKeyboardKey.comma): () =>
                   _activate(AppDestination.settings),
               const SingleActivator(LogicalKeyboardKey.escape): () async {
-                if (!await _back()) await widget.onExitFullScreen?.call();
+                if (!await _back(toHistory: false)) {
+                  await widget.onExitFullScreen?.call();
+                }
               },
             },
             // Receives the shell keys before any control is focused; Tab goes
@@ -291,10 +293,13 @@ class _AppShellState extends State<AppShell> {
     unawaited(_back());
   }
 
-  /// Closes the open panel, else the nested page, else returns to History.
-  Future<bool> _back() async {
+  /// Closes the open panel, else the nested page. The back commands then
+  /// return to History; Escape only dismisses what is transient.
+  Future<bool> _back({bool toHistory = true}) async {
     if (AppOverlays.dismissDrawer(context)) return true;
-    return widget.controller.handleEscape();
+    return toHistory
+        ? widget.controller.handleBack()
+        : widget.controller.handleEscape();
   }
 
   void _activateByShortcut(AppDestination destination) {
