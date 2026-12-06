@@ -3437,6 +3437,14 @@ class AppLocalizationsFr extends AppLocalizations {
       'Depuis n’importe quelle app';
 
   @override
+  String get onboardingTrustLine =>
+      'Stockage chiffré. Secrets masqués. Excluez des apps dans Confidentialité.';
+
+  @override
+  String get onboardingStartAtLoginDescription =>
+      'Capture vos copies dès l\'ouverture de session.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'Impossible d’activer le lancement à l’ouverture de session. Vous pouvez continuer sans.';
 
@@ -3455,7 +3463,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onboardingAutoPasteOptional =>
-      'Facultatif pour le collage automatique';
+      'Facultatif. Colle dans l\'app que vous utilisiez.';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable =>

@@ -3362,6 +3362,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => 'Her uygulamadan';
 
   @override
+  String get onboardingTrustLine =>
+      'Şifreli saklanır. Gizli içerik gizlenir. Uygulamaları Gizlilik\'te hariç tutun.';
+
+  @override
+  String get onboardingStartAtLoginDescription =>
+      'Oturum açar açmaz kopyaladıklarınızı yakalar.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'Girişte başlatma etkinleştirilemedi. Bu özellik olmadan devam edebilirsiniz.';
 
@@ -3380,7 +3388,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboardingAutoPasteOptional =>
-      'Otomatik yapıştırma için isteğe bağlı';
+      'İsteğe bağlı. Kullandığınız uygulamaya yapıştırır.';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable =>

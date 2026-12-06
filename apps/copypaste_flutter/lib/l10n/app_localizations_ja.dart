@@ -3198,6 +3198,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => 'どのアプリからでも';
 
   @override
+  String get onboardingTrustLine => '暗号化して保存。シークレットは非表示。アプリの除外は「プライバシー」で。';
+
+  @override
+  String get onboardingStartAtLoginDescription => 'サインイン直後からコピーを記録します。';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'ログイン時の起動を有効にできませんでした。このまま続行できます。';
 
@@ -3215,7 +3221,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get onboardingAutoPasteEnabled => '自動ペーストが有効です';
 
   @override
-  String get onboardingAutoPasteOptional => '自動ペースト用（オプション）';
+  String get onboardingAutoPasteOptional => 'オプション。使っていたアプリに貼り付けます。';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable =>

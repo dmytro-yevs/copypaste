@@ -3183,6 +3183,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => '모든 앱에서';
 
   @override
+  String get onboardingTrustLine =>
+      '암호화하여 저장합니다. 비밀은 숨겨집니다. 개인정보 보호에서 앱을 제외하세요.';
+
+  @override
+  String get onboardingStartAtLoginDescription => '로그인하자마자 복사한 내용을 수집합니다.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       '로그인 시 시작을 켤 수 없습니다. 이 기능 없이 계속할 수 있습니다.';
 
@@ -3200,7 +3207,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboardingAutoPasteEnabled => '자동 붙여넣기 켜짐';
 
   @override
-  String get onboardingAutoPasteOptional => '자동 붙여넣기용 선택 사항';
+  String get onboardingAutoPasteOptional => '선택 사항. 사용하던 앱에 붙여 넣습니다.';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable =>

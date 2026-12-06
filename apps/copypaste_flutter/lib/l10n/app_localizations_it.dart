@@ -3435,6 +3435,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => 'Da qualsiasi app';
 
   @override
+  String get onboardingTrustLine =>
+      'Salvato cifrato. Segreti nascosti. Escludi app in Privacy.';
+
+  @override
+  String get onboardingStartAtLoginDescription =>
+      'Acquisisce ciò che copi appena accedi.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'Impossibile attivare l\'apertura al login. Puoi continuare senza.';
 
@@ -3453,7 +3461,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get onboardingAutoPasteOptional =>
-      'Facoltativo per l\'incolla automatico';
+      'Facoltativo. Incolla nell\'app che stavi usando.';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable =>

@@ -3116,6 +3116,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => '在任何应用中';
 
   @override
+  String get onboardingTrustLine => '加密存储。机密内容会被隐藏。可在“隐私”中排除应用。';
+
+  @override
+  String get onboardingStartAtLoginDescription => '登录后立即开始捕获你复制的内容。';
+
+  @override
   String get onboardingStartAtLoginEnableFailed => '无法启用“登录时启动”。你可以跳过此项继续。';
 
   @override
@@ -3131,7 +3137,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingAutoPasteEnabled => '已启用自动粘贴';
 
   @override
-  String get onboardingAutoPasteOptional => '可选，用于自动粘贴';
+  String get onboardingAutoPasteOptional => '可选。粘贴到你之前使用的应用中。';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable => '在已安装的 CopyPaste 应用中可用。';

@@ -4070,6 +4070,14 @@
   "@onboardingQuickPasteShortcutDescription": {
     "description": "Description of the read-only row on the first-run setup step that shows the shortcut opening Quick Paste: the shortcut works while any other app is in front. The row title reuses settingsQuickPasteShortcutTitle."
   },
+  "onboardingTrustLine": "Stored encrypted. Secrets hidden. Exclude apps in Privacy.",
+  "@onboardingTrustLine": {
+    "description": "One line under the title of the first setup step: how copied content is kept and how to keep apps out. Privacy is the Settings section."
+  },
+  "onboardingStartAtLoginDescription": "Captures copies as soon as you sign in.",
+  "@onboardingStartAtLoginDescription": {
+    "description": "Why to turn on Start at login during setup."
+  },
   "onboardingStartAtLoginEnableFailed": "Couldn't enable Start at login. You can continue without it.",
   "@onboardingStartAtLoginEnableFailed": {
     "description": "Non-blocking warning shown when the app could not register itself to start at login."
@@ -4090,7 +4098,7 @@
   "@onboardingAutoPasteEnabled": {
     "description": "Status shown when the macOS Accessibility permission is granted, so the app can paste automatically."
   },
-  "onboardingAutoPasteOptional": "Optional for auto-paste",
+  "onboardingAutoPasteOptional": "Optional. Pastes into the app you were using.",
   "@onboardingAutoPasteOptional": {
     "description": "Description of the macOS Accessibility row when the permission is not granted; it is only needed for automatic pasting."
   },

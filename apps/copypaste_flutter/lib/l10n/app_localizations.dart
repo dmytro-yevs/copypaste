@@ -5637,6 +5637,18 @@ abstract class AppLocalizations {
   /// **'From any app'**
   String get onboardingQuickPasteShortcutDescription;
 
+  /// One line under the title of the first setup step: how copied content is kept and how to keep apps out. Privacy is the Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored encrypted. Secrets hidden. Exclude apps in Privacy.'**
+  String get onboardingTrustLine;
+
+  /// Why to turn on Start at login during setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Captures copies as soon as you sign in.'**
+  String get onboardingStartAtLoginDescription;
+
   /// Non-blocking warning shown when the app could not register itself to start at login.
   ///
   /// In en, this message translates to:
@@ -5670,7 +5682,7 @@ abstract class AppLocalizations {
   /// Description of the macOS Accessibility row when the permission is not granted; it is only needed for automatic pasting.
   ///
   /// In en, this message translates to:
-  /// **'Optional for auto-paste'**
+  /// **'Optional. Pastes into the app you were using.'**
   String get onboardingAutoPasteOptional;
 
   /// Description of the Start at login row on macOS when the app runs from a location that cannot register a login item.

@@ -3441,6 +3441,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => 'Z każdej aplikacji';
 
   @override
+  String get onboardingTrustLine =>
+      'Przechowywane w formie zaszyfrowanej. Tajne treści ukryte. Wyklucz aplikacje w Prywatności.';
+
+  @override
+  String get onboardingStartAtLoginDescription =>
+      'Przechwytuje kopiowane treści zaraz po zalogowaniu.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'Nie można włączyć uruchamiania przy logowaniu. Możesz kontynuować bez tego.';
 
@@ -3459,7 +3467,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get onboardingAutoPasteOptional =>
-      'Opcjonalne, do automatycznego wklejania';
+      'Opcjonalne. Wkleja do poprzednio używanej aplikacji.';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable =>

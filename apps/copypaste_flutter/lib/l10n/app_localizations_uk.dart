@@ -3436,6 +3436,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => 'З будь-якої програми';
 
   @override
+  String get onboardingTrustLine =>
+      'Зберігається зашифрованим. Секрети приховано. Виключайте програми в «Приватності».';
+
+  @override
+  String get onboardingStartAtLoginDescription =>
+      'Записує скопійоване одразу після входу в систему.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'Не вдалося ввімкнути запуск під час входу. Можна продовжити без нього.';
 
@@ -3453,7 +3461,8 @@ class AppLocalizationsUk extends AppLocalizations {
   String get onboardingAutoPasteEnabled => 'Автовставлення ввімкнено';
 
   @override
-  String get onboardingAutoPasteOptional => 'Необов’язково, для автовставлення';
+  String get onboardingAutoPasteOptional =>
+      'Необов’язково. Вставляє в програму, якою ви користувалися.';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable =>

@@ -3326,6 +3326,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => 'From any app';
 
   @override
+  String get onboardingTrustLine =>
+      'Stored encrypted. Secrets hidden. Exclude apps in Privacy.';
+
+  @override
+  String get onboardingStartAtLoginDescription =>
+      'Captures copies as soon as you sign in.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'Couldn\'t enable Start at login. You can continue without it.';
 
@@ -3343,7 +3351,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAutoPasteEnabled => 'Auto-paste enabled';
 
   @override
-  String get onboardingAutoPasteOptional => 'Optional for auto-paste';
+  String get onboardingAutoPasteOptional =>
+      'Optional. Pastes into the app you were using.';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable =>

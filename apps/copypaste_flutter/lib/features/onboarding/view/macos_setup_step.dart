@@ -7,6 +7,7 @@ import '../../../platform/startup/launch_at_login.dart';
 import '../../../shared/setup_setting_row.dart';
 import '../controller/macos_onboarding_setup.dart';
 import 'quick_paste_shortcut_row.dart';
+import 'setup_step_heading.dart';
 
 class MacosSetupStep extends StatelessWidget {
   const MacosSetupStep({super.key, required this.setup});
@@ -17,11 +18,7 @@ class MacosSetupStep extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(
-        context.l10n.onboardingMacosTitle,
-        style: Theme.of(context).typography.h1,
-      ),
-      const Gap(AppSpacing.xxl),
+      SetupStepHeading(title: context.l10n.onboardingMacosTitle),
       Card(
         child: SetupSettingRow(
           icon: LucideIcons.keyboard,
@@ -46,7 +43,7 @@ class MacosSetupStep extends StatelessWidget {
           icon: LucideIcons.power,
           title: context.l10n.onboardingStartAtLogin,
           description: setup.launchAtLoginAvailable
-              ? null
+              ? context.l10n.onboardingStartAtLoginDescription
               : context.l10n.onboardingMacosStartAtLoginUnavailable,
           action: Semantics(
             label: context.l10n.onboardingStartAtLoginSemantics,
