@@ -109,4 +109,4 @@ do $$ begin
     end if;
 end $$;
 rollback;
-\echo '07_account_removal: ok'
+\echo '08_account_removal: ok'
