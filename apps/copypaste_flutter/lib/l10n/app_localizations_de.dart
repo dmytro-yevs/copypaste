@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5539,7 +5538,8 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String rulesActionBlock(String reason) {
     String _temp0 = intl.Intl.selectLogic(reason, {
-      'dont_save_alone': '„Nicht speichern“ lässt sich nicht mit anderen Aktionen kombinieren.',
+      'dont_save_alone':
+          '„Nicht speichern“ lässt sich nicht mit anderen Aktionen kombinieren.',
       'present': 'Diese Regel hat diese Aktion bereits.',
       'other': 'Eine Regel kann bis zu 8 Aktionen haben.',
     });
@@ -5660,14 +5660,16 @@ class AppLocalizationsDe extends AppLocalizations {
       'too_many_actions': 'Eine Regel kann bis zu 8 Aktionen haben.',
       'too_many_rules': 'Nur die ersten 200 Regeln werden ausgeführt.',
       'no_actions': 'Füge mindestens eine Aktion hinzu.',
-      'conflicting_actions': '„Nicht speichern“ lässt sich nicht mit anderen Aktionen kombinieren.',
+      'conflicting_actions':
+          '„Nicht speichern“ lässt sich nicht mit anderen Aktionen kombinieren.',
       'duplicate_action': 'Jede Aktion kann nur einmal verwendet werden.',
       'empty_value': 'Gib einen Wert ein.',
       'empty_list': 'Wähle mindestens einen Wert.',
       'too_many_values': 'Wähle bis zu 64 Werte.',
       'invalid_value': 'Dieser Wert ist ungültig.',
       'pattern_too_long': 'Muster können bis zu 2.000 Zeichen lang sein.',
-      'unsupported_look_around': 'Lookahead und Lookbehind werden nicht unterstützt. Verwende stattdessen zwei Bedingungen mit „Alle Bedingungen treffen zu“.',
+      'unsupported_look_around':
+          'Lookahead und Lookbehind werden nicht unterstützt. Verwende stattdessen zwei Bedingungen mit „Alle Bedingungen treffen zu“.',
       'unsupported_backreference': 'Rückverweise werden nicht unterstützt.',
       'pattern_too_large':
           'Dieses Muster ist zu komplex. Vereinfache seine Wiederholungen.',

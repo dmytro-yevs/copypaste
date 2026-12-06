@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5561,7 +5560,8 @@ class AppLocalizationsTr extends AppLocalizations {
       'too_many_values': 'En fazla 64 değer seçin.',
       'invalid_value': 'Bu değer geçerli değil.',
       'pattern_too_long': 'Desenler en fazla 2.000 karakter olabilir.',
-      'unsupported_look_around': 'İleriye ve geriye bakma desteklenmez. Bunun yerine “Tüm koşullar eşleşir” ile iki koşul kullanın.',
+      'unsupported_look_around':
+          'İleriye ve geriye bakma desteklenmez. Bunun yerine “Tüm koşullar eşleşir” ile iki koşul kullanın.',
       'unsupported_backreference': 'Geri başvurular desteklenmez.',
       'pattern_too_large': 'Bu desen çok karmaşık. Tekrarlarını basitleştirin.',
       'invalid_pattern': 'Bu desen geçerli değil.',

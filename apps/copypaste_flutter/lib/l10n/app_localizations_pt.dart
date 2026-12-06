@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5678,7 +5677,8 @@ class AppLocalizationsPt extends AppLocalizations {
       'too_many_values': 'Escolha até 64 valores.',
       'invalid_value': 'Este valor não é válido.',
       'pattern_too_long': 'Os padrões podem ter até 2.000 caracteres.',
-      'unsupported_look_around': 'Lookahead e lookbehind não são compatíveis. Use duas condições com “Todas as condições correspondem”.',
+      'unsupported_look_around':
+          'Lookahead e lookbehind não são compatíveis. Use duas condições com “Todas as condições correspondem”.',
       'unsupported_backreference':
           'Referências retroativas não são compatíveis.',
       'pattern_too_large':
