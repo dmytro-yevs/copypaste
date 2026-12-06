@@ -117,6 +117,9 @@ List<AppShortcutGroup> appShortcutGroups(
         AppShortcut(l10n.historyActionTransform, [
           command(LogicalKeyboardKey.keyT),
         ]),
+        AppShortcut(l10n.historyActionAddToQueue, [
+          command(LogicalKeyboardKey.keyQ, shift: true),
+        ]),
         AppShortcut(l10n.commonDelete, [
           macOS
               ? command(LogicalKeyboardKey.backspace)
