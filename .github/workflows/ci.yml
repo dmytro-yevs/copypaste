@@ -117,6 +117,48 @@ jobs:
         run: ./scripts/ci/test-ocr-dictionary.sh
       - run: ./supabase/dev/verify-schema.sh
 
+  # Line coverage of the workspace suite on the default branch, reported in
+  # the job summary and as an lcov artifact. No threshold gates anything, so
+  # CI required does not wait for it.
+  rust-coverage:
+    if: needs.changes.outputs.native == 'true' && github.event_name == 'push'
+    needs: changes
+    name: Rust coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.96"
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: ./scripts/ci/install-postgresql-server.sh
+      - name: Install the pinned cargo-llvm-cov
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/cargo-llvm-cov.tar.gz"
+          curl --fail --location --output "$archive" \
+            https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.2/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz
+          printf '%s  %s\n' 1e0ed5c64f11e9217f7b9d7c776b3125eab26f27d49313919c909881a2fc7cff "$archive" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/cargo-llvm-cov"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/cargo-llvm-cov"
+          echo "$RUNNER_TEMP/cargo-llvm-cov" >> "$GITHUB_PATH"
+      - name: Measure workspace test coverage
+        run: cargo +1.96 llvm-cov --workspace --locked --lcov --output-path "$RUNNER_TEMP/rust-lcov.info"
+      - name: Summarize Rust coverage
+        run: python3 scripts/ci/coverage-summary.py "$RUNNER_TEMP/rust-lcov.info" --title "Rust line coverage" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 30
+          name: rust-coverage
+          if-no-files-found: error
+          path: ${{ runner.temp }}/rust-lcov.info
+
   macos-core:
     if: needs.changes.outputs.native == 'true'
     needs: changes
@@ -319,6 +361,8 @@ jobs:
           COPYPASTE_FLUTTER_BUILD_ARGUMENTS: ${{ matrix.build_abis && format('--target-platform {0}', matrix.build_abis) || '' }}
           COPYPASTE_FLUTTER_STATIC_CHECKS: ${{ matrix.static }}
           COPYPASTE_FLUTTER_TESTS: ${{ matrix.tests == 'host-io' && github.event_name == 'push' && 'all' || matrix.tests }}
+          # Measured on the default branch only, where every suite runs anyway.
+          COPYPASTE_FLUTTER_COVERAGE: ${{ matrix.tests == 'all' && github.event_name == 'push' && '1' || '0' }}
       # The debug build above generated the Gradle wrapper and compiled the
       # Rust bridge for this ABI; the unit tests reuse both.
       - name: Android Kotlin unit tests
@@ -372,6 +416,16 @@ jobs:
           "$cmake_command" -DCOPYPASTE_RUNNER_TESTS=ON "$build"
           "$cmake_command" --build "$build" --config Debug --target runner_tests
           "$ctest_command" --test-dir "$build" -C Debug --output-on-failure --no-tests=error
+      - name: Summarize Flutter coverage
+        if: matrix.tests == 'all' && github.event_name == 'push'
+        run: python3 scripts/ci/coverage-summary.py apps/copypaste_flutter/coverage/lcov.info --title "Flutter line coverage" --root apps/copypaste_flutter --depth 3 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.tests == 'all' && github.event_name == 'push'
+        with:
+          retention-days: 30
+          name: flutter-coverage
+          if-no-files-found: error
+          path: apps/copypaste_flutter/coverage/lcov.info
 
   linux-native-fixtures:
     if: needs.changes.outputs.native == 'true'

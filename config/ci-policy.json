@@ -162,6 +162,8 @@
   },
   "artifact_retention_days": {
     "ci.yml": {
+      "rust-coverage": 30,
+      "flutter-foundation": 30,
       "linux-pr-release-candidate": 3
     },
     "compositor-runtime.yml": {
