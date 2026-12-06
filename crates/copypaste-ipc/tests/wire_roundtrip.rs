@@ -58,6 +58,8 @@ fn item() -> Item {
             }),
             ..Default::default()
         }),
+        formats: Vec::new(),
+        rich_preview: None,
     }
 }
 

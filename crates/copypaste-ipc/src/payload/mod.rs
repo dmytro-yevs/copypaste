@@ -15,6 +15,7 @@ where
 
 mod cloud;
 mod device;
+mod rich_text;
 
 pub use cloud::{CloudStatusData, CloudSyncData};
 pub use device::{
@@ -22,6 +23,7 @@ pub use device::{
     DeviceObservationProvenance, DeviceObservationTrust, DevicePlatform, DevicePresence,
     DevicePresenceObservation, DeviceProfileObservation, ExternalNetworkObservation,
 };
+pub use rich_text::{RichRun, RichStyle, MAX_RICH_PREVIEW_RUNS, MAX_RICH_PREVIEW_TEXT_BYTES};
 
 use crate::health::SettingsHealth;
 
@@ -716,6 +718,15 @@ pub struct Item {
     /// Rule, expiry, integration visibility and provenance state. Absent when nothing applies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotations: Option<ItemAnnotations>,
+    /// Content types of the other forms the clip keeps beside its primary
+    /// payload, in offer order. A secret row of a page leaves them out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub formats: Vec<String>,
+    /// The clip's HTML, else RTF, form as styled text. Only a full item
+    /// carries it, and only when that form reads within
+    /// [`MAX_RICH_PREVIEW_TEXT_BYTES`]; otherwise clients show `content`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rich_preview: Option<Vec<RichRun>>,
 }
 
 /// An empty text item; producers set what they know with struct update
@@ -745,6 +756,8 @@ impl Default for Item {
             truncated: false,
             line_count: None,
             annotations: None,
+            formats: Vec::new(),
+            rich_preview: None,
         }
     }
 }

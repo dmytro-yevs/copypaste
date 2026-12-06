@@ -28,6 +28,7 @@ pub mod image_preview;
 pub mod ingest;
 pub mod representations;
 pub mod retention;
+pub mod rich_preview;
 mod rich_text;
 pub mod rules;
 pub mod semantic;
