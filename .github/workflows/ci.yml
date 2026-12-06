@@ -311,6 +311,14 @@ jobs:
           COPYPASTE_FLUTTER_BUILD_ARGUMENTS: ${{ matrix.abi && format('--target-platform {0}', matrix.abi) || '' }}
           COPYPASTE_FLUTTER_STATIC_CHECKS: ${{ matrix.static }}
           COPYPASTE_FLUTTER_TESTS: ${{ matrix.tests == 'host-io' && github.event_name == 'push' && 'all' || matrix.tests }}
+      # Debug builds are unsigned: this lists every PE file and fails on one that
+      # packaging/windows/signing.json does not classify, so the release signs it.
+      - name: Report Windows binary signing coverage
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          ./scripts/release/windows-signature-inventory.ps1 -Root apps/copypaste_flutter/build/windows/x64/runner/Debug -Output "$env:RUNNER_TEMP/windows-signing-inventory.json"
+          python scripts/release/windows_signing_coverage.py --manifest packaging/windows/signing.json --set application --inventory "$env:RUNNER_TEMP/windows-signing-inventory.json" --mode unsigned --summary "$env:GITHUB_STEP_SUMMARY"
       # The debug build above generated the Gradle wrapper and compiled the
       # Rust bridge for this ABI; the unit tests reuse both.
       - name: Android Kotlin unit tests

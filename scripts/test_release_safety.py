@@ -700,15 +700,25 @@ class ReleaseSafetyTest(unittest.TestCase):
 
     def test_windows_installer_ships_only_signed_project_binaries(self):
         build = (ROOT / "scripts/release/build-windows-flutter.ps1").read_text(encoding="utf-8")
-        staged = re.search(r"\$projectBinaries = @\((.*?)\)", build, re.S).group(1)
-        names = set(re.findall(r'"([^"]+)"', staged))
-        self.assertIn("$uninstallerName", staged)
-        names.add(re.search(r'\$uninstallerName = "([^"]+)"', build).group(1))
-        signed = re.findall(
-            r'<pe-file path="([^"]+)">',
-            (ROOT / "packaging/windows/signpath/application.xml").read_text(encoding="utf-8"),
-        )
-        self.assertEqual(set(signed), names)
+        # One manifest drives external staging, SignPath and the coverage gate.
+        self.assertIn("sets.application.own", build)
+        self.assertIn('Assert-SigningCoverage "application" $releaseDirectory', build)
+        self.assertIn('Assert-SigningCoverage "installer" $outputRoot', build)
+        manifest = json.loads((ROOT / "packaging/windows/signing.json").read_text(encoding="utf-8"))
+        uninstaller = re.search(r'\$uninstallerName = "([^"]+)"', build).group(1)
+        self.assertIn(uninstaller, manifest["sets"]["application"]["own"])
+        for name, configuration in (("application", "application"), ("installer", "installer")):
+            signed = re.findall(
+                r'<pe-file path="([^"]+)">',
+                (ROOT / f"packaging/windows/signpath/{configuration}.xml").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(signed, manifest["sets"][name]["own"])
+        module = (ROOT / "packaging/windows/signpath/module.xml").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'<pe-file path="([^"]+)">', module), ["copypaste_module_*.dll"])
+        workflow = (ROOT / ".github/workflows/module.yml").read_text(encoding="utf-8")
+        self.assertIn("artifact-configuration-slug: module", workflow)
+        self.assertIn('"--set", "module"', workflow)
+        self.assertIn("windows-sign.ps1 -Operation Sign -File", workflow)
 
         script = (ROOT / "packaging/windows/copypaste.nsi").read_text(encoding="utf-8")
         generator, installer = script.split("\n!else\n")

@@ -19,12 +19,14 @@ open-source projects and signs releases from CI.
 2. After approval, in the SignPath project:
    - Connect the GitHub repository as a trusted build system (the
      "GitHub.com" connector).
-   - Create two artifact configurations with these slugs and contents:
+   - Create three artifact configurations with these slugs and contents:
      - `application`: [signpath/application.xml](signpath/application.xml)
        (CopyPaste's own executables, its bridge library, and the uninstaller
        that the release generates before signing; upstream libraries such as
        the Flutter engine stay unsigned, as the Foundation terms require).
      - `installer`: [signpath/installer.xml](signpath/installer.xml)
+     - `module`: [signpath/module.xml](signpath/module.xml) (the native
+       library of a first-party module, signed before it is packaged).
    - Note the organization ID, project slug, and release signing policy slug.
      Requests to that policy wait for manual approval in SignPath.
    - Create a CI user with submitter access to the policy and copy its API token.
@@ -45,6 +47,32 @@ preflight. The release verifies every SignPath signature against the configured
 thumbprint, a publicly trusted chain, SHA-256 digests, and an RFC 3161
 timestamp, so update `SIGNPATH_CERTIFICATE_THUMBPRINT` when SignPath renews the
 certificate.
+
+## What gets signed
+
+[signing.json](signing.json) lists every PE file the installer and module
+packages ship, as the project's own or as an upstream binary. The release
+build stages its `own` list for SignPath, and
+[test_release_safety.py](../../scripts/test_release_safety.py) keeps the
+SignPath artifact configurations equal to it.
+
+- With the PFX, the release signs every executable and DLL it ships. With
+  SignPath it signs the project's own binaries; upstream ones (the Flutter
+  engine and plugin DLLs) ship unsigned because the Foundation terms forbid
+  signing them. ONNX Runtime ships as Microsoft publishes it, in both modes.
+- Module libraries are signed in the module workflow with the same identity
+  before they are packaged. With SignPath, each module release waits for one
+  more approval.
+- After signing, the release and module workflows list every PE file and fail
+  when an own binary lacks the release signature or a PE file is missing from
+  `signing.json`. The job summary shows the table. CI does the same for the
+  unsigned debug build, so a new binary is classified before it reaches a
+  release.
+
+Smart App Control blocks an unsigned DLL that Microsoft has no reputation
+verdict for, even inside a signed app. Under SignPath this applies to the
+upstream DLLs listed in the report; only a vendor signature, a paid
+certificate of our own, or the Microsoft Store channel removes it.
 
 ## winget
 
