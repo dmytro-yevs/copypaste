@@ -3,12 +3,17 @@ import 'package:intl/intl.dart' show NumberFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../../../app/device_preferences.dart';
+import '../../../../app/theme/app_icon_frame.dart';
 import '../../../../app/theme/app_overlays.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/app_toast.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../../shared/error_text.dart';
 import '../../../../shared/format_bytes.dart';
+import '../../../applications/controller/application_directory.dart';
+import '../../../history_import/repository/history_import_repository.dart';
+import '../../../history_import/view/history_import_dialog.dart';
 import '../../../transfers/file_operations_button_progress.dart';
 import '../../controller/settings_controller.dart';
 import '../../controller/settings_navigation_state.dart';
@@ -21,12 +26,14 @@ import '../storage_maintenance_group.dart';
 import 'built_in_settings_section.dart';
 import 'settings_section_parts.dart';
 
-/// Storage maintenance and the history export, backup and restore.
+/// Storage maintenance and the history import, export, backup and restore.
 class DataSettingsSection extends BuiltInSettingsSection {
   const DataSettingsSection({
     required super.keys,
     required this.screen,
     required this.controller,
+    required this.historyImport,
+    required this.applications,
     this.storage,
     this.devicePreferences,
   });
@@ -37,12 +44,17 @@ class DataSettingsSection extends BuiltInSettingsSection {
   static const _upgradeBackups = 'result-upgrade-backups';
   static const _confirmDelete = 'result-confirm-delete';
   static const _historyFiles = 'result-history-files';
+  static const _importTarget = 'result-import-history';
 
   /// The settings screen, which reports finished transfers.
   final BuildContext screen;
   final SettingsController controller;
   final StorageMaintenanceController? storage;
   final DevicePreferences? devicePreferences;
+  final HistoryImportRepository historyImport;
+
+  /// Names and icons of the clipboard apps an import can read.
+  final ApplicationDirectory applications;
 
   @override
   SettingsSectionId get id => SettingsSectionId.data;
@@ -87,6 +99,11 @@ class DataSettingsSection extends BuiltInSettingsSection {
         description: l10n.settingsHistoryFilesSearchDescription,
         keywords: l10n.settingsHistoryFilesKeywords,
       ),
+      target(
+        _importTarget,
+        label: l10n.settingsImportHistoryTitle,
+        description: _importDescription(l10n),
+      ),
     ];
   }
 
@@ -129,6 +146,20 @@ class DataSettingsSection extends BuiltInSettingsSection {
       key: keys[_historyFiles],
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        SettingRow(
+          key: keys[_importTarget],
+          highlighted: highlighted || scope.isHighlighted(_importTarget),
+          title: l10n.settingsImportHistoryTitle,
+          description: _importDescription(l10n),
+          trailing: Button.secondary(
+            key: const ValueKey('settings-import-history'),
+            style: AppTheme.actionButtonStyle(const ButtonStyle.secondary()),
+            onPressed: _importHistory,
+            leading: const AppIconFrame(child: Icon(LucideIcons.fileInput)),
+            child: Text(l10n.settingsImportAction),
+          ),
+        ),
+        const Divider(),
         SettingRow(
           highlighted: highlighted,
           title: l10n.settingsExportTextTitle,
@@ -269,6 +300,56 @@ class DataSettingsSection extends BuiltInSettingsSection {
     AppToast.show(
       screen,
       title: l10n.settingsRestoreDoneTitle,
+      tone: AppToastTone.success,
+    );
+  }
+
+  String _importDescription(AppLocalizations l10n) =>
+      historyImport.findsOtherApps
+      ? l10n.settingsImportHistoryDescription
+      : l10n.settingsImportHistoryAndroidDescription;
+
+  /// Elsewhere than on desktop only a file can be imported, so the system
+  /// picker opens first and the dialog shows what the file holds.
+  Future<void> _importHistory() async {
+    String? path;
+    if (!historyImport.findsOtherApps) {
+      try {
+        path = await historyImport.chooseFile();
+      } on Object catch (error) {
+        if (!screen.mounted) return;
+        AppToast.show(
+          screen,
+          title: screen.l10n.historyImportFailed,
+          message: ErrorText.describe(error),
+          tone: AppToastTone.error,
+        );
+        return;
+      }
+      if (path == null) return;
+    }
+    if (!screen.mounted) return;
+    final outcome = await showHistoryImportDialog(
+      screen,
+      repository: historyImport,
+      applications: applications,
+      path: path,
+    );
+    if (outcome == null || !screen.mounted) return;
+    final l10n = screen.l10n;
+    final result = outcome.result;
+    if (result == null) {
+      AppToast.show(
+        screen,
+        title: l10n.historyImportCancelledTitle,
+        message: l10n.historyImportCancelledMessage,
+      );
+      return;
+    }
+    AppToast.show(
+      screen,
+      title: l10n.historyImportDoneTitle,
+      message: SettingsOutcomes.imported(l10n, result),
       tone: AppToastTone.success,
     );
   }

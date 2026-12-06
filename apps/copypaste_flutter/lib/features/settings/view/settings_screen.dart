@@ -22,6 +22,7 @@ import '../../../shared/adaptive_breakpoints.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/failure_toasts.dart';
 import '../../../shared/state_view.dart';
+import '../../history_import/repository/history_import_repository.dart';
 import '../../applications/controller/application_directory.dart';
 import '../../applications/repository/application_catalog.dart';
 import '../controller/quick_paste_settings_controller.dart';
@@ -68,6 +69,7 @@ class SettingsScreen extends StatefulWidget {
     this.windowMaterial,
     this.appearance,
     this.storage,
+    this.historyImport = const RuntimeHistoryImportRepository(),
   });
 
   final SettingsController controller;
@@ -91,6 +93,9 @@ class SettingsScreen extends StatefulWidget {
 
   /// Applications the excluded applications list picks from and names.
   final ApplicationCatalog applications;
+
+  /// Reads other clipboard managers' history and CopyPaste exports.
+  final HistoryImportRepository historyImport;
 
   /// What module views use from the app; defaults to [applications] only.
   final ModuleViewServices? moduleServices;
@@ -196,6 +201,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         keys: _keys,
         screen: context,
         controller: widget.controller,
+        historyImport: widget.historyImport,
+        applications: _applications,
         storage: widget.storage,
         devicePreferences: widget.devicePreferences,
       ),

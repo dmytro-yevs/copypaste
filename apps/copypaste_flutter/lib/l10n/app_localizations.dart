@@ -2746,6 +2746,96 @@ abstract class AppLocalizations {
   /// **'Couldn\'t restore the backup.'**
   String get settingsRestoreFailed;
 
+  /// Settings row title for importing clipboard history from another app or a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Import history'**
+  String get settingsImportHistoryTitle;
+
+  /// Description of the import history row on desktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Add clips from another clipboard app or an export.'**
+  String get settingsImportHistoryDescription;
+
+  /// Description of the import history row on Android, where only a CopyPaste text export can be imported.
+  ///
+  /// In en, this message translates to:
+  /// **'Add clips from a CopyPaste text export.'**
+  String get settingsImportHistoryAndroidDescription;
+
+  /// Verb. Button that imports clipboard history.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get settingsImportAction;
+
+  /// Button in the import dialog that opens a file picker for a clipboard history store or export file.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose file…'**
+  String get historyImportChooseFile;
+
+  /// Empty state of the import dialog when no other clipboard manager was found on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'No other clipboard apps found'**
+  String get historyImportNoSources;
+
+  /// Shown while the import dialog counts the clips in the chosen history.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading clips…'**
+  String get historyImportReading;
+
+  /// How many clips the chosen history holds, shown before importing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip} other{{count} clips}}'**
+  String historyImportClipCount(int count);
+
+  /// The chosen history holds no clips.
+  ///
+  /// In en, this message translates to:
+  /// **'No clips to import'**
+  String get historyImportNothing;
+
+  /// Progress of a running import: clips read so far out of all clips.
+  ///
+  /// In en, this message translates to:
+  /// **'{processed} of {total}'**
+  String historyImportProgress(int processed, int total);
+
+  /// Title shown when importing clipboard history failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t import history'**
+  String get historyImportFailed;
+
+  /// The other app's clipboard history was not where it is usually kept.
+  ///
+  /// In en, this message translates to:
+  /// **'That clipboard history wasn\'t found.'**
+  String get historyImportNotFound;
+
+  /// The chosen file is not a clipboard history or export that can be imported.
+  ///
+  /// In en, this message translates to:
+  /// **'CopyPaste can\'t import this file.'**
+  String get historyImportUnsupported;
+
+  /// The system refused access to another app's data; the user has to allow it and try again.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow CopyPaste to read other apps\' data, then retry.'**
+  String get historyImportPermission;
+
+  /// File type name in the file picker for clipboard history stores and exports.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard history'**
+  String get historyImportFileType;
+
   /// Settings row title for the master synchronization switch. Noun, short for synchronization.
   ///
   /// In en, this message translates to:
@@ -6981,6 +7071,24 @@ abstract class AppLocalizations {
   /// **'History restored'**
   String get settingsRestoreDoneTitle;
 
+  /// Title of the confirmation shown after clipboard history was imported.
+  ///
+  /// In en, this message translates to:
+  /// **'History imported'**
+  String get historyImportDoneTitle;
+
+  /// Title shown after the user stopped a running import.
+  ///
+  /// In en, this message translates to:
+  /// **'Import stopped'**
+  String get historyImportCancelledTitle;
+
+  /// Explains that clips imported before the user stopped the import are kept.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips added so far stay in History.'**
+  String get historyImportCancelledMessage;
+
   /// Message of the confirmation shown after the text history was exported: how many text clips the file holds.
   ///
   /// In en, this message translates to:
@@ -6992,6 +7100,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 could not be read} other{{count} could not be read}}'**
   String settingsExportUnreadableClips(int count);
+
+  /// Message of the confirmation shown after an import: how many clips were added.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Imported 1 clip} other{Imported {count} clips}}'**
+  String historyImportImportedClips(int count);
+
+  /// Short addition to the import confirmation: clips left out because History already had them.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 duplicate skipped} other{{count} duplicates skipped}}'**
+  String historyImportSkippedDuplicates(int count);
+
+  /// Short addition to the import confirmation: clips left out for any reason, such as duplicates, size limits or content rules.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 skipped} other{{count} skipped}}'**
+  String historyImportSkippedClips(int count);
 
   /// Joins the outcome of an action with a detail about it, for example '214 text clips · 3 could not be read'.
   ///

@@ -1587,6 +1587,76 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsRestoreFailed => 'Yedek geri yüklenemedi.';
 
   @override
+  String get settingsImportHistoryTitle => 'Geçmişi içe aktar';
+
+  @override
+  String get settingsImportHistoryDescription =>
+      'Başka bir pano uygulamasından veya dışa aktarımdan öğe ekler.';
+
+  @override
+  String get settingsImportHistoryAndroidDescription =>
+      'Bir CopyPaste metin dışa aktarımından öğe ekler.';
+
+  @override
+  String get settingsImportAction => 'İçe aktar';
+
+  @override
+  String get historyImportChooseFile => 'Dosya seç…';
+
+  @override
+  String get historyImportNoSources => 'Başka pano uygulaması bulunamadı';
+
+  @override
+  String get historyImportReading => 'Öğeler okunuyor…';
+
+  @override
+  String historyImportClipCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString öğe',
+      one: '$countString öğe',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyImportNothing => 'İçe aktarılacak öğe yok';
+
+  @override
+  String historyImportProgress(int processed, int total) {
+    final intl.NumberFormat processedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String processedString = processedNumberFormat.format(processed);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$processedString / $totalString';
+  }
+
+  @override
+  String get historyImportFailed => 'Geçmiş içe aktarılamadı';
+
+  @override
+  String get historyImportNotFound => 'Bu pano geçmişi bulunamadı.';
+
+  @override
+  String get historyImportUnsupported =>
+      'CopyPaste bu dosyayı içe aktaramıyor.';
+
+  @override
+  String get historyImportPermission =>
+      'CopyPaste\'in diğer uygulamaların verilerini okumasına izin verip yeniden deneyin.';
+
+  @override
+  String get historyImportFileType => 'Pano geçmişi';
+
+  @override
   String get settingsSyncSwitchTitle => 'Senkronizasyon';
 
   @override
@@ -4124,6 +4194,16 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsRestoreDoneTitle => 'Geçmiş geri yüklendi';
 
   @override
+  String get historyImportDoneTitle => 'Geçmiş içe aktarıldı';
+
+  @override
+  String get historyImportCancelledTitle => 'İçe aktarma durduruldu';
+
+  @override
+  String get historyImportCancelledMessage =>
+      'Şimdiye kadar eklenen öğeler geçmişte kalır.';
+
+  @override
   String settingsExportedTextClips(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4140,6 +4220,50 @@ class AppLocalizationsTr extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count öğe okunamadı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportImportedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString öğe içe aktarıldı',
+      one: '$countString öğe içe aktarıldı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedDuplicates(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString yinelenen öğe atlandı',
+      one: '$countString yinelenen öğe atlandı',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString öğe atlandı',
     );
     return '$_temp0';
   }

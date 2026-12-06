@@ -1493,6 +1493,74 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsRestoreFailed => 'バックアップを復元できませんでした。';
 
   @override
+  String get settingsImportHistoryTitle => '履歴をインポート';
+
+  @override
+  String get settingsImportHistoryDescription =>
+      '他のクリップボードアプリやエクスポートからクリップを追加します。';
+
+  @override
+  String get settingsImportHistoryAndroidDescription =>
+      'CopyPaste のテキストエクスポートからクリップを追加します。';
+
+  @override
+  String get settingsImportAction => 'インポート';
+
+  @override
+  String get historyImportChooseFile => 'ファイルを選択…';
+
+  @override
+  String get historyImportNoSources => '他のクリップボードアプリは見つかりませんでした';
+
+  @override
+  String get historyImportReading => 'クリップを読み込んでいます…';
+
+  @override
+  String historyImportClipCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 件のクリップ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyImportNothing => 'インポートするクリップはありません';
+
+  @override
+  String historyImportProgress(int processed, int total) {
+    final intl.NumberFormat processedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String processedString = processedNumberFormat.format(processed);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$processedString / $totalString';
+  }
+
+  @override
+  String get historyImportFailed => '履歴をインポートできませんでした';
+
+  @override
+  String get historyImportNotFound => 'そのクリップボード履歴は見つかりませんでした。';
+
+  @override
+  String get historyImportUnsupported => 'CopyPaste はこのファイルをインポートできません。';
+
+  @override
+  String get historyImportPermission =>
+      'CopyPaste に他のアプリのデータへのアクセスを許可してから、もう一度お試しください。';
+
+  @override
+  String get historyImportFileType => 'クリップボード履歴';
+
+  @override
   String get settingsSyncSwitchTitle => '同期';
 
   @override
@@ -3925,6 +3993,15 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsRestoreDoneTitle => '履歴を復元しました';
 
   @override
+  String get historyImportDoneTitle => '履歴をインポートしました';
+
+  @override
+  String get historyImportCancelledTitle => 'インポートを中止しました';
+
+  @override
+  String get historyImportCancelledMessage => '追加済みのクリップは履歴に残ります。';
+
+  @override
   String settingsExportedTextClips(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -3940,6 +4017,48 @@ class AppLocalizationsJa extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count 件は読み取れませんでした',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportImportedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 件のクリップをインポートしました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedDuplicates(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '重複 $countString 件をスキップ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 件をスキップ',
     );
     return '$_temp0';
   }

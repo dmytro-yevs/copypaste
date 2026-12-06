@@ -1571,6 +1571,75 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRestoreFailed => 'Couldn\'t restore the backup.';
 
   @override
+  String get settingsImportHistoryTitle => 'Import history';
+
+  @override
+  String get settingsImportHistoryDescription =>
+      'Add clips from another clipboard app or an export.';
+
+  @override
+  String get settingsImportHistoryAndroidDescription =>
+      'Add clips from a CopyPaste text export.';
+
+  @override
+  String get settingsImportAction => 'Import';
+
+  @override
+  String get historyImportChooseFile => 'Choose file…';
+
+  @override
+  String get historyImportNoSources => 'No other clipboard apps found';
+
+  @override
+  String get historyImportReading => 'Reading clips…';
+
+  @override
+  String historyImportClipCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString clips',
+      one: '1 clip',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyImportNothing => 'No clips to import';
+
+  @override
+  String historyImportProgress(int processed, int total) {
+    final intl.NumberFormat processedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String processedString = processedNumberFormat.format(processed);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$processedString of $totalString';
+  }
+
+  @override
+  String get historyImportFailed => 'Couldn\'t import history';
+
+  @override
+  String get historyImportNotFound => 'That clipboard history wasn\'t found.';
+
+  @override
+  String get historyImportUnsupported => 'CopyPaste can\'t import this file.';
+
+  @override
+  String get historyImportPermission =>
+      'Allow CopyPaste to read other apps\' data, then retry.';
+
+  @override
+  String get historyImportFileType => 'Clipboard history';
+
+  @override
   String get settingsSyncSwitchTitle => 'Sync';
 
   @override
@@ -4090,6 +4159,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRestoreDoneTitle => 'History restored';
 
   @override
+  String get historyImportDoneTitle => 'History imported';
+
+  @override
+  String get historyImportCancelledTitle => 'Import stopped';
+
+  @override
+  String get historyImportCancelledMessage =>
+      'Clips added so far stay in History.';
+
+  @override
   String settingsExportedTextClips(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4107,6 +4186,51 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count could not be read',
       one: '1 could not be read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportImportedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Imported $countString clips',
+      one: 'Imported 1 clip',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedDuplicates(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString duplicates skipped',
+      one: '1 duplicate skipped',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString skipped',
+      one: '1 skipped',
     );
     return '$_temp0';
   }

@@ -1916,6 +1916,82 @@
   "@settingsRestoreFailed": {
     "description": "Error shown in the restore dialog when restoring fails."
   },
+  "settingsImportHistoryTitle": "Import history",
+  "@settingsImportHistoryTitle": {
+    "description": "Settings row title for importing clipboard history from another app or a file."
+  },
+  "settingsImportHistoryDescription": "Add clips from another clipboard app or an export.",
+  "@settingsImportHistoryDescription": {
+    "description": "Description of the import history row on desktop."
+  },
+  "settingsImportHistoryAndroidDescription": "Add clips from a CopyPaste text export.",
+  "@settingsImportHistoryAndroidDescription": {
+    "description": "Description of the import history row on Android, where only a CopyPaste text export can be imported."
+  },
+  "settingsImportAction": "Import",
+  "@settingsImportAction": {
+    "description": "Verb. Button that imports clipboard history."
+  },
+  "historyImportChooseFile": "Choose file…",
+  "@historyImportChooseFile": {
+    "description": "Button in the import dialog that opens a file picker for a clipboard history store or export file."
+  },
+  "historyImportNoSources": "No other clipboard apps found",
+  "@historyImportNoSources": {
+    "description": "Empty state of the import dialog when no other clipboard manager was found on this device."
+  },
+  "historyImportReading": "Reading clips…",
+  "@historyImportReading": {
+    "description": "Shown while the import dialog counts the clips in the chosen history."
+  },
+  "historyImportClipCount": "{count, plural, =1{1 clip} other{{count} clips}}",
+  "@historyImportClipCount": {
+    "description": "How many clips the chosen history holds, shown before importing.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyImportNothing": "No clips to import",
+  "@historyImportNothing": {
+    "description": "The chosen history holds no clips."
+  },
+  "historyImportProgress": "{processed} of {total}",
+  "@historyImportProgress": {
+    "description": "Progress of a running import: clips read so far out of all clips.",
+    "placeholders": {
+      "processed": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyImportFailed": "Couldn't import history",
+  "@historyImportFailed": {
+    "description": "Title shown when importing clipboard history failed."
+  },
+  "historyImportNotFound": "That clipboard history wasn't found.",
+  "@historyImportNotFound": {
+    "description": "The other app's clipboard history was not where it is usually kept."
+  },
+  "historyImportUnsupported": "CopyPaste can't import this file.",
+  "@historyImportUnsupported": {
+    "description": "The chosen file is not a clipboard history or export that can be imported."
+  },
+  "historyImportPermission": "Allow CopyPaste to read other apps' data, then retry.",
+  "@historyImportPermission": {
+    "description": "The system refused access to another app's data; the user has to allow it and try again."
+  },
+  "historyImportFileType": "Clipboard history",
+  "@historyImportFileType": {
+    "description": "File type name in the file picker for clipboard history stores and exports."
+  },
   "settingsSyncSwitchTitle": "Sync",
   "@settingsSyncSwitchTitle": {
     "description": "Settings row title for the master synchronization switch. Noun, short for synchronization."
@@ -5095,6 +5171,18 @@
   "@settingsRestoreDoneTitle": {
     "description": "Title of the confirmation shown after history was restored from a backup."
   },
+  "historyImportDoneTitle": "History imported",
+  "@historyImportDoneTitle": {
+    "description": "Title of the confirmation shown after clipboard history was imported."
+  },
+  "historyImportCancelledTitle": "Import stopped",
+  "@historyImportCancelledTitle": {
+    "description": "Title shown after the user stopped a running import."
+  },
+  "historyImportCancelledMessage": "Clips added so far stay in History.",
+  "@historyImportCancelledMessage": {
+    "description": "Explains that clips imported before the user stopped the import are kept."
+  },
   "settingsExportedTextClips": "{count, plural, =1{1 text clip} other{{count} text clips}}",
   "@settingsExportedTextClips": {
     "description": "Message of the confirmation shown after the text history was exported: how many text clips the file holds.",
@@ -5110,6 +5198,36 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "historyImportImportedClips": "{count, plural, =1{Imported 1 clip} other{Imported {count} clips}}",
+  "@historyImportImportedClips": {
+    "description": "Message of the confirmation shown after an import: how many clips were added.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyImportSkippedDuplicates": "{count, plural, =1{1 duplicate skipped} other{{count} duplicates skipped}}",
+  "@historyImportSkippedDuplicates": {
+    "description": "Short addition to the import confirmation: clips left out because History already had them.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyImportSkippedClips": "{count, plural, =1{1 skipped} other{{count} skipped}}",
+  "@historyImportSkippedClips": {
+    "description": "Short addition to the import confirmation: clips left out for any reason, such as duplicates, size limits or content rules.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
