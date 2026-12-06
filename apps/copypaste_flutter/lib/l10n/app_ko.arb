@@ -626,6 +626,7 @@
   "pairingEnterPairingCode": "페어링 코드 입력",
   "pairingConnectNearbyDevice": "근처 기기 페어링",
   "pairingSendingRequest": "페어링 요청을 보내는 중…",
+  "pairingNearbyOpenAddDevice": "다른 기기에서 ‘기기 추가’를 연 뒤 다시 시도하세요.",
   "pairingCreatingInvitation": "페어링 초대를 만드는 중입니다.",
   "pairingCode": "페어링 코드",
   "pairingCodeHint": "다른 기기에 표시됩니다.",

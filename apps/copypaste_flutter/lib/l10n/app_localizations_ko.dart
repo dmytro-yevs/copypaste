@@ -2113,6 +2113,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingSendingRequest => '페어링 요청을 보내는 중…';
 
   @override
+  String get pairingNearbyOpenAddDevice => '다른 기기에서 ‘기기 추가’를 연 뒤 다시 시도하세요.';
+
+  @override
   String get pairingCreatingInvitation => '페어링 초대를 만드는 중입니다.';
 
   @override

@@ -2123,6 +2123,10 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingSendingRequest => 'ペアリングリクエストを送信しています…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'もう一方のデバイスで「デバイスを追加」を開いてから再試行してください。';
+
+  @override
   String get pairingCreatingInvitation => 'ペアリングの招待を作成しています。';
 
   @override

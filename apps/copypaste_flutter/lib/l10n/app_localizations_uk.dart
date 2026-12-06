@@ -2274,6 +2274,10 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pairingSendingRequest => 'Надсилання запиту на сполучення…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Відкрийте «Додати пристрій» на іншому пристрої та спробуйте ще раз.';
+
+  @override
   String get pairingCreatingInvitation => 'Створення запрошення до сполучення.';
 
   @override

@@ -626,6 +626,7 @@
   "pairingEnterPairingCode": "输入配对代码",
   "pairingConnectNearbyDevice": "配对附近的设备",
   "pairingSendingRequest": "正在发送配对请求…",
+  "pairingNearbyOpenAddDevice": "请在另一台设备上打开“添加设备”，然后重试。",
   "pairingCreatingInvitation": "正在创建配对邀请。",
   "pairingCode": "配对代码",
   "pairingCodeHint": "显示在另一台设备上。",

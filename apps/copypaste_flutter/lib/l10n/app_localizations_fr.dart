@@ -2274,6 +2274,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get pairingSendingRequest => 'Envoi de la demande d’association…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Ouvrez « Ajouter un appareil » sur l’autre appareil, puis réessayez.';
+
+  @override
   String get pairingCreatingInvitation =>
       'Création d’une invitation d’association.';
 

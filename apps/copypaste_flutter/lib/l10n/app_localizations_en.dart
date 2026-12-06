@@ -2215,6 +2215,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingSendingRequest => 'Sending pairing request…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Open Add device on the other device, then try again.';
+
+  @override
   String get pairingCreatingInvitation => 'Creating a pairing invitation.';
 
   @override

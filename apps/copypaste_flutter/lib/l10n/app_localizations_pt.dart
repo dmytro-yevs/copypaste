@@ -2271,6 +2271,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get pairingSendingRequest => 'Enviando solicitação de pareamento…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Abra “Adicionar dispositivo” no outro dispositivo e tente de novo.';
+
+  @override
   String get pairingCreatingInvitation => 'Criando um convite de pareamento.';
 
   @override

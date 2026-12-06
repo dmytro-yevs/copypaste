@@ -2058,6 +2058,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingSendingRequest => '正在发送配对请求…';
 
   @override
+  String get pairingNearbyOpenAddDevice => '请在另一台设备上打开“添加设备”，然后重试。';
+
+  @override
   String get pairingCreatingInvitation => '正在创建配对邀请。';
 
   @override

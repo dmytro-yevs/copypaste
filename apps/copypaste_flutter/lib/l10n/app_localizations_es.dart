@@ -2272,6 +2272,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get pairingSendingRequest => 'Enviando solicitud de vinculación…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Abre «Añadir dispositivo» en el otro dispositivo y vuelve a intentarlo.';
+
+  @override
   String get pairingCreatingInvitation =>
       'Creando una invitación de vinculación.';
 

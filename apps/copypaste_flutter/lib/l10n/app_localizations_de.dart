@@ -2268,6 +2268,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get pairingSendingRequest => 'Kopplungsanfrage wird gesendet …';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Öffne „Gerät hinzufügen“ auf dem anderen Gerät und versuche es erneut.';
+
+  @override
   String get pairingCreatingInvitation => 'Kopplungseinladung wird erstellt.';
 
   @override

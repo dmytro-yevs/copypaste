@@ -2239,6 +2239,10 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingSendingRequest => 'Eşleme isteği gönderiliyor…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Diğer cihazda “Cihaz ekle”yi açıp yeniden deneyin.';
+
+  @override
   String get pairingCreatingInvitation => 'Eşleme daveti oluşturuluyor.';
 
   @override

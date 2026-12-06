@@ -626,6 +626,7 @@
   "pairingEnterPairingCode": "Saisir le code d’association",
   "pairingConnectNearbyDevice": "Associer un appareil à proximité",
   "pairingSendingRequest": "Envoi de la demande d’association…",
+  "pairingNearbyOpenAddDevice": "Ouvrez « Ajouter un appareil » sur l’autre appareil, puis réessayez.",
   "pairingCreatingInvitation": "Création d’une invitation d’association.",
   "pairingCode": "Code d’association",
   "pairingCodeHint": "Affiché sur l’autre appareil.",

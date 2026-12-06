@@ -2743,6 +2743,10 @@
   "@pairingSendingRequest": {
     "description": "Loading message while a pairing request is sent to a nearby device."
   },
+  "pairingNearbyOpenAddDevice": "Open Add device on the other device, then try again.",
+  "@pairingNearbyOpenAddDevice": {
+    "description": "Shown when a nearby pairing request fails: a device answers nearby requests only while it shows Add device."
+  },
   "pairingCreatingInvitation": "Creating a pairing invitation.",
   "@pairingCreatingInvitation": {
     "description": "Loading message while a pairing code and QR code are created."

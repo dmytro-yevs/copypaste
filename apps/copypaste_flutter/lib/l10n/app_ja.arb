@@ -626,6 +626,7 @@
   "pairingEnterPairingCode": "ペアリングコードを入力",
   "pairingConnectNearbyDevice": "近くのデバイスをペアリング",
   "pairingSendingRequest": "ペアリングリクエストを送信しています…",
+  "pairingNearbyOpenAddDevice": "もう一方のデバイスで「デバイスを追加」を開いてから再試行してください。",
   "pairingCreatingInvitation": "ペアリングの招待を作成しています。",
   "pairingCode": "ペアリングコード",
   "pairingCodeHint": "もう一方のデバイスに表示されています。",

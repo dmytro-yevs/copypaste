@@ -2274,6 +2274,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get pairingSendingRequest => 'Wysyłanie prośby o parowanie…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Otwórz „Dodaj urządzenie” na drugim urządzeniu i spróbuj ponownie.';
+
+  @override
   String get pairingCreatingInvitation => 'Tworzenie zaproszenia do parowania.';
 
   @override

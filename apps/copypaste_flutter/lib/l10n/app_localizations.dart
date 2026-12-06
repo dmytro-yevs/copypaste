@@ -3874,6 +3874,12 @@ abstract class AppLocalizations {
   /// **'Sending pairing request…'**
   String get pairingSendingRequest;
 
+  /// Shown when a nearby pairing request fails: a device answers nearby requests only while it shows Add device.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Add device on the other device, then try again.'**
+  String get pairingNearbyOpenAddDevice;
+
   /// Loading message while a pairing code and QR code are created.
   ///
   /// In en, this message translates to:

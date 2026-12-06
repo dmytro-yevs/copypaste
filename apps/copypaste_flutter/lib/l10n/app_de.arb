@@ -626,6 +626,7 @@
   "pairingEnterPairingCode": "Kopplungscode eingeben",
   "pairingConnectNearbyDevice": "Gerät in der Nähe koppeln",
   "pairingSendingRequest": "Kopplungsanfrage wird gesendet …",
+  "pairingNearbyOpenAddDevice": "Öffne „Gerät hinzufügen“ auf dem anderen Gerät und versuche es erneut.",
   "pairingCreatingInvitation": "Kopplungseinladung wird erstellt.",
   "pairingCode": "Kopplungscode",
   "pairingCodeHint": "Wird auf dem anderen Gerät angezeigt.",

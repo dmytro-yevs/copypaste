@@ -626,6 +626,7 @@
   "pairingEnterPairingCode": "Inserir código de pareamento",
   "pairingConnectNearbyDevice": "Parear dispositivo próximo",
   "pairingSendingRequest": "Enviando solicitação de pareamento…",
+  "pairingNearbyOpenAddDevice": "Abra “Adicionar dispositivo” no outro dispositivo e tente de novo.",
   "pairingCreatingInvitation": "Criando um convite de pareamento.",
   "pairingCode": "Código de pareamento",
   "pairingCodeHint": "Mostrado no outro dispositivo.",

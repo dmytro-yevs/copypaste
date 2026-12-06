@@ -626,6 +626,7 @@
   "pairingEnterPairingCode": "Ввести код сполучення",
   "pairingConnectNearbyDevice": "Сполучити пристрій поблизу",
   "pairingSendingRequest": "Надсилання запиту на сполучення…",
+  "pairingNearbyOpenAddDevice": "Відкрийте «Додати пристрій» на іншому пристрої та спробуйте ще раз.",
   "pairingCreatingInvitation": "Створення запрошення до сполучення.",
   "pairingCode": "Код сполучення",
   "pairingCodeHint": "Показаний на іншому пристрої.",

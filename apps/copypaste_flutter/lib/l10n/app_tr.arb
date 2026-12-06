@@ -626,6 +626,7 @@
   "pairingEnterPairingCode": "Eşleme kodunu gir",
   "pairingConnectNearbyDevice": "Yakındaki cihazı eşle",
   "pairingSendingRequest": "Eşleme isteği gönderiliyor…",
+  "pairingNearbyOpenAddDevice": "Diğer cihazda “Cihaz ekle”yi açıp yeniden deneyin.",
   "pairingCreatingInvitation": "Eşleme daveti oluşturuluyor.",
   "pairingCode": "Eşleme kodu",
   "pairingCodeHint": "Diğer cihazda gösterilir.",
