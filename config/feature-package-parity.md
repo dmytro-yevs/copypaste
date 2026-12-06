@@ -87,7 +87,7 @@ AI tools are not part of the core app. They ship as the optional `copypaste.ai-t
 | Entry point | macOS | Windows | Linux | Android |
 |---|---|---|---|---|
 | Settings → Modules → AI Tools: exposure policy, connected tools, activity, connection instructions | Yes | Yes | Yes | Yes, management only |
-| MCP server (`copypaste module connect copypaste.ai-tools mcp`) | Yes | Yes | Yes | No endpoint; served through a computer |
+| MCP server (`copypaste-cli module connect copypaste.ai-tools mcp`) | Yes | Yes | Yes | No endpoint; served through a computer |
 | First-use and read-volume approval | Host prompt | Host prompt | Host prompt | — |
 
 MCP acceptance criteria have not been re-established for the module, and native evidence is pending on every platform.

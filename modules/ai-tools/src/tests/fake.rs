@@ -24,6 +24,7 @@ pub(crate) struct FakeItem {
 #[derive(Default)]
 pub(crate) struct State {
     pub(crate) locale: String,
+    pub(crate) cli_path: Option<String>,
     pub(crate) items: Vec<FakeItem>,
     pub(crate) snippets: Vec<Snippet>,
     pub(crate) records: BTreeMap<String, String>,
@@ -160,7 +161,10 @@ impl Host for Fake {
         state.operations.push(operation);
         let now = crate::tools::now_ms();
         match request {
-            ModuleHostRequest::Context => reply(json!({ "locale": state.locale })),
+            ModuleHostRequest::Context => reply(json!({
+                "locale": state.locale,
+                "cli_path": state.cli_path,
+            })),
             ModuleHostRequest::DeviceNames => reply(vec![
                 DeviceName {
                     id: LOCAL.into(),

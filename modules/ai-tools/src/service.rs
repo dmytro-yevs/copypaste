@@ -311,6 +311,11 @@ impl Service {
         host::context(&*self.host).map_or_else(|| "en".to_owned(), |context| context.locale)
     }
 
+    /// Where the host installed the command-line tool, when it says.
+    pub(crate) fn cli_path(&self) -> Option<String> {
+        host::context(&*self.host).and_then(|context| context.cli_path)
+    }
+
     pub(crate) fn local_device(&self) -> Result<DeviceName, HostError> {
         if let Some(device) = lock(&self.device).clone() {
             return Ok(device);

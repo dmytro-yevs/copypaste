@@ -1209,6 +1209,11 @@ impl ModuleManager {
         self.shared.prompts.set_listener(listener);
     }
 
+    /// What the `context` host request reports as `cli_path`.
+    pub fn set_cli_path(&self, path: Option<String>) {
+        self.shared.set_cli_path(path);
+    }
+
     pub fn prompts(&self) -> Vec<copypaste_module_sdk::ModulePrompt> {
         self.shared.prompts.list()
     }
