@@ -42,6 +42,9 @@ pub struct InstalledModule {
     pub id: String,
     pub title: String,
     pub description: String,
+    /// Setup and usage steps, localized (schema 8).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub instructions: String,
     pub version: String,
     pub enabled: bool,
     pub size_bytes: u64,
@@ -1267,6 +1270,7 @@ fn summary(manifest: ModuleManifest, record: &Record) -> InstalledModule {
         id: manifest.id,
         title: manifest.title,
         description: manifest.description,
+        instructions: manifest.instructions,
         version: manifest.version,
         enabled: record.enabled,
         size_bytes: manifest.files.iter().map(|file| file.size_bytes).sum(),
@@ -1318,6 +1322,7 @@ fn failed_summary(id: &str, record: &Record, error: String) -> InstalledModule {
         id: id.into(),
         title: id.into(),
         description: String::new(),
+        instructions: String::new(),
         version: record.version.clone(),
         enabled: false,
         size_bytes: 0,
