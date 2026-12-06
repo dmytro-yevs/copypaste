@@ -126,6 +126,7 @@ mod tests {
             items: vec![item("one"), item("two"), item("three")],
             skipped_non_text: 0,
             skipped_undecryptable: 0,
+            skipped_secret: 0,
         };
         std::fs::write(&path, serde_json::to_vec_pretty(&data).unwrap()).unwrap();
         assert!(is_export(&path));

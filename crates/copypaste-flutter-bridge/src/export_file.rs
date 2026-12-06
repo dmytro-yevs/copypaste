@@ -120,6 +120,7 @@ mod tests {
             ],
             skipped_non_text: 2,
             skipped_undecryptable: 1,
+            skipped_secret: 0,
         };
         let mut expected = serde_json::to_vec_pretty(&data).unwrap();
         expected.push(b'\n');
@@ -134,6 +135,7 @@ mod tests {
             items: Vec::new(),
             skipped_non_text: 0,
             skipped_undecryptable: 0,
+            skipped_secret: 0,
         };
         let mut expected = serde_json::to_vec_pretty(&data).unwrap();
         expected.push(b'\n');

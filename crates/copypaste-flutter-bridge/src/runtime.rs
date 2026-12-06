@@ -86,7 +86,7 @@ pub(crate) fn cancel_all_watches() {
     }
 }
 
-#[cfg(not(target_os = "android"))]
+#[cfg(all(test, not(target_os = "android")))]
 pub(crate) fn socket_path() -> Result<PathBuf, RuntimeError> {
     slot()
         .lock()
