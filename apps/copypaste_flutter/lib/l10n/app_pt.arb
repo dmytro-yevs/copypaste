@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "Refaça a configuração inicial.",
   "settingsWelcomeTourAction": "Mostrar de novo",
   "modulesDetails": "Detalhes",
+  "modulesDetailsInstructions": "Como usar",
   "modulesDetailsFeatures": "O que adiciona",
   "modulesDetailsSearch": "Encontra clipes pelo significado com um modelo local.",
   "modulesDetailsPermissions": "Permissões",

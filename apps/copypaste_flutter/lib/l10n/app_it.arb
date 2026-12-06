@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "Ripeti la configurazione iniziale.",
   "settingsWelcomeTourAction": "Mostra di nuovo",
   "modulesDetails": "Dettagli",
+  "modulesDetailsInstructions": "Come si usa",
   "modulesDetailsFeatures": "Cosa aggiunge",
   "modulesDetailsSearch": "Trova i ritagli per significato con un modello locale.",
   "modulesDetailsPermissions": "Autorizzazioni",

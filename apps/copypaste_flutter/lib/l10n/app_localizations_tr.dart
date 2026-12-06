@@ -6397,6 +6397,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get modulesDetails => 'Ayrıntılar';
 
   @override
+  String get modulesDetailsInstructions => 'Nasıl kullanılır';
+
+  @override
   String get modulesDetailsFeatures => 'Neler ekler';
 
   @override

@@ -45,6 +45,10 @@ class ModuleDetailsDrawer extends StatelessWidget {
     final status =
         installed?.error ??
         (installed == null ? marketplace?.availabilityNotice : null);
+    final instructions = installed?.instructions ?? '';
+    final steps = instructions.isEmpty
+        ? marketplace?.instructions ?? ''
+        : instructions;
     final features = [
       if (installed?.searchModels.isNotEmpty ?? false)
         l10n.modulesDetailsSearch,
@@ -92,6 +96,12 @@ class ModuleDetailsDrawer extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(installed?.description ?? marketplace!.description),
+              if (steps.isNotEmpty) ...[
+                const Gap(AppSpacing.xl),
+                Text(l10n.modulesDetailsInstructions).semiBold(),
+                const Gap(AppSpacing.sm),
+                Text(steps),
+              ],
               if (features.isNotEmpty) ...[
                 const Gap(AppSpacing.xl),
                 Text(l10n.modulesDetailsFeatures).semiBold(),

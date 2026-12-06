@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "重新走一遍首次设置。",
   "settingsWelcomeTourAction": "再次显示",
   "modulesDetails": "详情",
+  "modulesDetailsInstructions": "使用方法",
   "modulesDetailsFeatures": "新增功能",
   "modulesDetailsSearch": "使用本地模型按含义查找剪贴。",
   "modulesDetailsPermissions": "权限",

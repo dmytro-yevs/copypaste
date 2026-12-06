@@ -5960,6 +5960,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modulesDetails => '详情';
 
   @override
+  String get modulesDetailsInstructions => '使用方法';
+
+  @override
   String get modulesDetailsFeatures => '新增功能';
 
   @override

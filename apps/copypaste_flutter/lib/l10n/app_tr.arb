@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "İlk kurulumu yeniden gözden geçirin.",
   "settingsWelcomeTourAction": "Yeniden göster",
   "modulesDetails": "Ayrıntılar",
+  "modulesDetailsInstructions": "Nasıl kullanılır",
   "modulesDetailsFeatures": "Neler ekler",
   "modulesDetailsSearch": "Yerel bir modelle öğeleri anlamına göre bulur.",
   "modulesDetailsPermissions": "İzinler",

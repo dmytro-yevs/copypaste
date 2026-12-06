@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "初回セットアップをもう一度行います。",
   "settingsWelcomeTourAction": "もう一度表示",
   "modulesDetails": "詳細",
+  "modulesDetailsInstructions": "使い方",
   "modulesDetailsFeatures": "追加される機能",
   "modulesDetailsSearch": "ローカルモデルで意味からクリップを探します。",
   "modulesDetailsPermissions": "権限",

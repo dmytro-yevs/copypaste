@@ -6534,6 +6534,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get modulesDetails => 'Detalhes';
 
   @override
+  String get modulesDetailsInstructions => 'Como usar';
+
+  @override
   String get modulesDetailsFeatures => 'O que adiciona';
 
   @override

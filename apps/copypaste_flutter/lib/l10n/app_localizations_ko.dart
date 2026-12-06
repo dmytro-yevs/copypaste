@@ -6092,6 +6092,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modulesDetails => '세부 정보';
 
   @override
+  String get modulesDetailsInstructions => '사용 방법';
+
+  @override
   String get modulesDetailsFeatures => '추가 기능';
 
   @override

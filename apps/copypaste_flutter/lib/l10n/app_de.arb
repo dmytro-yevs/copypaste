@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "Die Ersteinrichtung erneut durchlaufen.",
   "settingsWelcomeTourAction": "Erneut zeigen",
   "modulesDetails": "Details",
+  "modulesDetailsInstructions": "Verwendung",
   "modulesDetailsFeatures": "Was es hinzufügt",
   "modulesDetailsSearch": "Findet Einträge nach Bedeutung mit einem lokalen Modell.",
   "modulesDetailsPermissions": "Berechtigungen",

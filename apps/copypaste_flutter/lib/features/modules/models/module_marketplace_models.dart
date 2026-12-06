@@ -42,6 +42,7 @@ class MarketplaceModule {
     required this.id,
     required String title,
     required String description,
+    String instructions = '',
     this.localizations = const {},
     required this.version,
     required this.artifact,
@@ -51,17 +52,22 @@ class MarketplaceModule {
     this.unavailableReason,
     this.systemRequirement,
   }) : _title = title,
-       _description = description;
+       _description = description,
+       _instructions = instructions;
 
   final String id;
   final String _title;
   final String _description;
+  final String _instructions;
 
-  /// `locale -> {title, description}` translations from the catalog.
+  /// `locale -> {title, description, instructions}` translations from the
+  /// catalog.
   final Map<String, Map<String, String>> localizations;
 
   String get title => _localized('title') ?? _title;
   String get description => _localized('description') ?? _description;
+  String get instructions =>
+      _instructions.isEmpty ? '' : _localized('instructions') ?? _instructions;
 
   /// The exact interface language tag first, then each shorter prefix, then
   /// the English catalog strings.

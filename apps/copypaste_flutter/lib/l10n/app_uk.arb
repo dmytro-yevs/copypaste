@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "Пройти початкове налаштування ще раз.",
   "settingsWelcomeTourAction": "Показати знову",
   "modulesDetails": "Деталі",
+  "modulesDetailsInstructions": "Як користуватися",
   "modulesDetailsFeatures": "Що додає",
   "modulesDetailsSearch": "Шукає кліпи за змістом локальною моделлю.",
   "modulesDetailsPermissions": "Дозволи",

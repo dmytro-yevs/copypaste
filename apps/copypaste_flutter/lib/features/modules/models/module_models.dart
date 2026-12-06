@@ -108,6 +108,7 @@ class InstalledModule {
     required this.commands,
     required this.preferenceFields,
     required this.preferences,
+    this.instructions = '',
     this.supportedPlatforms = const [],
     this.searchModels = const [],
     this.searchLanguageField,
@@ -120,6 +121,9 @@ class InstalledModule {
   final String id;
   final String title;
   final String description;
+
+  /// Setup and usage steps, one per line; empty when the module has none.
+  final String instructions;
   final String version;
   final bool enabled;
   final int sizeBytes;

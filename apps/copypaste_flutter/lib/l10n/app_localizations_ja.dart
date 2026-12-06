@@ -6114,6 +6114,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get modulesDetails => '詳細';
 
   @override
+  String get modulesDetailsInstructions => '使い方';
+
+  @override
   String get modulesDetailsFeatures => '追加される機能';
 
   @override

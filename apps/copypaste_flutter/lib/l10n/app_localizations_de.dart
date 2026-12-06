@@ -6526,6 +6526,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get modulesDetails => 'Details';
 
   @override
+  String get modulesDetailsInstructions => 'Verwendung';
+
+  @override
   String get modulesDetailsFeatures => 'Was es hinzufügt';
 
   @override

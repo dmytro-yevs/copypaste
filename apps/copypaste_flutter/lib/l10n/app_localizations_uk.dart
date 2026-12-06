@@ -6557,6 +6557,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get modulesDetails => 'Деталі';
 
   @override
+  String get modulesDetailsInstructions => 'Як користуватися';
+
+  @override
   String get modulesDetailsFeatures => 'Що додає';
 
   @override

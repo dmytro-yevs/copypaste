@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "처음 설정을 다시 진행합니다.",
   "settingsWelcomeTourAction": "다시 보기",
   "modulesDetails": "세부 정보",
+  "modulesDetailsInstructions": "사용 방법",
   "modulesDetailsFeatures": "추가 기능",
   "modulesDetailsSearch": "로컬 모델로 의미에 맞는 클립을 찾습니다.",
   "modulesDetailsPermissions": "권한",

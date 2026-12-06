@@ -7925,6 +7925,10 @@
   "@modulesDetails": {
     "description": "Module details drawer: "
   },
+  "modulesDetailsInstructions": "How to use",
+  "@modulesDetailsInstructions": {
+    "description": "Module details drawer: heading above the module's setup and usage steps"
+  },
   "modulesDetailsFeatures": "What it adds",
   "@modulesDetailsFeatures": {
     "description": "Module details drawer: Features"

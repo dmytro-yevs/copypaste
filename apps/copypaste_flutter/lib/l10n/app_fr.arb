@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "Refaire la configuration initiale.",
   "settingsWelcomeTourAction": "Afficher à nouveau",
   "modulesDetails": "Détails",
+  "modulesDetailsInstructions": "Utilisation",
   "modulesDetailsFeatures": "Ce qu’il ajoute",
   "modulesDetailsSearch": "Trouve des extraits par leur sens avec un modèle local.",
   "modulesDetailsPermissions": "Autorisations",

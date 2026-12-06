@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "Przejdź ponownie konfigurację początkową.",
   "settingsWelcomeTourAction": "Pokaż ponownie",
   "modulesDetails": "Szczegóły",
+  "modulesDetailsInstructions": "Jak używać",
   "modulesDetailsFeatures": "Co dodaje",
   "modulesDetailsSearch": "Wyszukuje wycinki według znaczenia lokalnym modelem.",
   "modulesDetailsPermissions": "Uprawnienia",

@@ -1699,6 +1699,7 @@
   "settingsWelcomeTourDescription": "Repite la configuración inicial.",
   "settingsWelcomeTourAction": "Mostrar de nuevo",
   "modulesDetails": "Detalles",
+  "modulesDetailsInstructions": "Cómo se usa",
   "modulesDetailsFeatures": "Qué añade",
   "modulesDetailsSearch": "Busca recortes por significado con un modelo local.",
   "modulesDetailsPermissions": "Permisos",

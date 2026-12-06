@@ -6375,6 +6375,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modulesDetails => 'Details';
 
   @override
+  String get modulesDetailsInstructions => 'How to use';
+
+  @override
   String get modulesDetailsFeatures => 'What it adds';
 
   @override
