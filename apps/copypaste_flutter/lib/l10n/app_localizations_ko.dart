@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2445,6 +2446,72 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String syncPeerConnectionDetailsFor(String device) {
     return '$device 연결 세부 정보';
+  }
+
+  @override
+  String syncIssueTitle(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': '버전이 맞지 않음',
+      'connection_lost': '연결이 끊김',
+      'secure_channel_interrupted': '보안 연결이 끊김',
+      'timed_out': '기기가 응답하지 않음',
+      'history_busy': '기록 사용 중',
+      'resources_unavailable': '리소스 부족',
+      'history_unavailable': '기록을 사용할 수 없음',
+      'storage_full': '저장 공간 부족',
+      'storage_permission_denied': '저장소 접근 거부됨',
+      'history_locked': '기록이 잠김',
+      'history_corrupt': '기록 손상',
+      'history_incompatible': '기록에 최신 버전 필요',
+      'local_payload_invalid': '일부 기록을 열 수 없음',
+      'encryption_unavailable': '암호화를 사용할 수 없음',
+      'membership_unavailable': '기기 목록을 사용할 수 없음',
+      'membership_rejected': '기기 목록 변경 거부됨',
+      'invalid_peer_data': '잘못된 데이터 수신',
+      'protocol_limit': '수신 데이터가 너무 많음',
+      'local_protocol_error': '클립을 준비할 수 없음',
+      'items_too_large': '동기화하기에 너무 큰 클립',
+      'items_unavailable': '일부 클립을 사용할 수 없음',
+      'items_rejected': '일부 클립이 거부됨',
+      'clock_skew': '기기 시간이 맞지 않음',
+      'more_pending': '대기 중인 클립 더 있음',
+      'unknown_failure': '동기화 중단됨',
+      'other': '동기화 문제',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncIssueMessage(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': '두 기기 모두에서 CopyPaste를 업데이트하세요.',
+      'connection_lost': '자동으로 다시 시도합니다. 두 기기를 모두 온라인 상태로 두세요.',
+      'secure_channel_interrupted': '자동으로 다시 시도합니다.',
+      'timed_out': '자동으로 다시 시도합니다. 다른 기기가 절전 모드로 전환되지 않게 하세요.',
+      'history_busy': '자동으로 다시 시도합니다.',
+      'resources_unavailable': '자동으로 다시 시도합니다. 사용하지 않는 앱을 닫으세요.',
+      'history_unavailable': '이 기기에서 CopyPaste를 다시 시작하세요.',
+      'storage_full': '이 기기의 저장 공간을 확보하세요.',
+      'storage_permission_denied': 'CopyPaste의 저장소 접근 권한을 복원하세요.',
+      'history_locked': '이 기기의 보안 저장소 잠금을 해제하세요.',
+      'history_corrupt': '이 기기에서 CopyPaste를 다시 시작하세요.',
+      'history_incompatible': '이 기기에서 CopyPaste를 업데이트하세요.',
+      'local_payload_invalid': '이 기기에서 CopyPaste를 다시 시작하세요.',
+      'encryption_unavailable': '이 기기에서 CopyPaste를 다시 시작하세요.',
+      'membership_unavailable': '이 기기에서 CopyPaste를 다시 시작하세요.',
+      'membership_rejected': '기기를 다시 페어링하세요.',
+      'invalid_peer_data': '두 기기 모두에서 CopyPaste를 업데이트하세요.',
+      'protocol_limit': '두 기기 모두에서 CopyPaste를 업데이트하세요.',
+      'local_protocol_error': '이 기기에서 CopyPaste를 다시 시작하세요.',
+      'items_too_large': '이 기기에 그대로 남습니다.',
+      'items_unavailable': '다음 시도에서 동기화됩니다.',
+      'items_rejected': '건너뛰었습니다. 두 기기를 모두 업데이트하세요.',
+      'clock_skew': '두 기기의 날짜와 시간을 확인하세요.',
+      'more_pending': '다음 묶음을 동기화하는 중입니다.',
+      'unknown_failure': '자동으로 다시 시도합니다.',
+      'other': '다시 동기화하세요.',
+    });
+    return '$_temp0';
   }
 
   @override

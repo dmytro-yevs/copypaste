@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2568,6 +2569,74 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String syncPeerConnectionDetailsFor(String device) {
     return 'Connection details for $device';
+  }
+
+  @override
+  String syncIssueTitle(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'Versions don\'t match',
+      'connection_lost': 'Connection interrupted',
+      'secure_channel_interrupted': 'Secure connection interrupted',
+      'timed_out': 'Device didn\'t respond',
+      'history_busy': 'History is busy',
+      'resources_unavailable': 'Low on resources',
+      'history_unavailable': 'History unavailable',
+      'storage_full': 'Storage full',
+      'storage_permission_denied': 'Storage access denied',
+      'history_locked': 'History locked',
+      'history_corrupt': 'History damaged',
+      'history_incompatible': 'History needs a newer version',
+      'local_payload_invalid': 'Some history can\'t be opened',
+      'encryption_unavailable': 'Encryption unavailable',
+      'membership_unavailable': 'Device list unavailable',
+      'membership_rejected': 'Device list update rejected',
+      'invalid_peer_data': 'Invalid data received',
+      'protocol_limit': 'Too much data received',
+      'local_protocol_error': 'Clips couldn\'t be prepared',
+      'items_too_large': 'Clips too large to sync',
+      'items_unavailable': 'Some clips unavailable',
+      'items_rejected': 'Some clips were rejected',
+      'clock_skew': 'Device time is off',
+      'more_pending': 'More clips pending',
+      'unknown_failure': 'Sync interrupted',
+      'other': 'Sync problem',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncIssueMessage(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'Update CopyPaste on both devices.',
+      'connection_lost': 'Retrying automatically. Keep both devices online.',
+      'secure_channel_interrupted': 'Retrying automatically.',
+      'timed_out': 'Retrying automatically. Keep the other device awake.',
+      'history_busy': 'Retrying automatically.',
+      'resources_unavailable':
+          'Retrying automatically. Close apps you don\'t need.',
+      'history_unavailable': 'Restart CopyPaste on this device.',
+      'storage_full': 'Free up storage on this device.',
+      'storage_permission_denied':
+          'Restore CopyPaste\'s access to its storage.',
+      'history_locked': 'Unlock secure storage on this device.',
+      'history_corrupt': 'Restart CopyPaste on this device.',
+      'history_incompatible': 'Update CopyPaste on this device.',
+      'local_payload_invalid': 'Restart CopyPaste on this device.',
+      'encryption_unavailable': 'Restart CopyPaste on this device.',
+      'membership_unavailable': 'Restart CopyPaste on this device.',
+      'membership_rejected': 'Pair the devices again.',
+      'invalid_peer_data': 'Update CopyPaste on both devices.',
+      'protocol_limit': 'Update CopyPaste on both devices.',
+      'local_protocol_error': 'Restart CopyPaste on this device.',
+      'items_too_large': 'They stay on this device.',
+      'items_unavailable': 'They\'ll sync on the next attempt.',
+      'items_rejected': 'They were skipped. Update both devices.',
+      'clock_skew': 'Check the date and time on both devices.',
+      'more_pending': 'Syncing the next batch.',
+      'unknown_failure': 'Retrying automatically.',
+      'other': 'Try syncing again.',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -5548,8 +5617,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'too_many_values': 'Choose up to 64 values.',
       'invalid_value': 'This value is not valid.',
       'pattern_too_long': 'Patterns can be up to 2,000 characters.',
-      'unsupported_look_around':
-          'Look-ahead and look-behind are not supported. Use two conditions with “All conditions match” instead.',
+      'unsupported_look_around': 'Look-ahead and look-behind are not supported. Use two conditions with “All conditions match” instead.',
       'unsupported_backreference': 'Backreferences are not supported.',
       'pattern_too_large':
           'This pattern is too complex. Simplify its repetitions.',

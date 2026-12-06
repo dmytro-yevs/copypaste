@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2626,6 +2627,75 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String syncPeerConnectionDetailsFor(String device) {
     return 'Verbindungsdetails für $device';
+  }
+
+  @override
+  String syncIssueTitle(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'Versionen passen nicht zusammen',
+      'connection_lost': 'Verbindung unterbrochen',
+      'secure_channel_interrupted': 'Sichere Verbindung unterbrochen',
+      'timed_out': 'Gerät hat nicht geantwortet',
+      'history_busy': 'Verlauf ist ausgelastet',
+      'resources_unavailable': 'Zu wenig Ressourcen',
+      'history_unavailable': 'Verlauf nicht verfügbar',
+      'storage_full': 'Speicher voll',
+      'storage_permission_denied': 'Speicherzugriff verweigert',
+      'history_locked': 'Verlauf gesperrt',
+      'history_corrupt': 'Verlauf beschädigt',
+      'history_incompatible': 'Verlauf braucht eine neuere Version',
+      'local_payload_invalid': 'Teile des Verlaufs lassen sich nicht öffnen',
+      'encryption_unavailable': 'Verschlüsselung nicht verfügbar',
+      'membership_unavailable': 'Geräteliste nicht verfügbar',
+      'membership_rejected': 'Änderung der Geräteliste abgelehnt',
+      'invalid_peer_data': 'Ungültige Daten empfangen',
+      'protocol_limit': 'Zu viele Daten empfangen',
+      'local_protocol_error': 'Einträge konnten nicht vorbereitet werden',
+      'items_too_large': 'Einträge zu groß zum Synchronisieren',
+      'items_unavailable': 'Einige Einträge nicht verfügbar',
+      'items_rejected': 'Einige Einträge wurden abgelehnt',
+      'clock_skew': 'Gerätezeit stimmt nicht',
+      'more_pending': 'Weitere Einträge ausstehend',
+      'unknown_failure': 'Sync unterbrochen',
+      'other': 'Sync-Problem',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncIssueMessage(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'Aktualisiere CopyPaste auf beiden Geräten.',
+      'connection_lost':
+          'Wird automatisch wiederholt. Lass beide Geräte online.',
+      'secure_channel_interrupted': 'Wird automatisch wiederholt.',
+      'timed_out': 'Wird automatisch wiederholt. Halte das andere Gerät wach.',
+      'history_busy': 'Wird automatisch wiederholt.',
+      'resources_unavailable':
+          'Wird automatisch wiederholt. Schließe nicht benötigte Apps.',
+      'history_unavailable': 'Starte CopyPaste auf diesem Gerät neu.',
+      'storage_full': 'Gib Speicher auf diesem Gerät frei.',
+      'storage_permission_denied':
+          'Gib CopyPaste wieder Zugriff auf seinen Speicher.',
+      'history_locked': 'Entsperre den sicheren Speicher auf diesem Gerät.',
+      'history_corrupt': 'Starte CopyPaste auf diesem Gerät neu.',
+      'history_incompatible': 'Aktualisiere CopyPaste auf diesem Gerät.',
+      'local_payload_invalid': 'Starte CopyPaste auf diesem Gerät neu.',
+      'encryption_unavailable': 'Starte CopyPaste auf diesem Gerät neu.',
+      'membership_unavailable': 'Starte CopyPaste auf diesem Gerät neu.',
+      'membership_rejected': 'Kopple die Geräte erneut.',
+      'invalid_peer_data': 'Aktualisiere CopyPaste auf beiden Geräten.',
+      'protocol_limit': 'Aktualisiere CopyPaste auf beiden Geräten.',
+      'local_protocol_error': 'Starte CopyPaste auf diesem Gerät neu.',
+      'items_too_large': 'Sie bleiben auf diesem Gerät.',
+      'items_unavailable': 'Sie werden beim nächsten Versuch synchronisiert.',
+      'items_rejected': 'Sie wurden übersprungen. Aktualisiere beide Geräte.',
+      'clock_skew': 'Prüfe Datum und Uhrzeit auf beiden Geräten.',
+      'more_pending': 'Der nächste Teil wird synchronisiert.',
+      'unknown_failure': 'Wird automatisch wiederholt.',
+      'other': 'Synchronisiere erneut.',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -5555,8 +5625,7 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String rulesActionBlock(String reason) {
     String _temp0 = intl.Intl.selectLogic(reason, {
-      'dont_save_alone':
-          '„Nicht speichern“ lässt sich nicht mit anderen Aktionen kombinieren.',
+      'dont_save_alone': '„Nicht speichern“ lässt sich nicht mit anderen Aktionen kombinieren.',
       'present': 'Diese Regel hat diese Aktion bereits.',
       'other': 'Eine Regel kann bis zu 8 Aktionen haben.',
     });
@@ -5677,16 +5746,14 @@ class AppLocalizationsDe extends AppLocalizations {
       'too_many_actions': 'Eine Regel kann bis zu 8 Aktionen haben.',
       'too_many_rules': 'Nur die ersten 200 Regeln werden ausgeführt.',
       'no_actions': 'Füge mindestens eine Aktion hinzu.',
-      'conflicting_actions':
-          '„Nicht speichern“ lässt sich nicht mit anderen Aktionen kombinieren.',
+      'conflicting_actions': '„Nicht speichern“ lässt sich nicht mit anderen Aktionen kombinieren.',
       'duplicate_action': 'Jede Aktion kann nur einmal verwendet werden.',
       'empty_value': 'Gib einen Wert ein.',
       'empty_list': 'Wähle mindestens einen Wert.',
       'too_many_values': 'Wähle bis zu 64 Werte.',
       'invalid_value': 'Dieser Wert ist ungültig.',
       'pattern_too_long': 'Muster können bis zu 2.000 Zeichen lang sein.',
-      'unsupported_look_around':
-          'Lookahead und Lookbehind werden nicht unterstützt. Verwende stattdessen zwei Bedingungen mit „Alle Bedingungen treffen zu“.',
+      'unsupported_look_around': 'Lookahead und Lookbehind werden nicht unterstützt. Verwende stattdessen zwei Bedingungen mit „Alle Bedingungen treffen zu“.',
       'unsupported_backreference': 'Rückverweise werden nicht unterstützt.',
       'pattern_too_large':
           'Dieses Muster ist zu komplex. Vereinfache seine Wiederholungen.',

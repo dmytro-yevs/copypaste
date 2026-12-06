@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2594,6 +2595,74 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String syncPeerConnectionDetailsFor(String device) {
     return '$device için bağlantı ayrıntıları';
+  }
+
+  @override
+  String syncIssueTitle(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'Sürümler uyumsuz',
+      'connection_lost': 'Bağlantı kesildi',
+      'secure_channel_interrupted': 'Güvenli bağlantı kesildi',
+      'timed_out': 'Cihaz yanıt vermedi',
+      'history_busy': 'Geçmiş meşgul',
+      'resources_unavailable': 'Kaynaklar yetersiz',
+      'history_unavailable': 'Geçmiş kullanılamıyor',
+      'storage_full': 'Depolama alanı dolu',
+      'storage_permission_denied': 'Depolama erişimi reddedildi',
+      'history_locked': 'Geçmiş kilitli',
+      'history_corrupt': 'Geçmiş bozuk',
+      'history_incompatible': 'Geçmiş daha yeni bir sürüm gerektiriyor',
+      'local_payload_invalid': 'Geçmişin bir kısmı açılamıyor',
+      'encryption_unavailable': 'Şifreleme kullanılamıyor',
+      'membership_unavailable': 'Cihaz listesi kullanılamıyor',
+      'membership_rejected': 'Cihaz listesi değişikliği reddedildi',
+      'invalid_peer_data': 'Geçersiz veri alındı',
+      'protocol_limit': 'Çok fazla veri alındı',
+      'local_protocol_error': 'Öğeler hazırlanamadı',
+      'items_too_large': 'Öğeler senkronizasyon için çok büyük',
+      'items_unavailable': 'Bazı öğeler kullanılamıyor',
+      'items_rejected': 'Bazı öğeler reddedildi',
+      'clock_skew': 'Cihaz saati yanlış',
+      'more_pending': 'Bekleyen başka öğeler var',
+      'unknown_failure': 'Senkronizasyon yarıda kesildi',
+      'other': 'Senkronizasyon sorunu',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncIssueMessage(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'Her iki cihazda da CopyPaste\'i güncelleyin.',
+      'connection_lost': 'Otomatik olarak yeniden denenecek. Her iki cihazı da çevrimiçi tutun.',
+      'secure_channel_interrupted': 'Otomatik olarak yeniden denenecek.',
+      'timed_out':
+          'Otomatik olarak yeniden denenecek. Diğer cihazı uyanık tutun.',
+      'history_busy': 'Otomatik olarak yeniden denenecek.',
+      'resources_unavailable': 'Otomatik olarak yeniden denenecek. Kullanmadığınız uygulamaları kapatın.',
+      'history_unavailable': 'Bu cihazda CopyPaste\'i yeniden başlatın.',
+      'storage_full': 'Bu cihazda yer açın.',
+      'storage_permission_denied':
+          'CopyPaste\'in depolama erişimini geri verin.',
+      'history_locked': 'Bu cihazdaki güvenli depolamanın kilidini açın.',
+      'history_corrupt': 'Bu cihazda CopyPaste\'i yeniden başlatın.',
+      'history_incompatible': 'Bu cihazda CopyPaste\'i güncelleyin.',
+      'local_payload_invalid': 'Bu cihazda CopyPaste\'i yeniden başlatın.',
+      'encryption_unavailable': 'Bu cihazda CopyPaste\'i yeniden başlatın.',
+      'membership_unavailable': 'Bu cihazda CopyPaste\'i yeniden başlatın.',
+      'membership_rejected': 'Cihazları yeniden eşleyin.',
+      'invalid_peer_data': 'Her iki cihazda da CopyPaste\'i güncelleyin.',
+      'protocol_limit': 'Her iki cihazda da CopyPaste\'i güncelleyin.',
+      'local_protocol_error': 'Bu cihazda CopyPaste\'i yeniden başlatın.',
+      'items_too_large': 'Bu cihazda kalırlar.',
+      'items_unavailable': 'Bir sonraki denemede senkronize edilecekler.',
+      'items_rejected': 'Atlandılar. Her iki cihazı da güncelleyin.',
+      'clock_skew': 'Her iki cihazda tarih ve saati kontrol edin.',
+      'more_pending': 'Sonraki grup senkronize ediliyor.',
+      'unknown_failure': 'Otomatik olarak yeniden denenecek.',
+      'other': 'Yeniden senkronize edin.',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -5578,8 +5647,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'too_many_values': 'En fazla 64 değer seçin.',
       'invalid_value': 'Bu değer geçerli değil.',
       'pattern_too_long': 'Desenler en fazla 2.000 karakter olabilir.',
-      'unsupported_look_around':
-          'İleriye ve geriye bakma desteklenmez. Bunun yerine “Tüm koşullar eşleşir” ile iki koşul kullanın.',
+      'unsupported_look_around': 'İleriye ve geriye bakma desteklenmez. Bunun yerine “Tüm koşullar eşleşir” ile iki koşul kullanın.',
       'unsupported_backreference': 'Geri başvurular desteklenmez.',
       'pattern_too_large': 'Bu desen çok karmaşık. Tekrarlarını basitleştirin.',
       'invalid_pattern': 'Bu desen geçerli değil.',

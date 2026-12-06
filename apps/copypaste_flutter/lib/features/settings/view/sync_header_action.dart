@@ -381,9 +381,11 @@ class _SyncPeerRow extends StatelessWidget {
         ),
       for (final issue in peer.issues)
         (
-          label: issue.title,
-          value:
-              '${issue.code} · ${formatSystemDateTime(context, issue.since)}',
+          label: issue.displayTitle,
+          value: l10n.joinDetails([
+            issue.displayMessage,
+            formatSystemDateTime(context, issue.since),
+          ]),
         ),
       if (peer.skippedTooLarge > 0)
         (
@@ -506,14 +508,14 @@ class _SyncPeerRow extends StatelessWidget {
                     ),
                   ),
                   title: Text(
-                    '${issue.title}${issue.count > 0 ? ' (${issue.count})' : ''}',
+                    '${issue.displayTitle}${issue.count > 0 ? ' (${issue.count})' : ''}',
                     style: AppTheme.deviceCardTextStyle(
                       context,
                     ).copyWith(color: _toneColor(context, issue.tone)),
                   ).semiBold(),
                   content: issue.blocking || issue.pending
                       ? Text(
-                          issue.message,
+                          issue.displayMessage,
                           style: AppTheme.deviceCardTextStyle(context).copyWith(
                             color: Theme.of(context).colorScheme.foreground,
                           ),

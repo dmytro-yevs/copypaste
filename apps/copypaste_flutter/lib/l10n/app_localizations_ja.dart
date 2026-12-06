@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2459,6 +2460,72 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String syncPeerConnectionDetailsFor(String device) {
     return '$device の接続の詳細';
+  }
+
+  @override
+  String syncIssueTitle(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'バージョンが一致しません',
+      'connection_lost': '接続が中断されました',
+      'secure_channel_interrupted': '安全な接続が中断されました',
+      'timed_out': 'デバイスが応答しませんでした',
+      'history_busy': '履歴が使用中です',
+      'resources_unavailable': 'リソースが不足しています',
+      'history_unavailable': '履歴を利用できません',
+      'storage_full': 'ストレージがいっぱいです',
+      'storage_permission_denied': 'ストレージへのアクセスが拒否されました',
+      'history_locked': '履歴がロックされています',
+      'history_corrupt': '履歴が破損しています',
+      'history_incompatible': '履歴には新しいバージョンが必要です',
+      'local_payload_invalid': '履歴の一部を開けません',
+      'encryption_unavailable': '暗号化を利用できません',
+      'membership_unavailable': 'デバイス一覧を利用できません',
+      'membership_rejected': 'デバイス一覧の変更が拒否されました',
+      'invalid_peer_data': '無効なデータを受信しました',
+      'protocol_limit': '受信データが多すぎます',
+      'local_protocol_error': 'クリップを準備できませんでした',
+      'items_too_large': '同期するにはクリップが大きすぎます',
+      'items_unavailable': '一部のクリップを利用できません',
+      'items_rejected': '一部のクリップが拒否されました',
+      'clock_skew': 'デバイスの時刻がずれています',
+      'more_pending': 'さらにクリップが待機中です',
+      'unknown_failure': '同期が中断されました',
+      'other': '同期の問題',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncIssueMessage(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': '両方のデバイスで CopyPaste を更新してください。',
+      'connection_lost': '自動的に再試行します。両方のデバイスをオンラインにしておいてください。',
+      'secure_channel_interrupted': '自動的に再試行します。',
+      'timed_out': '自動的に再試行します。相手のデバイスをスリープさせないでください。',
+      'history_busy': '自動的に再試行します。',
+      'resources_unavailable': '自動的に再試行します。不要なアプリを閉じてください。',
+      'history_unavailable': 'このデバイスで CopyPaste を再起動してください。',
+      'storage_full': 'このデバイスの空き容量を増やしてください。',
+      'storage_permission_denied': 'CopyPaste のストレージへのアクセスを戻してください。',
+      'history_locked': 'このデバイスの安全なストレージのロックを解除してください。',
+      'history_corrupt': 'このデバイスで CopyPaste を再起動してください。',
+      'history_incompatible': 'このデバイスで CopyPaste を更新してください。',
+      'local_payload_invalid': 'このデバイスで CopyPaste を再起動してください。',
+      'encryption_unavailable': 'このデバイスで CopyPaste を再起動してください。',
+      'membership_unavailable': 'このデバイスで CopyPaste を再起動してください。',
+      'membership_rejected': 'デバイスをもう一度ペアリングしてください。',
+      'invalid_peer_data': '両方のデバイスで CopyPaste を更新してください。',
+      'protocol_limit': '両方のデバイスで CopyPaste を更新してください。',
+      'local_protocol_error': 'このデバイスで CopyPaste を再起動してください。',
+      'items_too_large': 'このデバイスに残ります。',
+      'items_unavailable': '次回の同期で送信されます。',
+      'items_rejected': 'スキップされました。両方のデバイスを更新してください。',
+      'clock_skew': '両方のデバイスの日付と時刻を確認してください。',
+      'more_pending': '次のまとまりを同期しています。',
+      'unknown_failure': '自動的に再試行します。',
+      'other': 'もう一度同期してください。',
+    });
+    return '$_temp0';
   }
 
   @override

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2640,6 +2641,77 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String syncPeerConnectionDetailsFor(String device) {
     return 'Detalles de la conexión de $device';
+  }
+
+  @override
+  String syncIssueTitle(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'Las versiones no coinciden',
+      'connection_lost': 'Conexión interrumpida',
+      'secure_channel_interrupted': 'Conexión segura interrumpida',
+      'timed_out': 'El dispositivo no respondió',
+      'history_busy': 'El historial está ocupado',
+      'resources_unavailable': 'Faltan recursos',
+      'history_unavailable': 'Historial no disponible',
+      'storage_full': 'Almacenamiento lleno',
+      'storage_permission_denied': 'Acceso al almacenamiento denegado',
+      'history_locked': 'Historial bloqueado',
+      'history_corrupt': 'Historial dañado',
+      'history_incompatible': 'El historial requiere una versión más reciente',
+      'local_payload_invalid': 'Parte del historial no se puede abrir',
+      'encryption_unavailable': 'Cifrado no disponible',
+      'membership_unavailable': 'Lista de dispositivos no disponible',
+      'membership_rejected': 'Cambio en la lista de dispositivos rechazado',
+      'invalid_peer_data': 'Datos recibidos no válidos',
+      'protocol_limit': 'Se recibieron demasiados datos',
+      'local_protocol_error': 'No se pudieron preparar los recortes',
+      'items_too_large': 'Recortes demasiado grandes para sincronizar',
+      'items_unavailable': 'Algunos recortes no están disponibles',
+      'items_rejected': 'Algunos recortes fueron rechazados',
+      'clock_skew': 'La hora del dispositivo no es correcta',
+      'more_pending': 'Hay más recortes pendientes',
+      'unknown_failure': 'Sincronización interrumpida',
+      'other': 'Problema de sincronización',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncIssueMessage(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'Actualiza CopyPaste en ambos dispositivos.',
+      'connection_lost':
+          'Se reintentará automáticamente. Mantén ambos dispositivos en línea.',
+      'secure_channel_interrupted': 'Se reintentará automáticamente.',
+      'timed_out':
+          'Se reintentará automáticamente. Mantén activo el otro dispositivo.',
+      'history_busy': 'Se reintentará automáticamente.',
+      'resources_unavailable':
+          'Se reintentará automáticamente. Cierra las apps que no uses.',
+      'history_unavailable': 'Reinicia CopyPaste en este dispositivo.',
+      'storage_full': 'Libera espacio en este dispositivo.',
+      'storage_permission_denied':
+          'Devuelve a CopyPaste el acceso a su almacenamiento.',
+      'history_locked':
+          'Desbloquea el almacenamiento seguro de este dispositivo.',
+      'history_corrupt': 'Reinicia CopyPaste en este dispositivo.',
+      'history_incompatible': 'Actualiza CopyPaste en este dispositivo.',
+      'local_payload_invalid': 'Reinicia CopyPaste en este dispositivo.',
+      'encryption_unavailable': 'Reinicia CopyPaste en este dispositivo.',
+      'membership_unavailable': 'Reinicia CopyPaste en este dispositivo.',
+      'membership_rejected': 'Vuelve a vincular los dispositivos.',
+      'invalid_peer_data': 'Actualiza CopyPaste en ambos dispositivos.',
+      'protocol_limit': 'Actualiza CopyPaste en ambos dispositivos.',
+      'local_protocol_error': 'Reinicia CopyPaste en este dispositivo.',
+      'items_too_large': 'Se quedan en este dispositivo.',
+      'items_unavailable': 'Se sincronizarán en el próximo intento.',
+      'items_rejected': 'Se omitieron. Actualiza ambos dispositivos.',
+      'clock_skew': 'Revisa la fecha y la hora en ambos dispositivos.',
+      'more_pending': 'Sincronizando el siguiente lote.',
+      'unknown_failure': 'Se reintentará automáticamente.',
+      'other': 'Vuelve a sincronizar.',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -5699,8 +5771,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'too_many_values': 'Elige hasta 64 valores.',
       'invalid_value': 'Este valor no es válido.',
       'pattern_too_long': 'Los patrones pueden tener hasta 2000 caracteres.',
-      'unsupported_look_around':
-          'No se admiten búsquedas anticipadas ni retrospectivas. Usa dos condiciones con «Se cumplen todas las condiciones».',
+      'unsupported_look_around': 'No se admiten búsquedas anticipadas ni retrospectivas. Usa dos condiciones con «Se cumplen todas las condiciones».',
       'unsupported_backreference': 'No se admiten referencias inversas.',
       'pattern_too_large':
           'Este patrón es demasiado complejo. Simplifica sus repeticiones.',

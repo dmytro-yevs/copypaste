@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -2643,6 +2644,75 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String syncPeerConnectionDetailsFor(String device) {
     return 'Szczegóły połączenia: $device';
+  }
+
+  @override
+  String syncIssueTitle(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'Wersje nie pasują do siebie',
+      'connection_lost': 'Połączenie przerwane',
+      'secure_channel_interrupted': 'Bezpieczne połączenie przerwane',
+      'timed_out': 'Urządzenie nie odpowiedziało',
+      'history_busy': 'Historia jest zajęta',
+      'resources_unavailable': 'Za mało zasobów',
+      'history_unavailable': 'Historia niedostępna',
+      'storage_full': 'Pamięć pełna',
+      'storage_permission_denied': 'Brak dostępu do pamięci',
+      'history_locked': 'Historia zablokowana',
+      'history_corrupt': 'Historia uszkodzona',
+      'history_incompatible': 'Historia wymaga nowszej wersji',
+      'local_payload_invalid': 'Części historii nie da się otworzyć',
+      'encryption_unavailable': 'Szyfrowanie niedostępne',
+      'membership_unavailable': 'Lista urządzeń niedostępna',
+      'membership_rejected': 'Odrzucono zmianę listy urządzeń',
+      'invalid_peer_data': 'Odebrano nieprawidłowe dane',
+      'protocol_limit': 'Odebrano za dużo danych',
+      'local_protocol_error': 'Nie udało się przygotować wpisów',
+      'items_too_large': 'Wpisy za duże do synchronizacji',
+      'items_unavailable': 'Niektóre wpisy są niedostępne',
+      'items_rejected': 'Niektóre wpisy odrzucono',
+      'clock_skew': 'Czas urządzenia jest nieprawidłowy',
+      'more_pending': 'Czekają kolejne wpisy',
+      'unknown_failure': 'Synchronizacja przerwana',
+      'other': 'Problem z synchronizacją',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String syncIssueMessage(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'version_mismatch': 'Zaktualizuj CopyPaste na obu urządzeniach.',
+      'connection_lost':
+          'Ponowienie nastąpi automatycznie. Pozostaw oba urządzenia online.',
+      'secure_channel_interrupted': 'Ponowienie nastąpi automatycznie.',
+      'timed_out':
+          'Ponowienie nastąpi automatycznie. Nie usypiaj drugiego urządzenia.',
+      'history_busy': 'Ponowienie nastąpi automatycznie.',
+      'resources_unavailable':
+          'Ponowienie nastąpi automatycznie. Zamknij zbędne aplikacje.',
+      'history_unavailable': 'Uruchom ponownie CopyPaste na tym urządzeniu.',
+      'storage_full': 'Zwolnij miejsce na tym urządzeniu.',
+      'storage_permission_denied': 'Przywróć CopyPaste dostęp do jego pamięci.',
+      'history_locked': 'Odblokuj bezpieczną pamięć na tym urządzeniu.',
+      'history_corrupt': 'Uruchom ponownie CopyPaste na tym urządzeniu.',
+      'history_incompatible': 'Zaktualizuj CopyPaste na tym urządzeniu.',
+      'local_payload_invalid': 'Uruchom ponownie CopyPaste na tym urządzeniu.',
+      'encryption_unavailable': 'Uruchom ponownie CopyPaste na tym urządzeniu.',
+      'membership_unavailable': 'Uruchom ponownie CopyPaste na tym urządzeniu.',
+      'membership_rejected': 'Sparuj urządzenia ponownie.',
+      'invalid_peer_data': 'Zaktualizuj CopyPaste na obu urządzeniach.',
+      'protocol_limit': 'Zaktualizuj CopyPaste na obu urządzeniach.',
+      'local_protocol_error': 'Uruchom ponownie CopyPaste na tym urządzeniu.',
+      'items_too_large': 'Zostają na tym urządzeniu.',
+      'items_unavailable': 'Zsynchronizują się przy następnej próbie.',
+      'items_rejected': 'Pominięto je. Zaktualizuj oba urządzenia.',
+      'clock_skew': 'Sprawdź datę i godzinę na obu urządzeniach.',
+      'more_pending': 'Synchronizacja kolejnej partii.',
+      'unknown_failure': 'Ponowienie nastąpi automatycznie.',
+      'other': 'Zsynchronizuj ponownie.',
+    });
+    return '$_temp0';
   }
 
   @override
@@ -5705,8 +5775,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'too_many_values': 'Wybierz maksymalnie 64 wartości.',
       'invalid_value': 'Ta wartość jest nieprawidłowa.',
       'pattern_too_long': 'Wzorce mogą mieć do 2000 znaków.',
-      'unsupported_look_around':
-          'Asercje w przód i w tył nie są obsługiwane. Zamiast tego użyj dwóch warunków z opcją „Wszystkie warunki spełnione”.',
+      'unsupported_look_around': 'Asercje w przód i w tył nie są obsługiwane. Zamiast tego użyj dwóch warunków z opcją „Wszystkie warunki spełnione”.',
       'unsupported_backreference': 'Odwołania wsteczne nie są obsługiwane.',
       'pattern_too_large':
           'Ten wzorzec jest zbyt złożony. Uprość jego powtórzenia.',

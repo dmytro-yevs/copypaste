@@ -76,6 +76,15 @@ class SyncIssue {
   );
 }
 
+/// What the user reads about an issue, chosen by its code; a code this
+/// version does not know reads as a general sync problem.
+extension SyncIssueText on SyncIssue {
+  String get displayTitle => AppStrings.current.syncIssueTitle(code);
+
+  /// One sentence on what to do about it.
+  String get displayMessage => AppStrings.current.syncIssueMessage(code);
+}
+
 class PeerSyncStatus {
   const PeerSyncStatus({
     required this.id,
@@ -142,7 +151,7 @@ class PeerSyncStatus {
 
   String get label {
     final strings = AppStrings.current;
-    if (blocker case final issue?) return issue.title;
+    if (blocker case final issue?) return issue.displayTitle;
     if (phase == SyncPhase.unavailable || phase == SyncPhase.disabled) {
       return phase.label;
     }

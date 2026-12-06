@@ -201,11 +201,10 @@ void main() {
         findsNWidgets(2),
       );
       expect(find.text('Up to date'), findsNothing);
-      expect(find.text('Some clips are unavailable (5)'), findsOneWidget);
-      expect(
-        find.text('Requested clips could not be supplied.'),
-        findsOneWidget,
-      );
+      // The drawer words the issue by its code, not with the runtime text.
+      expect(find.text('Some clips unavailable (5)'), findsOneWidget);
+      expect(find.text("They'll sync on the next attempt."), findsOneWidget);
+      expect(find.text('Requested clips could not be supplied.'), findsNothing);
       expect(find.text('Synchronization needs attention'), findsNothing);
       expect(tester.takeException(), isNull);
     },
@@ -385,17 +384,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('sync-header-open')));
       await tester.pumpAndSettle();
-      expect(
-        find.text('Update required'),
-        findsNWidgets(2),
-      ); // Current condition and its historical event.
-      expect(
-        find.text('Update CopyPaste on the paired devices.'),
-        findsOneWidget,
-      );
+      // The current condition, and its historical event.
+      expect(find.text("Versions don't match"), findsOneWidget);
+      expect(find.text('Update required'), findsOneWidget);
+      expect(find.text('Update CopyPaste on both devices.'), findsOneWidget);
       publish(2, connection: DeviceConnectionState.offline, blocked: true);
       await tester.pumpAndSettle();
-      expect(find.text('Update required'), findsNWidgets(2));
+      expect(find.text("Versions don't match"), findsOneWidget);
+      expect(find.text('Update required'), findsOneWidget);
       expect(
         find.textContaining('Offline', findRichText: true),
         findsOneWidget,
@@ -408,14 +404,10 @@ void main() {
         phase: SyncPhase.waiting,
       );
       await tester.pumpAndSettle();
-      expect(
-        find.text('Update required'),
-        findsOneWidget,
-      ); // History alone remains after resolution.
-      expect(
-        find.text('Update CopyPaste on the paired devices.'),
-        findsNothing,
-      );
+      // History alone remains after resolution.
+      expect(find.text("Versions don't match"), findsNothing);
+      expect(find.text('Update required'), findsOneWidget);
+      expect(find.text('Update CopyPaste on both devices.'), findsNothing);
       expect(find.text('Up to date'), findsNothing);
       publish(
         4,
