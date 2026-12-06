@@ -81,6 +81,16 @@ std::optional<RECT> QuickPasteTrayAnchor(const flutter::EncodableValue* argument
               static_cast<LONG>(right), static_cast<LONG>(bottom)};
 }
 
+QuickPastePlacement QuickPastePlacementArgument(const flutter::EncodableValue* arguments) {
+  const auto* map = arguments ? std::get_if<flutter::EncodableMap>(arguments) : nullptr;
+  if (!map) return QuickPastePlacement::kCaret;
+  const auto found = map->find(flutter::EncodableValue("placement"));
+  const auto* name = found == map->end() ? nullptr : std::get_if<std::string>(&found->second);
+  if (name && *name == "pointer") return QuickPastePlacement::kPointer;
+  if (name && *name == "center") return QuickPastePlacement::kCenter;
+  return QuickPastePlacement::kCaret;
+}
+
 template <typename Function>
 Function ResolveProtectedPairingSymbol(const char* symbol) {
   const HMODULE bridge = GetModuleHandleW(L"copypaste_flutter_bridge.dll");
@@ -424,7 +434,8 @@ bool FlutterWindow::OnCreate() {
             result->Success(
                 flutter::EncodableValue(PrepareQuickPasteContext()));
           } else if (call.method_name() == "open") {
-            result->Success(flutter::EncodableValue(OpenQuickPasteContext()));
+            result->Success(flutter::EncodableValue(OpenQuickPasteContext(
+                std::nullopt, QuickPastePlacementArgument(call.arguments()))));
           } else if (call.method_name() == "openFromTray") {
             const auto anchor = QuickPasteTrayAnchor(call.arguments());
             if (!anchor) result->Error("invalid_tray_anchor");
@@ -733,10 +744,14 @@ bool FlutterWindow::PrepareQuickPasteContext() {
   return true;
 }
 
-bool FlutterWindow::OpenQuickPasteContext(const std::optional<RECT>& tray_anchor) {
+bool FlutterWindow::OpenQuickPasteContext(const std::optional<RECT>& tray_anchor,
+                                          QuickPastePlacement placement) {
   const HWND sampled_foreground = ::GetForegroundWindow();
+  const auto caret = !tray_anchor && placement == QuickPastePlacement::kCaret
+      ? QuickPasteCaretRect(sampled_foreground) : std::nullopt;
   if (!PrepareQuickPasteContext()) return false;
-  const bool shown = quick_paste_window_->ShowQuickPaste(sampled_foreground, tray_anchor);
+  const bool shown = quick_paste_window_->ShowQuickPaste(
+      sampled_foreground, tray_anchor, placement, caret);
   if (!shown) quick_paste_window_->ScheduleQuickPasteRetirement();
   return shown;
 }
@@ -929,11 +944,56 @@ RECT QuickPasteTrayFrame(const RECT& anchor, const RECT& work,
   return RECT{x, y, x + width, y + height};
 }
 
+RECT QuickPasteCaretFrame(const RECT& caret, const RECT& work, int width,
+                          int height, int gap, int minimum_height) {
+  width = std::min(width, static_cast<int>(work.right - work.left));
+  const int wanted = std::min(height, static_cast<int>(work.bottom - work.top));
+  const int below = std::max(0, static_cast<int>(work.bottom - caret.bottom) - gap);
+  const int above = std::max(0, static_cast<int>(caret.top - work.top) - gap);
+  const bool opens_below = below >= wanted || below >= above;
+  const int room = opens_below ? below : above;
+  const int frame_height = std::min(wanted, std::max(room, std::min(minimum_height, wanted)));
+  const int x = std::clamp(static_cast<int>(caret.left), static_cast<int>(work.left),
+                           std::max(static_cast<int>(work.left),
+                                    static_cast<int>(work.right) - width));
+  const int requested = opens_below ? static_cast<int>(caret.bottom) + gap
+                                    : static_cast<int>(caret.top) - gap - frame_height;
+  const int y = std::clamp(requested, static_cast<int>(work.top),
+                           std::max(static_cast<int>(work.top),
+                                    static_cast<int>(work.bottom) - frame_height));
+  return RECT{x, y, x + width, y + frame_height};
+}
+
+std::optional<RECT> QuickPasteCaretRect(HWND foreground) {
+  DWORD process = 0;
+  const DWORD thread = foreground ? ::GetWindowThreadProcessId(foreground, &process) : 0;
+  if (thread == 0 || process == ::GetCurrentProcessId()) return std::nullopt;
+  GUITHREADINFO info{};
+  info.cbSize = sizeof(GUITHREADINFO);
+  if (!::GetGUIThreadInfo(thread, &info) || info.hwndCaret == nullptr) return std::nullopt;
+  POINT top_left{info.rcCaret.left, info.rcCaret.top};
+  POINT bottom_right{info.rcCaret.right, info.rcCaret.bottom};
+  // The caret is in the target's own coordinates, which a DPI-unaware window
+  // scales; map it there, then to physical pixels.
+  const DPI_AWARENESS_CONTEXT previous = ::SetThreadDpiAwarenessContext(
+      ::GetWindowDpiAwarenessContext(info.hwndCaret));
+  const bool mapped = ::ClientToScreen(info.hwndCaret, &top_left) &&
+                      ::ClientToScreen(info.hwndCaret, &bottom_right);
+  if (previous) ::SetThreadDpiAwarenessContext(previous);
+  if (!mapped) return std::nullopt;
+  ::LogicalToPhysicalPointForPerMonitorDPI(info.hwndCaret, &top_left);
+  ::LogicalToPhysicalPointForPerMonitorDPI(info.hwndCaret, &bottom_right);
+  if (bottom_right.y <= top_left.y) return std::nullopt;
+  return RECT{top_left.x, top_left.y, std::max(bottom_right.x, top_left.x + 1),
+              bottom_right.y};
+}
+
 bool PresentQuickPaste(
     HWND window, const QuickPastePresentationApi& api,
     const std::function<void()>& opened, const std::function<bool()>& owns,
     const std::function<void()>& cleanup, bool inspector_visible,
-    const std::optional<RECT>& tray_anchor, bool reveal) {
+    const std::optional<RECT>& tray_anchor, bool reveal,
+    QuickPastePlacement placement, const std::optional<RECT>& caret) {
   const auto fail = [&] {
     if (owns()) {
       if (cleanup) cleanup();
@@ -942,10 +1002,14 @@ bool PresentQuickPaste(
     return false;
   };
   if (!owns()) return false;
+  // Without a caret, caret placement opens at the pointer.
+  const bool at_caret = !tray_anchor && placement == QuickPastePlacement::kCaret && caret;
   POINT cursor{};
   if (tray_anchor) {
     cursor = POINT{tray_anchor->left + (tray_anchor->right - tray_anchor->left) / 2,
                    tray_anchor->top + (tray_anchor->bottom - tray_anchor->top) / 2};
+  } else if (at_caret) {
+    cursor = POINT{caret->left, caret->top + (caret->bottom - caret->top) / 2};
   } else if (!api.get_cursor_pos(&cursor) || !owns()) return fail();
   const HMONITOR monitor = api.monitor_from_point(cursor, MONITOR_DEFAULTTONEAREST);
   if (!monitor || !owns()) return fail();
@@ -970,9 +1034,17 @@ bool PresentQuickPaste(
   const int gap = ::MulDiv(8, dpi, USER_DEFAULT_SCREEN_DPI);
   const int y = static_cast<int>(std::clamp<int64_t>(
       static_cast<int64_t>(cursor.y) + gap, minimum_y, maximum_y));
-  const RECT frame = tray_anchor
-      ? QuickPasteTrayFrame(*tray_anchor, work, width, height, gap)
-      : RECT{x, y, x + width, y + height};
+  RECT frame{x, y, x + width, y + height};
+  if (tray_anchor) {
+    frame = QuickPasteTrayFrame(*tray_anchor, work, width, height, gap);
+  } else if (at_caret) {
+    frame = QuickPasteCaretFrame(*caret, work, width, height, gap,
+                                 ::MulDiv(320, dpi, USER_DEFAULT_SCREEN_DPI));
+  } else if (placement == QuickPastePlacement::kCenter) {
+    const int left = static_cast<int>(work.left + (work.right - work.left - width) / 2);
+    const int top = static_cast<int>(work.top + (work.bottom - work.top - height) / 2);
+    frame = RECT{left, top, left + width, top + height};
+  }
   if (!api.set_window_pos(window, HWND_TOPMOST, frame.left, frame.top,
                       frame.right - frame.left, frame.bottom - frame.top,
                       SWP_FRAMECHANGED | (reveal ? SWP_SHOWWINDOW : SWP_NOACTIVATE)) || !owns()) return fail();
@@ -984,7 +1056,8 @@ bool PresentQuickPaste(
 bool ShowQuickPastePresentation(
     HWND window, QuickPasteTargetSession& session, int64_t id,
     const QuickPastePresentationApi& api, const std::function<void()>& opened,
-    bool inspector_visible, const std::optional<RECT>& tray_anchor, bool reveal) {
+    bool inspector_visible, const std::optional<RECT>& tray_anchor, bool reveal,
+    QuickPastePlacement placement, const std::optional<RECT>& caret) {
   const auto owns = [&] { return id > 0 && session.id() == id; };
   const auto cleanup = [&] {
     if (!owns()) return;
@@ -992,7 +1065,8 @@ bool ShowQuickPastePresentation(
     api.show_window(window, SW_HIDE);
   };
   if (!owns()) return false;
-  const bool shown = PresentQuickPaste(window, api, opened, owns, cleanup, inspector_visible, tray_anchor, reveal);
+  const bool shown = PresentQuickPaste(window, api, opened, owns, cleanup, inspector_visible,
+                                       tray_anchor, reveal, placement, caret);
   if (!shown || !owns()) {
     cleanup();
     return false;
@@ -1022,7 +1096,9 @@ bool CanFailQuickPasteOpen(uint64_t requested_generation, uint64_t generation,
 }
 
 bool FlutterWindow::ShowQuickPaste(HWND sampled_foreground,
-                                  const std::optional<RECT>& tray_anchor) {
+                                  const std::optional<RECT>& tray_anchor,
+                                  QuickPastePlacement placement,
+                                  const std::optional<RECT>& caret) {
   if (!is_quick_paste_context_) return false;
   // Hiding an active popup restores its previous foreground window. Keep the
   // original opening snapshot so the prepared-frame check still owns that target.
@@ -1046,7 +1122,8 @@ bool FlutterWindow::ShowQuickPaste(HWND sampled_foreground,
   quick_paste_pending_foreground_ = pending_foreground;
   return ShowQuickPastePresentation(
       GetHandle(), quick_paste_session_, id, QuickPastePresentationApi{},
-      [this] { NotifyQuickPasteOpened(); }, quick_paste_inspector_visible_, tray_anchor, false);
+      [this] { NotifyQuickPasteOpened(); }, quick_paste_inspector_visible_, tray_anchor, false,
+      placement, caret);
 }
 
 void FlutterWindow::NotifyQuickPasteOpened() {

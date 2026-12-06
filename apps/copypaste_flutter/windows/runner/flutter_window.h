@@ -22,6 +22,8 @@
 #include "window_material.h"
 
 // OS-call seam for the existing Quick Paste presentation operation.
+enum class QuickPastePlacement { kCaret, kPointer, kCenter };
+
 struct QuickPastePresentationApi {
   decltype(&::GetCursorPos) get_cursor_pos = &::GetCursorPos;
   decltype(&::MonitorFromPoint) monitor_from_point = &::MonitorFromPoint;
@@ -36,12 +38,23 @@ struct QuickPastePresentationApi {
 RECT QuickPasteTrayFrame(const RECT& anchor, const RECT& work,
                          int width, int height, int gap);
 
+// Opens below the caret line, or above it when there is more room there,
+// shortened to the room it gets but not below minimum_height.
+RECT QuickPasteCaretFrame(const RECT& caret, const RECT& work, int width,
+                          int height, int gap, int minimum_height);
+
+// The system caret of the thread that owns `foreground`, in physical screen
+// coordinates; nullopt when it shows none or belongs to this process.
+std::optional<RECT> QuickPasteCaretRect(HWND foreground);
+
 bool PresentQuickPaste(
     HWND window, const QuickPastePresentationApi& api,
     const std::function<void()>& opened,
     const std::function<bool()>& owns = [] { return true; },
     const std::function<void()>& cleanup = {}, bool inspector_visible = false,
-    const std::optional<RECT>& tray_anchor = std::nullopt, bool reveal = true);
+    const std::optional<RECT>& tray_anchor = std::nullopt, bool reveal = true,
+    QuickPastePlacement placement = QuickPastePlacement::kPointer,
+    const std::optional<RECT>& caret = std::nullopt);
 
 bool RevealQuickPaste(HWND window, HWND pending_foreground,
                      const QuickPastePresentationApi& api);
@@ -111,7 +124,9 @@ bool ShowQuickPastePresentation(
     HWND window, QuickPasteTargetSession& session, int64_t id,
     const QuickPastePresentationApi& api, const std::function<void()>& opened,
     bool inspector_visible = false,
-    const std::optional<RECT>& tray_anchor = std::nullopt, bool reveal = true);
+    const std::optional<RECT>& tray_anchor = std::nullopt, bool reveal = true,
+    QuickPastePlacement placement = QuickPastePlacement::kPointer,
+    const std::optional<RECT>& caret = std::nullopt);
 
 // A window that does nothing but host a Flutter view.
 class FlutterWindow : public Win32Window {
@@ -144,10 +159,13 @@ class FlutterWindow : public Win32Window {
   std::string OpenProtectedPairingContext(const std::string& ceremony_id);
   void CloseProtectedPairingContext(const std::string& context_id);
   bool PrepareQuickPasteContext();
-  bool OpenQuickPasteContext(const std::optional<RECT>& tray_anchor = std::nullopt);
+  bool OpenQuickPasteContext(const std::optional<RECT>& tray_anchor = std::nullopt,
+                             QuickPastePlacement placement = QuickPastePlacement::kPointer);
   void CloseQuickPasteContext();
   bool ShowQuickPaste(HWND sampled_foreground,
-                      const std::optional<RECT>& tray_anchor = std::nullopt);
+                      const std::optional<RECT>& tray_anchor = std::nullopt,
+                      QuickPastePlacement placement = QuickPastePlacement::kPointer,
+                      const std::optional<RECT>& caret = std::nullopt);
   bool SetQuickPasteInspectorVisible(int64_t presentation_id, bool visible, bool remember);
   bool PasteIntoPreviousWindow(int64_t presentation_id);
   void NotifyQuickPasteOpened();
