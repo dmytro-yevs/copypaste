@@ -165,15 +165,63 @@ impl OcrEngine {
                 update_best(&mut best[index], *route, candidate);
             }
         }
-        Ok(best
-            .into_iter()
-            .filter_map(|item| {
-                item.map(|(_, line)| line.text.trim().to_owned())
-                    .filter(|text| !text.is_empty())
-            })
-            .collect::<Vec<_>>()
-            .join("\n"))
+        let texts: Vec<_> = best
+            .iter()
+            .map(|item| item.as_ref().map(|(_, line)| line.text.as_str()))
+            .collect();
+        Ok(reading_text(&boxes, &texts))
     }
+}
+
+/// Joins recognized regions in reading order: lines top to bottom, regions
+/// left to right within a line. The detector yields regions in raster order of
+/// their topmost pixel, so words of one line would otherwise follow whichever
+/// starts a pixel higher.
+fn reading_text(boxes: &[TextBox], texts: &[Option<&str>]) -> String {
+    let bounds: Vec<_> = boxes.iter().map(region_bounds).collect();
+    let mut order: Vec<usize> = (0..boxes.len()).collect();
+    order.sort_by_key(|&index| (bounds[index].1, bounds[index].0));
+    // A region joins the current line when they overlap vertically by at least
+    // half of the shorter height. Sorting by top keeps `top >= line_top`.
+    let mut lines: Vec<(u32, u32, Vec<usize>)> = Vec::new();
+    for index in order {
+        let (_, top, _, bottom) = bounds[index];
+        match lines.last_mut() {
+            Some((line_top, line_bottom, members))
+                if 2 * bottom.min(*line_bottom).saturating_sub(top)
+                    >= (bottom - top).min(*line_bottom - *line_top) =>
+            {
+                *line_bottom = (*line_bottom).max(bottom);
+                members.push(index);
+            }
+            _ => lines.push((top, bottom, vec![index])),
+        }
+    }
+    lines
+        .into_iter()
+        .filter_map(|(_, _, mut members)| {
+            members.sort_by_key(|&index| bounds[index].0);
+            let line = members
+                .iter()
+                .filter_map(|&index| texts[index].map(str::trim).filter(|text| !text.is_empty()))
+                .collect::<Vec<_>>()
+                .join(" ");
+            (!line.is_empty()).then_some(line)
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Axis-aligned bounds of a detected region: left, top, right, bottom.
+fn region_bounds(box_: &TextBox) -> (u32, u32, u32, u32) {
+    let xs = box_.points.iter().map(|point| point.x);
+    let ys = box_.points.iter().map(|point| point.y);
+    (
+        xs.clone().min().unwrap_or_default(),
+        ys.clone().min().unwrap_or_default(),
+        xs.max().unwrap_or_default(),
+        ys.max().unwrap_or_default(),
+    )
 }
 
 // Keep only bounded, resized RGB lines; large lines are prepared on demand.
@@ -457,30 +505,7 @@ fn validate_text_regions(boxes: &[TextBox], image: &impl GenericImageView) -> Re
         {
             return Err("CopyPaste OCR produced an invalid text region.".into());
         }
-        let min_x = box_
-            .points
-            .iter()
-            .map(|point| point.x)
-            .min()
-            .unwrap_or_default();
-        let max_x = box_
-            .points
-            .iter()
-            .map(|point| point.x)
-            .max()
-            .unwrap_or_default();
-        let min_y = box_
-            .points
-            .iter()
-            .map(|point| point.y)
-            .min()
-            .unwrap_or_default();
-        let max_y = box_
-            .points
-            .iter()
-            .map(|point| point.y)
-            .max()
-            .unwrap_or_default();
+        let (min_x, min_y, max_x, max_y) = region_bounds(box_);
         let pixels = u64::from(max_x - min_x) * u64::from(max_y - min_y);
         if pixels == 0 || pixels > MAX_CROP_PIXELS {
             return Err("A detected text region is too large for OCR.".into());
@@ -784,6 +809,34 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn joins_regions_in_reading_order() {
+        use paddle_ocr_rs::ocr_result::Point;
+        let region = |left, top, right, bottom| TextBox {
+            points: vec![
+                Point { x: left, y: top },
+                Point { x: right, y: top },
+                Point {
+                    x: right,
+                    y: bottom,
+                },
+                Point { x: left, y: bottom },
+            ],
+            score: 1.0,
+        };
+        // Detector order: the right word starts one pixel higher than the left.
+        let boxes = [
+            region(200, 59, 420, 92),
+            region(60, 60, 180, 90),
+            region(60, 120, 300, 150),
+        ];
+        let texts = [Some("BayView-Guest"), Some(" Network "), Some("Password")];
+        assert_eq!(
+            reading_text(&boxes, &texts),
+            "Network BayView-Guest\nPassword"
+        );
     }
 
     #[test]
