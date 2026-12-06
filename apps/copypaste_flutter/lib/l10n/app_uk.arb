@@ -1424,7 +1424,6 @@
   "quickPastePasteOriginalHint": "{shortcut} вставляє оригінал",
   "quickPasteDefaultSkipped": "Типове перетворення пропущено",
   "quickPasteDefaultSkippedMessage": "Натомість використано оригінал.",
-  "quickPastePasteManually": "Вставте вручну.",
   "rulesLoadFailed": "Не вдалося завантажити правила вмісту.",
   "rulesNewRule": "Нове правило",
   "rulesEditRule": "Редагувати правило",

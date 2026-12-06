@@ -1424,7 +1424,6 @@
   "quickPastePasteOriginalHint": "{shortcut} 粘贴原始内容",
   "quickPasteDefaultSkipped": "已跳过默认转换",
   "quickPasteDefaultSkippedMessage": "已改用原始内容。",
-  "quickPastePasteManually": "请手动粘贴。",
   "rulesLoadFailed": "无法加载内容规则。",
   "rulesNewRule": "新建规则",
   "rulesEditRule": "编辑规则",

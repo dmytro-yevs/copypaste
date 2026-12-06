@@ -5361,9 +5361,6 @@ class AppLocalizationsUk extends AppLocalizations {
       'Натомість використано оригінал.';
 
   @override
-  String get quickPastePasteManually => 'Вставте вручну.';
-
-  @override
   String get rulesLoadFailed => 'Не вдалося завантажити правила вмісту.';
 
   @override

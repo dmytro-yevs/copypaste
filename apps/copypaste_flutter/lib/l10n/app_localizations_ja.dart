@@ -4994,9 +4994,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get quickPasteDefaultSkippedMessage => '代わりに元の内容を使用しました。';
 
   @override
-  String get quickPastePasteManually => '手動で貼り付けてください。';
-
-  @override
   String get rulesLoadFailed => 'コンテンツルールを読み込めませんでした。';
 
   @override

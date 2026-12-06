@@ -1424,7 +1424,6 @@
   "quickPastePasteOriginalHint": "{shortcut} で元のまま貼り付け",
   "quickPasteDefaultSkipped": "既定の変換をスキップしました",
   "quickPasteDefaultSkippedMessage": "代わりに元の内容を使用しました。",
-  "quickPastePasteManually": "手動で貼り付けてください。",
   "rulesLoadFailed": "コンテンツルールを読み込めませんでした。",
   "rulesNewRule": "新しいルール",
   "rulesEditRule": "ルールを編集",

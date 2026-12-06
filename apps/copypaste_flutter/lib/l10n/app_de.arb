@@ -1424,7 +1424,6 @@
   "quickPastePasteOriginalHint": "{shortcut} fügt das Original ein",
   "quickPasteDefaultSkipped": "Standardumwandlung übersprungen",
   "quickPasteDefaultSkippedMessage": "Stattdessen wurde das Original verwendet.",
-  "quickPastePasteManually": "Fügen Sie den Inhalt manuell ein.",
   "rulesLoadFailed": "Inhaltsregeln konnten nicht geladen werden.",
   "rulesNewRule": "Neue Regel",
   "rulesEditRule": "Regel bearbeiten",

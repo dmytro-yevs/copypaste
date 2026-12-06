@@ -4975,9 +4975,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickPasteDefaultSkippedMessage => '대신 원본을 사용했습니다.';
 
   @override
-  String get quickPastePasteManually => '직접 붙여넣으세요.';
-
-  @override
   String get rulesLoadFailed => '콘텐츠 규칙을 불러올 수 없습니다.';
 
   @override

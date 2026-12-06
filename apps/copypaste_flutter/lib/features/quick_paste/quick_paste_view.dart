@@ -71,6 +71,9 @@ class QuickPasteView extends StatefulWidget {
 
 class _QuickPasteViewState extends State<QuickPasteView>
     with WidgetsBindingObserver {
+  /// How long keys rest before the selection or result count is spoken.
+  static const _announcementDelay = Duration(milliseconds: 300);
+
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
   final _scroll = ScrollController();
@@ -91,6 +94,8 @@ class _QuickPasteViewState extends State<QuickPasteView>
   final _resultKeys = <String, GlobalKey>{};
   int _noticeRevision = 0;
   QuickPasteModuleForm? _shownForm;
+  Timer? _announcement;
+  String? _liveAnnouncement;
 
   void _preparePresentationFrame() {
     final id = controller.renderablePresentationId;
@@ -232,11 +237,6 @@ class _QuickPasteViewState extends State<QuickPasteView>
   void _showNotice(QuickPasteNotice notice) {
     final l10n = context.l10n;
     final (title, message, tone) = switch (notice.kind) {
-      QuickPasteNoticeKind.copiedOnly => (
-        l10n.historyCopiedTitle,
-        l10n.quickPastePasteManually,
-        AppToastTone.information,
-      ),
       QuickPasteNoticeKind.defaultSkipped => (
         l10n.quickPasteDefaultSkipped,
         l10n.quickPasteDefaultSkippedMessage,
@@ -416,6 +416,7 @@ class _QuickPasteViewState extends State<QuickPasteView>
     controller.removeListener(_presentationChanged);
     controller.history.window.beforeWindowChange = null;
     controller.history.window.afterWindowChange = null;
+    _announcement?.cancel();
     _search.dispose();
     _searchFocus.dispose();
     _scroll.dispose();
@@ -533,7 +534,7 @@ class _QuickPasteViewState extends State<QuickPasteView>
                       ),
                     ),
                   ],
-                  onChanged: (value) => unawaited(controller.search(value)),
+                  onChanged: (value) => unawaited(_searchChanged(value)),
                 ),
               ),
             ),
@@ -598,6 +599,20 @@ class _QuickPasteViewState extends State<QuickPasteView>
           text: context.l10n.quickPasteMaskedMode,
         ),
       ],
+      if (controller.autoPasteBlocked && controller.moduleForm == null) ...[
+        const Gap(AppSpacing.xs),
+        _Notice(
+          key: const ValueKey('quick-paste-auto-paste-blocked'),
+          icon: defaultTargetPlatform == TargetPlatform.macOS
+              ? LucideIcons.accessibility
+              : LucideIcons.keyboard,
+          text: defaultTargetPlatform == TargetPlatform.macOS
+              ? context.l10n.quickPasteAutoPasteNeedsAccessibility
+              : context.l10n.quickPasteAutoPasteNeedsKeyboard,
+          actionLabel: context.l10n.quickPasteEnableAutoPaste,
+          onAction: () => unawaited(controller.enableAutoPaste()),
+        ),
+      ],
       if (controller.defaultPipeline case final pipeline?
           when controller.tab == QuickPasteTab.history &&
               controller.moduleForm == null) ...[
@@ -620,10 +635,16 @@ class _QuickPasteViewState extends State<QuickPasteView>
         const Divider(),
         const Gap(AppSpacing.xs),
         _KeyHints(
-          pastes: controller.autoPaste,
+          pastes: controller.autoPaste && !controller.autoPasteBlocked,
           transforms: controller.canTransform,
         ),
       ],
+      if (_liveAnnouncement case final message?)
+        Semantics(
+          liveRegion: true,
+          label: message,
+          child: const SizedBox.shrink(),
+        ),
     ],
   );
 
@@ -877,64 +898,70 @@ class _QuickPasteViewState extends State<QuickPasteView>
           child: Row(
             children: [
               Expanded(
-                child: Button.ghost(
-                  style: AppTheme.clipboardMenuButtonStyle(selected: focused),
-                  alignment: Alignment.centerLeft,
-                  disableFocusOutline: true,
-                  onFocus: (focused) {
-                    if (focused) controller.focusResult(result);
-                  },
-                  onPressed: busy
-                      ? null
-                      : () => unawaited(
-                          controller.activateResult(
-                            result,
-                            invertAutoPaste:
-                                HardwareKeyboard.instance.isAltPressed,
+                child: Semantics(
+                  selected: focused,
+                  button: true,
+                  child: Button.ghost(
+                    style: AppTheme.clipboardMenuButtonStyle(selected: focused),
+                    alignment: Alignment.centerLeft,
+                    disableFocusOutline: true,
+                    onFocus: (focused) {
+                      if (focused) controller.focusResult(result);
+                    },
+                    onPressed: busy
+                        ? null
+                        : () => unawaited(
+                            controller.activateResult(
+                              result,
+                              invertAutoPaste:
+                                  HardwareKeyboard.instance.isAltPressed,
+                            ),
+                          ),
+                    child: Row(
+                      children: [
+                        AppIconFrame(
+                          size: AppIconSize.sm,
+                          child: Icon(
+                            item.secret ? LucideIcons.lock : LucideIcons.puzzle,
+                            size: AppIconSize.sm,
                           ),
                         ),
-                  child: Row(
-                    children: [
-                      AppIconFrame(
-                        size: AppIconSize.sm,
-                        child: Icon(
-                          item.secret ? LucideIcons.lock : LucideIcons.puzzle,
-                          size: AppIconSize.sm,
-                        ),
-                      ),
-                      const Gap(AppSpacing.sm),
-                      Expanded(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            Text(
-                              preview,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: theme.typography.xSmall.copyWith(
-                                color: theme.colorScheme.mutedForeground,
+                        const Gap(AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                               ),
-                            ),
-                          ],
+                              Text(
+                                preview,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.typography.xSmall.copyWith(
+                                  color: theme.colorScheme.mutedForeground,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      for (final (index, badge) in item.badges.indexed) ...[
-                        const Gap(AppSpacing.xs),
-                        if (index == 0 && item.preselect)
-                          PrimaryBadge(
-                            key: ValueKey('quick-paste-module-preselect-$key'),
-                            child: Text(badge),
-                          )
-                        else
-                          SecondaryBadge(child: Text(badge)),
+                        for (final (index, badge) in item.badges.indexed) ...[
+                          const Gap(AppSpacing.xs),
+                          if (index == 0 && item.preselect)
+                            PrimaryBadge(
+                              key: ValueKey(
+                                'quick-paste-module-preselect-$key',
+                              ),
+                              child: Text(badge),
+                            )
+                          else
+                            SecondaryBadge(child: Text(badge)),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -1201,6 +1228,7 @@ class _QuickPasteViewState extends State<QuickPasteView>
       }
       await controller.moveFocus(offset);
       if (!mounted || generation != controller.presentationGeneration) return;
+      _announceSoon(_selectionAnnouncement);
       if (controller.focusedResult case final result?) {
         await WidgetsBinding.instance.endOfFrame;
         final row = _resultKeys[_resultKey(result)]?.currentContext;
@@ -1212,6 +1240,97 @@ class _QuickPasteViewState extends State<QuickPasteView>
       final clip = controller.focusedClip;
       if (clip != null) await _revealFocused(clip, generation, query);
     });
+  }
+
+  Future<void> _searchChanged(String value) async {
+    await controller.search(value);
+    if (mounted) _announceSoon(_resultAnnouncement);
+  }
+
+  /// Speaks [message] once keys rest; a newer message replaces a pending
+  /// one. Where direct announcements are discouraged, a live region says it.
+  void _announceSoon(String? Function() message) {
+    _announcement?.cancel();
+    _announcement = Timer(_announcementDelay, () {
+      _announcement = null;
+      if (!mounted) return;
+      final text = message();
+      if (text == null) return;
+      if (MediaQuery.supportsAnnounceOf(context)) {
+        unawaited(
+          SemanticsService.sendAnnouncement(
+            View.of(context),
+            text,
+            Directionality.of(context),
+          ),
+        );
+      } else {
+        setState(() => _liveAnnouncement = text);
+      }
+    });
+  }
+
+  /// "3 of 40, Text from Safari, …"; secret and masked content is never
+  /// read out.
+  String? _selectionAnnouncement() {
+    final l10n = context.l10n;
+    if (controller.focusedResult case final result?) {
+      final rows = controller.moduleResults;
+      final index = rows.indexWhere((row) => row.sameAs(result));
+      if (index < 0) return null;
+      final item = result.item;
+      return l10n.quickPasteSelectedClip(
+        index + 1,
+        rows.length,
+        item.title,
+        item.secret || controller.maskedMode
+            ? l10n.trayRecentPreviewHidden
+            : _spokenLine(item.preview),
+      );
+    }
+    final clip = controller.focusedClip;
+    if (clip == null) return null;
+    final window = controller.history.window;
+    final ids = [...window.visitedRecentIds, ...window.visitedPinnedIds];
+    final index = ids.indexOf(clip.id);
+    if (index < 0) return null;
+    final kind = clip.contentKind.label;
+    final preview = controller.maskedMode || clip.secret
+        ? l10n.trayRecentPreviewHidden
+        : clip.preview.trim().isEmpty
+        ? kind
+        : _spokenLine(clip.preview);
+    final app = clip.sourceApp;
+    return app == null || app.trim().isEmpty
+        ? l10n.quickPasteSelectedClip(index + 1, ids.length, kind, preview)
+        : l10n.quickPasteSelectedClipFromApp(
+            index + 1,
+            ids.length,
+            kind,
+            app,
+            preview,
+          );
+  }
+
+  String? _resultAnnouncement() {
+    final window = controller.history.window;
+    if (window.state != HistoryLoadState.ready &&
+        window.state != HistoryLoadState.empty) {
+      return null;
+    }
+    final count =
+        window.visitedRecentIds.length +
+        window.visitedPinnedIds.length +
+        controller.moduleResults.length;
+    return window.canLoadMore
+        ? context.l10n.quickPasteResultCountMore(count)
+        : context.l10n.quickPasteResultCount(count);
+  }
+
+  /// The first line, short enough to listen to.
+  static String _spokenLine(String text) {
+    final line = text.trim().split('\n').first.trim();
+    return line.length <= 120 ? line : '${line.substring(0, 120)}…';
   }
 
   Future<void> _revealFocused(
@@ -1344,125 +1463,138 @@ class _QuickPasteViewState extends State<QuickPasteView>
         builder: (context) => MouseRegion(
           onHover: (_) => controller.hoverClip(clip, hovered: true),
           onExit: (_) => controller.hoverClip(clip, hovered: false),
-          child: Button.ghost(
-            style: AppTheme.clipboardMenuButtonStyle(
-              selected: controller.focusedClip?.id == clip.id,
-            ),
-            alignment: Alignment.centerLeft,
-            // Focus moves the selection, which is this row's only focus cue.
-            disableFocusOutline: true,
-            onFocus: (focused) {
-              if (focused) controller.focus(clip);
-            },
-            onPressed: controller.activating
-                ? null
-                : () {
-                    final keyboard = HardwareKeyboard.instance;
-                    unawaited(
-                      controller.activate(
-                        clip,
-                        plainText: keyboard.isShiftPressed,
-                        invertAutoPaste:
-                            keyboard.isAltPressed && !keyboard.isShiftPressed,
-                        forcePaste:
-                            keyboard.isAltPressed && keyboard.isShiftPressed,
-                      ),
-                    );
-                  },
-            child: Row(
-              children: [
-                // The icon stays level with the first line of tall content.
-                Expanded(
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: AppIconSize.sm,
-                        height: _firstLineHeight(context),
-                        child: Center(
-                          child: clip.sourceApp != null
-                              ? SourceAppLabel(
-                                  name: clip.sourceApp!,
-                                  icon: controller.history.media
-                                      .requestSourceIcon(clip.sourceAppIconId),
-                                  showName: false,
-                                )
-                              : AppIconFrame(
-                                  size: AppIconSize.sm,
-                                  child: Icon(
-                                    HistoryClipPresentation.icon(
-                                      clip.contentKind,
-                                    ),
-                                    size: AppIconSize.sm,
-                                  ),
-                                ),
+          child: Semantics(
+            selected: controller.focusedClip?.id == clip.id,
+            button: true,
+            child: Button.ghost(
+              style: AppTheme.clipboardMenuButtonStyle(
+                selected: controller.focusedClip?.id == clip.id,
+              ),
+              alignment: Alignment.centerLeft,
+              // Focus moves the selection, which is this row's only focus cue.
+              disableFocusOutline: true,
+              onFocus: (focused) {
+                if (focused) controller.focus(clip);
+              },
+              onPressed: controller.activating
+                  ? null
+                  : () {
+                      final keyboard = HardwareKeyboard.instance;
+                      unawaited(
+                        controller.activate(
+                          clip,
+                          plainText: keyboard.isShiftPressed,
+                          invertAutoPaste:
+                              keyboard.isAltPressed && !keyboard.isShiftPressed,
+                          forcePaste:
+                              keyboard.isAltPressed && keyboard.isShiftPressed,
                         ),
-                      ),
-                      const Gap(AppSpacing.sm),
-                      Expanded(
-                        child: _ClipContent(clip: clip, controller: controller),
-                      ),
-                    ],
-                  ),
-                ),
-                const Gap(AppSpacing.sm),
-                ListenableBuilder(
-                  listenable:
-                      controller.history.transfers.downloadProgressChanges,
-                  builder: (context, _) {
-                    final progress = controller.transferProgressFor(clip.id);
-                    final status = progress != null
-                        ? SizedBox(
-                            width: AppLayoutSize.quickPasteTransferStatusWidth,
-                            child: Row(
-                              children: [
-                                AppIconFrame(
-                                  size: AppIconSize.xs,
-                                  child: CircularProgressIndicator(
-                                    value: progress,
-                                    theme: const CircularProgressIndicatorTheme(
-                                      size: AppIconSize.xs,
-                                    ),
-                                    animated: !MediaQuery.disableAnimationsOf(
-                                      context,
+                      );
+                    },
+              child: Row(
+                children: [
+                  // The icon stays level with the first line of tall content.
+                  Expanded(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: AppIconSize.sm,
+                          height: _firstLineHeight(context),
+                          child: Center(
+                            child: clip.sourceApp != null
+                                ? SourceAppLabel(
+                                    name: clip.sourceApp!,
+                                    icon: controller.history.media
+                                        .requestSourceIcon(
+                                          clip.sourceAppIconId,
+                                        ),
+                                    showName: false,
+                                  )
+                                : AppIconFrame(
+                                    size: AppIconSize.sm,
+                                    child: Icon(
+                                      HistoryClipPresentation.icon(
+                                        clip.contentKind,
+                                      ),
+                                      size: AppIconSize.sm,
                                     ),
                                   ),
-                                ),
-                                const Gap(AppSpacing.xs),
-                                Text(
-                                  context.l10n.transfersProgressPercent(
-                                    (progress * 100).floor(),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          )
-                        : controller.transferFailedFor(clip.id)
-                        ? Text(
-                            context.l10n.quickPasteTransferFailed,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.destructive,
-                            ),
-                          )
-                        : const SizedBox.shrink();
-                    return shortcut != null &&
-                            (progress != null ||
-                                controller.transferFailedFor(clip.id))
-                        ? Padding(
-                            padding: const EdgeInsets.only(
-                              right: AppSpacing.sm,
-                            ),
-                            child: status,
-                          )
-                        : status;
-                  },
-                ),
-                if (shortcut != null)
-                  MenuShortcut(
-                    activator: desktopShortcut(shortcut),
-                    combiner: const SizedBox.shrink(),
+                          ),
+                        ),
+                        const Gap(AppSpacing.sm),
+                        Expanded(
+                          child: _ClipContent(
+                            clip: clip,
+                            controller: controller,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-              ],
+                  const Gap(AppSpacing.sm),
+                  ListenableBuilder(
+                    listenable:
+                        controller.history.transfers.downloadProgressChanges,
+                    builder: (context, _) {
+                      final progress = controller.transferProgressFor(clip.id);
+                      final status = progress != null
+                          ? SizedBox(
+                              width:
+                                  AppLayoutSize.quickPasteTransferStatusWidth,
+                              child: Row(
+                                children: [
+                                  AppIconFrame(
+                                    size: AppIconSize.xs,
+                                    child: CircularProgressIndicator(
+                                      value: progress,
+                                      theme:
+                                          const CircularProgressIndicatorTheme(
+                                            size: AppIconSize.xs,
+                                          ),
+                                      animated: !MediaQuery.disableAnimationsOf(
+                                        context,
+                                      ),
+                                    ),
+                                  ),
+                                  const Gap(AppSpacing.xs),
+                                  Text(
+                                    context.l10n.transfersProgressPercent(
+                                      (progress * 100).floor(),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : controller.transferFailedFor(clip.id)
+                          ? Text(
+                              context.l10n.quickPasteTransferFailed,
+                              style: TextStyle(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.destructive,
+                              ),
+                            )
+                          : const SizedBox.shrink();
+                      return shortcut != null &&
+                              (progress != null ||
+                                  controller.transferFailedFor(clip.id))
+                          ? Padding(
+                              padding: const EdgeInsets.only(
+                                right: AppSpacing.sm,
+                              ),
+                              child: status,
+                            )
+                          : status;
+                    },
+                  ),
+                  if (shortcut != null)
+                    MenuShortcut(
+                      activator: desktopShortcut(shortcut),
+                      combiner: const SizedBox.shrink(),
+                    ),
+                ],
+              ),
             ),
           ),
         ),
@@ -1687,11 +1819,22 @@ class _MaskedClip extends StatelessWidget {
 /// One line of state under the header, such as masked mode or the default
 /// paste transform.
 class _Notice extends StatelessWidget {
-  const _Notice({super.key, required this.icon, required this.text, this.hint});
+  const _Notice({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.hint,
+    this.actionLabel,
+    this.onAction,
+  }) : assert((actionLabel == null) == (onAction == null));
 
   final IconData icon;
   final String text;
   final String? hint;
+
+  /// One action that resolves what the line reports.
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
@@ -1709,6 +1852,7 @@ class _Notice extends StatelessWidget {
           ),
           const Gap(AppSpacing.sm),
           Flexible(
+            fit: actionLabel == null ? FlexFit.loose : FlexFit.tight,
             child: Text(
               text,
               maxLines: 1,
@@ -1716,6 +1860,15 @@ class _Notice extends StatelessWidget {
               style: theme.typography.small,
             ),
           ),
+          if (actionLabel case final label?) ...[
+            const Gap(AppSpacing.sm),
+            Button.ghost(
+              key: const ValueKey('quick-paste-notice-action'),
+              style: AppTheme.controlButtonStyle(const ButtonStyle.ghost()),
+              onPressed: onAction,
+              child: Text(label),
+            ),
+          ],
           if (hint case final hint?) ...[
             const Gap(AppSpacing.sm),
             Expanded(

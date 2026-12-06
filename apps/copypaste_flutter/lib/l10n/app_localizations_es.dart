@@ -5361,9 +5361,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se usó el original en su lugar.';
 
   @override
-  String get quickPastePasteManually => 'Pégalo manualmente.';
-
-  @override
   String get rulesLoadFailed =>
       'No se pudieron cargar las reglas de contenido.';
 

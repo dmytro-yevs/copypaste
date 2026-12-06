@@ -5371,9 +5371,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get quickPasteDefaultSkippedMessage => 'Zamiast tego użyto oryginału.';
 
   @override
-  String get quickPastePasteManually => 'Wklej ręcznie.';
-
-  @override
   String get rulesLoadFailed => 'Nie udało się wczytać reguł treści.';
 
   @override

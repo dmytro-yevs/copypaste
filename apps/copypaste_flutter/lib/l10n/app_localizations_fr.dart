@@ -5373,9 +5373,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'L\'original a été utilisé à la place.';
 
   @override
-  String get quickPastePasteManually => 'Collez-le manuellement.';
-
-  @override
   String get rulesLoadFailed => 'Impossible de charger les règles de contenu.';
 
   @override

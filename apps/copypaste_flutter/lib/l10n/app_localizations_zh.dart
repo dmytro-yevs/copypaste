@@ -4865,9 +4865,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickPasteDefaultSkippedMessage => '已改用原始内容。';
 
   @override
-  String get quickPastePasteManually => '请手动粘贴。';
-
-  @override
   String get rulesLoadFailed => '无法加载内容规则。';
 
   @override

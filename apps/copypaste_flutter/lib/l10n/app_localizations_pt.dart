@@ -5358,9 +5358,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'O original foi usado em vez disso.';
 
   @override
-  String get quickPastePasteManually => 'Cole manualmente.';
-
-  @override
   String get rulesLoadFailed =>
       'Não foi possível carregar as regras de conteúdo.';
 

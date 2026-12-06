@@ -8678,12 +8678,6 @@ abstract class AppLocalizations {
   /// **'The original was used instead.'**
   String get quickPasteDefaultSkippedMessage;
 
-  /// Toast message when Quick Paste put content on the clipboard but could not paste it.
-  ///
-  /// In en, this message translates to:
-  /// **'Paste it manually.'**
-  String get quickPastePasteManually;
-
   /// Error title when the content rules cannot be read.
   ///
   /// In en, this message translates to:

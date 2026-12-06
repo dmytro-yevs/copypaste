@@ -5244,9 +5244,6 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bunun yerine orijinal kullanıldı.';
 
   @override
-  String get quickPastePasteManually => 'Elle yapıştırın.';
-
-  @override
   String get rulesLoadFailed => 'İçerik kuralları yüklenemedi.';
 
   @override

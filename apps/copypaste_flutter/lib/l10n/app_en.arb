@@ -6531,10 +6531,6 @@
   "@quickPasteDefaultSkippedMessage": {
     "description": "Toast message when the default paste transform failed and the original item was used."
   },
-  "quickPastePasteManually": "Paste it manually.",
-  "@quickPastePasteManually": {
-    "description": "Toast message when Quick Paste put content on the clipboard but could not paste it."
-  },
   "rulesLoadFailed": "Couldn't load content rules.",
   "@rulesLoadFailed": {
     "description": "Error title when the content rules cannot be read."

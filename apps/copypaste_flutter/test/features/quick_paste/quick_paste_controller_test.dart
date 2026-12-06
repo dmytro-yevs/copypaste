@@ -8,6 +8,7 @@ import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/history/repository/history_file_importer.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/semantics.dart' show SemanticsFlag;
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/features/history/repository/history_file_downloader.dart';
 import 'package:copypaste_flutter/features/history/repository/history_file_transfer.dart';
@@ -2156,6 +2157,76 @@ void main() {
     expect(repository.copied, ['pinned']);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('screen readers hear the selected row and the result count', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    final controller = QuickPasteController(
+      repository: _Repository(),
+      preferencesStore: MemoryQuickPastePreferencesStore(),
+      host: _ContextHost()..permissionGranted = true,
+    );
+    await tester.binding.setSurfaceSize(const Size(448, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(QuickPasteApp(controller: controller));
+    await tester.pumpAndSettle();
+    await controller.opened(1);
+    await tester.pumpAndSettle();
+    tester.takeAnnouncements();
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(controller.focusedClip?.id, 'pinned');
+    expect(find.semantics.byFlag(SemanticsFlag.isSelected), findsOne);
+    final moved = tester.takeAnnouncements();
+    expect(moved, hasLength(1));
+    expect(moved.single.message, allOf(contains('2'), contains('Editor')));
+
+    await tester.enterText(
+      find.byKey(const ValueKey('quick-paste-search')),
+      'clip',
+    );
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(tester.takeAnnouncements().last.message, contains('result'));
+    semantics.dispose();
+  });
+
+  testWidgets(
+    'without access, Quick Paste says why Enter only copies and asks for it',
+    (tester) async {
+      final host = _ContextHost();
+      final controller = QuickPasteController(
+        repository: _Repository(),
+        preferencesStore: MemoryQuickPastePreferencesStore(),
+        host: host,
+      );
+      await tester.binding.setSurfaceSize(const Size(448, 800));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(QuickPasteApp(controller: controller));
+      await tester.pumpAndSettle();
+      await controller.opened(1);
+      await tester.pumpAndSettle();
+
+      expect(controller.autoPasteBlocked, isTrue);
+      expect(
+        find.byKey(const ValueKey('quick-paste-auto-paste-blocked')),
+        findsOne,
+      );
+      final requests = host.permissionRequests;
+      await tester.tap(find.byKey(const ValueKey('quick-paste-notice-action')));
+      await tester.pumpAndSettle();
+      expect(host.permissionRequests, requests + 1);
+
+      expect(await controller.pasteTransformResult(), PasteOutcome.copiedOnly);
+      expect(host.actualCloseIds, [1]);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets(
     'hover opens the inspector after the Maccy delay and follows selection',

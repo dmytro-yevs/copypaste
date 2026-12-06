@@ -1424,7 +1424,6 @@
   "quickPastePasteOriginalHint": "{shortcut}: 원본 붙여넣기",
   "quickPasteDefaultSkipped": "기본 변환을 건너뜀",
   "quickPasteDefaultSkippedMessage": "대신 원본을 사용했습니다.",
-  "quickPastePasteManually": "직접 붙여넣으세요.",
   "rulesLoadFailed": "콘텐츠 규칙을 불러올 수 없습니다.",
   "rulesNewRule": "새 규칙",
   "rulesEditRule": "규칙 편집",

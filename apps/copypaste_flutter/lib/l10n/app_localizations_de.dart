@@ -5340,9 +5340,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Stattdessen wurde das Original verwendet.';
 
   @override
-  String get quickPastePasteManually => 'Fügen Sie den Inhalt manuell ein.';
-
-  @override
   String get rulesLoadFailed => 'Inhaltsregeln konnten nicht geladen werden.';
 
   @override

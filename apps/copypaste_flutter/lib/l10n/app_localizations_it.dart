@@ -5369,9 +5369,6 @@ class AppLocalizationsIt extends AppLocalizations {
   String get quickPasteDefaultSkippedMessage => 'È stato usato l\'originale.';
 
   @override
-  String get quickPastePasteManually => 'Incollalo manualmente.';
-
-  @override
   String get rulesLoadFailed => 'Impossibile caricare le regole sui contenuti.';
 
   @override

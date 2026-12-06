@@ -1424,7 +1424,6 @@
   "quickPastePasteOriginalHint": "{shortcut} incolla l'originale",
   "quickPasteDefaultSkipped": "Trasformazione predefinita saltata",
   "quickPasteDefaultSkippedMessage": "È stato usato l'originale.",
-  "quickPastePasteManually": "Incollalo manualmente.",
   "rulesLoadFailed": "Impossibile caricare le regole sui contenuti.",
   "rulesNewRule": "Nuova regola",
   "rulesEditRule": "Modifica regola",
