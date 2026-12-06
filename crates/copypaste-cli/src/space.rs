@@ -133,6 +133,7 @@ pub async fn run(action: Option<&SpaceAction>, as_json: bool) -> Result<(), CliE
             }
             data(Method::Revoke {
                 pairing_id: pairing_id.clone(),
+                keep: Vec::new(),
             })
             .await?;
             out(&format!("removed {pairing_id} from the space"));

@@ -1966,7 +1966,7 @@
   "devicesRemoveFromSpace": "Alandan kaldır",
   "devicesRemoveDialogTitle": "{device} kaldırılsın mı?",
   "devicesRemoveDialogMessage": "Tüm cihazlarınızdan kaldırılır ve bundan sonra eşitlenen hiçbir şeyi okuyamaz.",
-  "devicesRemoveAlsoRemoves": "Yalnızca bu cihazın onayladığı {names} de kaldırılır.",
+  "devicesRemoveKeepPrompt": "Bu cihazlar da kaldırılır. Tutmak istediklerinizi işaretleyin.",
   "devicesRemoveNewPassphrase": "Yeni eşitleme parolası, örneğin rastgele dört kelime",
   "devicesRemoveNewPassphraseHint": "Kaldırılan cihaz parolanızı ve oturumunuzu biliyor.",
   "devicesRemoveSignOutOthers": "Diğer cihazların bulut hesabından çıkışını yap",

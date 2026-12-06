@@ -9175,14 +9175,9 @@
   "@devicesRemoveDialogMessage": {
     "description": "Device space UI text."
   },
-  "devicesRemoveAlsoRemoves": "Also removes {names}, confirmed only by this device.",
-  "@devicesRemoveAlsoRemoves": {
-    "description": "Removal dialog: devices that leave the space with the removed device because no other device confirmed them.",
-    "placeholders": {
-      "names": {
-        "type": "String"
-      }
-    }
+  "devicesRemoveKeepPrompt": "These devices are removed too. Check any to keep.",
+  "@devicesRemoveKeepPrompt": {
+    "description": "Removal dialog: introduces the devices that leave the space with the removed one, because only it confirmed them; each has a checkbox to keep it."
   },
   "devicesRemoveNewPassphrase": "New sync passphrase, such as four random words",
   "@devicesRemoveNewPassphrase": {

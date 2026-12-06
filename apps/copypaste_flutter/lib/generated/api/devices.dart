@@ -35,8 +35,15 @@ Future<List<SyncOutcome>> sendClipsToDevices({
 Future<void> unpairDevice({required String pairingId}) =>
     RustLib.instance.api.crateApiDevicesUnpairDevice(pairingId: pairingId);
 
-Future<void> revokeDevice({required String pairingId}) =>
-    RustLib.instance.api.crateApiDevicesRevokeDevice(pairingId: pairingId);
+/// Removes a device; `keep` names devices that would leave with it which
+/// this device confirms itself, so they stay.
+Future<void> revokeDevice({
+  required String pairingId,
+  required List<String> keep,
+}) => RustLib.instance.api.crateApiDevicesRevokeDevice(
+  pairingId: pairingId,
+  keep: keep,
+);
 
 Future<ThisDevice> thisDeviceName() =>
     RustLib.instance.api.crateApiDevicesThisDeviceName();
@@ -310,7 +317,7 @@ class Peer {
   /// Set when another device, or the account, admitted this peer.
   final PeerAdmission? admittedBy;
 
-  /// Names of the devices that removing this peer also removes.
+  /// Device ids of the devices that removing this peer also removes.
   final List<String> removesWith;
 
   const Peer({

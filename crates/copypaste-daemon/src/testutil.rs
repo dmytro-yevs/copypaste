@@ -530,6 +530,7 @@ pub(crate) mod calls {
             id,
             Method::Revoke {
                 pairing_id: pairing_id.into(),
+                keep: Vec::new(),
             },
         )
         .await

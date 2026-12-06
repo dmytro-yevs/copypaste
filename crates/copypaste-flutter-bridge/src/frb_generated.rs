@@ -4668,11 +4668,13 @@ fn wire__crate__api__devices__revoke_device_impl(
             let mut deserializer =
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_pairing_id = <String>::sse_decode(&mut deserializer);
+            let api_keep = <Vec<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             move |context| async move {
                 transform_result_sse::<_, crate::api::error::RuntimeError>(
                     (move || async move {
-                        let output_ok = crate::api::devices::revoke_device(api_pairing_id).await?;
+                        let output_ok =
+                            crate::api::devices::revoke_device(api_pairing_id, api_keep).await?;
                         Ok(output_ok)
                     })()
                     .await,

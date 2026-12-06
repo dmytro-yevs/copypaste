@@ -2615,7 +2615,7 @@ class _ScreenGateway implements DevicesGateway, NearbyPairingGateway {
   }
 
   @override
-  Future<void> revoke(String peerId) async {}
+  Future<void> revoke(String peerId, {List<String> keep = const []}) async {}
 
   @override
   Future<void> setThisDeviceName(String name) async {}
@@ -2793,7 +2793,8 @@ class _SpaceScreenGateway extends _ScreenGateway implements SpaceGateway {
   final List<String> calls = [];
 
   @override
-  Future<void> revoke(String peerId) async => calls.add('revoke');
+  Future<void> revoke(String peerId, {List<String> keep = const []}) async =>
+      calls.add('revoke');
 
   @override
   Future<bool> cloudSignedIn() async => true;

@@ -7171,9 +7171,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get devicesRemoveDialogMessage => 'すべてのデバイスから削除され、今後同期される内容は読めなくなります。';
 
   @override
-  String devicesRemoveAlsoRemoves(String names) {
-    return 'このデバイスだけが確認した $names も削除されます。';
-  }
+  String get devicesRemoveKeepPrompt => 'これらのデバイスも削除されます。残すものを選んでください。';
 
   @override
   String get devicesRemoveNewPassphrase => '新しい同期パスフレーズ (例: ランダムな単語 4 つ)';

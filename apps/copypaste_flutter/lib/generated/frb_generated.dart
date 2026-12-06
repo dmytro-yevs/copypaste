@@ -505,7 +505,10 @@ abstract class RustLibApi extends BaseApi {
 
   Future<PasteQueueView> crateApiPasteQueueReversePasteQueue();
 
-  Future<void> crateApiDevicesRevokeDevice({required String pairingId});
+  Future<void> crateApiDevicesRevokeDevice({
+    required String pairingId,
+    required List<String> keep,
+  });
 
   Future<TransformRunResult> crateApiTransformsRunTransform({
     required TransformSourceInput sourceInput,
@@ -4538,12 +4541,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "reverse_paste_queue", argNames: []);
 
   @override
-  Future<void> crateApiDevicesRevokeDevice({required String pairingId}) {
+  Future<void> crateApiDevicesRevokeDevice({
+    required String pairingId,
+    required List<String> keep,
+  }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(pairingId, serializer);
+          sse_encode_list_String(keep, serializer);
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
@@ -4556,14 +4563,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: sse_decode_runtime_error,
         ),
         constMeta: kCrateApiDevicesRevokeDeviceConstMeta,
-        argValues: [pairingId],
+        argValues: [pairingId, keep],
         apiImpl: this,
       ),
     );
   }
 
   TaskConstMeta get kCrateApiDevicesRevokeDeviceConstMeta =>
-      const TaskConstMeta(debugName: "revoke_device", argNames: ["pairingId"]);
+      const TaskConstMeta(
+        debugName: "revoke_device",
+        argNames: ["pairingId", "keep"],
+      );
 
   @override
   Future<TransformRunResult> crateApiTransformsRunTransform({

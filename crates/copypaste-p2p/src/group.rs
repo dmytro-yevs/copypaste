@@ -1066,8 +1066,8 @@ impl GroupState {
             .cloned()
             .collect()
     }
-    /// Names of the members that removing `id` would also remove, because
-    /// no other current member confirmed them.
+    /// Device ids of the members that removing `id` would also remove,
+    /// because no other current member confirmed them.
     pub(crate) fn removal_cascade(&self, id: &str) -> Vec<String> {
         let Some(provenance) = &self.provenance else {
             return Vec::new();
@@ -1104,9 +1104,33 @@ impl GroupState {
         }
         gone.remove(id);
         gone.iter()
-            .filter_map(|device| self.roster.members.get(*device))
-            .map(|member| member.name.clone())
+            .filter(|device| self.roster.members.contains_key(**device))
+            .map(|device| (*device).to_owned())
             .collect()
+    }
+    /// Signs this device's own confirmation of each active member in `ids`,
+    /// so a removal of the device that admitted them leaves them in.
+    /// Returns whether a signature was added.
+    pub(crate) fn keep(&mut self, ids: &[String]) -> Result<bool, PeerStoreError> {
+        let own = self.roster.issuer.clone();
+        let mut changed = false;
+        for id in ids {
+            validate_id(id)?;
+            let Some(member) = self.roster.members.get(id) else {
+                continue;
+            };
+            let signed = self
+                .provenance
+                .as_ref()
+                .and_then(|provenance| provenance.endorsements.get(id))
+                .and_then(|by| by.get(&own))
+                .is_some_and(|endorsement| endorsement.matches(member));
+            if *id != own && self.is_active(id) && !signed {
+                self.endorse(id)?;
+                changed = true;
+            }
+        }
+        Ok(changed)
     }
     /// Members that another device or the account admitted, by device id.
     pub(crate) fn admitted_members(&self) -> BTreeMap<String, AdmittedMember> {
@@ -1318,6 +1342,29 @@ mod tests {
         assert!(!a.is_active("g"));
         // Leaving it out here records no removal other members would copy.
         assert!(!a.roster.removed.contains_key("g"));
+    }
+
+    #[test]
+    fn a_device_kept_at_removal_stays_with_this_devices_signature() {
+        let (mut a, l, _) = admitted_through_l();
+        a.merge(
+            &l.snapshot().unwrap(),
+            &l.endorsements(),
+            false,
+            Channel::Member,
+        )
+        .unwrap();
+
+        assert!(a.keep(&["g".to_string()]).unwrap());
+        assert!(!a.keep(&["g".to_string()]).unwrap(), "signed once");
+        assert!(a.removal_cascade("l").is_empty());
+        a.remove("l").unwrap();
+
+        assert!(a.is_active("g"));
+        assert!(a
+            .endorsements()
+            .iter()
+            .any(|endorsement| endorsement.member == "g" && endorsement.by == "a"));
     }
 
     #[test]

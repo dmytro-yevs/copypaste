@@ -7532,9 +7532,8 @@ class AppLocalizationsTr extends AppLocalizations {
       'Tüm cihazlarınızdan kaldırılır ve bundan sonra eşitlenen hiçbir şeyi okuyamaz.';
 
   @override
-  String devicesRemoveAlsoRemoves(String names) {
-    return 'Yalnızca bu cihazın onayladığı $names de kaldırılır.';
-  }
+  String get devicesRemoveKeepPrompt =>
+      'Bu cihazlar da kaldırılır. Tutmak istediklerinizi işaretleyin.';
 
   @override
   String get devicesRemoveNewPassphrase =>

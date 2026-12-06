@@ -1966,7 +1966,7 @@
   "devicesRemoveFromSpace": "Видалити з простору",
   "devicesRemoveDialogTitle": "Видалити {device}?",
   "devicesRemoveDialogMessage": "Його буде видалено на всіх ваших пристроях, і він не зможе прочитати нічого синхронізованого відтепер.",
-  "devicesRemoveAlsoRemoves": "Також видаляє {names}, які підтвердив лише цей пристрій.",
+  "devicesRemoveKeepPrompt": "Ці пристрої теж буде вилучено. Позначте ті, що лишаються.",
   "devicesRemoveNewPassphrase": "Нова фраза синхронізації, напр. чотири випадкові слова",
   "devicesRemoveNewPassphraseHint": "Видалений пристрій знає вашу фразу й сеанс.",
   "devicesRemoveSignOutOthers": "Вийти з хмарного акаунта на інших пристроях",

@@ -7681,9 +7681,8 @@ class AppLocalizationsDe extends AppLocalizations {
       'Es wird auf allen deinen Geräten entfernt und kann ab jetzt nichts Synchronisiertes mehr lesen.';
 
   @override
-  String devicesRemoveAlsoRemoves(String names) {
-    return 'Entfernt auch $names, die nur dieses Gerät bestätigt hat.';
-  }
+  String get devicesRemoveKeepPrompt =>
+      'Diese Geräte werden auch entfernt. Markieren Sie, welche bleiben.';
 
   @override
   String get devicesRemoveNewPassphrase =>

@@ -378,6 +378,10 @@ pub enum Method {
     /// dialled in yet — so a `not_found` would deny work that was done.
     Revoke {
         pairing_id: String,
+        /// Device ids among those that would leave with it (a peer's
+        /// `removes_with`) that this device confirms itself, so they stay.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        keep: Vec<String>,
     },
     /// Known peers and when each was last reachable.
     Peers,

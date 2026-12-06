@@ -460,8 +460,8 @@ pub struct PeerInfo {
     /// Set when another device, or the account, admitted this peer rather
     /// than a pairing confirmed on this device.
     pub admitted_by: Option<PeerAdmission>,
-    /// Names of the devices that removing this peer also removes, because
-    /// only it confirmed them.
+    /// Device ids of the devices that removing this peer also removes,
+    /// because only it confirmed them.
     pub removes_with: Vec<String>,
 }
 

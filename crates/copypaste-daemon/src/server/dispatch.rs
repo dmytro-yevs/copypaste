@@ -720,7 +720,8 @@ mod tests {
             pairing_id: "x".into()
         }));
         assert!(requires_ready(&Method::Revoke {
-            pairing_id: "x".into()
+            pairing_id: "x".into(),
+            keep: Vec::new(),
         }));
         assert!(requires_ready(&Method::Peers));
         assert!(requires_ready(&Method::SyncNow { pairing_id: None }));

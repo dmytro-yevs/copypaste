@@ -7747,9 +7747,8 @@ class AppLocalizationsUk extends AppLocalizations {
       'Його буде видалено на всіх ваших пристроях, і він не зможе прочитати нічого синхронізованого відтепер.';
 
   @override
-  String devicesRemoveAlsoRemoves(String names) {
-    return 'Також видаляє $names, які підтвердив лише цей пристрій.';
-  }
+  String get devicesRemoveKeepPrompt =>
+      'Ці пристрої теж буде вилучено. Позначте ті, що лишаються.';
 
   @override
   String get devicesRemoveNewPassphrase =>

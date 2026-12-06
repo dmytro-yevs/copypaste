@@ -273,6 +273,7 @@ fn cases(root: &Path) -> Vec<Method> {
         },
         Method::Revoke {
             pairing_id: copypaste_p2p::transport::PairingToken::generate().pairing_id(),
+            keep: Vec::new(),
         },
         Method::Peers,
         Method::Space,

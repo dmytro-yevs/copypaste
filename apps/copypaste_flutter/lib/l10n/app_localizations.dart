@@ -11930,11 +11930,11 @@ abstract class AppLocalizations {
   /// **'It is removed on all your devices and can\'t read anything synced from now on.'**
   String get devicesRemoveDialogMessage;
 
-  /// Removal dialog: devices that leave the space with the removed device because no other device confirmed them.
+  /// Removal dialog: introduces the devices that leave the space with the removed one, because only it confirmed them; each has a checkbox to keep it.
   ///
   /// In en, this message translates to:
-  /// **'Also removes {names}, confirmed only by this device.'**
-  String devicesRemoveAlsoRemoves(String names);
+  /// **'These devices are removed too. Check any to keep.'**
+  String get devicesRemoveKeepPrompt;
 
   /// Device space UI text.
   ///

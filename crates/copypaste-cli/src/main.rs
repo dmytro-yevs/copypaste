@@ -229,6 +229,7 @@ async fn run(cli: Cli) -> Result<(), CliError> {
             }
             Method::Revoke {
                 pairing_id: pairing_id.clone(),
+                keep: Vec::new(),
             }
         }
         Command::Sync { peer } => Method::SyncNow {
@@ -1184,6 +1185,7 @@ mod tests {
             },
             Command::Revoke { pairing_id, .. } => Method::Revoke {
                 pairing_id: pairing_id.clone(),
+                keep: Vec::new(),
             },
             Command::Pair {
                 action: PairAction::Create,

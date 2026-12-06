@@ -180,8 +180,8 @@ class DevicePeer {
   /// Set when another device, or the account, admitted this peer.
   final DeviceAdmission? admittedBy;
 
-  /// Names of the devices that removing this peer also removes, because
-  /// only it confirmed them.
+  /// Device ids of the devices that removing this peer also removes,
+  /// because only it confirmed them.
   final List<String> removesWith;
 
   /// Identifies this admission across restarts, for acknowledging it.
@@ -400,7 +400,9 @@ abstract interface class DevicesGateway {
   Future<void> rescan();
   Future<void> sync({String? peerId});
   Future<void> unpair(String peerId);
-  Future<void> revoke(String peerId);
+
+  /// [keep] names devices from the peer's `removesWith` that stay.
+  Future<void> revoke(String peerId, {List<String> keep = const []});
   Future<void> setThisDeviceName(String name);
 
   /// Sets this device's policy for a null [deviceId], else one peer's.

@@ -907,6 +907,7 @@ void main() {
       expect(
         await controller.removeFromSpace(
           'peer-id',
+          keep: ['tablet-device'],
           newPassphrase: 'a new long passphrase',
           signOutOthers: true,
         ),
@@ -914,6 +915,7 @@ void main() {
       );
 
       expect(spaces.revokedIds, ['peer-id']);
+      expect(spaces.keptIds, ['tablet-device']);
       expect(spaces.calls, ['sign-out-others', 'passphrase']);
       expect(await controller.leaveSpace(), isTrue);
       expect(spaces.calls.last, 'leave');
@@ -1140,6 +1142,7 @@ class _FakeDevicesGateway implements DevicesGateway, NearbyPairingGateway {
   int createInvitationCalls = 0;
   final List<String> unpairedIds = [];
   final List<String> revokedIds = [];
+  final List<String> keptIds = [];
   final List<String> joinedCodes = [];
   final List<String> joinedAddresses = [];
   final List<String> joinedUris = [];
@@ -1192,7 +1195,10 @@ class _FakeDevicesGateway implements DevicesGateway, NearbyPairingGateway {
   }
 
   @override
-  Future<void> revoke(String peerId) async => revokedIds.add(peerId);
+  Future<void> revoke(String peerId, {List<String> keep = const []}) async {
+    revokedIds.add(peerId);
+    keptIds.addAll(keep);
+  }
 
   @override
   Future<void> setThisDeviceName(String name) async {}

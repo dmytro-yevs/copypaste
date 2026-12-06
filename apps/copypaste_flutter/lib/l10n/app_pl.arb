@@ -1966,7 +1966,7 @@
   "devicesRemoveFromSpace": "Usuń z przestrzeni",
   "devicesRemoveDialogTitle": "Usunąć {device}?",
   "devicesRemoveDialogMessage": "Zostanie usunięte ze wszystkich Twoich urządzeń i nie odczyta niczego, co zostanie zsynchronizowane od teraz.",
-  "devicesRemoveAlsoRemoves": "Usuwa też {names}, potwierdzone tylko przez to urządzenie.",
+  "devicesRemoveKeepPrompt": "Te urządzenia też zostaną usunięte. Zaznacz te do zachowania.",
   "devicesRemoveNewPassphrase": "Nowe hasło synchronizacji, np. cztery losowe słowa",
   "devicesRemoveNewPassphraseHint": "Usunięte urządzenie zna hasło i sesję.",
   "devicesRemoveSignOutOthers": "Wyloguj inne urządzenia z konta w chmurze",

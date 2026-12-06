@@ -7147,9 +7147,7 @@ class AppLocalizationsKo extends AppLocalizations {
       '모든 기기에서 제거되며 지금부터 동기화되는 내용은 읽을 수 없습니다.';
 
   @override
-  String devicesRemoveAlsoRemoves(String names) {
-    return '이 기기만 확인한 $names도 제거됩니다.';
-  }
+  String get devicesRemoveKeepPrompt => '이 기기들도 제거됩니다. 유지할 기기를 선택하세요.';
 
   @override
   String get devicesRemoveNewPassphrase => '새 동기화 암호 문구(예: 무작위 단어 4개)';

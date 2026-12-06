@@ -1966,7 +1966,7 @@
   "devicesRemoveFromSpace": "从空间中移除",
   "devicesRemoveDialogTitle": "移除 {device}?",
   "devicesRemoveDialogMessage": "它将在你的所有设备上被移除，并且无法读取此后同步的任何内容。",
-  "devicesRemoveAlsoRemoves": "也会移除仅由此设备确认的 {names}。",
+  "devicesRemoveKeepPrompt": "这些设备也会被移除。勾选要保留的设备。",
   "devicesRemoveNewPassphrase": "新的同步口令，例如四个随机单词",
   "devicesRemoveNewPassphraseHint": "被移除的设备知道你的口令和会话。",
   "devicesRemoveSignOutOthers": "让其他设备退出云账户",

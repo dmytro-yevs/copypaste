@@ -107,7 +107,7 @@ impl Runtime {
     async fn request_async(&self, id: u64, method: Method, caller: ModuleCaller) -> Response {
         // Named before the pairing is gone, so hosts can drop what it sent.
         let removed_device = match &method {
-            Method::Unpair { pairing_id } | Method::Revoke { pairing_id } => self
+            Method::Unpair { pairing_id } | Method::Revoke { pairing_id, .. } => self
                 .p2p
                 .peers()
                 .get(pairing_id)
@@ -118,7 +118,7 @@ impl Runtime {
         // Taken with their keys before removal: telling the other device
         // needs the very pairing this one is about to drop.
         let removed_peers: Vec<Peer> = match &method {
-            Method::Unpair { pairing_id } | Method::Revoke { pairing_id } => {
+            Method::Unpair { pairing_id } | Method::Revoke { pairing_id, .. } => {
                 self.p2p.peers().get(pairing_id).into_iter().collect()
             }
             Method::SpaceLeave => self.p2p.peers().list(),
@@ -204,7 +204,10 @@ impl Runtime {
             },
             // Succeeds even when no peer was removed: barring an id this
             // device has not seen yet is what revoking a lost device needs.
-            Method::Revoke { pairing_id } => match self.p2p.node().revoke(&pairing_id, now_ms()) {
+            Method::Revoke { pairing_id, keep } => match self
+                .keep_at_removal(&keep)
+                .and_then(|()| self.p2p.node().revoke(&pairing_id, now_ms()))
+            {
                 Ok(removed) => {
                     self.rotate_space_key();
                     self.on_device_removed(&removed_device);
@@ -1553,6 +1556,21 @@ impl Runtime {
             .map(|id| node.peers().removal_cascade(id))
             .unwrap_or_default();
         info
+    }
+
+    /// Confirms `keep` from this device before a removal could take them.
+    fn keep_at_removal(&self, keep: &[String]) -> Result<(), NodeError> {
+        if keep.is_empty() {
+            return Ok(());
+        }
+        self.p2p
+            .peers()
+            .keep_members(keep)
+            .map(drop)
+            .map_err(|error| {
+                tracing::warn!(%error, "could not keep devices at a removal");
+                NodeError::PeerStore
+            })
     }
 
     /// LAN devices, paired or not. `paired` is resolved locally, because

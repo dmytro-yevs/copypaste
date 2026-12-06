@@ -17,7 +17,7 @@ pub struct Peer {
     pub details: Option<DeviceDetails>,
     /// Set when another device, or the account, admitted this peer.
     pub admitted_by: Option<PeerAdmission>,
-    /// Names of the devices that removing this peer also removes.
+    /// Device ids of the devices that removing this peer also removes.
     pub removes_with: Vec<String>,
 }
 
@@ -455,8 +455,10 @@ pub async fn unpair_device(pairing_id: String) -> Result<(), RuntimeError> {
     empty_response(Method::Unpair { pairing_id }).await
 }
 
-pub async fn revoke_device(pairing_id: String) -> Result<(), RuntimeError> {
-    empty_response(Method::Revoke { pairing_id }).await
+/// Removes a device; `keep` names devices that would leave with it which
+/// this device confirms itself, so they stay.
+pub async fn revoke_device(pairing_id: String, keep: Vec<String>) -> Result<(), RuntimeError> {
+    empty_response(Method::Revoke { pairing_id, keep }).await
 }
 
 pub async fn this_device_name() -> Result<ThisDevice, RuntimeError> {

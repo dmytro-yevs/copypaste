@@ -1966,7 +1966,7 @@
   "devicesRemoveFromSpace": "スペースから削除",
   "devicesRemoveDialogTitle": "{device} を削除しますか?",
   "devicesRemoveDialogMessage": "すべてのデバイスから削除され、今後同期される内容は読めなくなります。",
-  "devicesRemoveAlsoRemoves": "このデバイスだけが確認した {names} も削除されます。",
+  "devicesRemoveKeepPrompt": "これらのデバイスも削除されます。残すものを選んでください。",
   "devicesRemoveNewPassphrase": "新しい同期パスフレーズ (例: ランダムな単語 4 つ)",
   "devicesRemoveNewPassphraseHint": "削除したデバイスはパスフレーズとセッションを知っています。",
   "devicesRemoveSignOutOthers": "他のデバイスをクラウドアカウントからサインアウト",

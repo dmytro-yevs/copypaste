@@ -145,7 +145,7 @@ impl PeerStore {
             .and_then(|state| state.group.as_ref().map(GroupState::admitted_members))
             .unwrap_or_default()
     }
-    /// Names of the members a removal of `device_id` would also remove.
+    /// Device ids of the members a removal of `device_id` would also remove.
     pub fn removal_cascade(&self, device_id: &str) -> Vec<String> {
         self.state
             .read()
@@ -157,6 +157,28 @@ impl PeerStore {
                     .map(|group| group.removal_cascade(device_id))
             })
             .unwrap_or_default()
+    }
+    /// Signs this device's own confirmation of the members in `device_ids`,
+    /// so they stay when the device that admitted them is removed.
+    ///
+    /// # Errors
+    ///
+    /// An invalid id, a device without a group, or a failed write.
+    pub fn keep_members(&self, device_ids: &[String]) -> Result<bool, PeerStoreError> {
+        let mut guard = self.state.write().map_err(|_| PeerStoreError::Poisoned)?;
+        let mut next = guard.clone();
+        let Some(group) = &mut next.group else {
+            return Err(PeerStoreError::Invalid("group is not initialized"));
+        };
+        if !group.keep(device_ids)? {
+            return Ok(false);
+        }
+        group.validate()?;
+        self.persist(&next)?;
+        *guard = next;
+        drop(guard);
+        self.group_changed();
+        Ok(true)
     }
     /// Caller must authenticate either the existing pairing/SAS ceremony or
     /// the account plus sync key before passing a snapshot to this method.

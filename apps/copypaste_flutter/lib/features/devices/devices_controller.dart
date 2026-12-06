@@ -459,10 +459,11 @@ class DevicesController extends ChangeNotifier {
   /// the new passphrase is refused; the passphrase then protects recovery.
   Future<bool> removeFromSpace(
     String peerId, {
+    List<String> keep = const [],
     String? newPassphrase,
     bool signOutOthers = false,
   }) => _removePeer(peerId, () async {
-    await _gateway.revoke(peerId);
+    await _gateway.revoke(peerId, keep: keep);
     final gateway = _gateway;
     if (gateway is! SpaceGateway) return;
     final space = gateway as SpaceGateway;

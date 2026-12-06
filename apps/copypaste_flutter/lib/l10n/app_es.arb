@@ -1966,7 +1966,7 @@
   "devicesRemoveFromSpace": "Quitar del espacio",
   "devicesRemoveDialogTitle": "¿Quitar {device}?",
   "devicesRemoveDialogMessage": "Se quitará de todos tus dispositivos y no podrá leer nada sincronizado a partir de ahora.",
-  "devicesRemoveAlsoRemoves": "También quita {names}, que solo confirmó este dispositivo.",
+  "devicesRemoveKeepPrompt": "Estos dispositivos también se quitarán. Marca los que conservas.",
   "devicesRemoveNewPassphrase": "Nueva frase de sincronización, p. ej. cuatro palabras al azar",
   "devicesRemoveNewPassphraseHint": "El dispositivo quitado conoce tu frase y tu sesión.",
   "devicesRemoveSignOutOthers": "Cerrar sesión de la cuenta en la nube en otros dispositivos",

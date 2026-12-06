@@ -6984,9 +6984,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get devicesRemoveDialogMessage => '它将在你的所有设备上被移除，并且无法读取此后同步的任何内容。';
 
   @override
-  String devicesRemoveAlsoRemoves(String names) {
-    return '也会移除仅由此设备确认的 $names。';
-  }
+  String get devicesRemoveKeepPrompt => '这些设备也会被移除。勾选要保留的设备。';
 
   @override
   String get devicesRemoveNewPassphrase => '新的同步口令，例如四个随机单词';

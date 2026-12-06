@@ -156,8 +156,8 @@ class FlutterRustDevicesGateway
   }
 
   @override
-  Future<void> revoke(String peerId) async {
-    await _api.revokeDevice(pairingId: peerId);
+  Future<void> revoke(String peerId, {List<String> keep = const []}) async {
+    await _api.revokeDevice(pairingId: peerId, keep: keep);
   }
 
   @override
@@ -449,7 +449,10 @@ abstract interface class GeneratedDevicesApi {
   Future<List<frb.DiscoveredDevice>> rescanDevices();
   Future<List<frb.SyncOutcome>> syncDevices({String? pairingId});
   Future<void> unpairDevice({required String pairingId});
-  Future<void> revokeDevice({required String pairingId});
+  Future<void> revokeDevice({
+    required String pairingId,
+    List<String> keep = const [],
+  });
   Future<void> setThisDeviceName({required String name});
   Future<frb.DeviceSyncPreferences> deviceSyncPreferences();
   Future<frb.DeviceSyncPreferences> setThisDeviceSync({
@@ -590,8 +593,10 @@ class FrbGeneratedDevicesApi
       frb.revealPairingSas(ceremonyId: ceremonyId);
 
   @override
-  Future<void> revokeDevice({required String pairingId}) =>
-      frb.revokeDevice(pairingId: pairingId);
+  Future<void> revokeDevice({
+    required String pairingId,
+    List<String> keep = const [],
+  }) => frb.revokeDevice(pairingId: pairingId, keep: keep);
 
   @override
   Future<void> setThisDeviceName({required String name}) =>
