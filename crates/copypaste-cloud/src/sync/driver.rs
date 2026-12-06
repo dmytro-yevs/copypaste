@@ -15,7 +15,7 @@ type SessionPersistence = Arc<dyn Fn(&Session) -> Result<(), SyncError> + Send +
 
 pub struct CloudSync<R: RestApi, A: AuthApi> {
     pub(super) group_downloaded: Mutex<std::collections::BTreeMap<String, String>>,
-    pub(super) group_uploaded: Mutex<Option<super::group::GroupUpload>>,
+    pub(super) group_uploaded: Mutex<std::collections::BTreeMap<String, super::group::GroupUpload>>,
     pub(super) rest: R,
     pub(super) auth: A,
     /// The passphrase key: epoch 0 and the recovery envelope key. `None` on a
@@ -71,7 +71,7 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         let space = super::space::SpaceRound::new(key.as_ref());
         Self {
             group_downloaded: Mutex::new(std::collections::BTreeMap::new()),
-            group_uploaded: Mutex::new(None),
+            group_uploaded: Mutex::new(std::collections::BTreeMap::new()),
             rest,
             auth,
             key,

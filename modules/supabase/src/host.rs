@@ -102,6 +102,14 @@ impl CloudSource for HostStore {
             .request(&SyncHostRequest::GroupSnapshot)
             .map_err(source_error)
     }
+    fn group_endorsed(&self) -> Result<Option<String>, SyncError> {
+        // An older application refuses the request: publish the plain row.
+        Ok(self
+            .0
+            .request::<_, Option<String>>(&SyncHostRequest::GroupEndorsed)
+            .ok()
+            .flatten())
+    }
     fn apply_group(&self, device_id: &str, snapshot: &str) -> Result<(), SyncError> {
         self.0
             .request(&SyncHostRequest::GroupApply {

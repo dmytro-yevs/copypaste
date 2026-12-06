@@ -8,7 +8,12 @@ use crate::{
         GroupRow,
     },
 };
+use copypaste_sync::host::ENDORSED_GROUP_ROW_SUFFIX;
 use sha2::{Digest, Sha256};
+use std::collections::BTreeMap;
+
+/// Longest roster row id the table accepts.
+const MAX_GROUP_ROW_ID_BYTES: usize = 128;
 
 pub(super) struct GroupUpload {
     epoch: u64,
@@ -28,7 +33,8 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         let mut after: Option<String> = None;
         let mut count = 0;
         let local_id = source.device_id();
-        let mut local_hash = None;
+        let endorsed_id = format!("{local_id}{ENDORSED_GROUP_ROW_SUFFIX}");
+        let mut local_hashes = BTreeMap::new();
         loop {
             let versions = self
                 .execute(|token| {
@@ -54,8 +60,8 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                     return Err(SyncError::Source("device group page did not advance"));
                 }
                 after = Some(version.device_id.clone());
-                if version.device_id == local_id {
-                    local_hash = Some(version.ciphertext_digest);
+                if version.device_id == local_id || version.device_id == endorsed_id {
+                    local_hashes.insert(version.device_id, version.ciphertext_digest);
                     continue;
                 }
                 if self
@@ -84,43 +90,66 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         let Some(snapshot) = source.group_snapshot()? else {
             return Ok(());
         };
-        if snapshot.len() > MAX_GROUP_BYTES {
+        self.upload_group_row(local_id, &snapshot, &local_hashes, &row_key)
+            .await?;
+        // Older versions read only the plain row; this one also carries the
+        // signatures newer versions need to accept relayed admissions.
+        if endorsed_id.len() <= MAX_GROUP_ROW_ID_BYTES {
+            if let Some(endorsed) = source.group_endorsed()? {
+                self.upload_group_row(endorsed_id, &endorsed, &local_hashes, &row_key)
+                    .await?;
+            }
+        }
+        Ok(())
+    }
+
+    async fn upload_group_row(
+        &self,
+        device_id: String,
+        plaintext: &str,
+        local_hashes: &BTreeMap<String, String>,
+        row_key: &super::space::RowKey,
+    ) -> Result<(), SyncError> {
+        if plaintext.len() > MAX_GROUP_BYTES {
             return Err(SyncError::Source("device group is too large"));
         }
-        let digest: [u8; 32] = Sha256::digest(snapshot.as_bytes()).into();
+        let digest: [u8; 32] = Sha256::digest(plaintext.as_bytes()).into();
         if self
             .group_uploaded
             .lock()
             .unwrap_or_else(|e| e.into_inner())
-            .as_ref()
+            .get(&device_id)
             .is_some_and(|uploaded| {
                 uploaded.digest == digest
                     && uploaded.epoch == row_key.epoch
-                    && local_hash.as_ref() == Some(&uploaded.ciphertext_digest)
+                    && local_hashes.get(&device_id) == Some(&uploaded.ciphertext_digest)
             })
         {
             return Ok(());
         }
         let mut row = GroupRow {
-            device_id: local_id,
+            device_id,
             ciphertext: String::new(),
             nonce: String::new(),
         };
-        let (nonce, ciphertext) = encrypt_row(snapshot.as_bytes(), &row_key.key, &row.aad_id())
+        let (nonce, ciphertext) = encrypt_row(plaintext.as_bytes(), &row_key.key, &row.aad_id())
             .map_err(|_| SyncError::Source("device group could not be encrypted"))?;
         row.nonce = nonce;
         row.ciphertext = ciphertext;
         let outgoing = &row;
         self.execute(|token| async move { self.rest.upsert_group(&token, outgoing).await })
             .await?;
-        *self
-            .group_uploaded
+        self.group_uploaded
             .lock()
-            .unwrap_or_else(|e| e.into_inner()) = Some(GroupUpload {
-            epoch: row_key.epoch,
-            digest,
-            ciphertext_digest: row.ciphertext_digest(),
-        });
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(
+                row.device_id.clone(),
+                GroupUpload {
+                    epoch: row_key.epoch,
+                    digest,
+                    ciphertext_digest: row.ciphertext_digest(),
+                },
+            );
         Ok(())
     }
 

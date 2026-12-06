@@ -6,11 +6,17 @@ use std::collections::BTreeMap;
 pub const UPLOAD_FLOOR: &str = "cloud_upload_floor_ms";
 pub const UPLOAD_FLOOR_ITEM: &str = "cloud_upload_floor_item_id";
 pub const UNREADABLE_UPLOADS: &str = "cloud_unreadable_uploads";
+/// Suffix of the roster row that also carries admission signatures.
+pub const ENDORSED_GROUP_ROW_SUFFIX: &str = "__endorsed";
 
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SyncHostRequest {
     GroupSnapshot,
+    /// The roster with the admission signatures this device holds, for a
+    /// second row older versions ignore. Answers `Option<String>`; an older
+    /// host refuses the request.
+    GroupEndorsed,
     GroupApply {
         device_id: String,
         snapshot: String,

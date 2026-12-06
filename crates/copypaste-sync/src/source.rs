@@ -88,6 +88,11 @@ pub trait CloudSource: Send + Sync {
     fn group_snapshot(&self) -> Result<Option<String>, SyncError> {
         Ok(None)
     }
+    /// The roster with its admission signatures, published as a second row
+    /// beside the plain one. `None` publishes only the plain row.
+    fn group_endorsed(&self) -> Result<Option<String>, SyncError> {
+        Ok(None)
+    }
     fn apply_group(&self, _device_id: &str, _snapshot: &str) -> Result<(), SyncError> {
         Ok(())
     }
