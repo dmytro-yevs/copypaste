@@ -770,6 +770,7 @@ class ReleaseSafetyTest(unittest.TestCase):
                     f"CopyPaste-v{version}-android.apk",
                     f"CopyPaste-v{version}-android-arm64.apk",
                     f"CopyPaste-v{version}-android-armv7.apk",
+                    f"CopyPaste-v{version}-android-access.apk",
                     f"CopyPaste-v{version}-windows-x86_64-setup.exe",
                     *(f"CopyPaste-v{version}-linux-{architecture}.{extension}"
                       for architecture in ("x86_64", "aarch64")
@@ -778,7 +779,7 @@ class ReleaseSafetyTest(unittest.TestCase):
                     (artifacts / name).touch()
                 notes = render(version, "dmytro-yevs/copypaste", artifacts)
                 links = re.findall(r"https://github.com/[^\s)]+", notes)
-                self.assertEqual(len(links), 8)
+                self.assertEqual(len(links), 9)
                 self.assertTrue(all(f"/download/v{version}/" in link for link in links))
                 self.assertNotIn("{{", notes)
                 rows = [line for line in notes.splitlines() if line.startswith("|")]
@@ -786,10 +787,10 @@ class ReleaseSafetyTest(unittest.TestCase):
                 self.assertEqual(rows[0], "| macOS | Windows | Linux | Android |")
                 self.assertEqual(
                     [column.count("](") for column in rows[2].split("|")[1:-1]],
-                    [1, 1, 3, 3],
+                    [1, 1, 3, 4],
                 )
                 self.assertTrue(all(link.endswith((".dmg", ".apk", ".exe", ".AppImage", ".deb", ".rpm")) for link in links))
-                for suffix in ("", "-arm64", "-armv7"):
+                for suffix in ("", "-arm64", "-armv7", "-access"):
                     artifact = artifacts / f"CopyPaste-v{version}-android{suffix}.apk"
                     artifact.unlink()
                     with self.assertRaisesRegex(ValueError, "artifact is missing"):
@@ -864,7 +865,7 @@ class AndroidReleaseArtifactsTest(unittest.TestCase):
             ("macos", ["app.dmg"]),
             ("windows", ["app.exe"]),
             ("android", [f"CopyPaste-v1.2.3-android{suffix}.apk"
-                         for suffix in (("",) if legacy else ("", "-arm64", "-armv7", "-sms"))]),
+                         for suffix in (("",) if legacy else ("", "-arm64", "-armv7", "-sms", "-access"))]),
         ):
             directory = root / platform
             directory.mkdir()
@@ -883,7 +884,7 @@ class AndroidReleaseArtifactsTest(unittest.TestCase):
             root = Path(directory)
             self.write_receipts(root)
             verify(root, "1.2.3", "a" * 40, "123")
-            for suffix in ("", "-arm64", "-armv7", "-sms"):
+            for suffix in ("", "-arm64", "-armv7", "-sms", "-access"):
                 artifact = root / "android" / f"CopyPaste-v1.2.3-android{suffix}.apk"
                 artifact.write_bytes(b"corrupted")
                 with self.assertRaisesRegex(ValueError, "digest changed"):
