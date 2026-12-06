@@ -219,6 +219,7 @@ async fn real_supabase_contract() {
         created_at: created_at + 3,
         deleted: false,
         origin_device_id: "device-a".into(),
+        representations: Vec::new(),
     };
     let source = Source {
         items: vec![credential_shaped],

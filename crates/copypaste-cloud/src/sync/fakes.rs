@@ -59,6 +59,7 @@ pub(super) fn item(id: &str, created_at: i64, content: &str) -> LocalItem {
         origin_device_id: DEVICE.into(),
         source_app_bundle_id: None,
         source_app_name: None,
+        representations: Vec::new(),
     }
 }
 
@@ -73,6 +74,7 @@ pub(super) fn tombstone(id: &str, created_at: i64) -> LocalItem {
         origin_device_id: DEVICE.into(),
         source_app_bundle_id: None,
         source_app_name: None,
+        representations: Vec::new(),
     }
 }
 

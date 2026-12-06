@@ -59,6 +59,11 @@ pub enum SyncHostRequest {
     Requeue {
         incoming: LocalItem,
     },
+    /// Give a clip already here the other forms of its current version.
+    /// Answers `bool`: whether they were attached.
+    AttachRepresentations {
+        set: crate::VersionRepresentations,
+    },
     CommitUpload {
         started_ms: i64,
     },

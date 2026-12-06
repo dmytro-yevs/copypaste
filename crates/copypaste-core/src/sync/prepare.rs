@@ -196,7 +196,9 @@ pub(super) fn prepare_remote_version(
         Some((nonce, ciphertext)) => (Some(nonce), Some(ciphertext)),
         None => (None, None),
     };
-    let representations = if incoming.deleted || !representations_admitted(incoming) {
+    let representations = if incoming.deleted
+        || !representations_admitted(incoming.content_type, incoming.representations)
+    {
         Vec::new()
     } else {
         crate::representations::seal(
@@ -276,18 +278,17 @@ pub(super) fn prepare_remote_version(
 /// Extras are kept only beside text or an image, within the bounds a local
 /// capture keeps, and once per type. A set outside them is dropped whole; the
 /// version itself still applies.
-fn representations_admitted(incoming: &RemoteVersion<'_>) -> bool {
+pub(super) fn representations_admitted(content_type: &str, reps: &[crate::Representation]) -> bool {
     use copypaste_ipc::ContentClass;
-    let reps = incoming.representations;
     let total: usize = reps.iter().map(|rep| rep.bytes.len()).sum();
     let admitted = matches!(
-        copypaste_ipc::content_type::classify(incoming.content_type),
+        copypaste_ipc::content_type::classify(content_type),
         ContentClass::Text | ContentClass::Image
     ) && reps.len() <= copypaste_ipc::MAX_REPRESENTATIONS
         && total <= copypaste_ipc::MAX_REPRESENTATION_BYTES
         && reps.iter().enumerate().all(|(at, rep)| {
             crate::representations::rank(&rep.content_type) != usize::MAX
-                && rep.content_type != incoming.content_type
+                && rep.content_type != content_type
                 && !rep.bytes.is_empty()
                 && reps[..at]
                     .iter()

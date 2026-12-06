@@ -8,7 +8,7 @@ use copypaste_sync::{
         SpaceEnvelope, SpaceKey, SpaceKeyReply, SpaceNotice, SpaceNoticeReply, SpaceRecovery,
         SpaceRecoveryReply,
     },
-    Applied, CloudSource, LocalItem, PullCursor, SyncError,
+    Applied, CloudSource, LocalItem, PullCursor, SyncError, VersionRepresentations,
 };
 use std::collections::BTreeMap;
 use zeroize::Zeroizing;
@@ -288,6 +288,11 @@ impl CloudSource for HostStore {
             .request(&SyncHostRequest::Requeue {
                 incoming: incoming.clone(),
             })
+            .map_err(source_error)
+    }
+    fn attach_representations(&self, set: VersionRepresentations) -> Result<bool, SyncError> {
+        self.0
+            .request(&SyncHostRequest::AttachRepresentations { set })
             .map_err(source_error)
     }
     fn set_pull_cursor(&self, cursor: &PullCursor) -> Result<(), SyncError> {

@@ -74,6 +74,37 @@ pub(super) fn insert_in_tx(
 }
 
 impl Store {
+    /// Put `sealed` in place of the extras of `item_id` while its live row is
+    /// still the version stamped `created_at` by `origin_device_id` (the
+    /// column as stored) holding `content_hash`. `false` changes nothing.
+    pub(crate) fn replace_version_representations(
+        &self,
+        item_id: &str,
+        created_at: i64,
+        origin_device_id: &str,
+        content_hash: &str,
+        sealed: &[SealedRepresentation],
+    ) -> Result<bool, StoreError> {
+        use rusqlite::OptionalExtension;
+        let mut conn = self.conn()?;
+        let tx = super::connection::write_tx(&mut conn)?;
+        let current = tx
+            .query_row(
+                "SELECT 1 FROM clipboard_items WHERE id = ?1 AND deleted = 0 \
+                 AND created_at = ?2 AND origin_device_id = ?3 AND content_hash = ?4",
+                params![item_id, created_at, origin_device_id, content_hash],
+                |_| Ok(()),
+            )
+            .optional()?
+            .is_some();
+        if !current {
+            return Ok(false);
+        }
+        replace_in_tx(&tx, item_id, sealed)?;
+        tx.commit()?;
+        Ok(true)
+    }
+
     /// The sealed extras of one clip.
     pub fn representations(&self, item_id: &str) -> Result<Vec<SealedRepresentation>, StoreError> {
         let conn = self.conn()?;

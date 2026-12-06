@@ -568,6 +568,7 @@ fn open_row(
         created_at: row.created_at,
         deleted: row.deleted,
         origin_device_id: row.origin_device_id,
+        representations: Vec::new(),
     })
 }
 
@@ -597,6 +598,7 @@ fn open_sealed_row(row: CloudItem, row_key: &RowKey) -> Result<LocalItem, Refusa
         created_at: row.created_at,
         deleted: false,
         origin_device_id: row.origin_device_id,
+        representations: Vec::new(),
     })
 }
 

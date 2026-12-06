@@ -240,6 +240,64 @@ impl StoreSource {
         Ok(applied)
     }
 
+    /// Give a clip here the extras its version was captured with, for a
+    /// transport that delivers them apart from the clip. Only while the live
+    /// row is exactly that version (stamp, origin, content hash) and only
+    /// within the bounds a merge admits; `false` leaves the row as it was.
+    ///
+    /// # Errors
+    ///
+    /// [`MergeError`] if the store or the seal fails.
+    pub fn attach_representations(
+        &self,
+        item_id: &str,
+        created_at: i64,
+        origin_device_id: &str,
+        content_hash: &str,
+        extras: &[crate::Representation],
+    ) -> Result<bool, MergeError> {
+        let failed = |e: crate::StoreError| {
+            warn!(error = ?e, "could not attach an item's extra formats");
+            MergeError::StoreCause(super::diagnostics::store(&e))
+        };
+        let Some(row) = self
+            .store
+            .version_headers(&[item_id.to_owned()])
+            .map_err(failed)?
+            .pop()
+        else {
+            return Ok(false);
+        };
+        if extras.is_empty()
+            || row.deleted
+            || row.created_at != created_at
+            || row.content_hash != content_hash
+            || origin_or(&row.origin_device_id, &self.device_id) != origin_device_id
+            || !super::prepare::representations_admitted(&row.content_type, extras)
+        {
+            return Ok(false);
+        }
+        let sealed = crate::representations::seal(item_id, extras, &self.keyring.item_key())
+            .map_err(|e| {
+                warn!(error = ?e, "could not seal an item's extra formats");
+                MergeError::Encrypt
+            })?;
+        let attached = self
+            .store
+            .replace_version_representations(
+                item_id,
+                created_at,
+                &row.origin_device_id,
+                content_hash,
+                &sealed,
+            )
+            .map_err(failed)?;
+        if attached {
+            self.enforce_retention();
+        }
+        Ok(attached)
+    }
+
     /// Merge a whole page in, answering positionally.
     ///
     /// The retention bound and the applied hook fire **once for the page**, not

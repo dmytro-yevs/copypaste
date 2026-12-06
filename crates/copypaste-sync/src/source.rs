@@ -41,6 +41,42 @@ pub struct LocalItem {
     pub origin_device_id: String,
     pub source_app_bundle_id: Option<String>,
     pub source_app_name: Option<String>,
+    /// The copy's other forms (formatted text, links, an image). Empty on a
+    /// tombstone, and on a version read without them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub representations: Vec<LocalRepresentation>,
+}
+
+/// One other form of a copy, in the plain: its shared content type
+/// (`copypaste_ipc::content_type`) and its bytes.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LocalRepresentation {
+    pub content_type: String,
+    #[serde(with = "payload")]
+    pub bytes: Zeroizing<Vec<u8>>,
+}
+
+/// Clipboard content never reaches a log: only the type and size do.
+impl std::fmt::Debug for LocalRepresentation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LocalRepresentation")
+            .field("content_type", &self.content_type)
+            .field("bytes", &self.bytes.len())
+            .finish()
+    }
+}
+
+/// The other forms of one version of a clip, as a transport that carries them
+/// apart from the clip delivers them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VersionRepresentations {
+    /// The clip, in provider form.
+    pub item_id: String,
+    pub created_at: i64,
+    pub origin_device_id: String,
+    /// The version's content hash: SHA-256 of its payload, lowercase hex.
+    pub content_hash: String,
+    pub representations: Vec<LocalRepresentation>,
 }
 
 /// What [`CloudSource::apply_remote`] did with the version it was given.
@@ -205,6 +241,14 @@ pub trait CloudSource: Send + Sync {
     /// declined. The default is for sources that cannot preserve a local
     /// version independently of their watermark.
     fn requeue_local_winner(&self, _incoming: &LocalItem) -> Result<bool, SyncError> {
+        Ok(false)
+    }
+
+    /// Give a clip already here the other forms its version was captured with.
+    /// Attached only while the local row is exactly that version, replacing
+    /// whatever forms it had; `false` changes nothing. A source that keeps no
+    /// extra forms keeps the default.
+    fn attach_representations(&self, _set: VersionRepresentations) -> Result<bool, SyncError> {
         Ok(false)
     }
 
