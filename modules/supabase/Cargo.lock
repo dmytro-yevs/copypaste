@@ -303,6 +303,7 @@ dependencies = [
  "image",
  "serde",
  "serde_json",
+ "zeroize",
 ]
 
 [[package]]

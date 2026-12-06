@@ -422,7 +422,7 @@ class ReleasePipelineTest(unittest.TestCase):
             root = Path(directory)
             platforms = {
                 "macos": ["app.dmg"], "windows": ["app.exe"],
-                "android": ["CopyPaste-v1.2.3-android" + suffix + ".apk" for suffix in ("", "-arm64", "-armv7", "-sms")],
+                "android": ["CopyPaste-v1.2.3-android" + suffix + ".apk" for suffix in ("", "-arm64", "-armv7", "-sms", "-access")],
                 "relay": [f"copypaste-relay-v1.2.3-linux-{architecture}.tar.gz" for architecture in contract["architectures"]],
             }
             for platform, names in platforms.items():

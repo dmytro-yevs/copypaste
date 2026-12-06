@@ -42,8 +42,8 @@ impl ExportFile {
         }
         write!(
             self.out,
-            "],\n  \"skipped_non_text\": {},\n  \"skipped_undecryptable\": {}\n}}\n",
-            summary.skipped_non_text, summary.skipped_undecryptable
+            "],\n  \"skipped_non_text\": {},\n  \"skipped_undecryptable\": {},\n  \"skipped_secret\": {}\n}}\n",
+            summary.skipped_non_text, summary.skipped_undecryptable, summary.skipped_secret
         )?;
         self.out
             .into_inner()
@@ -120,7 +120,7 @@ mod tests {
             ],
             skipped_non_text: 2,
             skipped_undecryptable: 1,
-            skipped_secret: 0,
+            skipped_secret: 3,
         };
         let mut expected = serde_json::to_vec_pretty(&data).unwrap();
         expected.push(b'\n');
