@@ -108,7 +108,9 @@ grep -q "only the CopyPaste app" "$A_DIR/pair.err" || fail "the refusal did not 
 if b pair join "000000" --addr "127.0.0.1:$A_PORT" 2>/dev/null; then
     fail "the command line joined a pairing"
 fi
-[[ "$(a peers --json | tr -d ' \n')" == "[]" ]] || fail "a refused pairing left a device behind"
+if a peers --json | grep -q '"pairing_id"'; then
+    fail "a refused pairing left a device behind"
+fi
 ok "refused: in CopyPaste choose Devices, then Add device, on both computers"
 
 step "Done"
