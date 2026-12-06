@@ -724,6 +724,32 @@ class AppLocalizationsPt extends AppLocalizations {
       'Somente arquivos comuns podem ser importados.';
 
   @override
+  String get platformFilePickerBusy => 'O seletor de arquivos já está aberto.';
+
+  @override
+  String get platformFilePickerClosed => 'O seletor de arquivos foi fechado.';
+
+  @override
+  String get platformFolderSelectionFailed =>
+      'Não foi possível selecionar uma pasta.';
+
+  @override
+  String get platformFolderUnavailable =>
+      'Não foi possível usar a pasta selecionada.';
+
+  @override
+  String get platformFileOverSizeLimit =>
+      'O arquivo excede o limite de tamanho definido nas Configurações.';
+
+  @override
+  String get platformFileReadFailed =>
+      'Não foi possível ler o arquivo. Verifique o acesso e o espaço livre.';
+
+  @override
+  String get platformSelectedFilesUnreadable =>
+      'Não foi possível ler os arquivos selecionados.';
+
+  @override
   String get platformModulesUnavailable =>
       'Os módulos não estão disponíveis neste dispositivo.';
 
@@ -734,6 +760,21 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get platformSmsAccessVerifyFailed =>
       'Não foi possível verificar o acesso a SMS.';
+
+  @override
+  String get platformSmsAppMissing => 'Instale o CopyPaste SMS primeiro.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Inicie o Shizuku ou use os comandos de configuração ADB.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'O acesso a SMS não foi concedido. Verifique as permissões ou use ADB.';
+
+  @override
+  String get platformSmsAppDownloadFailed =>
+      'Não foi possível abrir o download do CopyPaste SMS.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -758,6 +799,34 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       'Esta instalação do macOS não pode ser atualizada automaticamente.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'Instale uma versão assinada do CopyPaste para atualizá-la aqui.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'Instale o CopyPaste como AppImage gravável para atualizá-lo aqui.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'Atualizações automáticas não estão disponíveis para esta arquitetura.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'Esta instalação não tem uma origem de pacote confiável.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid =>
+      'Os dados do pacote desta instalação são inválidos.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'O serviço PackageKit está indisponível.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'O PackageKit não pode instalar pacotes locais neste sistema.';
 
   @override
   String get platformUpdateStartFailed =>
@@ -2564,6 +2633,189 @@ class AppLocalizationsPt extends AppLocalizations {
     );
     return 'Enviados: $_temp0 · Recebidos: $_temp1';
   }
+
+  @override
+  String get syncIssueVersionMismatchTitle => 'Versões incompatíveis';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'Atualize o CopyPaste nos dois dispositivos.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'Conexão interrompida';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'A conexão terminou antes do fim da sincronização.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Conexão segura interrompida';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'Não foi possível verificar a conexão criptografada.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'O dispositivo não respondeu';
+
+  @override
+  String get syncIssueTimedOutMessage => 'O dispositivo não respondeu a tempo.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'Histórico ocupado';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'O histórico está ocupado. A sincronização será repetida.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Recursos indisponíveis';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'Este dispositivo não conseguiu reservar recursos para sincronizar.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'Histórico indisponível';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Não foi possível ler ou salvar o histórico neste dispositivo.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Armazenamento cheio';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Libere espaço neste dispositivo para continuar sincronizando.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle =>
+      'Acesso ao armazenamento negado';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Restaure o acesso do CopyPaste ao armazenamento neste dispositivo.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'Histórico bloqueado';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Desbloqueie o armazenamento seguro neste dispositivo para continuar.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle =>
+      'Problema de integridade do histórico';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'O histórico falhou na verificação de integridade neste dispositivo.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle =>
+      'Versão do histórico não suportada';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'Este histórico exige uma versão compatível do CopyPaste.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle =>
+      'Não é possível abrir os dados do histórico';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Não foi possível verificar ou abrir os dados salvos da área de transferência.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Criptografia indisponível';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'O armazenamento seguro não conseguiu criptografar os dados.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle =>
+      'Grupo de dispositivos indisponível';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Não foi possível ler ou salvar o grupo de dispositivos pareados.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle =>
+      'Grupo de dispositivos rejeitado';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'Não foi possível verificar a atualização do grupo de dispositivos.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Dados recebidos inválidos';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Não foi possível validar os dados deste dispositivo.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => 'Limite de sincronização excedido';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Os dados deste dispositivo excedem os limites de sincronização.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle =>
+      'Não foi possível preparar os dados';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'Este dispositivo não conseguiu preparar os clipes para sincronizar.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Clipes acima do limite de tamanho';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'Estes clipes excedem o limite de tamanho da sincronização.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle =>
+      'Alguns clipes estão indisponíveis';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'Alguns clipes solicitados não foram enviados.';
+
+  @override
+  String get syncIssueItemsRejectedTitle =>
+      'Alguns clipes falharam na validação';
+
+  @override
+  String get syncIssueItemsRejectedMessage =>
+      'Não foi possível validar alguns clipes.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Verifique a hora do dispositivo';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Alguns clipes têm data futura. Verifique o relógio dos dois.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'Mais clipes pendentes';
+
+  @override
+  String get syncIssueMorePendingMessage => 'Aguardando o próximo lote.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Sincronização interrompida';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'A sincronização não terminou. Nenhuma causa foi informada.';
 
   @override
   String syncHeaderSemanticsLabel(String status) {
@@ -5442,12 +5694,33 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'linhas',
-      'bytes': 'bytes',
-      'other': 'caracteres',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count linhas',
+      many: '$count linhas',
+      one: '$count linha',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bytes',
+      many: '$count bytes',
+      one: '$count byte',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count caracteres',
+      many: '$count caracteres',
+      one: '$count caractere',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5781,7 +6054,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Verificando os últimos $count clipes…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Verificando os últimos $count clipes…',
+      many: 'Verificando os últimos $count clipes…',
+      one: 'Verificando o último clipe…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5856,7 +6136,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Somente os últimos $count clipes foram verificados.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Somente os últimos $count clipes foram verificados.',
+      many: 'Somente os últimos $count clipes foram verificados.',
+      one: 'Somente o último clipe foi verificado.',
+    );
+    return '$_temp0';
   }
 
   @override

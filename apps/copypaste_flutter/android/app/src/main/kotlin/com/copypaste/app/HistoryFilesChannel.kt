@@ -27,7 +27,7 @@ internal class HistoryFilesChannel(private val activity: MainActivity, messenger
         channel.setMethodCallHandler { call, result ->
             when (call.method) {
                 "chooseFiles" -> {
-                    if (pending != null) result.error("picker_busy", "The file picker is already open.", null)
+                    if (pending != null) result.error("picker_busy", null, null)
                     else {
                         pending = result
                         // A one-shot copy keeps only the picker's transient read grant.
@@ -43,12 +43,12 @@ internal class HistoryFilesChannel(private val activity: MainActivity, messenger
                         } catch (_: Exception) {
                             activity.failedToOpenHistoryFilePicker()
                             pending = null
-                            result.error("picker_unavailable", "Files could not be selected.", null)
+                            result.error("picker_unavailable", null, null)
                         }
                     }
                 }
                 "chooseFolder" -> {
-                    if (pending != null) result.error("picker_busy", "The file picker is already open.", null)
+                    if (pending != null) result.error("picker_busy", null, null)
                     else {
                         pending = result
                         try {
@@ -59,7 +59,7 @@ internal class HistoryFilesChannel(private val activity: MainActivity, messenger
                         } catch (_: Exception) {
                             activity.failedToOpenHistoryFilePicker()
                             pending = null
-                            result.error("picker_unavailable", "A folder could not be selected.", null)
+                            result.error("folder_picker_unavailable", null, null)
                         }
                     }
                 }
@@ -79,13 +79,10 @@ internal class HistoryFilesChannel(private val activity: MainActivity, messenger
                             }
                             val limit = maxBytes ?: target?.parentFile?.usableSpace
                             require(limit != null && limit > 0)
-                            val tooLarge = { size: Long, prefix: String ->
-                                FileTooLarge(if (maxBytes == null) activity.getString(R.string.files_read_failed) else "The file is $prefix$size bytes; the file size limit in Settings is $maxBytes bytes.")
-                            }
                             activity.contentResolver.query(uri,arrayOf(OpenableColumns.SIZE),null,null,null)?.use { cursor ->
                                 if (cursor.moveToFirst() && !cursor.isNull(0)) {
                                     val size=cursor.getLong(0)
-                                    if (size > limit) throw tooLarge(size, "")
+                                    if (size > limit) throw FileTooLarge()
                                 }
                             }
                             val file = target ?: File.createTempFile("history-import-", ".bin", activity.cacheDir).also {
@@ -105,7 +102,7 @@ internal class HistoryFilesChannel(private val activity: MainActivity, messenger
                                         val count = input.read(buffer)
                                         if (count < 0) break
                                         total += count
-                                        if (total > limit) throw tooLarge(total, "at least ")
+                                        if (total > limit) throw FileTooLarge()
                                         output.write(buffer, 0, count)
                                     }
                                 } finally {
@@ -117,8 +114,8 @@ internal class HistoryFilesChannel(private val activity: MainActivity, messenger
                             owned?.delete()
                             leases.remove(token)?.close()
                             staged.remove(token)?.let { activeImports.remove(it.absolutePath); it.delete() }
-                            if (error is FileTooLarge) reply { result.error(if (maxBytes == null) "insufficient_space" else "file_too_large", error.message, null) }
-                            else reply { result.error("file_import_failed", activity.getString(R.string.files_read_failed), null) }
+                            if (error is FileTooLarge) reply { result.error(if (maxBytes == null) "insufficient_space" else "file_too_large", null, null) }
+                            else reply { result.error("file_import_failed", null, null) }
                         }
                     }
                 }
@@ -151,7 +148,7 @@ internal class HistoryFilesChannel(private val activity: MainActivity, messenger
                     .forEach { activity.contentResolver.releasePersistableUriPermission(it.uri, access) }
                 activity.contentResolver.takePersistableUriPermission(tree, access)
             }.onSuccess { result.success(tree.toString()) }
-                .onFailure { result.error("folder_unavailable", "The folder could not be used.", null) }
+                .onFailure { result.error("folder_unavailable", null, null) }
             return true
         }
         if (request != REQUEST) return false
@@ -190,7 +187,7 @@ internal class HistoryFilesChannel(private val activity: MainActivity, messenger
                 reply { result.success(files) }
             } catch (_: Exception) {
                 if (oneShot) added.forEach { selections.remove(it) } else selections.clear()
-                reply { result.error("file_metadata_failed", "The selected files could not be read.", null) }
+                reply { result.error("file_metadata_failed", null, null) }
             }
         }
         return true
@@ -201,7 +198,7 @@ internal class HistoryFilesChannel(private val activity: MainActivity, messenger
     fun dispose() {
         disposed = true
         channel.setMethodCallHandler(null)
-        pending?.error("picker_closed", activity.getString(R.string.files_picker_closed), null)
+        pending?.error("picker_closed", null, null)
         pending = null
         worker.execute {
             leases.values.forEach { it.close() }
@@ -227,7 +224,7 @@ internal class HistoryFilesChannel(private val activity: MainActivity, messenger
         }
     }
 
-    private class FileTooLarge(message: String) : Exception(message)
+    private class FileTooLarge : Exception()
 
     companion object {
         private val activeImports = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()

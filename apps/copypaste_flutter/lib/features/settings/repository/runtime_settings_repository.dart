@@ -247,7 +247,10 @@ class RuntimeSettingsRepository
               entry.timestampMs.toInt(),
             ),
             kind: entry.kind,
-            issueTitle: entry.issueTitle,
+            issueCode: switch (entry.issueCode) {
+              final code? => _syncIssueCode(code),
+              null => null,
+            },
             issueSeverity: entry.issueSeverity,
             error: entry.error,
             sent: entry.sent.toInt(),
@@ -279,10 +282,8 @@ class RuntimeSettingsRepository
             issues: peer.issues
                 .map(
                   (issue) => SyncIssue(
-                    code: issue.code,
+                    code: _syncIssueCode(issue.code),
                     scope: issue.scope,
-                    title: issue.title,
-                    message: issue.message,
                     severity: issue.severity,
                     blocking: issue.blocking,
                     pending: issue.pending,
@@ -309,6 +310,44 @@ class RuntimeSettingsRepository
 
   DateTime? _syncTime(int? value) =>
       value == null ? null : DateTime.fromMillisecondsSinceEpoch(value.toInt());
+
+  SyncIssueCode _syncIssueCode(runtime.SyncIssueCode code) => switch (code) {
+    runtime.SyncIssueCode.versionMismatch => SyncIssueCode.versionMismatch,
+    runtime.SyncIssueCode.connectionLost => SyncIssueCode.connectionLost,
+    runtime.SyncIssueCode.secureChannelInterrupted =>
+      SyncIssueCode.secureChannelInterrupted,
+    runtime.SyncIssueCode.timedOut => SyncIssueCode.timedOut,
+    runtime.SyncIssueCode.historyBusy => SyncIssueCode.historyBusy,
+    runtime.SyncIssueCode.resourcesUnavailable =>
+      SyncIssueCode.resourcesUnavailable,
+    runtime.SyncIssueCode.historyUnavailable =>
+      SyncIssueCode.historyUnavailable,
+    runtime.SyncIssueCode.storageFull => SyncIssueCode.storageFull,
+    runtime.SyncIssueCode.storagePermissionDenied =>
+      SyncIssueCode.storagePermissionDenied,
+    runtime.SyncIssueCode.historyLocked => SyncIssueCode.historyLocked,
+    runtime.SyncIssueCode.historyCorrupt => SyncIssueCode.historyCorrupt,
+    runtime.SyncIssueCode.historyIncompatible =>
+      SyncIssueCode.historyIncompatible,
+    runtime.SyncIssueCode.localPayloadInvalid =>
+      SyncIssueCode.localPayloadInvalid,
+    runtime.SyncIssueCode.encryptionUnavailable =>
+      SyncIssueCode.encryptionUnavailable,
+    runtime.SyncIssueCode.membershipUnavailable =>
+      SyncIssueCode.membershipUnavailable,
+    runtime.SyncIssueCode.membershipRejected =>
+      SyncIssueCode.membershipRejected,
+    runtime.SyncIssueCode.invalidPeerData => SyncIssueCode.invalidPeerData,
+    runtime.SyncIssueCode.protocolLimit => SyncIssueCode.protocolLimit,
+    runtime.SyncIssueCode.localProtocolError =>
+      SyncIssueCode.localProtocolError,
+    runtime.SyncIssueCode.itemsTooLarge => SyncIssueCode.itemsTooLarge,
+    runtime.SyncIssueCode.itemsUnavailable => SyncIssueCode.itemsUnavailable,
+    runtime.SyncIssueCode.itemsRejected => SyncIssueCode.itemsRejected,
+    runtime.SyncIssueCode.clockSkew => SyncIssueCode.clockSkew,
+    runtime.SyncIssueCode.morePending => SyncIssueCode.morePending,
+    runtime.SyncIssueCode.unknownFailure => SyncIssueCode.unknownFailure,
+  };
 
   SyncPhase _syncPhase(runtime.SyncPhase phase) => switch (phase) {
     runtime.SyncPhase.unavailable => SyncPhase.unavailable,

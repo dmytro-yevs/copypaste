@@ -15,6 +15,4 @@
     <string name="chooser_open_file">Otwórz plik CopyPaste</string>
     <string name="pairing_invalid_qr">Zeskanuj kod QR parowania CopyPaste.</string>
     <string name="pairing_scanner_unavailable">Nie można otworzyć skanera Google. Zamiast tego wpisz kod parowania.</string>
-    <string name="files_read_failed">Nie można odczytać wybranego pliku. Sprawdź dostęp do pliku i ilość wolnego miejsca na dysku.</string>
-    <string name="files_picker_closed">Okno wyboru plików zostało zamknięte.</string>
 </resources>

@@ -66,6 +66,26 @@ void main() {
     );
   });
 
+  test('native unavailability codes read as localized reasons', () async {
+    final platform = MethodChannelAppUpdatePlatform(
+      channel: channel,
+      target: AppUpdateTarget.windows,
+    );
+    for (final (code, reason) in [
+      (
+        'unsigned_installation',
+        'Install a signed CopyPaste release to update it here.',
+      ),
+      ('unknown_code', 'App updates are unavailable on this installation.'),
+    ]) {
+      messenger.setMockMethodCallHandler(
+        channel,
+        (call) async => {'available': false, 'reason': code},
+      );
+      expect((await platform.availability()).reason, reason);
+    }
+  });
+
   test('maps the native macOS installation type', () async {
     final platform = MethodChannelAppUpdatePlatform(
       channel: channel,

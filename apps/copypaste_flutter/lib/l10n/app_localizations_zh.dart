@@ -635,6 +635,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String get platformFilesOnlyRegular => '只能导入普通文件。';
 
   @override
+  String get platformFilePickerBusy => '文件选择器已打开。';
+
+  @override
+  String get platformFilePickerClosed => '文件选择器已关闭。';
+
+  @override
+  String get platformFolderSelectionFailed => '无法选择文件夹。';
+
+  @override
+  String get platformFolderUnavailable => '无法使用所选文件夹。';
+
+  @override
+  String get platformFileOverSizeLimit => '文件超出设置中的大小限制。';
+
+  @override
+  String get platformFileReadFailed => '无法读取文件。请检查访问权限和可用空间。';
+
+  @override
+  String get platformSelectedFilesUnreadable => '无法读取所选文件。';
+
+  @override
   String get platformModulesUnavailable => '模块在此设备上不可用。';
 
   @override
@@ -642,6 +663,18 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get platformSmsAccessVerifyFailed => '无法验证短信访问权限。';
+
+  @override
+  String get platformSmsAppMissing => '请先安装 CopyPaste SMS。';
+
+  @override
+  String get platformSmsShizukuUnavailable => '请启动 Shizuku，或使用 ADB 设置命令。';
+
+  @override
+  String get platformSmsAccessDenied => '未授予短信访问权限。请检查权限或使用 ADB 设置。';
+
+  @override
+  String get platformSmsAppDownloadFailed => '无法打开 CopyPaste SMS 下载。';
 
   @override
   String get platformUpdatesUnavailableHere => '此处无法使用应用更新。';
@@ -661,6 +694,30 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get platformUpdateMacosUnsupported => '此 macOS 安装无法自动更新。';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      '请安装已签名的 CopyPaste 版本，以便在此更新。';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      '请将 CopyPaste 安装为可写的 AppImage，以便在此更新。';
+
+  @override
+  String get platformUpdateArchitectureUnsupported => '此架构不支持自动更新。';
+
+  @override
+  String get platformUpdatePackageSourceMissing => '此安装没有可信的软件包来源。';
+
+  @override
+  String get platformUpdatePackageSourceInvalid => '此安装的软件包信息无效。';
+
+  @override
+  String get platformUpdatePackageKitUnavailable => 'PackageKit 服务不可用。';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      '此系统上的 PackageKit 无法安装本地软件包。';
 
   @override
   String get platformUpdateStartFailed => 'CopyPaste 无法开始更新。';
@@ -2320,6 +2377,157 @@ class AppLocalizationsZh extends AppLocalizations {
     );
     return '已发送 $_temp0 · 已接收 $_temp1';
   }
+
+  @override
+  String get syncIssueVersionMismatchTitle => '版本不兼容';
+
+  @override
+  String get syncIssueVersionMismatchMessage => '请在两台设备上更新 CopyPaste。';
+
+  @override
+  String get syncIssueConnectionLostTitle => '连接已中断';
+
+  @override
+  String get syncIssueConnectionLostMessage => '同步完成前连接已断开。';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle => '安全连接已中断';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage => '无法验证加密连接。';
+
+  @override
+  String get syncIssueTimedOutTitle => '设备未响应';
+
+  @override
+  String get syncIssueTimedOutMessage => '设备未及时响应。';
+
+  @override
+  String get syncIssueHistoryBusyTitle => '历史记录忙碌';
+
+  @override
+  String get syncIssueHistoryBusyMessage => '历史记录暂时忙碌，将自动重试同步。';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => '资源不可用';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage => '此设备无法分配同步所需的资源。';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => '历史记录不可用';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage => '无法在此设备上读取或保存历史记录。';
+
+  @override
+  String get syncIssueStorageFullTitle => '存储空间已满';
+
+  @override
+  String get syncIssueStorageFullMessage => '请释放此设备的存储空间以继续同步。';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle => '存储访问被拒绝';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      '请在此设备上恢复 CopyPaste 的存储访问权限。';
+
+  @override
+  String get syncIssueHistoryLockedTitle => '历史记录已锁定';
+
+  @override
+  String get syncIssueHistoryLockedMessage => '请解锁此设备上的安全存储以继续同步。';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => '历史记录完整性问题';
+
+  @override
+  String get syncIssueHistoryCorruptMessage => '此设备上的历史记录未通过完整性检查。';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle => '不支持的历史记录版本';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage => '此历史记录需要兼容的 CopyPaste 版本。';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle => '无法打开历史记录数据';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage => '无法验证或打开已存储的剪贴板数据。';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => '加密不可用';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage => '安全存储无法加密剪贴板数据。';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle => '设备组不可用';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage => '无法读取或保存已配对的设备组。';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => '设备组被拒绝';
+
+  @override
+  String get syncIssueMembershipRejectedMessage => '无法验证设备组更新。';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => '收到无效数据';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage => '无法验证来自此设备的数据。';
+
+  @override
+  String get syncIssueProtocolLimitTitle => '超出同步限制';
+
+  @override
+  String get syncIssueProtocolLimitMessage => '来自此设备的数据超出同步限制。';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle => '无法准备同步数据';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage => '此设备无法准备要同步的剪贴项。';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => '剪贴项超出大小限制';
+
+  @override
+  String get syncIssueItemsTooLargeMessage => '这些剪贴项超出同步大小限制。';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => '部分剪贴项不可用';
+
+  @override
+  String get syncIssueItemsUnavailableMessage => '部分请求的剪贴项未发送。';
+
+  @override
+  String get syncIssueItemsRejectedTitle => '部分剪贴项验证失败';
+
+  @override
+  String get syncIssueItemsRejectedMessage => '无法验证部分剪贴项。';
+
+  @override
+  String get syncIssueClockSkewTitle => '请检查设备时间';
+
+  @override
+  String get syncIssueClockSkewMessage => '部分剪贴项的时间晚于当前时间。请检查两台设备的时钟。';
+
+  @override
+  String get syncIssueMorePendingTitle => '还有剪贴项待同步';
+
+  @override
+  String get syncIssueMorePendingMessage => '正在等待下一批。';
+
+  @override
+  String get syncIssueUnknownFailureTitle => '同步已中断';
+
+  @override
+  String get syncIssueUnknownFailureMessage => '同步未完成，未报告具体原因。';
 
   @override
   String syncHeaderSemanticsLabel(String status) {
@@ -4952,12 +5160,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': '行',
-      'bytes': '字节',
-      'other': '个字符',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 行',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 字节',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个字符',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5268,7 +5491,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return '正在检查最近的 $count 个剪贴项…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '正在检查最近的 $count 个剪贴项…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5336,7 +5564,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return '仅检查了最近的 $count 个剪贴项。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '仅检查了最近的 $count 个剪贴项。',
+    );
+    return '$_temp0';
   }
 
   @override

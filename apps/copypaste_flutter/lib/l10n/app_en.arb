@@ -857,6 +857,34 @@
   "@platformFilesOnlyRegular": {
     "description": "Error when the user tries to add a folder or another non-file item to the clipboard history."
   },
+  "platformFilePickerBusy": "The file picker is already open.",
+  "@platformFilePickerBusy": {
+    "description": "Error shown when the user opens the system file picker while it is already open."
+  },
+  "platformFilePickerClosed": "The file picker was closed.",
+  "@platformFilePickerClosed": {
+    "description": "Error shown when the system file picker closed before the user chose a file."
+  },
+  "platformFolderSelectionFailed": "Couldn't select a folder.",
+  "@platformFolderSelectionFailed": {
+    "description": "Error shown when the system folder picker cannot be opened."
+  },
+  "platformFolderUnavailable": "Couldn't use the selected folder.",
+  "@platformFolderUnavailable": {
+    "description": "Error shown when the app cannot keep access to the folder the user chose."
+  },
+  "platformFileOverSizeLimit": "The file is over the size limit set in Settings.",
+  "@platformFileOverSizeLimit": {
+    "description": "Error shown when a chosen file is larger than the maximum file size set in Settings."
+  },
+  "platformFileReadFailed": "Couldn't read the file. Check file access and free space.",
+  "@platformFileReadFailed": {
+    "description": "Error shown when a chosen file cannot be copied into the app."
+  },
+  "platformSelectedFilesUnreadable": "Couldn't read the selected files.",
+  "@platformSelectedFilesUnreadable": {
+    "description": "Error shown when the details of the files the user chose cannot be read."
+  },
   "platformModulesUnavailable": "Modules are unavailable on this device.",
   "@platformModulesUnavailable": {
     "description": "Error when optional modules are not supported on this processor architecture."
@@ -868,6 +896,22 @@
   "platformSmsAccessVerifyFailed": "Couldn't verify SMS access.",
   "@platformSmsAccessVerifyFailed": {
     "description": "Android error when the SMS access state reported by the system is invalid."
+  },
+  "platformSmsAppMissing": "Install CopyPaste SMS first.",
+  "@platformSmsAppMissing": {
+    "description": "Error shown when SMS access is set up before the companion app is installed. CopyPaste SMS is an app name."
+  },
+  "platformSmsShizukuUnavailable": "Start Shizuku, or use the ADB setup commands.",
+  "@platformSmsShizukuUnavailable": {
+    "description": "Error shown when SMS access needs Shizuku but it is not running. Shizuku and ADB are tool names."
+  },
+  "platformSmsAccessDenied": "SMS access wasn't granted. Check permissions or use ADB setup.",
+  "@platformSmsAccessDenied": {
+    "description": "Error shown when Android did not grant SMS access to the companion app. ADB is a tool name."
+  },
+  "platformSmsAppDownloadFailed": "Couldn't open the CopyPaste SMS download.",
+  "@platformSmsAppDownloadFailed": {
+    "description": "Error shown when the download page of the companion app cannot be opened. CopyPaste SMS is an app name."
   },
   "platformUpdatesUnavailableHere": "App updates are unavailable here.",
   "@platformUpdatesUnavailableHere": {
@@ -892,6 +936,34 @@
   "platformUpdateMacosUnsupported": "This macOS installation can't update automatically.",
   "@platformUpdateMacosUnsupported": {
     "description": "Update message when the macOS installation type does not support automatic updates."
+  },
+  "platformUpdateUnsignedInstallation": "Install a signed CopyPaste release to update it here.",
+  "@platformUpdateUnsignedInstallation": {
+    "description": "Shown when automatic updates are unavailable because the installed Windows build is not signed."
+  },
+  "platformUpdateAppImageNotWritable": "Install CopyPaste as a writable AppImage to update it here.",
+  "@platformUpdateAppImageNotWritable": {
+    "description": "Shown when automatic updates are unavailable because the Linux AppImage cannot be replaced. AppImage is a package format name."
+  },
+  "platformUpdateArchitectureUnsupported": "Automatic updates aren't available for this architecture.",
+  "@platformUpdateArchitectureUnsupported": {
+    "description": "Shown when the Linux build's processor architecture has no update packages."
+  },
+  "platformUpdatePackageSourceMissing": "This installation has no trusted package source.",
+  "@platformUpdatePackageSourceMissing": {
+    "description": "Shown when the Linux installation did not come from a trusted CopyPaste package, so it cannot update itself."
+  },
+  "platformUpdatePackageSourceInvalid": "This installation's package details are invalid.",
+  "@platformUpdatePackageSourceInvalid": {
+    "description": "Shown when the package details recorded for the Linux installation cannot be trusted."
+  },
+  "platformUpdatePackageKitUnavailable": "The PackageKit service is unavailable.",
+  "@platformUpdatePackageKitUnavailable": {
+    "description": "Shown when Linux updates need the PackageKit system service and it cannot be reached. PackageKit is a product name."
+  },
+  "platformUpdatePackageKitUnsupported": "PackageKit can't install local packages on this system.",
+  "@platformUpdatePackageKitUnsupported": {
+    "description": "Shown when the PackageKit service on Linux cannot install a downloaded package file. PackageKit is a product name."
   },
   "platformUpdateStartFailed": "Couldn't start the update.",
   "@platformUpdateStartFailed": {
@@ -3075,6 +3147,206 @@
         "type": "int"
       }
     }
+  },
+  "syncIssueVersionMismatchTitle": "Incompatible versions",
+  "@syncIssueVersionMismatchTitle": {
+    "description": "Title of the synchronization problem 'VersionMismatch' shown in sync details and the activity log."
+  },
+  "syncIssueVersionMismatchMessage": "Update CopyPaste on both devices.",
+  "@syncIssueVersionMismatchMessage": {
+    "description": "Explanation of the synchronization problem 'VersionMismatch' shown under its title in sync details."
+  },
+  "syncIssueConnectionLostTitle": "Connection interrupted",
+  "@syncIssueConnectionLostTitle": {
+    "description": "Title of the synchronization problem 'ConnectionLost' shown in sync details and the activity log."
+  },
+  "syncIssueConnectionLostMessage": "The connection ended before sync finished.",
+  "@syncIssueConnectionLostMessage": {
+    "description": "Explanation of the synchronization problem 'ConnectionLost' shown under its title in sync details."
+  },
+  "syncIssueSecureChannelInterruptedTitle": "Secure connection interrupted",
+  "@syncIssueSecureChannelInterruptedTitle": {
+    "description": "Title of the synchronization problem 'SecureChannelInterrupted' shown in sync details and the activity log."
+  },
+  "syncIssueSecureChannelInterruptedMessage": "The encrypted connection couldn't be verified.",
+  "@syncIssueSecureChannelInterruptedMessage": {
+    "description": "Explanation of the synchronization problem 'SecureChannelInterrupted' shown under its title in sync details."
+  },
+  "syncIssueTimedOutTitle": "Device didn't respond",
+  "@syncIssueTimedOutTitle": {
+    "description": "Title of the synchronization problem 'TimedOut' shown in sync details and the activity log."
+  },
+  "syncIssueTimedOutMessage": "The device didn't respond in time.",
+  "@syncIssueTimedOutMessage": {
+    "description": "Explanation of the synchronization problem 'TimedOut' shown under its title in sync details."
+  },
+  "syncIssueHistoryBusyTitle": "History is busy",
+  "@syncIssueHistoryBusyTitle": {
+    "description": "Title of the synchronization problem 'HistoryBusy' shown in sync details and the activity log."
+  },
+  "syncIssueHistoryBusyMessage": "History is busy. Sync will retry automatically.",
+  "@syncIssueHistoryBusyMessage": {
+    "description": "Explanation of the synchronization problem 'HistoryBusy' shown under its title in sync details."
+  },
+  "syncIssueResourcesUnavailableTitle": "Resources unavailable",
+  "@syncIssueResourcesUnavailableTitle": {
+    "description": "Title of the synchronization problem 'ResourcesUnavailable' shown in sync details and the activity log."
+  },
+  "syncIssueResourcesUnavailableMessage": "This device couldn't allocate resources for sync.",
+  "@syncIssueResourcesUnavailableMessage": {
+    "description": "Explanation of the synchronization problem 'ResourcesUnavailable' shown under its title in sync details."
+  },
+  "syncIssueHistoryUnavailableTitle": "History unavailable",
+  "@syncIssueHistoryUnavailableTitle": {
+    "description": "Title of the synchronization problem 'HistoryUnavailable' shown in sync details and the activity log."
+  },
+  "syncIssueHistoryUnavailableMessage": "Couldn't read or save history on this device.",
+  "@syncIssueHistoryUnavailableMessage": {
+    "description": "Explanation of the synchronization problem 'HistoryUnavailable' shown under its title in sync details."
+  },
+  "syncIssueStorageFullTitle": "Storage full",
+  "@syncIssueStorageFullTitle": {
+    "description": "Title of the synchronization problem 'StorageFull' shown in sync details and the activity log."
+  },
+  "syncIssueStorageFullMessage": "Free up storage on this device to keep syncing.",
+  "@syncIssueStorageFullMessage": {
+    "description": "Explanation of the synchronization problem 'StorageFull' shown under its title in sync details."
+  },
+  "syncIssueStoragePermissionDeniedTitle": "Storage access denied",
+  "@syncIssueStoragePermissionDeniedTitle": {
+    "description": "Title of the synchronization problem 'StoragePermissionDenied' shown in sync details and the activity log."
+  },
+  "syncIssueStoragePermissionDeniedMessage": "Restore CopyPaste's storage access on this device.",
+  "@syncIssueStoragePermissionDeniedMessage": {
+    "description": "Explanation of the synchronization problem 'StoragePermissionDenied' shown under its title in sync details."
+  },
+  "syncIssueHistoryLockedTitle": "History locked",
+  "@syncIssueHistoryLockedTitle": {
+    "description": "Title of the synchronization problem 'HistoryLocked' shown in sync details and the activity log."
+  },
+  "syncIssueHistoryLockedMessage": "Unlock secure storage on this device to keep syncing.",
+  "@syncIssueHistoryLockedMessage": {
+    "description": "Explanation of the synchronization problem 'HistoryLocked' shown under its title in sync details."
+  },
+  "syncIssueHistoryCorruptTitle": "History integrity problem",
+  "@syncIssueHistoryCorruptTitle": {
+    "description": "Title of the synchronization problem 'HistoryCorrupt' shown in sync details and the activity log."
+  },
+  "syncIssueHistoryCorruptMessage": "History failed an integrity check on this device.",
+  "@syncIssueHistoryCorruptMessage": {
+    "description": "Explanation of the synchronization problem 'HistoryCorrupt' shown under its title in sync details."
+  },
+  "syncIssueHistoryIncompatibleTitle": "History version unsupported",
+  "@syncIssueHistoryIncompatibleTitle": {
+    "description": "Title of the synchronization problem 'HistoryIncompatible' shown in sync details and the activity log."
+  },
+  "syncIssueHistoryIncompatibleMessage": "This history needs a compatible CopyPaste version.",
+  "@syncIssueHistoryIncompatibleMessage": {
+    "description": "Explanation of the synchronization problem 'HistoryIncompatible' shown under its title in sync details."
+  },
+  "syncIssueLocalPayloadInvalidTitle": "History data can't be opened",
+  "@syncIssueLocalPayloadInvalidTitle": {
+    "description": "Title of the synchronization problem 'LocalPayloadInvalid' shown in sync details and the activity log."
+  },
+  "syncIssueLocalPayloadInvalidMessage": "Stored clipboard data couldn't be verified or opened.",
+  "@syncIssueLocalPayloadInvalidMessage": {
+    "description": "Explanation of the synchronization problem 'LocalPayloadInvalid' shown under its title in sync details."
+  },
+  "syncIssueEncryptionUnavailableTitle": "Encryption unavailable",
+  "@syncIssueEncryptionUnavailableTitle": {
+    "description": "Title of the synchronization problem 'EncryptionUnavailable' shown in sync details and the activity log."
+  },
+  "syncIssueEncryptionUnavailableMessage": "Secure storage couldn't encrypt clipboard data.",
+  "@syncIssueEncryptionUnavailableMessage": {
+    "description": "Explanation of the synchronization problem 'EncryptionUnavailable' shown under its title in sync details."
+  },
+  "syncIssueMembershipUnavailableTitle": "Device group unavailable",
+  "@syncIssueMembershipUnavailableTitle": {
+    "description": "Title of the synchronization problem 'MembershipUnavailable' shown in sync details and the activity log."
+  },
+  "syncIssueMembershipUnavailableMessage": "Couldn't read or save the paired device group.",
+  "@syncIssueMembershipUnavailableMessage": {
+    "description": "Explanation of the synchronization problem 'MembershipUnavailable' shown under its title in sync details."
+  },
+  "syncIssueMembershipRejectedTitle": "Device group rejected",
+  "@syncIssueMembershipRejectedTitle": {
+    "description": "Title of the synchronization problem 'MembershipRejected' shown in sync details and the activity log."
+  },
+  "syncIssueMembershipRejectedMessage": "The device group update couldn't be verified.",
+  "@syncIssueMembershipRejectedMessage": {
+    "description": "Explanation of the synchronization problem 'MembershipRejected' shown under its title in sync details."
+  },
+  "syncIssueInvalidPeerDataTitle": "Invalid data received",
+  "@syncIssueInvalidPeerDataTitle": {
+    "description": "Title of the synchronization problem 'InvalidPeerData' shown in sync details and the activity log."
+  },
+  "syncIssueInvalidPeerDataMessage": "Data from this device couldn't be validated.",
+  "@syncIssueInvalidPeerDataMessage": {
+    "description": "Explanation of the synchronization problem 'InvalidPeerData' shown under its title in sync details."
+  },
+  "syncIssueProtocolLimitTitle": "Sync limit exceeded",
+  "@syncIssueProtocolLimitTitle": {
+    "description": "Title of the synchronization problem 'ProtocolLimit' shown in sync details and the activity log."
+  },
+  "syncIssueProtocolLimitMessage": "Data from this device exceeds sync limits.",
+  "@syncIssueProtocolLimitMessage": {
+    "description": "Explanation of the synchronization problem 'ProtocolLimit' shown under its title in sync details."
+  },
+  "syncIssueLocalProtocolErrorTitle": "Sync data couldn't be prepared",
+  "@syncIssueLocalProtocolErrorTitle": {
+    "description": "Title of the synchronization problem 'LocalProtocolError' shown in sync details and the activity log."
+  },
+  "syncIssueLocalProtocolErrorMessage": "This device couldn't prepare clips for sync.",
+  "@syncIssueLocalProtocolErrorMessage": {
+    "description": "Explanation of the synchronization problem 'LocalProtocolError' shown under its title in sync details."
+  },
+  "syncIssueItemsTooLargeTitle": "Clips exceed the size limit",
+  "@syncIssueItemsTooLargeTitle": {
+    "description": "Title of the synchronization problem 'ItemsTooLarge' shown in sync details and the activity log."
+  },
+  "syncIssueItemsTooLargeMessage": "These clips exceed the sync size limit.",
+  "@syncIssueItemsTooLargeMessage": {
+    "description": "Explanation of the synchronization problem 'ItemsTooLarge' shown under its title in sync details."
+  },
+  "syncIssueItemsUnavailableTitle": "Some clips are unavailable",
+  "@syncIssueItemsUnavailableTitle": {
+    "description": "Title of the synchronization problem 'ItemsUnavailable' shown in sync details and the activity log."
+  },
+  "syncIssueItemsUnavailableMessage": "Some requested clips weren't sent.",
+  "@syncIssueItemsUnavailableMessage": {
+    "description": "Explanation of the synchronization problem 'ItemsUnavailable' shown under its title in sync details."
+  },
+  "syncIssueItemsRejectedTitle": "Some clips failed validation",
+  "@syncIssueItemsRejectedTitle": {
+    "description": "Title of the synchronization problem 'ItemsRejected' shown in sync details and the activity log."
+  },
+  "syncIssueItemsRejectedMessage": "Some clips couldn't be validated.",
+  "@syncIssueItemsRejectedMessage": {
+    "description": "Explanation of the synchronization problem 'ItemsRejected' shown under its title in sync details."
+  },
+  "syncIssueClockSkewTitle": "Check device time",
+  "@syncIssueClockSkewTitle": {
+    "description": "Title of the synchronization problem 'ClockSkew' shown in sync details and the activity log."
+  },
+  "syncIssueClockSkewMessage": "Some clips are dated in the future. Check both clocks.",
+  "@syncIssueClockSkewMessage": {
+    "description": "Explanation of the synchronization problem 'ClockSkew' shown under its title in sync details."
+  },
+  "syncIssueMorePendingTitle": "More clips pending",
+  "@syncIssueMorePendingTitle": {
+    "description": "Title of the synchronization problem 'MorePending' shown in sync details and the activity log."
+  },
+  "syncIssueMorePendingMessage": "Waiting for the next batch.",
+  "@syncIssueMorePendingMessage": {
+    "description": "Explanation of the synchronization problem 'MorePending' shown under its title in sync details."
+  },
+  "syncIssueUnknownFailureTitle": "Sync interrupted",
+  "@syncIssueUnknownFailureTitle": {
+    "description": "Title of the synchronization problem 'UnknownFailure' shown in sync details and the activity log."
+  },
+  "syncIssueUnknownFailureMessage": "The sync attempt didn't finish. No cause was reported.",
+  "@syncIssueUnknownFailureMessage": {
+    "description": "Explanation of the synchronization problem 'UnknownFailure' shown under its title in sync details."
   },
   "syncHeaderSemanticsLabel": "Sync: {status}",
   "@syncHeaderSemanticsLabel": {
@@ -6710,7 +6982,7 @@
       }
     }
   },
-  "rulesSizeValue": "{count} {unit, select, lines{lines} bytes{bytes} other{characters}}",
+  "rulesSizeValue": "{unit, select, lines{{count, plural, =1{1 line} other{{count} lines}}} bytes{{count, plural, =1{1 byte} other{{count} bytes}}} other{{count, plural, =1{1 character} other{{count} characters}}}}",
   "@rulesSizeValue": {
     "description": "A size with its unit in a rule summary.",
     "placeholders": {
@@ -7041,7 +7313,7 @@
   "@rulesPreviewTitle": {
     "description": "Title of the dialog that previews and applies a rule to existing items."
   },
-  "rulesPreviewRunning": "Checking the latest {count} clips…",
+  "rulesPreviewRunning": "{count, plural, =1{Checking the latest clip…} other{Checking the latest {count} clips…}}",
   "@rulesPreviewRunning": {
     "description": "Shown while the preview checks recent clips.",
     "placeholders": {
@@ -7108,7 +7380,7 @@
       }
     }
   },
-  "rulesPreviewTruncated": "Only the latest {count} clips were checked.",
+  "rulesPreviewTruncated": "{count, plural, =1{Only the latest clip was checked.} other{Only the latest {count} clips were checked.}}",
   "@rulesPreviewTruncated": {
     "description": "Preview note: older clips past the limit were not checked.",
     "placeholders": {

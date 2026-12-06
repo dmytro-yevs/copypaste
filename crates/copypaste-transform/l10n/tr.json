@@ -3,6 +3,11 @@
     "structure.json_format": {
       "name": "JSON biçimlendir",
       "description": "Sayıları, kaçış dizilerini ve anahtar sırasını yazıldığı gibi koruyarak JSON’u girintiler.",
+      "keywords": [
+        "biçimlendir",
+        "girinti",
+        "güzelleştir"
+      ],
       "params": {
         "indent": {
           "label": "Girinti",
@@ -27,6 +32,11 @@
     "structure.json_validate": {
       "name": "JSON doğrula",
       "description": "Metnin geçerli JSON olup olmadığını denetler ve hatanın yerini gösterir; metni değiştirmez.",
+      "keywords": [
+        "doğrula",
+        "sözdizimi",
+        "kontrol et"
+      ],
       "params": {
         "lenient": {
           "label": "Yorumlara ve sondaki virgüllere izin ver"
@@ -36,6 +46,11 @@
     "structure.json_sort_keys": {
       "name": "JSON anahtarlarını sırala",
       "description": "Nesne anahtarlarını kod noktasına göre sıralar; diziler sırasını korur.",
+      "keywords": [
+        "sırala",
+        "alfabetik",
+        "anahtarlar"
+      ],
       "params": {
         "recursive": {
           "label": "İç içe nesneleri dahil et"
@@ -44,15 +59,29 @@
     },
     "structure.json_quote": {
       "name": "JSON dizesi olarak tırnakla",
-      "description": "Metni bir JSON dize sabitine sarar; tırnakları ve satır sonlarını kaçışlar."
+      "description": "Metni bir JSON dize sabitine sarar; tırnakları ve satır sonlarını kaçışlar.",
+      "keywords": [
+        "kaçış",
+        "dize",
+        "tırnak"
+      ]
     },
     "structure.json_unquote": {
       "name": "JSON dizesini çöz",
-      "description": "Bir JSON dize sabitini düz metne geri çevirir; iki kez kodlanmış JSON’u da işler."
+      "description": "Bir JSON dize sabitini düz metne geri çevirir; iki kez kodlanmış JSON’u da işler.",
+      "keywords": [
+        "kaçışı kaldır",
+        "dize",
+        "tırnakları kaldır"
+      ]
     },
     "structure.yaml_to_json": {
       "name": "YAML’dan JSON’a",
       "description": "Tek bir YAML belgesini JSON’a dönüştürür.",
+      "keywords": [
+        "dönüştür",
+        "çevir"
+      ],
       "params": {
         "indent": {
           "label": "Girinti",
@@ -74,6 +103,11 @@
     "structure.csv_to_json": {
       "name": "CSV’den JSON’a",
       "description": "CSV veya TSV satırlarını JSON’a dönüştürür; değerler metin olarak kalır.",
+      "keywords": [
+        "elektronik tablo",
+        "tablo",
+        "dönüştür"
+      ],
       "params": {
         "header": {
           "label": "İlk satır başlıktır"
@@ -92,6 +126,11 @@
     "structure.xml_format": {
       "name": "XML biçimlendir",
       "description": "Metni değiştirmeden XML öğelerini girintiler; dış varlıklar asla yüklenmez.",
+      "keywords": [
+        "biçimlendir",
+        "girinti",
+        "güzelleştir"
+      ],
       "params": {
         "indent": {
           "label": "Girinti",
@@ -115,6 +154,9 @@
     "encode.base64_encode": {
       "name": "Base64 kodla",
       "description": "",
+      "keywords": [
+        "kodla"
+      ],
       "params": {
         "variant": {
           "label": "Alfabe",
@@ -134,6 +176,9 @@
     "encode.base64_decode": {
       "name": "Base64 çöz",
       "description": "Standart veya URL için güvenli Base64'ü çözer; satır sonlarını, eksik dolguyu ve data: URI önekini yok sayar.",
+      "keywords": [
+        "kod çöz"
+      ],
       "params": {
         "output": {
           "label": "Çıktı",
@@ -147,6 +192,11 @@
     "encode.url_encode": {
       "name": "URL bileşenini kodla",
       "description": "Harfler, rakamlar ve - . _ ~ dışındaki her şeyi yüzde kodlamasıyla kodlar; sorgu değerleri veya yol parçaları içindir.",
+      "keywords": [
+        "yüzde kodlama",
+        "kodla",
+        "sorgu"
+      ],
       "params": {
         "space": {
           "label": "Boşlukları şöyle kodla",
@@ -159,11 +209,21 @@
     },
     "encode.url_encode_full": {
       "name": "Tam URL'yi kodla",
-      "description": "Yalnızca URL'de izin verilmeyen karakterleri kodlar; yapıyı ve mevcut %XX dizilerini korur."
+      "description": "Yalnızca URL'de izin verilmeyen karakterleri kodlar; yapıyı ve mevcut %XX dizilerini korur.",
+      "keywords": [
+        "bağlantı",
+        "yüzde kodlama",
+        "adres"
+      ]
     },
     "encode.url_decode": {
       "name": "URL çöz",
       "description": "%XX dizilerini çözer ve hatalı bir diziyi konumuyla bildirir.",
+      "keywords": [
+        "kod çöz",
+        "yüzde kodlama",
+        "bağlantı"
+      ],
       "params": {
         "plus_as_space": {
           "label": "+ işaretini boşluk say"
@@ -195,11 +255,21 @@
     },
     "encode.hex_decode": {
       "name": "Onaltılık çöz",
-      "description": "Onaltılık rakamları yeniden metne çevirir; boşlukları ve 0x öneklerini yok sayar."
+      "description": "Onaltılık rakamları yeniden metne çevirir; boşlukları ve 0x öneklerini yok sayar.",
+      "keywords": [
+        "onaltılık",
+        "bayt",
+        "kod çöz"
+      ]
     },
     "encode.html_encode": {
       "name": "HTML varlıklarını kodla",
       "description": "& < > \" ve ' karakterlerini HTML varlıklarıyla, isteğe bağlı olarak ASCII dışı her karakteri sayısal referansla değiştirir.",
+      "keywords": [
+        "varlıklar",
+        "kaçış",
+        "özel karakterler"
+      ],
       "params": {
         "scope": {
           "label": "Kodlanacak karakterler",
@@ -212,19 +282,39 @@
     },
     "encode.html_decode": {
       "name": "HTML varlıklarını çöz",
-      "description": "Tüm HTML5 adlandırılmış varlıklarını ve sayısal referansları çözer; bilinmeyen varlıklar olduğu gibi kalır."
+      "description": "Tüm HTML5 adlandırılmış varlıklarını ve sayısal referansları çözer; bilinmeyen varlıklar olduğu gibi kalır.",
+      "keywords": [
+        "varlıklar",
+        "kaçışı kaldır",
+        "kod çöz"
+      ]
     },
     "encode.backslash_escape": {
       "name": "Ters eğik çizgiyle kaçışla",
-      "description": "Ters eğik çizgileri, çift tırnakları, satır sonlarını, sekmeleri ve denetim karakterlerini C ve JSON biçiminde kaçışlar."
+      "description": "Ters eğik çizgileri, çift tırnakları, satır sonlarını, sekmeleri ve denetim karakterlerini C ve JSON biçiminde kaçışlar.",
+      "keywords": [
+        "kaçış",
+        "ters eğik çizgi",
+        "dize"
+      ]
     },
     "encode.backslash_unescape": {
       "name": "Ters eğik çizgi kaçışlarını çöz",
-      "description": "\\n, \\t, \\\", \\uXXXX, \\xXX ve benzeri kaçışları karakterlere çevirir; bilinmeyenler uyarıyla olduğu gibi kalır."
+      "description": "\\n, \\t, \\\", \\uXXXX, \\xXX ve benzeri kaçışları karakterlere çevirir; bilinmeyenler uyarıyla olduğu gibi kalır.",
+      "keywords": [
+        "kaçışı kaldır",
+        "ters eğik çizgi",
+        "dize"
+      ]
     },
     "encode.unicode_escape": {
       "name": "Unicode kaçışla",
       "description": "ASCII dışı her karakteri \\uXXXX kaçışı olarak yazar.",
+      "keywords": [
+        "kaçış",
+        "kod noktası",
+        "özel karakterler"
+      ],
       "params": {
         "astral": {
           "label": "U+FFFF üzerindeki karakterler",
@@ -237,13 +327,22 @@
     },
     "encode.unicode_unescape": {
       "name": "Unicode kaçışlarını çöz",
-      "description": "\\uXXXX ve \\u{...} kaçışlarını karakterlere çevirir, diğer metni değiştirmez."
+      "description": "\\uXXXX ve \\u{...} kaçışlarını karakterlere çevirir, diğer metni değiştirmez.",
+      "keywords": [
+        "kaçışı kaldır",
+        "kod noktası",
+        "özel karakterler"
+      ]
     }
   },
   "case": {
     "case.upper": {
       "name": "BÜYÜK HARF",
       "description": "",
+      "keywords": [
+        "büyük harf",
+        "harfler"
+      ],
       "params": {
         "locale": {
           "label": "Dil kuralları",
@@ -257,6 +356,10 @@
     "case.lower": {
       "name": "küçük harf",
       "description": "",
+      "keywords": [
+        "küçük harf",
+        "harfler"
+      ],
       "params": {
         "locale": {
           "label": "Dil kuralları",
@@ -270,6 +373,11 @@
     "case.title": {
       "name": "Başlık Biçimi",
       "description": "Sözcüklerin ilk harfini büyütür; başlık stili kısa sözcükleri küçük bırakır.",
+      "keywords": [
+        "baş harfler büyük",
+        "başlık",
+        "manşet"
+      ],
       "params": {
         "style": {
           "label": "Stil",
@@ -286,6 +394,10 @@
     "case.sentence": {
       "name": "Cümle biçimi",
       "description": "",
+      "keywords": [
+        "cümle",
+        "ilk harf büyük"
+      ],
       "params": {
         "keep_acronyms": {
           "label": "Kısaltmaları koru"
@@ -360,13 +472,23 @@
     },
     "case.swap": {
       "name": "Harf büyüklüğünü değiştir",
-      "description": ""
+      "description": "",
+      "keywords": [
+        "tersine çevir",
+        "büyük küçük harf",
+        "değiştir"
+      ]
     }
   },
   "hash": {
     "hash.md5": {
       "name": "MD5 özeti",
       "description": "Güvenlik için uygun değildir. Metni gösterildiği gibi UTF-8 olarak özetler, satır sonu eklemez.",
+      "keywords": [
+        "sağlama toplamı",
+        "özet",
+        "karma"
+      ],
       "params": {
         "output": {
           "label": "Çıktı",
@@ -381,6 +503,11 @@
     "hash.sha1": {
       "name": "SHA-1 özeti",
       "description": "Güvenlik için uygun değildir. Metni gösterildiği gibi UTF-8 olarak özetler, satır sonu eklemez.",
+      "keywords": [
+        "sağlama toplamı",
+        "özet",
+        "karma"
+      ],
       "params": {
         "output": {
           "label": "Çıktı",
@@ -395,6 +522,11 @@
     "hash.sha256": {
       "name": "SHA-256 özeti",
       "description": "Metni gösterildiği gibi UTF-8 olarak özetler, satır sonu eklemez.",
+      "keywords": [
+        "sağlama toplamı",
+        "özet",
+        "karma"
+      ],
       "params": {
         "output": {
           "label": "Çıktı",
@@ -409,6 +541,11 @@
     "hash.sha512": {
       "name": "SHA-512 özeti",
       "description": "Metni gösterildiği gibi UTF-8 olarak özetler, satır sonu eklemez.",
+      "keywords": [
+        "sağlama toplamı",
+        "özet",
+        "karma"
+      ],
       "params": {
         "output": {
           "label": "Çıktı",
@@ -423,6 +560,9 @@
     "hash.crc32": {
       "name": "CRC-32 sağlama toplamı",
       "description": "ZIP ve PNG'nin kullandığı IEEE polinomunu kullanır. Metni gösterildiği gibi UTF-8 olarak özetler, satır sonu eklemez.",
+      "keywords": [
+        "sağlama toplamı"
+      ],
       "params": {
         "output": {
           "label": "Çıktı",
@@ -437,11 +577,21 @@
   "lines": {
     "lines.trim": {
       "name": "Kırp",
-      "description": "Metnin başındaki ve sonundaki boşlukları ve satır sonlarını kaldırır."
+      "description": "Metnin başındaki ve sonundaki boşlukları ve satır sonlarını kaldırır.",
+      "keywords": [
+        "boşluk",
+        "kırp",
+        "boşlukları sil"
+      ]
     },
     "lines.trim_each": {
       "name": "Her satırı kırp",
       "description": "Her satırın başındaki, sonundaki ya da iki yanındaki boşlukları kaldırır.",
+      "keywords": [
+        "satır sonu boşlukları",
+        "kırp",
+        "her satır"
+      ],
       "params": {
         "sides": {
           "label": "Kenarlar",
@@ -456,6 +606,11 @@
     "lines.collapse_whitespace": {
       "name": "Boşlukları daralt",
       "description": "Art arda gelen boşluk ve sekmeleri tek boşluğa indirir.",
+      "keywords": [
+        "boşluk",
+        "sekme",
+        "normalleştir"
+      ],
       "params": {
         "keep_line_breaks": {
           "label": "Satır sonlarını koru"
@@ -477,6 +632,11 @@
     "lines.sort": {
       "name": "Satırları sırala",
       "description": "Satırları alfabetik, doğal, sayısal ya da uzunluğa göre sıralar.",
+      "keywords": [
+        "sırala",
+        "alfabetik",
+        "sıra"
+      ],
       "params": {
         "order": {
           "label": "Sıra",
@@ -500,6 +660,11 @@
     "lines.dedupe": {
       "name": "Yinelenen satırları kaldır",
       "description": "Her satırın ilk geçtiği yeri özgün sırayla korur.",
+      "keywords": [
+        "yinelenenler",
+        "tekrar edenler",
+        "benzersiz"
+      ],
       "params": {
         "case_sensitive": {
           "label": "Büyük/küçük harf duyarlı"
@@ -544,6 +709,11 @@
     "lines.unwrap": {
       "name": "Paragrafları düzelt",
       "description": "PDF'den kopyalanan metindeki gibi paragraf içinde bölünmüş satırları birleştirir.",
+      "keywords": [
+        "satır sonları",
+        "paragraf",
+        "heceleme"
+      ],
       "params": {
         "dehyphenate": {
           "label": "Tireyle bölünmüş sözcükleri birleştir"
@@ -553,6 +723,12 @@
     "lines.prefix": {
       "name": "Satırlara önek ekle",
       "description": "Her satırın başına madde işareti, numara, alıntı işareti ya da özel metin ekler.",
+      "keywords": [
+        "madde işareti",
+        "liste",
+        "numara",
+        "alıntı"
+      ],
       "params": {
         "style": {
           "label": "Stil",
@@ -576,11 +752,23 @@
   "clean": {
     "clean.invisible": {
       "name": "Görünmez karakterleri kaldır",
-      "description": "Sıfır genişlikli, bidi ve yumuşak tire karakterlerini siler, bölünmez boşlukları normal boşluğa çevirir."
+      "description": "Sıfır genişlikli, bidi ve yumuşak tire karakterlerini siler, bölünmez boşlukları normal boşluğa çevirir.",
+      "keywords": [
+        "görünmez",
+        "sıfır genişlik",
+        "gizli",
+        "bölünmez boşluk"
+      ]
     },
     "clean.quotes": {
       "name": "Tırnakları düzleştir",
       "description": "Kıvrık tırnakları düz tırnakla, isteğe bağlı olarak uzun çizgileri kısa çizgiyle değiştirir.",
+      "keywords": [
+        "tırnak işaretleri",
+        "tipografik",
+        "düz",
+        "tireler"
+      ],
       "params": {
         "dashes": {
           "label": "Çizgileri de düzleştir"

@@ -718,6 +718,31 @@ class AppLocalizationsUk extends AppLocalizations {
       'Можна імпортувати лише звичайні файли.';
 
   @override
+  String get platformFilePickerBusy => 'Вікно вибору файлів уже відкрите.';
+
+  @override
+  String get platformFilePickerClosed => 'Вікно вибору файлів закрито.';
+
+  @override
+  String get platformFolderSelectionFailed => 'Не вдалося вибрати папку.';
+
+  @override
+  String get platformFolderUnavailable =>
+      'Не вдалося використати вибрану папку.';
+
+  @override
+  String get platformFileOverSizeLimit =>
+      'Файл перевищує ліміт розміру, заданий у Налаштуваннях.';
+
+  @override
+  String get platformFileReadFailed =>
+      'Не вдалося прочитати файл. Перевірте доступ і вільне місце.';
+
+  @override
+  String get platformSelectedFilesUnreadable =>
+      'Не вдалося прочитати вибрані файли.';
+
+  @override
   String get platformModulesUnavailable =>
       'Модулі недоступні на цьому пристрої.';
 
@@ -728,6 +753,21 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get platformSmsAccessVerifyFailed =>
       'Не вдалося перевірити доступ до SMS.';
+
+  @override
+  String get platformSmsAppMissing => 'Спершу встановіть CopyPaste SMS.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Запустіть Shizuku або скористайтеся командами ADB.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'Доступ до SMS не надано. Перевірте дозволи або скористайтеся ADB.';
+
+  @override
+  String get platformSmsAppDownloadFailed =>
+      'Не вдалося відкрити завантаження CopyPaste SMS.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -752,6 +792,34 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       'Це встановлення для macOS не оновлюється автоматично.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'Встановіть підписаний випуск CopyPaste, щоб оновлювати його тут.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'Встановіть CopyPaste як AppImage із правом запису, щоб оновлювати тут.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'Автоматичні оновлення недоступні для цієї архітектури.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'Це встановлення не має довіреного джерела пакета.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid =>
+      'Дані пакета цього встановлення недійсні.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'Служба PackageKit недоступна.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'PackageKit не може встановлювати локальні пакети в цій системі.';
 
   @override
   String get platformUpdateStartFailed =>
@@ -2572,6 +2640,184 @@ class AppLocalizationsUk extends AppLocalizations {
     );
     return 'Надіслано $_temp0 · Отримано $_temp1';
   }
+
+  @override
+  String get syncIssueVersionMismatchTitle => 'Несумісні версії';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'Оновіть CopyPaste на обох пристроях.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'З’єднання перервано';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'З’єднання завершилося до кінця синхронізації.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Захищене з’єднання перервано';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'Не вдалося перевірити зашифроване з’єднання.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'Пристрій не відповів';
+
+  @override
+  String get syncIssueTimedOutMessage => 'Пристрій не відповів вчасно.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'Історія зайнята';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'Історія зайнята. Синхронізація повториться автоматично.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Ресурси недоступні';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'Цьому пристрою забракло ресурсів для синхронізації.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'Історія недоступна';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Не вдалося прочитати або зберегти історію на цьому пристрої.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Сховище заповнене';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Звільніть місце на цьому пристрої, щоб продовжити синхронізацію.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle =>
+      'Доступ до сховища заборонено';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Поверніть CopyPaste доступ до сховища на цьому пристрої.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'Історію заблоковано';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Розблокуйте захищене сховище на цьому пристрої, щоб продовжити.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => 'Проблема цілісності історії';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'Історія не пройшла перевірку цілісності на цьому пристрої.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle =>
+      'Версія історії не підтримується';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'Для цієї історії потрібна сумісна версія CopyPaste.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle =>
+      'Не вдається відкрити дані історії';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Не вдалося перевірити або відкрити збережені дані буфера.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Шифрування недоступне';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Захищене сховище не змогло зашифрувати дані буфера.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle =>
+      'Група пристроїв недоступна';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Не вдалося прочитати або зберегти групу сполучених пристроїв.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Групу пристроїв відхилено';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'Не вдалося перевірити оновлення групи пристроїв.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Отримано недійсні дані';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Не вдалося перевірити дані з цього пристрою.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => 'Перевищено ліміт синхронізації';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Дані з цього пристрою перевищують ліміти синхронізації.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle => 'Не вдалося підготувати дані';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'Цей пристрій не зміг підготувати кліпи до синхронізації.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Кліпи перевищують ліміт розміру';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'Ці кліпи перевищують ліміт розміру для синхронізації.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => 'Деякі кліпи недоступні';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'Деякі запитані кліпи не надіслано.';
+
+  @override
+  String get syncIssueItemsRejectedTitle => 'Деякі кліпи не пройшли перевірку';
+
+  @override
+  String get syncIssueItemsRejectedMessage =>
+      'Не вдалося перевірити деякі кліпи.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Перевірте час на пристроях';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Деякі кліпи датовано майбутнім. Перевірте годинники обох пристроїв.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'Ще є кліпи в черзі';
+
+  @override
+  String get syncIssueMorePendingMessage => 'Очікування наступної партії.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Синхронізацію перервано';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'Спроба синхронізації не завершилася. Причину не повідомлено.';
 
   @override
   String syncHeaderSemanticsLabel(String status) {
@@ -5438,12 +5684,36 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'рядків',
-      'bytes': 'байтів',
-      'other': 'символів',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count рядка',
+      many: '$count рядків',
+      few: '$count рядки',
+      one: '$count рядок',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count байта',
+      many: '$count байтів',
+      few: '$count байти',
+      one: '$count байт',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count символу',
+      many: '$count символів',
+      few: '$count символи',
+      one: '$count символ',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5779,7 +6049,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Перевірка останніх $count кліпів…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Перевірка останніх $count кліпу…',
+      many: 'Перевірка останніх $count кліпів…',
+      few: 'Перевірка останніх $count кліпів…',
+      one: 'Перевірка останнього $count кліпу…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5866,7 +6144,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Перевірено лише останні $count кліпів.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Перевірено лише останні $count кліпу.',
+      many: 'Перевірено лише останні $count кліпів.',
+      few: 'Перевірено лише останні $count кліпи.',
+      one: 'Перевірено лише останній $count кліп.',
+    );
+    return '$_temp0';
   }
 
   @override

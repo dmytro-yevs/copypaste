@@ -2,6 +2,7 @@ Unicode true
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
 !include "LogicLib.nsh"
+!include /CHARSET=UTF8 "installer-strings.nsh"
 
 !ifndef VERSION
   !error "VERSION is required"
@@ -52,7 +53,7 @@ Section "Uninstall"
   SetShellVarContext current
   FindWindow $0 "${APP_WINDOW_CLASS}" "CopyPaste"
   ${If} $0 != 0
-    MessageBox MB_ICONSTOP "Quit CopyPaste before uninstalling it."
+    MessageBox MB_ICONSTOP "$(QuitBeforeUninstall)"
     Abort
   ${EndIf}
   Delete "$SMPROGRAMS\CopyPaste\CopyPaste.lnk"
@@ -72,7 +73,7 @@ Section "Uninstall"
   RMDir /r "$INSTDIR"
 
   ; Silent uninstalls (package managers, upgrades) keep history.
-  MessageBox MB_YESNO|MB_ICONQUESTION "Also delete CopyPaste history, settings and encryption keys from this computer? This cannot be undone." /SD IDNO IDNO keep_data
+  MessageBox MB_YESNO|MB_ICONQUESTION "$(DeleteUserData)" /SD IDNO IDNO keep_data
     ; App data (path_provider) and the standalone CLI daemon's data.
     RMDir /r "$APPDATA\com.copypaste\CopyPaste"
     RMDir "$APPDATA\com.copypaste"
@@ -129,7 +130,7 @@ Section "CopyPaste" SEC_MAIN
   SetShellVarContext current
   Call WaitForApplicationExit
   ${If} $0 != 0
-    MessageBox MB_ICONSTOP "Quit CopyPaste before installing this update."
+    MessageBox MB_ICONSTOP "$(QuitBeforeUpdate)"
     Abort
   ${EndIf}
 

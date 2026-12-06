@@ -511,7 +511,7 @@ class RuntimeHistoryRepository
       throw HistoryFileOperationException(ErrorText.describe(error));
     } on PlatformException catch (error) {
       throw HistoryFileOperationException(
-        error.message ?? AppStrings.current.historyFileErrorAccess,
+        ErrorText.reason(error) ?? AppStrings.current.historyFileErrorAccess,
       );
     }
   }

@@ -3,6 +3,11 @@
     "structure.json_format": {
       "name": "格式化 JSON",
       "description": "为 JSON 添加缩进，数字、转义和键顺序完全保持原样。",
+      "keywords": [
+        "格式化",
+        "缩进",
+        "美化"
+      ],
       "params": {
         "indent": {
           "label": "缩进",
@@ -27,6 +32,11 @@
     "structure.json_validate": {
       "name": "验证 JSON",
       "description": "检查文本是否为有效 JSON 并指出错误位置，不修改文本。",
+      "keywords": [
+        "校验",
+        "语法",
+        "检查"
+      ],
       "params": {
         "lenient": {
           "label": "允许注释和尾随逗号"
@@ -36,6 +46,11 @@
     "structure.json_sort_keys": {
       "name": "排序 JSON 键",
       "description": "按码位对对象键排序；数组保持原有顺序。",
+      "keywords": [
+        "排序",
+        "字母顺序",
+        "键"
+      ],
       "params": {
         "recursive": {
           "label": "包括嵌套对象"
@@ -44,15 +59,28 @@
     },
     "structure.json_quote": {
       "name": "转为 JSON 字符串",
-      "description": "将文本包装为 JSON 字符串字面量，并转义引号和换行。"
+      "description": "将文本包装为 JSON 字符串字面量，并转义引号和换行。",
+      "keywords": [
+        "转义",
+        "字符串",
+        "引号"
+      ]
     },
     "structure.json_unquote": {
       "name": "解析 JSON 字符串",
-      "description": "将 JSON 字符串字面量还原为纯文本，包括双重编码的 JSON。"
+      "description": "将 JSON 字符串字面量还原为纯文本，包括双重编码的 JSON。",
+      "keywords": [
+        "反转义",
+        "字符串",
+        "去掉引号"
+      ]
     },
     "structure.yaml_to_json": {
       "name": "YAML 转 JSON",
       "description": "将单个 YAML 文档转换为 JSON。",
+      "keywords": [
+        "转换"
+      ],
       "params": {
         "indent": {
           "label": "缩进",
@@ -74,6 +102,11 @@
     "structure.csv_to_json": {
       "name": "CSV 转 JSON",
       "description": "将 CSV 或 TSV 行转换为 JSON；值保持为文本。",
+      "keywords": [
+        "电子表格",
+        "表格",
+        "转换"
+      ],
       "params": {
         "header": {
           "label": "首行为标题行"
@@ -92,6 +125,11 @@
     "structure.xml_format": {
       "name": "格式化 XML",
       "description": "为 XML 元素添加缩进而不改动文本；从不加载外部实体。",
+      "keywords": [
+        "格式化",
+        "缩进",
+        "美化"
+      ],
       "params": {
         "indent": {
           "label": "缩进",
@@ -115,6 +153,9 @@
     "encode.base64_encode": {
       "name": "Base64 编码",
       "description": "",
+      "keywords": [
+        "编码"
+      ],
       "params": {
         "variant": {
           "label": "字母表",
@@ -134,6 +175,9 @@
     "encode.base64_decode": {
       "name": "Base64 解码",
       "description": "解码标准或 URL 安全的 Base64，忽略换行、缺失的填充和 data: URI 前缀。",
+      "keywords": [
+        "解码"
+      ],
       "params": {
         "output": {
           "label": "输出",
@@ -147,6 +191,11 @@
     "encode.url_encode": {
       "name": "URL 组件编码",
       "description": "对字母、数字和 - . _ ~ 以外的所有字符进行百分号编码，用于查询值或路径片段。",
+      "keywords": [
+        "百分号编码",
+        "编码",
+        "查询"
+      ],
       "params": {
         "space": {
           "label": "空格编码为",
@@ -159,11 +208,21 @@
     },
     "encode.url_encode_full": {
       "name": "完整 URL 编码",
-      "description": "只编码 URL 中不允许的字符，保留其结构和已有的 %XX 序列。"
+      "description": "只编码 URL 中不允许的字符，保留其结构和已有的 %XX 序列。",
+      "keywords": [
+        "链接",
+        "百分号编码",
+        "网址"
+      ]
     },
     "encode.url_decode": {
       "name": "URL 解码",
       "description": "解码 %XX 序列，并指出格式错误序列的位置。",
+      "keywords": [
+        "解码",
+        "百分号编码",
+        "链接"
+      ],
       "params": {
         "plus_as_space": {
           "label": "将 + 视为空格"
@@ -195,11 +254,21 @@
     },
     "encode.hex_decode": {
       "name": "十六进制解码",
-      "description": "将十六进制数字还原为文本，忽略空格和 0x 前缀。"
+      "description": "将十六进制数字还原为文本，忽略空格和 0x 前缀。",
+      "keywords": [
+        "十六进制",
+        "字节",
+        "解码"
+      ]
     },
     "encode.html_encode": {
       "name": "HTML 实体编码",
       "description": "将 & < > \" ' 替换为 HTML 实体，并可选择把所有非 ASCII 字符替换为数字引用。",
+      "keywords": [
+        "实体",
+        "转义",
+        "特殊字符"
+      ],
       "params": {
         "scope": {
           "label": "要编码的字符",
@@ -212,19 +281,39 @@
     },
     "encode.html_decode": {
       "name": "HTML 实体解码",
-      "description": "解码所有 HTML5 命名实体和数字引用；未知实体保持原样。"
+      "description": "解码所有 HTML5 命名实体和数字引用；未知实体保持原样。",
+      "keywords": [
+        "实体",
+        "反转义",
+        "解码"
+      ]
     },
     "encode.backslash_escape": {
       "name": "反斜杠转义",
-      "description": "按 C 和 JSON 风格转义反斜杠、双引号、换行、制表符和控制字符。"
+      "description": "按 C 和 JSON 风格转义反斜杠、双引号、换行、制表符和控制字符。",
+      "keywords": [
+        "转义",
+        "反斜杠",
+        "字符串"
+      ]
     },
     "encode.backslash_unescape": {
       "name": "反斜杠反转义",
-      "description": "将 \\n、\\t、\\\"、\\uXXXX、\\xXX 等转义还原为字符；未知转义保持原样并给出警告。"
+      "description": "将 \\n、\\t、\\\"、\\uXXXX、\\xXX 等转义还原为字符；未知转义保持原样并给出警告。",
+      "keywords": [
+        "反转义",
+        "反斜杠",
+        "字符串"
+      ]
     },
     "encode.unicode_escape": {
       "name": "Unicode 转义",
       "description": "将每个非 ASCII 字符写成 \\uXXXX 转义。",
+      "keywords": [
+        "转义",
+        "码位",
+        "特殊字符"
+      ],
       "params": {
         "astral": {
           "label": "U+FFFF 以上的字符",
@@ -237,7 +326,12 @@
     },
     "encode.unicode_unescape": {
       "name": "Unicode 反转义",
-      "description": "将 \\uXXXX 和 \\u{...} 转义还原为字符，其他文本保持不变。"
+      "description": "将 \\uXXXX 和 \\u{...} 转义还原为字符，其他文本保持不变。",
+      "keywords": [
+        "反转义",
+        "码位",
+        "特殊字符"
+      ]
     }
   },
   "case": {
@@ -276,6 +370,11 @@
     "case.title": {
       "name": "标题格式",
       "description": "将单词首字母大写；标题样式会让短词保持小写。",
+      "keywords": [
+        "首字母大写",
+        "标题",
+        "大标题"
+      ],
       "params": {
         "style": {
           "label": "样式",
@@ -370,7 +469,12 @@
     },
     "case.swap": {
       "name": "大小写互换",
-      "description": ""
+      "description": "",
+      "keywords": [
+        "反转",
+        "大小写",
+        "切换"
+      ]
     }
   },
   "hash": {
@@ -445,6 +549,9 @@
     "hash.crc32": {
       "name": "CRC-32 校验和",
       "description": "使用 ZIP 和 PNG 所用的 IEEE 多项式。 按显示的原样将文本作为 UTF-8 计算哈希，不添加换行。",
+      "keywords": [
+        "校验和"
+      ],
       "params": {
         "output": {
           "label": "输出",
@@ -459,11 +566,21 @@
   "lines": {
     "lines.trim": {
       "name": "去除首尾空白",
-      "description": "删除文本开头和结尾的空格和换行。"
+      "description": "删除文本开头和结尾的空格和换行。",
+      "keywords": [
+        "空格",
+        "修剪",
+        "去除空白"
+      ]
     },
     "lines.trim_each": {
       "name": "去除每行空白",
       "description": "删除每行开头、结尾或两侧的空格。",
+      "keywords": [
+        "行尾空格",
+        "修剪",
+        "每行"
+      ],
       "params": {
         "sides": {
           "label": "位置",
@@ -478,6 +595,11 @@
     "lines.collapse_whitespace": {
       "name": "合并空白",
       "description": "将连续的空格和制表符变为一个空格。",
+      "keywords": [
+        "空格",
+        "制表符",
+        "规范化"
+      ],
       "params": {
         "keep_line_breaks": {
           "label": "保留换行"
@@ -487,6 +609,10 @@
     "lines.remove_empty": {
       "name": "删除空行",
       "description": "",
+      "keywords": [
+        "空行",
+        "删除"
+      ],
       "params": {
         "whitespace_only": {
           "label": "只含空白的行视为空行"
@@ -496,6 +622,11 @@
     "lines.sort": {
       "name": "排序行",
       "description": "按字母、自然、数值或长度对行排序。",
+      "keywords": [
+        "排序",
+        "字母顺序",
+        "升序"
+      ],
       "params": {
         "order": {
           "label": "顺序",
@@ -519,6 +650,11 @@
     "lines.dedupe": {
       "name": "删除重复行",
       "description": "按原顺序保留每行的首次出现。",
+      "keywords": [
+        "重复",
+        "去重",
+        "唯一"
+      ],
       "params": {
         "case_sensitive": {
           "label": "区分大小写"
@@ -530,7 +666,11 @@
     },
     "lines.reverse": {
       "name": "反转行顺序",
-      "description": ""
+      "description": "",
+      "keywords": [
+        "倒序",
+        "翻转"
+      ]
     },
     "lines.join": {
       "name": "合并行",
@@ -560,6 +700,11 @@
     "lines.unwrap": {
       "name": "解除段落换行",
       "description": "连接段落内被强制换行的行，例如从 PDF 复制的文本。",
+      "keywords": [
+        "换行",
+        "段落",
+        "连字符"
+      ],
       "params": {
         "dehyphenate": {
           "label": "合并被连字符拆开的单词"
@@ -569,6 +714,12 @@
     "lines.prefix": {
       "name": "添加行前缀",
       "description": "在每行前添加项目符号、编号、引用符号或自定义文本。",
+      "keywords": [
+        "项目符号",
+        "列表",
+        "编号",
+        "引用"
+      ],
       "params": {
         "style": {
           "label": "样式",
@@ -592,11 +743,23 @@
   "clean": {
     "clean.invisible": {
       "name": "删除不可见字符",
-      "description": "删除零宽字符、双向控制字符和软连字符，并将不换行空格替换为普通空格。"
+      "description": "删除零宽字符、双向控制字符和软连字符，并将不换行空格替换为普通空格。",
+      "keywords": [
+        "不可见字符",
+        "零宽",
+        "隐藏字符",
+        "不换行空格"
+      ]
     },
     "clean.quotes": {
       "name": "拉直引号",
       "description": "将弯引号替换为直引号，并可选择将破折号替换为连字符。",
+      "keywords": [
+        "引号",
+        "智能引号",
+        "直引号",
+        "破折号"
+      ],
       "params": {
         "dashes": {
           "label": "同时拉直破折号"

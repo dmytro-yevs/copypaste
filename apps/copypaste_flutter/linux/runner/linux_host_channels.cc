@@ -766,10 +766,8 @@ FlValue* update_availability() {
                              fl_value_new_string("x86_64"));
 #endif
   } else {
-    fl_value_set_string_take(
-        response, "reason",
-        fl_value_new_string(
-            "Install CopyPaste as a writable AppImage to update it here."));
+    fl_value_set_string_take(response, "reason",
+                             fl_value_new_string("appimage_not_writable"));
   }
   return response;
 }

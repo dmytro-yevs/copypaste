@@ -75,7 +75,8 @@ class MethodChannelAppUpdatePlatform implements AppUpdatePlatform {
     final reason = raw['reason'] as String?;
     if (!available) {
       return AppUpdateAvailability.unavailable(
-        reason ?? AppStrings.current.platformUpdatesUnavailableInstallation,
+        (reason == null ? null : appUpdateCodeText(reason)) ??
+            AppStrings.current.platformUpdatesUnavailableInstallation,
       );
     }
     if (target == AppUpdateTarget.linux) {

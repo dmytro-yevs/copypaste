@@ -88,7 +88,7 @@ bool packagekit_available(std::string* reason) {
   g_autoptr(GDBusConnection) connection =
       g_bus_get_sync(G_BUS_TYPE_SYSTEM, nullptr, &error);
   if (connection == nullptr) {
-    *reason = "The PackageKit system service is unavailable.";
+    *reason = "packagekit_unavailable";
     return false;
   }
   g_autoptr(GVariant) response = g_dbus_connection_call_sync(
@@ -97,12 +97,12 @@ bool packagekit_available(std::string* reason) {
       G_VARIANT_TYPE("(v)"),
       G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, &error);
   if (response == nullptr) {
-    *reason = "The PackageKit system service is unavailable.";
+    *reason = "packagekit_unavailable";
     return false;
   }
   g_autoptr(GVariant) backend_value = g_variant_get_child_value(response, 0);
   if (backend_value == nullptr || !g_variant_is_of_type(backend_value, G_VARIANT_TYPE_VARIANT)) {
-    *reason = "The PackageKit system service returned an invalid package backend.";
+    *reason = "packagekit_unsupported";
     return false;
   }
   g_autoptr(GVariant) backend_unboxed = g_variant_get_variant(backend_value);
@@ -110,7 +110,7 @@ bool packagekit_available(std::string* reason) {
       g_variant_is_of_type(backend_unboxed, G_VARIANT_TYPE_STRING)
       ? g_variant_get_string(backend_unboxed, nullptr) : nullptr;
   if (backend == nullptr || *backend == '\0') {
-    *reason = "The PackageKit system service has no package backend.";
+    *reason = "packagekit_unsupported";
     return false;
   }
   g_clear_error(&error);
@@ -119,12 +119,12 @@ bool packagekit_available(std::string* reason) {
       "Get", g_variant_new("(ss)", kPackageKitInterface, "Roles"),
       G_VARIANT_TYPE("(v)"), G_DBUS_CALL_FLAGS_NONE, 5000, nullptr, &error);
   if (roles_response == nullptr) {
-    *reason = "The PackageKit system service cannot install local packages.";
+    *reason = "packagekit_unsupported";
     return false;
   }
   g_autoptr(GVariant) roles_value = g_variant_get_child_value(roles_response, 0);
   if (roles_value == nullptr || !g_variant_is_of_type(roles_value, G_VARIANT_TYPE_VARIANT)) {
-    *reason = "The PackageKit system service returned invalid package roles.";
+    *reason = "packagekit_unsupported";
     return false;
   }
   g_autoptr(GVariant) roles_unboxed = g_variant_get_variant(roles_value);
@@ -133,7 +133,7 @@ bool packagekit_available(std::string* reason) {
   constexpr guint64 kInstallFilesRole = G_GUINT64_CONSTANT(1) << 10;
   if (roles_unboxed == nullptr || !g_variant_is_of_type(roles_unboxed, G_VARIANT_TYPE_UINT64) ||
       (g_variant_get_uint64(roles_unboxed) & kInstallFilesRole) == 0) {
-    *reason = "The PackageKit backend cannot install local packages.";
+    *reason = "packagekit_unsupported";
     return false;
   }
   return true;
@@ -486,11 +486,11 @@ LinuxPackageInstallation LinuxPackageKit::Detect() const {
   LinuxPackageInstallation installation;
   const char* architecture = compiled_architecture();
   if (architecture == nullptr) {
-    installation.reason = "This Linux architecture cannot update packages.";
+    installation.reason = "architecture_unsupported";
     return installation;
   }
   if (!root_owned_immutable(kMetadataPath) || !executable_has_system_identity()) {
-    installation.reason = "This installation has no trusted package provenance.";
+    installation.reason = "package_provenance_missing";
     return installation;
   }
   gchar* contents = nullptr;
@@ -499,7 +499,7 @@ LinuxPackageInstallation LinuxPackageKit::Detect() const {
   if (!g_file_get_contents(kMetadataPath, &contents, &length, &error) ||
       length > kMaximumMetadataBytes) {
     g_free(contents);
-    installation.reason = "This installation has invalid package provenance.";
+    installation.reason = "package_provenance_invalid";
     return installation;
   }
   installation.kind = package_kind_from_metadata(contents);
@@ -507,7 +507,7 @@ LinuxPackageInstallation LinuxPackageKit::Detect() const {
       !metadata_matches_architecture(contents, architecture)) {
     g_free(contents);
     installation.kind = LinuxPackageKind::kUnavailable;
-    installation.reason = "This installation has invalid package provenance.";
+    installation.reason = "package_provenance_invalid";
     return installation;
   }
   g_free(contents);

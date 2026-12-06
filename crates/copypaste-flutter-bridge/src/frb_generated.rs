@@ -8099,6 +8099,19 @@ impl SseDecode for Option<crate::api::devices::RuntimeSyncStatus> {
     }
 }
 
+impl SseDecode for Option<crate::api::devices::SyncIssueCode> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<crate::api::devices::SyncIssueCode>::sse_decode(
+                deserializer,
+            ));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for Option<crate::api::backup::TextExportSummary> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -9074,10 +9087,8 @@ impl SseDecode for crate::api::settings::RuntimeStorageUsage {
 impl SseDecode for crate::api::devices::RuntimeSyncIssue {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        let mut var_code = <String>::sse_decode(deserializer);
+        let mut var_code = <crate::api::devices::SyncIssueCode>::sse_decode(deserializer);
         let mut var_scope = <String>::sse_decode(deserializer);
-        let mut var_title = <String>::sse_decode(deserializer);
-        let mut var_message = <String>::sse_decode(deserializer);
         let mut var_severity = <String>::sse_decode(deserializer);
         let mut var_blocking = <bool>::sse_decode(deserializer);
         let mut var_pending = <bool>::sse_decode(deserializer);
@@ -9086,8 +9097,6 @@ impl SseDecode for crate::api::devices::RuntimeSyncIssue {
         return crate::api::devices::RuntimeSyncIssue {
             code: var_code,
             scope: var_scope,
-            title: var_title,
-            message: var_message,
             severity: var_severity,
             blocking: var_blocking,
             pending: var_pending,
@@ -9106,7 +9115,8 @@ impl SseDecode for crate::api::devices::RuntimeSyncLogEntry {
         let mut var_error = <Option<String>>::sse_decode(deserializer);
         let mut var_sent = <u64>::sse_decode(deserializer);
         let mut var_received = <u64>::sse_decode(deserializer);
-        let mut var_issueTitle = <Option<String>>::sse_decode(deserializer);
+        let mut var_issueCode =
+            <Option<crate::api::devices::SyncIssueCode>>::sse_decode(deserializer);
         let mut var_issueSeverity = <Option<String>>::sse_decode(deserializer);
         let mut var_resolvedMs = <Option<i64>>::sse_decode(deserializer);
         return crate::api::devices::RuntimeSyncLogEntry {
@@ -9116,7 +9126,7 @@ impl SseDecode for crate::api::devices::RuntimeSyncLogEntry {
             error: var_error,
             sent: var_sent,
             received: var_received,
-            issue_title: var_issueTitle,
+            issue_code: var_issueCode,
             issue_severity: var_issueSeverity,
             resolved_ms: var_resolvedMs,
         };
@@ -9202,6 +9212,41 @@ impl SseDecode for crate::api::device_sync::SyncContentKinds {
             text: var_text,
             images: var_images,
             files: var_files,
+        };
+    }
+}
+
+impl SseDecode for crate::api::devices::SyncIssueCode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::devices::SyncIssueCode::VersionMismatch,
+            1 => crate::api::devices::SyncIssueCode::ConnectionLost,
+            2 => crate::api::devices::SyncIssueCode::SecureChannelInterrupted,
+            3 => crate::api::devices::SyncIssueCode::TimedOut,
+            4 => crate::api::devices::SyncIssueCode::HistoryBusy,
+            5 => crate::api::devices::SyncIssueCode::ResourcesUnavailable,
+            6 => crate::api::devices::SyncIssueCode::HistoryUnavailable,
+            7 => crate::api::devices::SyncIssueCode::StorageFull,
+            8 => crate::api::devices::SyncIssueCode::StoragePermissionDenied,
+            9 => crate::api::devices::SyncIssueCode::HistoryLocked,
+            10 => crate::api::devices::SyncIssueCode::HistoryCorrupt,
+            11 => crate::api::devices::SyncIssueCode::HistoryIncompatible,
+            12 => crate::api::devices::SyncIssueCode::LocalPayloadInvalid,
+            13 => crate::api::devices::SyncIssueCode::EncryptionUnavailable,
+            14 => crate::api::devices::SyncIssueCode::MembershipUnavailable,
+            15 => crate::api::devices::SyncIssueCode::MembershipRejected,
+            16 => crate::api::devices::SyncIssueCode::InvalidPeerData,
+            17 => crate::api::devices::SyncIssueCode::ProtocolLimit,
+            18 => crate::api::devices::SyncIssueCode::LocalProtocolError,
+            19 => crate::api::devices::SyncIssueCode::ItemsTooLarge,
+            20 => crate::api::devices::SyncIssueCode::ItemsUnavailable,
+            21 => crate::api::devices::SyncIssueCode::ItemsRejected,
+            22 => crate::api::devices::SyncIssueCode::ClockSkew,
+            23 => crate::api::devices::SyncIssueCode::MorePending,
+            24 => crate::api::devices::SyncIssueCode::UnknownFailure,
+            _ => unreachable!("Invalid variant for SyncIssueCode: {}", inner),
         };
     }
 }
@@ -12731,8 +12776,6 @@ impl flutter_rust_bridge::IntoDart for crate::api::devices::RuntimeSyncIssue {
         [
             self.code.into_into_dart().into_dart(),
             self.scope.into_into_dart().into_dart(),
-            self.title.into_into_dart().into_dart(),
-            self.message.into_into_dart().into_dart(),
             self.severity.into_into_dart().into_dart(),
             self.blocking.into_into_dart().into_dart(),
             self.pending.into_into_dart().into_dart(),
@@ -12763,7 +12806,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::devices::RuntimeSyncLogEntry 
             self.error.into_into_dart().into_dart(),
             self.sent.into_into_dart().into_dart(),
             self.received.into_into_dart().into_dart(),
-            self.issue_title.into_into_dart().into_dart(),
+            self.issue_code.into_into_dart().into_dart(),
             self.issue_severity.into_into_dart().into_dart(),
             self.resolved_ms.into_into_dart().into_dart(),
         ]
@@ -12894,6 +12937,50 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::device_sync::SyncContentKinds
     for crate::api::device_sync::SyncContentKinds
 {
     fn into_into_dart(self) -> crate::api::device_sync::SyncContentKinds {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::devices::SyncIssueCode {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::VersionMismatch => 0.into_dart(),
+            Self::ConnectionLost => 1.into_dart(),
+            Self::SecureChannelInterrupted => 2.into_dart(),
+            Self::TimedOut => 3.into_dart(),
+            Self::HistoryBusy => 4.into_dart(),
+            Self::ResourcesUnavailable => 5.into_dart(),
+            Self::HistoryUnavailable => 6.into_dart(),
+            Self::StorageFull => 7.into_dart(),
+            Self::StoragePermissionDenied => 8.into_dart(),
+            Self::HistoryLocked => 9.into_dart(),
+            Self::HistoryCorrupt => 10.into_dart(),
+            Self::HistoryIncompatible => 11.into_dart(),
+            Self::LocalPayloadInvalid => 12.into_dart(),
+            Self::EncryptionUnavailable => 13.into_dart(),
+            Self::MembershipUnavailable => 14.into_dart(),
+            Self::MembershipRejected => 15.into_dart(),
+            Self::InvalidPeerData => 16.into_dart(),
+            Self::ProtocolLimit => 17.into_dart(),
+            Self::LocalProtocolError => 18.into_dart(),
+            Self::ItemsTooLarge => 19.into_dart(),
+            Self::ItemsUnavailable => 20.into_dart(),
+            Self::ItemsRejected => 21.into_dart(),
+            Self::ClockSkew => 22.into_dart(),
+            Self::MorePending => 23.into_dart(),
+            Self::UnknownFailure => 24.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::devices::SyncIssueCode
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::devices::SyncIssueCode>
+    for crate::api::devices::SyncIssueCode
+{
+    fn into_into_dart(self) -> crate::api::devices::SyncIssueCode {
         self
     }
 }
@@ -15165,6 +15252,16 @@ impl SseEncode for Option<crate::api::devices::RuntimeSyncStatus> {
     }
 }
 
+impl SseEncode for Option<crate::api::devices::SyncIssueCode> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <crate::api::devices::SyncIssueCode>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for Option<crate::api::backup::TextExportSummary> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -15921,10 +16018,8 @@ impl SseEncode for crate::api::settings::RuntimeStorageUsage {
 impl SseEncode for crate::api::devices::RuntimeSyncIssue {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        <String>::sse_encode(self.code, serializer);
+        <crate::api::devices::SyncIssueCode>::sse_encode(self.code, serializer);
         <String>::sse_encode(self.scope, serializer);
-        <String>::sse_encode(self.title, serializer);
-        <String>::sse_encode(self.message, serializer);
         <String>::sse_encode(self.severity, serializer);
         <bool>::sse_encode(self.blocking, serializer);
         <bool>::sse_encode(self.pending, serializer);
@@ -15942,7 +16037,7 @@ impl SseEncode for crate::api::devices::RuntimeSyncLogEntry {
         <Option<String>>::sse_encode(self.error, serializer);
         <u64>::sse_encode(self.sent, serializer);
         <u64>::sse_encode(self.received, serializer);
-        <Option<String>>::sse_encode(self.issue_title, serializer);
+        <Option<crate::api::devices::SyncIssueCode>>::sse_encode(self.issue_code, serializer);
         <Option<String>>::sse_encode(self.issue_severity, serializer);
         <Option<i64>>::sse_encode(self.resolved_ms, serializer);
     }
@@ -15996,6 +16091,45 @@ impl SseEncode for crate::api::device_sync::SyncContentKinds {
         <bool>::sse_encode(self.text, serializer);
         <bool>::sse_encode(self.images, serializer);
         <bool>::sse_encode(self.files, serializer);
+    }
+}
+
+impl SseEncode for crate::api::devices::SyncIssueCode {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::devices::SyncIssueCode::VersionMismatch => 0,
+                crate::api::devices::SyncIssueCode::ConnectionLost => 1,
+                crate::api::devices::SyncIssueCode::SecureChannelInterrupted => 2,
+                crate::api::devices::SyncIssueCode::TimedOut => 3,
+                crate::api::devices::SyncIssueCode::HistoryBusy => 4,
+                crate::api::devices::SyncIssueCode::ResourcesUnavailable => 5,
+                crate::api::devices::SyncIssueCode::HistoryUnavailable => 6,
+                crate::api::devices::SyncIssueCode::StorageFull => 7,
+                crate::api::devices::SyncIssueCode::StoragePermissionDenied => 8,
+                crate::api::devices::SyncIssueCode::HistoryLocked => 9,
+                crate::api::devices::SyncIssueCode::HistoryCorrupt => 10,
+                crate::api::devices::SyncIssueCode::HistoryIncompatible => 11,
+                crate::api::devices::SyncIssueCode::LocalPayloadInvalid => 12,
+                crate::api::devices::SyncIssueCode::EncryptionUnavailable => 13,
+                crate::api::devices::SyncIssueCode::MembershipUnavailable => 14,
+                crate::api::devices::SyncIssueCode::MembershipRejected => 15,
+                crate::api::devices::SyncIssueCode::InvalidPeerData => 16,
+                crate::api::devices::SyncIssueCode::ProtocolLimit => 17,
+                crate::api::devices::SyncIssueCode::LocalProtocolError => 18,
+                crate::api::devices::SyncIssueCode::ItemsTooLarge => 19,
+                crate::api::devices::SyncIssueCode::ItemsUnavailable => 20,
+                crate::api::devices::SyncIssueCode::ItemsRejected => 21,
+                crate::api::devices::SyncIssueCode::ClockSkew => 22,
+                crate::api::devices::SyncIssueCode::MorePending => 23,
+                crate::api::devices::SyncIssueCode::UnknownFailure => 24,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 

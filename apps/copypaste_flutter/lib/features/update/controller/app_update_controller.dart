@@ -446,34 +446,8 @@ class AppUpdateController extends ChangeNotifier {
     }
   }
 
-  String _platformErrorMessage(String code) => switch (code) {
-    'package_invalid' => AppStrings.current.updatePackageInvalid,
-    'signature_invalid' => AppStrings.current.updateSignatureInvalid,
-    'downgrade_refused' => AppStrings.current.updateDowngradeRefused,
-    'homebrew_unavailable' => AppStrings.current.updateHomebrewRequired,
-    'installation_cancelled' => AppStrings.current.updateInstallationCancelled,
-    _blockedCode => AppStrings.current.updateInstallationBlocked,
-    'installation_conflict' => AppStrings.current.updateInstallationConflict,
-    'installation_incompatible' =>
-      AppStrings.current.updateInstallationIncompatible,
-    'installation_storage' => AppStrings.current.updateInstallationStorage,
-    'installation_interrupted' =>
-      AppStrings.current.updateInstallationInterrupted,
-    'installation_busy' => AppStrings.current.updateInstallationBusy,
-    'invalid_arguments' => AppStrings.current.updatePackageDetailsInvalid,
-    'unsupported_installation' =>
-      AppStrings.current.updateLinuxAutomaticUnsupported,
-    'verification_failed' => AppStrings.current.updateIntegrityCheckFailed,
-    'installer_launch_failed' => AppStrings.current.updateInstallerLaunchFailed,
-    'update_busy' => AppStrings.current.updateInstallationBusy,
-    'install_location_translocated' =>
-      AppStrings.current.updateInstallLocationTranslocated,
-    'install_location_unwritable' =>
-      AppStrings.current.updateInstallLocationUnwritable,
-    'replacement_blocked' => AppStrings.current.updateReplacementBlocked,
-    'open_failed' => AppStrings.current.updateReleasePageOpenFailed,
-    _ => AppStrings.current.updateInstallFailed,
-  };
+  String _platformErrorMessage(String code) =>
+      appUpdateCodeText(code) ?? AppStrings.current.updateInstallFailed;
 
   void _fail(String message) {
     if (_disposed) return;
