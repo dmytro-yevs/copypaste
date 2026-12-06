@@ -204,11 +204,20 @@ fn default_location(source: ImportSource) -> Option<PathBuf> {
         ImportSource::Copyq => copyq::locations(&dirs),
         ImportSource::Ecopaste => ecopaste::locations(dirs.data_local_dir()),
     };
-    candidates.into_iter().find(|path| {
-        // A sandboxed manager's container is probed by its top folder, which
-        // macOS lets any app list without asking for access to its data.
-        std::fs::symlink_metadata(path).is_ok()
-    })
+    candidates
+        .into_iter()
+        .find(|path| std::fs::symlink_metadata(probe(path)).is_ok())
+}
+
+/// What detection looks at: a sandboxed macOS manager's container folder
+/// itself, which any app may see, never a file inside it, which would ask
+/// the user for access to another app's data just to list the sources.
+fn probe(path: &Path) -> &Path {
+    path.ancestors()
+        .find(|folder| {
+            folder.parent().and_then(Path::file_name) == Some(std::ffi::OsStr::new("Containers"))
+        })
+        .unwrap_or(path)
 }
 
 /// Milliseconds from seconds since 2001-01-01, the Apple reference date.

@@ -100,7 +100,7 @@ pub fn import_source(
         if run.fatal.is_some() {
             return ControlFlow::Break(());
         }
-        if run.processed % CHUNK_ITEMS == 0 || run.reported.elapsed() >= CHUNK_TIME {
+        if run.processed.is_multiple_of(CHUNK_ITEMS) || run.reported.elapsed() >= CHUNK_TIME {
             run.close_chunk();
             run.reported = Instant::now();
             let processed = run.processed;
