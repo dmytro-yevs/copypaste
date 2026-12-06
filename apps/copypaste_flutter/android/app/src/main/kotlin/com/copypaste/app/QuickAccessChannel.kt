@@ -199,12 +199,12 @@ internal object QueueShareTarget {
         }
     }.getOrDefault(false)
 
-    fun setEnabled(context: Context, enabled: Boolean): Boolean = runCatching {
+    fun setEnabled(context: Context, enable: Boolean): Boolean = runCatching {
         context.packageManager.setComponentEnabledSetting(
             component(context),
-            if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            if (enable) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
             PackageManager.DONT_KILL_APP,
         )
-        enabled(context) == enabled
+        enabled(context) == enable
     }.getOrDefault(false)
 }
