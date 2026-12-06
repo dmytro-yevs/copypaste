@@ -1484,6 +1484,47 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settingsRetentionForever => 'Zachowuj na zawsze';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Nieprzypięte wpisy są usuwane dopiero po przekroczeniu $quota.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Nieprzypięte wpisy są usuwane dopiero po przekroczeniu $quota lub $items.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Limit wpisów';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Maksymalna liczba wpisów w historii.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'wpisy liczba maksimum items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Bez limitu';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString wpisu',
+      many: '$countString wpisów',
+      few: '$countString wpisy',
+      one: '$countString wpis',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Limit miejsca';
 
   @override
@@ -4189,6 +4230,14 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'Nowy limit: $size. Najstarsze nieprzypięte wpisy ponad limit zostaną trwale usunięte.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => 'Zmniejszyć limit wpisów?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Nowy limit: $limit. Najstarsze nieprzypięte wpisy ponad limit zostaną trwale usunięte.';
   }
 
   @override

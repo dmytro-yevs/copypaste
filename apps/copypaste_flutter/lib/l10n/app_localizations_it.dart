@@ -1483,6 +1483,46 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsRetentionForever => 'Conserva per sempre';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Gli elementi non fissati vengono rimossi solo oltre $quota.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Gli elementi non fissati vengono rimossi solo oltre $quota o $items.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Limite di elementi';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Numero massimo di elementi conservati nella cronologia.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'elementi numero massimo items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Nessun limite';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString elementi',
+      many: '$countString elementi',
+      one: '$countString elemento',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Quota di archiviazione';
 
   @override
@@ -4190,6 +4230,15 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'Nuova quota: $size. Gli elementi non fissati più vecchi oltre la quota vengono eliminati definitivamente.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle =>
+      'Ridurre il limite di elementi?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Nuovo limite: $limit. Gli elementi non fissati più vecchi oltre il limite vengono eliminati definitivamente.';
   }
 
   @override

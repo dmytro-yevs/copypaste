@@ -371,6 +371,11 @@ class SettingsController extends ChangeNotifier {
     () => RuntimeSettingsChange(retentionDays: value),
   );
 
+  Future<bool> setHistoryLimit(int value) => _update(
+    SettingsOperation.historyLimit,
+    () => RuntimeSettingsChange(historyLimit: value),
+  );
+
   Future<bool> setStorageQuotaBytes(int value) => _update(
     SettingsOperation.storageQuota,
     () => RuntimeSettingsChange(storageQuotaBytes: value),

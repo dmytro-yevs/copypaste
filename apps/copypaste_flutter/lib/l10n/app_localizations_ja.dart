@@ -1373,6 +1373,43 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsRetentionForever => '無期限に保持';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'ピン留めされていないクリップは $quota を超えたときだけ削除されます。';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'ピン留めされていないクリップは $quota または $items を超えたときだけ削除されます。';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => '件数の上限';
+
+  @override
+  String get settingsHistoryLimitDescription => '履歴に保持するクリップの最大数。';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      '件数 上限 クリップ items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => '上限なし';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 件',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'ストレージの上限';
 
   @override
@@ -3895,6 +3932,14 @@ class AppLocalizationsJa extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return '新しい上限：$size。超えた分は古いピン留めされていないクリップから完全に削除されます。';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => '件数の上限を下げますか？';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return '新しい上限：$limit。超えた分は古いピン留めされていないクリップから完全に削除されます。';
   }
 
   @override

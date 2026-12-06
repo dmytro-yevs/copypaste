@@ -1445,6 +1445,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsRetentionForever => 'Keep forever';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Unpinned clips are removed only past $quota.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Unpinned clips are removed only past $quota or $items.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Item limit';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Maximum number of clips kept in history.';
+
+  @override
+  String get settingsHistoryLimitKeywords => 'items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'No limit';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString clips',
+      one: '1 clip',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Storage quota';
 
   @override
@@ -4060,6 +4098,14 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'New quota: $size. The oldest unpinned clips over it are deleted permanently.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => 'Lower the item limit?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'New limit: $limit. The oldest unpinned clips over it are deleted permanently.';
   }
 
   @override

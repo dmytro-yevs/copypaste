@@ -1329,6 +1329,43 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsRetentionForever => '永久保留';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return '未置顶的剪贴项仅在超过 $quota 时移除。';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return '未置顶的剪贴项仅在超过 $quota 或 $items 时移除。';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => '条目上限';
+
+  @override
+  String get settingsHistoryLimitDescription => '历史记录中保留的剪贴项最大数量。';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      '条目 数量 上限 剪贴项 items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => '无上限';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 个剪贴项',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => '存储配额';
 
   @override
@@ -3779,6 +3816,14 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return '新的配额：$size。超出部分将从最早的未置顶剪贴项开始永久删除。';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => '降低条目上限？';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return '新的上限：$limit。超出部分将从最早的未置顶剪贴项开始永久删除。';
   }
 
   @override

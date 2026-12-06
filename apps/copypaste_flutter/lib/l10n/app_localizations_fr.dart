@@ -1483,6 +1483,46 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsRetentionForever => 'Conserver indéfiniment';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Les éléments non épinglés ne sont supprimés qu’au-delà de $quota.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Les éléments non épinglés ne sont supprimés qu’au-delà de $quota ou $items.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Limite d’éléments';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Nombre maximal d’éléments conservés dans l’historique.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'éléments nombre maximum items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Aucune limite';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString éléments',
+      many: '$countString éléments',
+      one: '$countString élément',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Quota de stockage';
 
   @override
@@ -4191,6 +4231,15 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'Nouveau quota : $size. Les plus anciens éléments non épinglés au-delà sont supprimés définitivement.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle =>
+      'Réduire la limite d’éléments ?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Nouvelle limite : $limit. Les plus anciens éléments non épinglés au-delà sont supprimés définitivement.';
   }
 
   @override

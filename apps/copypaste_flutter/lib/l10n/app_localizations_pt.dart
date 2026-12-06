@@ -1478,6 +1478,46 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsRetentionForever => 'Manter para sempre';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Os clipes não fixados só são removidos além de $quota.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Os clipes não fixados só são removidos além de $quota ou $items.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Limite de clipes';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Número máximo de clipes mantidos no histórico.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'clipes quantidade máximo items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Sem limite';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString clipes',
+      many: '$countString clipes',
+      one: '$countString clipe',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Cota de armazenamento';
 
   @override
@@ -4177,6 +4217,14 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'Nova cota: $size. Os clipes não fixados mais antigos além dela são excluídos permanentemente.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => 'Reduzir o limite de clipes?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Novo limite: $limit. Os clipes não fixados mais antigos além dele são excluídos permanentemente.';
   }
 
   @override

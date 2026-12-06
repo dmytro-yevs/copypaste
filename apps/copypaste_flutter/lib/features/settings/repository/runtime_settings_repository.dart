@@ -140,6 +140,7 @@ class RuntimeSettingsRepository
         },
         skipTransient: change.skipTransient,
         retentionDays: change.retentionDays,
+        historyLimit: change.historyLimit,
         storageQuotaBytes: change.storageQuotaBytes == null
             ? null
             : BigInt.from(change.storageQuotaBytes!),
@@ -336,6 +337,7 @@ class RuntimeSettingsRepository
     },
     maxFileSizeBytes: settings.maxFileSizeBytes.toInt(),
     retentionDays: settings.retentionDays,
+    historyLimit: settings.historyLimit,
     storageQuotaBytes: settings.storageQuotaBytes.toInt(),
     skipSecret: settings.skipSecret,
     secretUnlock: switch (settings.secretUnlock) {

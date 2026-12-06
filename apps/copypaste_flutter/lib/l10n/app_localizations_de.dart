@@ -1479,6 +1479,45 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsRetentionForever => 'Für immer behalten';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Nicht angeheftete Einträge werden erst über $quota entfernt.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Nicht angeheftete Einträge werden erst über $quota oder $items entfernt.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Eintragslimit';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Höchstzahl der Einträge im Verlauf.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'Einträge Anzahl Maximum items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Kein Limit';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString Einträge',
+      one: '$countString Eintrag',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Speicherkontingent';
 
   @override
@@ -4166,6 +4205,14 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'Neues Kontingent: $size. Die ältesten nicht angehefteten Einträge darüber werden endgültig gelöscht.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => 'Eintragslimit senken?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Neues Limit: $limit. Die ältesten nicht angehefteten Einträge darüber werden endgültig gelöscht.';
   }
 
   @override

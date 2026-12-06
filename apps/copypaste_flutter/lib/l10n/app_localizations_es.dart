@@ -1478,6 +1478,46 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsRetentionForever => 'Conservar siempre';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Los recortes no fijados solo se eliminan al superar $quota.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Los recortes no fijados solo se eliminan al superar $quota o $items.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Límite de recortes';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Número máximo de recortes en el historial.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'recortes cantidad máximo items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Sin límite';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString recortes',
+      many: '$countString recortes',
+      one: '$countString recorte',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Cuota de almacenamiento';
 
   @override
@@ -4182,6 +4222,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'Nueva cuota: $size. Los recortes no fijados más antiguos que la superen se eliminan para siempre.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle =>
+      '¿Reducir el límite de recortes?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Nuevo límite: $limit. Los recortes no fijados más antiguos que lo superen se eliminan para siempre.';
   }
 
   @override

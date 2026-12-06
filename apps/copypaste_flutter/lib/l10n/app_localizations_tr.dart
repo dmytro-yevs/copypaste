@@ -1459,6 +1459,45 @@ class AppLocalizationsTr extends AppLocalizations {
   String get settingsRetentionForever => 'Süresiz sakla';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Sabitlenmemiş öğeler yalnızca $quota aşılınca kaldırılır.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Sabitlenmemiş öğeler yalnızca $quota veya $items aşılınca kaldırılır.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Öğe sınırı';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Geçmişte tutulacak en fazla öğe sayısı.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'öğe sayı en fazla items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Sınır yok';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString öğe',
+      one: '$countString öğe',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Depolama kotası';
 
   @override
@@ -4094,6 +4133,14 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'Yeni kota: $size. Kotayı aşan en eski sabitlenmemiş öğeler kalıcı olarak silinir.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => 'Öğe sınırı düşürülsün mü?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Yeni sınır: $limit. Sınırı aşan en eski sabitlenmemiş öğeler kalıcı olarak silinir.';
   }
 
   @override

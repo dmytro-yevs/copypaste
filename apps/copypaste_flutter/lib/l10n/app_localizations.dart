@@ -2524,6 +2524,48 @@ abstract class AppLocalizations {
   /// **'Keep forever'**
   String get settingsRetentionForever;
 
+  /// Retention row description while history is kept forever, naming the storage quota that still removes the oldest unpinned clips. quota is a size such as '10 GiB'.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpinned clips are removed only past {quota}.'**
+  String settingsRetentionForeverQuotaHint(String quota);
+
+  /// Retention row description while history is kept forever and an item limit is set. quota is a size such as '10 GiB'; items is a clip count such as '10,000 clips'.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpinned clips are removed only past {quota} or {items}.'**
+  String settingsRetentionForeverLimitsHint(String quota, String items);
+
+  /// Settings row title for the largest number of clips kept in history. Noun.
+  ///
+  /// In en, this message translates to:
+  /// **'Item limit'**
+  String get settingsHistoryLimitTitle;
+
+  /// Description of the item limit setting.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum number of clips kept in history.'**
+  String get settingsHistoryLimitDescription;
+
+  /// Space-separated search keywords that find the item limit setting. Translate each word and keep the English words too.
+  ///
+  /// In en, this message translates to:
+  /// **'items count clips maximum'**
+  String get settingsHistoryLimitKeywords;
+
+  /// Item limit option that keeps every clip.
+  ///
+  /// In en, this message translates to:
+  /// **'No limit'**
+  String get settingsHistoryLimitNone;
+
+  /// Item limit option: keep at most this many clips.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 clip} other{{count} clips}}'**
+  String settingsHistoryLimitItems(int count);
+
   /// Settings row title for the maximum disk space used by history. Noun.
   ///
   /// In en, this message translates to:
@@ -6932,6 +6974,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New quota: {size}. The oldest unpinned clips over it are deleted permanently.'**
   String settingsStorageQuotaConfirmMessage(String size);
+
+  /// Title of the confirmation shown before a lower item limit deletes history.
+  ///
+  /// In en, this message translates to:
+  /// **'Lower the item limit?'**
+  String get settingsHistoryLimitConfirmTitle;
+
+  /// Body of the confirmation shown before a lower item limit deletes history. limit is the chosen count, for example '5,000 clips'.
+  ///
+  /// In en, this message translates to:
+  /// **'New limit: {limit}. The oldest unpinned clips over it are deleted permanently.'**
+  String settingsHistoryLimitConfirmMessage(String limit);
 
   /// Button that confirms a stricter history limit which deletes history.
   ///

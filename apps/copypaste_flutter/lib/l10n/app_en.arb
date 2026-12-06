@@ -1768,6 +1768,56 @@
   "@settingsRetentionForever": {
     "description": "Retention option that never removes history automatically."
   },
+  "settingsRetentionForeverQuotaHint": "Unpinned clips are removed only past {quota}.",
+  "@settingsRetentionForeverQuotaHint": {
+    "description": "Retention row description while history is kept forever, naming the storage quota that still removes the oldest unpinned clips. quota is a size such as '10 GiB'.",
+    "placeholders": {
+      "quota": {
+        "type": "String",
+        "example": "10 GiB"
+      }
+    }
+  },
+  "settingsRetentionForeverLimitsHint": "Unpinned clips are removed only past {quota} or {items}.",
+  "@settingsRetentionForeverLimitsHint": {
+    "description": "Retention row description while history is kept forever and an item limit is set. quota is a size such as '10 GiB'; items is a clip count such as '10,000 clips'.",
+    "placeholders": {
+      "quota": {
+        "type": "String",
+        "example": "10 GiB"
+      },
+      "items": {
+        "type": "String",
+        "example": "10,000 clips"
+      }
+    }
+  },
+  "settingsHistoryLimitTitle": "Item limit",
+  "@settingsHistoryLimitTitle": {
+    "description": "Settings row title for the largest number of clips kept in history. Noun."
+  },
+  "settingsHistoryLimitDescription": "Maximum number of clips kept in history.",
+  "@settingsHistoryLimitDescription": {
+    "description": "Description of the item limit setting."
+  },
+  "settingsHistoryLimitKeywords": "items count clips maximum",
+  "@settingsHistoryLimitKeywords": {
+    "description": "Space-separated search keywords that find the item limit setting. Translate each word and keep the English words too."
+  },
+  "settingsHistoryLimitNone": "No limit",
+  "@settingsHistoryLimitNone": {
+    "description": "Item limit option that keeps every clip."
+  },
+  "settingsHistoryLimitItems": "{count, plural, =1{1 clip} other{{count} clips}}",
+  "@settingsHistoryLimitItems": {
+    "description": "Item limit option: keep at most this many clips.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
   "settingsStorageQuotaTitle": "Storage quota",
   "@settingsStorageQuotaTitle": {
     "description": "Settings row title for the maximum disk space used by history. Noun."
@@ -5054,6 +5104,20 @@
       "size": {
         "type": "String",
         "example": "5 GiB"
+      }
+    }
+  },
+  "settingsHistoryLimitConfirmTitle": "Lower the item limit?",
+  "@settingsHistoryLimitConfirmTitle": {
+    "description": "Title of the confirmation shown before a lower item limit deletes history."
+  },
+  "settingsHistoryLimitConfirmMessage": "New limit: {limit}. The oldest unpinned clips over it are deleted permanently.",
+  "@settingsHistoryLimitConfirmMessage": {
+    "description": "Body of the confirmation shown before a lower item limit deletes history. limit is the chosen count, for example '5,000 clips'.",
+    "placeholders": {
+      "limit": {
+        "type": "String",
+        "example": "5,000 clips"
       }
     }
   },

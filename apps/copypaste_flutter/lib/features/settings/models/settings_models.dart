@@ -15,6 +15,7 @@ enum SettingsOperation {
   secretUnlock,
   skipTransient,
   retention,
+  historyLimit,
   storageQuota,
   maxFileSize,
   excludedApps,
@@ -160,6 +161,7 @@ class RuntimeSettings {
     this.secretUnlock = SecretUnlock.session,
     this.skipTransient = true,
     required this.retentionDays,
+    this.historyLimit = 0,
     required this.storageQuotaBytes,
     required this.excludedAppIds,
     required this.lanVisibility,
@@ -184,6 +186,9 @@ class RuntimeSettings {
   final SecretUnlock secretUnlock;
   final bool skipTransient;
   final int retentionDays;
+
+  /// Items kept before the oldest unpinned go; zero keeps every item.
+  final int historyLimit;
   final int storageQuotaBytes;
   final int maxFileSizeBytes;
   final List<String> excludedAppIds;
@@ -213,6 +218,7 @@ class RuntimeSettingsChange {
     this.secretUnlock,
     this.skipTransient,
     this.retentionDays,
+    this.historyLimit,
     this.storageQuotaBytes,
     this.excludedAppIds,
     this.lanVisibility,
@@ -234,6 +240,7 @@ class RuntimeSettingsChange {
   final SecretUnlock? secretUnlock;
   final bool? skipTransient;
   final int? retentionDays;
+  final int? historyLimit;
   final int? storageQuotaBytes;
   final int? maxFileSizeBytes;
   final List<String>? excludedAppIds;

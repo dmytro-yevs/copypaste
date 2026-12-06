@@ -1370,6 +1370,43 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRetentionForever => '영구 보관';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return '고정되지 않은 클립은 $quota 초과 시에만 제거됩니다.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return '고정되지 않은 클립은 $quota 또는 $items 초과 시에만 제거됩니다.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => '항목 수 제한';
+
+  @override
+  String get settingsHistoryLimitDescription => '기록에 보관할 최대 클립 수입니다.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      '항목 개수 최대 클립 items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => '제한 없음';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString개',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => '저장 공간 할당량';
 
   @override
@@ -3875,6 +3912,14 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return '새 할당량: $size. 초과하면 고정되지 않은 오래된 클립부터 영구 삭제됩니다.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle => '항목 수 제한을 줄이시겠습니까?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return '새 제한: $limit. 초과하면 고정되지 않은 오래된 클립부터 영구 삭제됩니다.';
   }
 
   @override

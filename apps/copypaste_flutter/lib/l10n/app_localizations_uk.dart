@@ -1481,6 +1481,47 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsRetentionForever => 'Зберігати завжди';
 
   @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Незакріплені кліпи вилучаються лише понад $quota.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Незакріплені кліпи вилучаються лише понад $quota або $items.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Обмеження кількості';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Найбільша кількість кліпів в історії.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'кліпи кількість максимум items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Без обмеження';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString кліпу',
+      many: '$countString кліпів',
+      few: '$countString кліпи',
+      one: '$countString кліп',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get settingsStorageQuotaTitle => 'Квота сховища';
 
   @override
@@ -4176,6 +4217,15 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String settingsStorageQuotaConfirmMessage(String size) {
     return 'Нова квота: $size. Найстаріші незакріплені кліпи понад неї буде остаточно видалено.';
+  }
+
+  @override
+  String get settingsHistoryLimitConfirmTitle =>
+      'Зменшити обмеження кількості?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Нове обмеження: $limit. Найстаріші незакріплені кліпи понад нього буде остаточно видалено.';
   }
 
   @override
