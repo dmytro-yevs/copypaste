@@ -442,12 +442,6 @@ pub enum Method {
         password: String,
         passphrase: String,
     },
-    /// Persist a self-hosted URL and anon key, or clear both to use the hosted
-    /// bake. Empty `url` and `anon_key` together restore the hosted default.
-    CloudSetEndpoint {
-        url: String,
-        anon_key: String,
-    },
     /// Forget the account, the tokens and the sync key on this device.
     ///
     /// Persistent, and it keeps the deployment's URL and anon key — those are

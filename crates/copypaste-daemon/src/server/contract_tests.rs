@@ -140,8 +140,7 @@ fn expected(method: &Method) -> Expected {
         | Method::Restore { .. }
         | Method::CloudSyncNow => Expected::Error(ErrorCode::InvalidRequest),
         // Privileged, so refused above; listed so a new method is classified.
-        Method::CloudSetEndpoint { .. }
-        | Method::CloudSignIn { .. }
+        Method::CloudSignIn { .. }
         | Method::CloudSignUp { .. }
         | Method::CloudChangePassphrase { .. } => Expected::Error(ErrorCode::Forbidden),
     }
@@ -303,10 +302,6 @@ fn cases(root: &Path) -> Vec<Method> {
         },
         Method::CloudStatus,
         Method::CloudSyncNow,
-        Method::CloudSetEndpoint {
-            url: "https://example.supabase.co".into(),
-            anon_key: "anon".into(),
-        },
         Method::GetConfig,
         Method::SetConfig {
             patch: copypaste_ipc::ConfigPatch::default(),
@@ -416,7 +411,7 @@ async fn every_method_crosses_the_platform_transport_with_a_typed_outcome() {
     let methods = cases(dir.path());
     assert_eq!(
         methods.len(),
-        70,
+        69,
         "a Method has no contract case, or this count was not bumped with it"
     );
 
