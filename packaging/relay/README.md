@@ -55,7 +55,7 @@ that manage to connect directly send their traffic past it.
    relay**. Paste the address, press **Test**, then **Save**. On Android you can
    scan the QR code instead, and on any device you can open the link.
 8. Devices already paired with that one offer to use the same relay the next
-   time they sync with it: press **Use it** there. You configure the relay
+   time they sync with it: press **Use relay** there. You configure the relay
    once.
 
 To install without questions:

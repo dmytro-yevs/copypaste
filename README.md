@@ -88,3 +88,18 @@ Cloud synchronization continues to follow the configured server retention policy
 - **Semantic Search** finds related clips locally.
 - **SMS Codes** copies verification codes from new Android SMS messages. CopyPaste itself never requests SMS access: only **CopyPaste SMS**, a separate small app from the same release signed with the same key, does.
 - **Supabase Sync** synchronizes encrypted history through your Supabase project.
+
+## Sync across networks
+
+Paired devices on the same network sync directly. Away from home, use one of
+these, all in **Settings → Sync → Away from home**:
+
+- **Your own relay**: a small server you run on a VPS or a Raspberry Pi. One
+  command sets it up with HTTPS; see [packaging/relay](packaging/relay/README.md).
+  Enter it on one device and paired devices offer to use it too.
+- **Cloud module** (Supabase Sync): syncs through your own Supabase project,
+  also when devices are not online at the same time.
+- **Router port mapping**: lets devices connect directly when the router
+  supports UPnP.
+
+CopyPaste runs no relay or sync server of its own.
