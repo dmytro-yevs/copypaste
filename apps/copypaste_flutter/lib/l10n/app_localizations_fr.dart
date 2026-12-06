@@ -3011,7 +3011,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Impossible d’enregistrer la modification de l’étiquette. Utilisez un nom unique de 64 caractères maximum et sélectionnez des éléments épinglés.';
+      'Impossible d’enregistrer la modification de l’étiquette. Utilisez un nom unique de 64 caractères maximum (500 étiquettes au plus) et sélectionnez des éléments épinglés.';
 
   @override
   String get historyTags => 'Étiquettes';
@@ -5302,7 +5302,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get snippetsClipTooLarge =>
-      'Trop volumineux pour être modifié. Cet élément s\'ouvre en lecture seule.';
+      'Plus de 256 Ko : cet élément s\'ouvre en lecture seule.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Continuer';
@@ -6850,6 +6850,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Trop de tentatives. Patientez un instant et réessayez.';
+
+  @override
+  String get errorPairingLimit =>
+      'Jusqu’à 16 appareils peuvent être associés. Retirez-en un d’abord.';
 
   @override
   String devicesSyncFailedWith(String devices) {

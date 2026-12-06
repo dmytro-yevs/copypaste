@@ -2948,7 +2948,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Etiket değişikliği kaydedilemedi. En fazla 64 karakterlik benzersiz bir ad kullanın ve sabitlenmiş öğeleri seçin.';
+      'Etiket değişikliği kaydedilemedi. En fazla 64 karakterlik benzersiz bir ad kullanın (en fazla 500 etiket) ve sabitlenmiş öğeleri seçin.';
 
   @override
   String get historyTags => 'Etiketler';
@@ -5172,7 +5172,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get snippetsClipTooLarge =>
-      'Düzenlemek için çok büyük. Bu öğe salt okunur açılır.';
+      '256 KB\'yi aştığı için bu öğe salt okunur açılır.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Devam et';
@@ -6686,6 +6686,10 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Çok fazla deneme. Biraz bekleyip tekrar deneyin.';
+
+  @override
+  String get errorPairingLimit =>
+      'En fazla 16 cihaz eşlenebilir. Önce birini kaldırın.';
 
   @override
   String devicesSyncFailedWith(String devices) {

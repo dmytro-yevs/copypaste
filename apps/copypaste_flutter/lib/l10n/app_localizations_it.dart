@@ -3008,7 +3008,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Impossibile salvare la modifica del tag. Usa un nome univoco di massimo 64 caratteri e seleziona elementi fissati.';
+      'Impossibile salvare la modifica del tag. Usa un nome univoco di massimo 64 caratteri (al massimo 500 tag) e seleziona elementi fissati.';
 
   @override
   String get historyTags => 'Tag';
@@ -5296,7 +5296,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get snippetsClipTooLarge =>
-      'Troppo grande per essere modificato. Questo elemento si apre in sola lettura.';
+      'Oltre 256 KB: questo elemento si apre in sola lettura.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Continua';
@@ -6832,6 +6832,10 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Troppi tentativi. Attendi un momento e riprova.';
+
+  @override
+  String get errorPairingLimit =>
+      'Si possono associare fino a 16 dispositivi. Rimuovine prima uno.';
 
   @override
   String devicesSyncFailedWith(String devices) {

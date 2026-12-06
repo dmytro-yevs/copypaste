@@ -64,6 +64,7 @@ abstract final class ErrorText {
       'peer_unreachable' => l10n.errorPeerUnreachable,
       'peer_version' => l10n.errorPeerVersion,
       'rate_limited' => l10n.errorRateLimited,
+      'pairing_limit' => l10n.errorPairingLimit,
       _ => null,
     };
   }

@@ -2998,7 +2998,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Die Tag-Änderung konnte nicht gespeichert werden. Einen eindeutigen Namen mit bis zu 64 Zeichen verwenden und angeheftete Einträge auswählen.';
+      'Die Tag-Änderung konnte nicht gespeichert werden. Einen eindeutigen Namen mit bis zu 64 Zeichen verwenden (höchstens 500 Tags) und angeheftete Einträge auswählen.';
 
   @override
   String get historyTags => 'Tags';
@@ -5270,7 +5270,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get snippetsClipTooLarge =>
-      'Zu groß zum Bearbeiten. Dieser Clip wird schreibgeschützt geöffnet.';
+      'Über 256 KB, daher wird dieser Clip schreibgeschützt geöffnet.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Fortfahren';
@@ -6817,6 +6817,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Zu viele Versuche. Warte kurz und versuche es erneut.';
+
+  @override
+  String get errorPairingLimit =>
+      'Bis zu 16 Geräte können gekoppelt sein. Zuerst eines entfernen.';
 
   @override
   String devicesSyncFailedWith(String devices) {

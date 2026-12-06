@@ -2776,7 +2776,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      '태그 변경 사항을 저장할 수 없습니다. 64자 이하의 고유한 이름을 사용하고 고정된 클립을 선택하십시오.';
+      '태그 변경 사항을 저장할 수 없습니다. 64자 이하의 고유한 이름을 사용하고(태그는 최대 500개) 고정된 클립을 선택하십시오.';
 
   @override
   String get historyTags => '태그';
@@ -4901,7 +4901,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickAccessWidgetKeywords => '홈 화면 위젯 런처 최근';
 
   @override
-  String get snippetsClipTooLarge => '너무 커서 편집할 수 없습니다. 이 클립은 읽기 전용으로 열립니다.';
+  String get snippetsClipTooLarge => '256KB를 넘어 이 클립은 읽기 전용으로 열립니다.';
 
   @override
   String get snippetsConcealedConfirmAction => '계속';
@@ -6358,6 +6358,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get errorRateLimited => '시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.';
+
+  @override
+  String get errorPairingLimit => '최대 16대의 기기를 페어링할 수 있습니다. 먼저 하나를 제거하세요.';
 
   @override
   String devicesSyncFailedWith(String devices) {

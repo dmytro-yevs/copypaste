@@ -3003,7 +3003,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Não foi possível salvar a alteração da etiqueta. Use um nome exclusivo de até 64 caracteres e selecione clipes fixados.';
+      'Não foi possível salvar a alteração da etiqueta. Use um nome exclusivo de até 64 caracteres (no máximo 500 etiquetas) e selecione clipes fixados.';
 
   @override
   String get historyTags => 'Etiquetas';
@@ -5283,7 +5283,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get snippetsClipTooLarge =>
-      'Grande demais para editar. Este clipe abre somente para leitura.';
+      'Mais de 256 KB, então este clipe abre somente para leitura.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Continuar';
@@ -6824,6 +6824,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Muitas tentativas. Aguarde um momento e tente novamente.';
+
+  @override
+  String get errorPairingLimit =>
+      'É possível parear até 16 dispositivos. Remova um primeiro.';
 
   @override
   String devicesSyncFailedWith(String devices) {

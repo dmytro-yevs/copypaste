@@ -3017,7 +3017,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Nie można zapisać zmiany tagu. Użyj unikalnej nazwy o długości do 64 znaków i wybierz przypięte wpisy.';
+      'Nie można zapisać zmiany tagu. Użyj unikalnej nazwy o długości do 64 znaków (maksymalnie 500 tagów) i wybierz przypięte wpisy.';
 
   @override
   String get historyTags => 'Tagi';
@@ -5296,7 +5296,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get snippetsClipTooLarge =>
-      'Za duży do edycji. Ten wpis otwiera się tylko do odczytu.';
+      'Ponad 256 KB, więc ten wpis otwiera się tylko do odczytu.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Kontynuuj';
@@ -6860,6 +6860,10 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.';
+
+  @override
+  String get errorPairingLimit =>
+      'Można sparować do 16 urządzeń. Najpierw usuń jedno.';
 
   @override
   String devicesSyncFailedWith(String devices) {

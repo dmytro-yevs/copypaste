@@ -3589,7 +3589,7 @@
   "@historyTagsErrorLoad": {
     "description": "Error shown in the tags dialog when the list of tags fails to load."
   },
-  "historyTagsErrorSave": "Couldn't save the tag change. Use a unique name of up to 64 characters and select pinned clips.",
+  "historyTagsErrorSave": "Couldn't save the tag change. Use a unique name of up to 64 characters, up to 500 tags, and select pinned clips.",
   "@historyTagsErrorSave": {
     "description": "Error shown in the tags dialog when creating, renaming, deleting, or assigning a tag fails. Only pinned clips can have tags."
   },
@@ -6492,7 +6492,7 @@
   "@quickAccessWidgetKeywords": {
     "description": "Space-separated search keywords for the widget row; translate and add local synonyms."
   },
-  "snippetsClipTooLarge": "Too large to edit. This clip opens read-only.",
+  "snippetsClipTooLarge": "Over 256 KB, so this clip opens read-only.",
   "@snippetsClipTooLarge": {
     "description": "Notice in the clip editor for clips over 256 KB."
   },
@@ -8262,6 +8262,10 @@
   "errorRateLimited": "Too many attempts. Wait a moment and try again.",
   "@errorRateLimited": {
     "description": "Failure reason: too many attempts in a short time."
+  },
+  "errorPairingLimit": "Up to 16 devices can be paired. Remove one first.",
+  "@errorPairingLimit": {
+    "description": "Error when pairing would exceed the paired-device limit of this device."
   },
   "devicesSyncFailedWith": "Couldn't sync with {devices}.",
   "@devicesSyncFailedWith": {

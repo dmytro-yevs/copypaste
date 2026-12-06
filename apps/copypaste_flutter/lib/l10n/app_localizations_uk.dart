@@ -3015,7 +3015,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Не вдалося зберегти зміну тегу. Використайте унікальну назву до 64 символів і виберіть закріплені кліпи.';
+      'Не вдалося зберегти зміну тегу. Використайте унікальну назву до 64 символів (не більше 500 тегів) і виберіть закріплені кліпи.';
 
   @override
   String get historyTags => 'Теги';
@@ -5282,7 +5282,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get snippetsClipTooLarge =>
-      'Завеликий для редагування. Цей кліп відкривається лише для читання.';
+      'Понад 256 КБ, тому цей кліп відкривається лише для читання.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Продовжити';
@@ -6852,6 +6852,10 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Забагато спроб. Зачекайте трохи й спробуйте ще раз.';
+
+  @override
+  String get errorPairingLimit =>
+      'Можна поєднати до 16 пристроїв. Спершу вилучіть один.';
 
   @override
   String devicesSyncFailedWith(String devices) {

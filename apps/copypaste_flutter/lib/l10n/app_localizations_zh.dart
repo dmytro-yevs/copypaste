@@ -2711,7 +2711,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyTagsErrorLoad => '无法加载标签。请重试。';
 
   @override
-  String get historyTagsErrorSave => '无法保存标签更改。请使用不超过 64 个字符的唯一名称，并选择已置顶的剪贴项。';
+  String get historyTagsErrorSave =>
+      '无法保存标签更改。请使用不超过 64 个字符的唯一名称（最多 500 个标签），并选择已置顶的剪贴项。';
 
   @override
   String get historyTags => '标签';
@@ -4794,7 +4795,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickAccessWidgetKeywords => '主屏幕 小组件 启动器 最近';
 
   @override
-  String get snippetsClipTooLarge => '内容过大，无法编辑。此剪贴项以只读方式打开。';
+  String get snippetsClipTooLarge => '超过 256 KB，此剪贴项以只读方式打开。';
 
   @override
   String get snippetsConcealedConfirmAction => '继续';
@@ -6221,6 +6222,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errorRateLimited => '尝试次数过多。请稍候再试。';
+
+  @override
+  String get errorPairingLimit => '最多可配对 16 台设备。请先移除一台。';
 
   @override
   String devicesSyncFailedWith(String devices) {

@@ -2790,7 +2790,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'タグの変更を保存できませんでした。64 文字以内の重複しない名前を使用し、ピン留めしたクリップを選択してください。';
+      'タグの変更を保存できませんでした。64 文字以内の重複しない名前を使用し（タグは最大 500 個）、ピン留めしたクリップを選択してください。';
 
   @override
   String get historyTags => 'タグ';
@@ -4923,7 +4923,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get quickAccessWidgetKeywords => 'ホーム画面 ウィジェット ランチャー 最近';
 
   @override
-  String get snippetsClipTooLarge => '大きすぎるため編集できません。このクリップは読み取り専用で開きます。';
+  String get snippetsClipTooLarge => '256 KB を超えるため、このクリップは読み取り専用で開きます。';
 
   @override
   String get snippetsConcealedConfirmAction => '続ける';
@@ -6382,6 +6382,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get errorRateLimited => '試行回数が多すぎます。しばらく待ってからもう一度お試しください。';
+
+  @override
+  String get errorPairingLimit => 'ペアリングできるデバイスは最大 16 台です。先に 1 台を削除してください。';
 
   @override
   String devicesSyncFailedWith(String devices) {

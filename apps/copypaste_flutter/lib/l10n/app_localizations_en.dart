@@ -2920,7 +2920,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Couldn\'t save the tag change. Use a unique name of up to 64 characters and select pinned clips.';
+      'Couldn\'t save the tag change. Use a unique name of up to 64 characters, up to 500 tags, and select pinned clips.';
 
   @override
   String get historyTags => 'Tags';
@@ -5141,7 +5141,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get snippetsClipTooLarge =>
-      'Too large to edit. This clip opens read-only.';
+      'Over 256 KB, so this clip opens read-only.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Continue';
@@ -6663,6 +6663,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Too many attempts. Wait a moment and try again.';
+
+  @override
+  String get errorPairingLimit =>
+      'Up to 16 devices can be paired. Remove one first.';
 
   @override
   String devicesSyncFailedWith(String devices) {

@@ -4980,7 +4980,7 @@ abstract class AppLocalizations {
   /// Error shown in the tags dialog when creating, renaming, deleting, or assigning a tag fails. Only pinned clips can have tags.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t save the tag change. Use a unique name of up to 64 characters and select pinned clips.'**
+  /// **'Couldn\'t save the tag change. Use a unique name of up to 64 characters, up to 500 tags, and select pinned clips.'**
   String get historyTagsErrorSave;
 
   /// Noun. Title of the tags dialog, label of the clip details button that opens it, screen reader label of the tag icon in clip metadata, and tag filter label when the selected tag is unknown.
@@ -8664,7 +8664,7 @@ abstract class AppLocalizations {
   /// Notice in the clip editor for clips over 256 KB.
   ///
   /// In en, this message translates to:
-  /// **'Too large to edit. This clip opens read-only.'**
+  /// **'Over 256 KB, so this clip opens read-only.'**
   String get snippetsClipTooLarge;
 
   /// Confirms the in-app owner check on devices without device authentication.
@@ -10748,6 +10748,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many attempts. Wait a moment and try again.'**
   String get errorRateLimited;
+
+  /// Error when pairing would exceed the paired-device limit of this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 16 devices can be paired. Remove one first.'**
+  String get errorPairingLimit;
 
   /// Failure reason when syncing did not finish with some paired devices. {devices} is a comma-separated list of device names.
   ///
