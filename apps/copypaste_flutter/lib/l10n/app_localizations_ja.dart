@@ -3539,7 +3539,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get modulesSmsReady =>
-      'アクセスの準備ができました。新しいコードのコピーを開始するには、SMS Codes を有効にしてください。';
+      'アクセスの準備ができました。新しいコードのコピーを開始するには、SMS コードを有効にしてください。';
 
   @override
   String get modulesSmsAllowAccess =>
@@ -3549,7 +3549,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get modulesSmsNotification => 'SMS の通知';
 
   @override
-  String get modulesSmsNotificationDescription => 'SMS Codes の実行中に必要です';
+  String get modulesSmsNotificationDescription => 'SMS コードの実行中に必要です';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -3716,7 +3716,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get modulesSmsAllowNotifications =>
-      'SMS Codes をバックグラウンドで動作させ続けるには、通知を許可してください。';
+      'SMS コードをバックグラウンドで動作させ続けるには、通知を許可してください。';
 
   @override
   String get modulesSmsNotGranted => 'SMS へのアクセスが許可されませんでした。';

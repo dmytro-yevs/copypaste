@@ -3521,8 +3521,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modulesCloseSmsAccess => 'SMS 접근 권한 닫기';
 
   @override
-  String get modulesSmsReady =>
-      '접근 권한이 준비되었습니다. 새 코드 복사를 시작하려면 SMS Codes를 켜십시오.';
+  String get modulesSmsReady => '접근 권한이 준비되었습니다. 새 코드 복사를 시작하려면 SMS 코드를 켜십시오.';
 
   @override
   String get modulesSmsAllowAccess => '새 SMS 메시지의 코드를 복사하려면 접근을 허용하십시오.';
@@ -3531,7 +3530,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modulesSmsNotification => 'SMS 알림';
 
   @override
-  String get modulesSmsNotificationDescription => 'SMS Codes 실행 중 필요';
+  String get modulesSmsNotificationDescription => 'SMS 코드 실행 중 필요';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -3696,7 +3695,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get modulesSmsAllowNotifications =>
-      'SMS Codes가 백그라운드에서 계속 작동하도록 알림을 허용하십시오.';
+      'SMS 코드가 백그라운드에서 계속 작동하도록 알림을 허용하십시오.';
 
   @override
   String get modulesSmsNotGranted => 'SMS 접근 권한이 부여되지 않았습니다.';

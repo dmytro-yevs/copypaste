@@ -3803,7 +3803,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get modulesSmsReady =>
-      'Dostęp jest gotowy. Włącz moduł SMS Codes, aby zacząć kopiować nowe kody.';
+      'Dostęp jest gotowy. Włącz moduł Kody SMS, aby zacząć kopiować nowe kody.';
 
   @override
   String get modulesSmsAllowAccess =>
@@ -3814,7 +3814,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get modulesSmsNotificationDescription =>
-      'Wymagane podczas działania modułu SMS Codes';
+      'Wymagane podczas działania modułu Kody SMS';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -4001,7 +4001,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get modulesSmsAllowNotifications =>
-      'Zezwól na powiadomienia, aby moduł SMS Codes pozostał aktywny w tle.';
+      'Zezwól na powiadomienia, aby moduł Kody SMS pozostał aktywny w tle.';
 
   @override
   String get modulesSmsNotGranted => 'Nie przyznano dostępu do SMS-ów.';

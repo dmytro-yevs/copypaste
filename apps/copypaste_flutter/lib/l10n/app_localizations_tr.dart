@@ -3720,7 +3720,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modulesSmsReady =>
-      'Erişim hazır. Yeni kodları kopyalamaya başlamak için SMS Codes\'u etkinleştirin.';
+      'Erişim hazır. Yeni kodları kopyalamaya başlamak için SMS kodları modülünü etkinleştirin.';
 
   @override
   String get modulesSmsAllowAccess =>
@@ -3731,7 +3731,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modulesSmsNotificationDescription =>
-      'SMS Codes çalışırken gerekli';
+      'SMS kodları modülü çalışırken gerekli';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -3911,7 +3911,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get modulesSmsAllowNotifications =>
-      'SMS Codes\'un arka planda etkin kalması için bildirimlere izin verin.';
+      'SMS kodları modülünün arka planda etkin kalması için bildirimlere izin verin.';
 
   @override
   String get modulesSmsNotGranted => 'SMS erişimi verilmedi.';
