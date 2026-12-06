@@ -663,7 +663,8 @@ impl GroupState {
             }
         }
         if !pending.is_empty() {
-            tracing::warn!(
+            // Routine while older versions relay rosters without signatures.
+            tracing::debug!(
                 unendorsed = pending.len(),
                 "ignored device admissions no member signed"
             );
