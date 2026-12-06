@@ -2,7 +2,7 @@ import 'package:flutter/widgets.dart' show Characters, IconData;
 import 'package:intl/intl.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' show LucideIcons;
 
-import '../../../l10n/app_localizations.dart';
+import '../../../l10n/l10n.dart';
 import '../../../platform/capture/capture_control_state.dart';
 import '../../content_rules/presentation/rule_messages.dart';
 import '../../devices/devices_gateway.dart' show DeviceSyncPolicy;
@@ -584,7 +584,7 @@ List<TrayMenuEntry> buildTrayMenu(TrayMenuState state, AppLocalizations l10n) {
               in state.skipped.take(trayMaxSkipEntries).indexed)
             TrayMenuItem(
               TrayMenuKeys.skippedSlot(index),
-              label: _joined([
+              label: _joined(l10n, [
                 time(entry.at),
                 entry.sourceApp,
                 l10n.ruleName(entry.ruleName),
@@ -721,7 +721,7 @@ String trayClipLabel(
 ) {
   final captured = time(clip.capturedAt);
   if (clip.masked) {
-    return _joined([l10n.trayRecentSecret, clip.sourceApp, captured]);
+    return _joined(l10n, [l10n.trayRecentSecret, clip.sourceApp, captured]);
   }
   final preview = _singleLine(clip.preview);
   if (level == TrayPreviewLevel.full && preview.isNotEmpty) {
@@ -736,7 +736,7 @@ String trayClipLabel(
     TrayClipKind.file => l10n.historyKindFile,
     TrayClipKind.other => l10n.historyKindOther,
   };
-  return _joined([kind, clip.sourceApp, captured]);
+  return _joined(l10n, [kind, clip.sourceApp, captured]);
 }
 
 final _whitespace = RegExp(r'\s+');
@@ -744,11 +744,12 @@ final _whitespace = RegExp(r'\s+');
 String _singleLine(String? text) =>
     text == null ? '' : text.replaceAll(_whitespace, ' ').trim();
 
-String _joined(List<String?> parts) => parts
-    .whereType<String>()
-    .map((part) => part.trim())
-    .where((part) => part.isNotEmpty)
-    .join(' · ');
+String _joined(AppLocalizations l10n, List<String?> parts) => l10n.joinDetails(
+  parts
+      .whereType<String>()
+      .map((part) => part.trim())
+      .where((part) => part.isNotEmpty),
+);
 
 String Function(DateTime) _timeFormat(String localeName) {
   DateFormat format;

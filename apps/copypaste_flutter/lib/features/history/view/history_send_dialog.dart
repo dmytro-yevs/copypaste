@@ -55,7 +55,7 @@ Future<void> showHistorySendDialog(
     AppToast.show(
       context,
       title: strings.historySentTitle,
-      message: answered.map((result) => result.name).join(', '),
+      message: strings.joinList(answered.map((result) => result.name)),
       tone: AppToastTone.success,
     );
     return;

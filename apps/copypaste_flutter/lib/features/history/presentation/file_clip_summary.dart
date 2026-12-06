@@ -99,7 +99,7 @@ class FileClipSummary extends StatelessWidget {
           children: [
             Flexible(
               child: Text(
-                names.take(visibleMemberNames).join(', '),
+                context.l10n.joinList(names.take(visibleMemberNames)),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 softWrap: false,

@@ -342,11 +342,11 @@ class _DiagnosticsSettingsViewState extends State<DiagnosticsSettingsView> {
                 Text(entry.message).small(),
                 const Gap(AppSpacing.xs),
                 Text(
-                  [
+                  context.l10n.joinDetails([
                     formatSystemTimestamp(context, entry.at),
                     if (_includesDaemon) _sourceLabel(context, entry.source),
                     entry.target,
-                  ].join(' · '),
+                  ]),
                 ).xSmall().muted(),
               ],
             ),

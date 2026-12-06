@@ -38,10 +38,10 @@ class StepProgress extends StatelessWidget {
     return Semantics(
       container: true,
       liveRegion: true,
-      label: [
+      label: l10n.joinList([
         ?semanticLabel,
         l10n.sharedStepSemantics(named + 1, steps.length, steps[named]),
-      ].join(', '),
+      ]),
       value: failure,
       child: ExcludeSemantics(
         child: Column(
