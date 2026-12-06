@@ -795,6 +795,7 @@ dependencies = [
  "copypaste-ipc",
  "copypaste-payload",
  "copypaste-process",
+ "copypaste-seal",
  "copypaste-sync-model",
  "core-foundation",
  "criterion",
@@ -1161,6 +1162,16 @@ dependencies = [
  "tracing",
  "tracing-appender",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "copypaste-seal"
+version = "0.1.7"
+dependencies = [
+ "argon2",
+ "chacha20poly1305 0.10.1",
+ "rand 0.8.7",
+ "zeroize",
 ]
 
 [[package]]

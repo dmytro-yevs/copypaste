@@ -14,6 +14,7 @@ copypaste-clock = { path = "../copypaste-clock" }
 # way only: `copypaste-ipc` must never depend on this crate, because the CLI
 # depends on it and must not be able to open a database.
 copypaste-ipc = { path = "../copypaste-ipc" }
+copypaste-seal = { path = "../copypaste-seal" }
 # The sync model: item versions, `merge_decision` — the one comparator both
 # transports apply (manifest 05 INV-C2) — and the `SyncSource` contract this
 # crate implements. `copypaste-p2p` drives the same contract from the same
