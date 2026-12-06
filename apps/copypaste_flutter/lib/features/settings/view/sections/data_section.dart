@@ -462,8 +462,9 @@ class DataSettingsSection extends BuiltInSettingsSection {
   }) {
     final percent = fraction == null
         ? null
-        : NumberFormat.percentPattern(context.l10n.localeName)
-              .format((fraction * 100).floor() / 100);
+        : NumberFormat.percentPattern(
+            context.l10n.localeName,
+          ).format((fraction * 100).floor() / 100);
     final button = Button.secondary(
       style: AppTheme.actionButtonStyle(const ButtonStyle.secondary()),
       onPressed: controller.canStart(operation) ? onPressed : null,

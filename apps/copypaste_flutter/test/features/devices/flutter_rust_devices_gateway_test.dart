@@ -268,6 +268,7 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
       lastSeenMs: 10,
       online: false,
       details: _details(),
+      removesWith: const [],
     ),
   ];
 
