@@ -57,13 +57,13 @@ class CompanionCaptureContractTest {
     }
 
     @Test
+    @Suppress("DEPRECATION")
     fun aCompanionSignedWithAnotherKeyIsNotTrusted() {
         val companion = AccessCompanion.packageName(app)
         assertFalse(AccessCompanion.installed(app))
         shadowOf(app.packageManager).installPackage(PackageInfo().apply {
             packageName = companion
             applicationInfo = ApplicationInfo().apply { packageName = companion }
-            @Suppress("DEPRECATION")
             signatures = arrayOf(Signature("0102"))
         })
         assertFalse(AccessCompanion.installed(app))
