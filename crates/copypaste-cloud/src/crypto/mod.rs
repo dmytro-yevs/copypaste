@@ -85,7 +85,8 @@ mod testkit;
 pub use error::CloudCryptoError;
 pub use handle::CloudCrypto;
 pub use key::{
-    derive_sync_key, SyncKey, ARGON2_M_COST_KIB, ARGON2_P_COST, ARGON2_T_COST, KEY_LEN,
+    check_new_passphrase, derive_sync_key, derive_sync_key_with, key_check, verifies_key_check,
+    Kdf, PassphraseProblem, SyncKey, ARGON2_M_COST_KIB, ARGON2_P_COST, ARGON2_T_COST, KEY_LEN,
     MIN_PASSPHRASE_CHARS,
 };
 pub use row::{decrypt_row, encrypt_row, NONCE_LEN, TAG_LEN};

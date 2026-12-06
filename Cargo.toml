@@ -102,6 +102,10 @@ rustls = { version = "0.23", default-features = false, features = ["ring", "std"
 igd-next = { version = "0.18", default-features = false, features = ["aio_tokio"] }
 # Passphrase -> sync key. The server must never be able to derive it.
 argon2 = "0.5"
+# Strength estimate for a new sync passphrase. Its common-password list is a
+# static table; zxcvbn would keep several MiB of dictionaries allocated for the
+# life of the process after one check.
+passwords = { version = "3.1", default-features = false, features = ["common-password"] }
 base64 = "0.22"
 # Image previews use image-rs rather than asking a WebView to decode an
 # unbounded clipboard payload. PNG and TIFF are the formats our capture ports
