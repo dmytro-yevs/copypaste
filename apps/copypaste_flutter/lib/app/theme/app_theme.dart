@@ -637,7 +637,34 @@ abstract final class AppTheme {
             padding: (context, states, value) => value.subtract(
               const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
             ),
+            decoration: selected ? rowSelectionDecoration : null,
           );
+
+  // The neutral selection of a list row. Its fill keeps row text, muted
+  // text included, at 4.5:1 or more, and its outline keeps 3:1 or more
+  // against the fill and against the list around it.
+  static const _lightSelectionFill = Color(0xFFE6E6E6);
+  static const _lightSelectionOutline = Color(0xFF7D7D7D);
+  static const _darkSelectionFill = Color(0xFF333333);
+  static const _darkSelectionOutline = Color(0xFF828282);
+  static const rowSelectionOutlineWidth = 1.5;
+
+  /// The selected row of a list, the same in History and Quick Paste.
+  static Decoration rowSelectionDecoration(
+    BuildContext context,
+    Set<WidgetState> states,
+    Decoration value,
+  ) {
+    if (value is! BoxDecoration) return value;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return value.copyWith(
+      color: dark ? _darkSelectionFill : _lightSelectionFill,
+      border: Border.all(
+        color: dark ? _darkSelectionOutline : _lightSelectionOutline,
+        width: rowSelectionOutlineWidth,
+      ),
+    );
+  }
 
   static AbstractButtonStyle historyDragHandleStyle({
     required bool dragging,
@@ -850,11 +877,11 @@ abstract final class AppTheme {
           ),
       decoration: (context, states, value) {
         if (value is! BoxDecoration) return value;
-        return value.copyWith(
+        final row = value.copyWith(
           border: const Border.fromBorderSide(BorderSide.none),
-          color: selected ? Theme.of(context).colorScheme.accent : value.color,
           borderRadius: const BorderRadius.all(Radius.circular(AppRadius.sm)),
         );
+        return selected ? rowSelectionDecoration(context, states, row) : row;
       },
     );
   }
