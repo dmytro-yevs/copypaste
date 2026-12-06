@@ -191,9 +191,7 @@ impl CaptureAdmission {
         let excluded = &config.excluded_app_bundle_ids;
         match (kind, source) {
             (CaptureKind::Explicit | CaptureKind::ModuleEvent, _) => true,
-            (CaptureKind::Attributed, Some(source)) => {
-                !excluded.iter().any(|id| *id == source.bundle_id)
-            }
+            (CaptureKind::Attributed, Some(source)) => !excluded.contains(&source.bundle_id),
             (CaptureKind::Implicit | CaptureKind::Attributed, _) => excluded.is_empty(),
         }
     }
