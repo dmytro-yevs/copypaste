@@ -125,6 +125,63 @@ void main() {
     controller.dispose();
   });
 
+  test(
+    'a window paste hides the window first and reports outside it',
+    () async {
+      final repository = FakePasteQueueRepository(entries: 2);
+      final host = FakeForegroundPasteHost(calls: repository.calls);
+      final controller = PasteQueueController(
+        repository: repository,
+        pasteHost: host,
+        hideWindow: () async {
+          repository.calls.add('hide');
+          return true;
+        },
+        settle: Duration.zero,
+      );
+      await controller.start();
+      final triggers = <PasteQueueTrigger>[];
+      controller.feedback.listen((event) => triggers.add(event.trigger));
+
+      await controller.pasteNext();
+      await pumpEventQueue();
+
+      expect(repository.calls, [
+        'hide',
+        'deliver:e1',
+        'paste',
+        'confirm:t1:true',
+      ]);
+      expect(triggers, [PasteQueueTrigger.shortcut]);
+      controller.dispose();
+    },
+  );
+
+  test('a window paste copies without hiding while input is blocked', () async {
+    final repository = FakePasteQueueRepository(entries: 2);
+    final host = FakeForegroundPasteHost(
+      calls: repository.calls,
+      accessibility: false,
+    );
+    final controller = PasteQueueController(
+      repository: repository,
+      pasteHost: host,
+      hideWindow: () async {
+        repository.calls.add('hide');
+        return true;
+      },
+      settle: Duration.zero,
+    );
+    await controller.start();
+
+    await controller.pasteNext();
+
+    expect(repository.calls, ['deliver:e1']);
+    expect(repository.statuses, ['pasted', 'pending']);
+    expect(controller.banner, PasteQueueBanner.accessibilityMissing);
+    controller.dispose();
+  });
+
   group('shortcuts', () {
     Future<(PasteQueueShortcutsController, _FakeRegistrar)> start(
       TargetPlatform platform,

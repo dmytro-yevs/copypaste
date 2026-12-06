@@ -1128,6 +1128,9 @@ void quick_paste_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
                                         : shortcut_time;
     success(call, fl_value_new_bool(x11 && spawn_quick_paste(
         x11_quick_paste->focused_window(), activation_time)));
+  } else if (is_method(call, "activatePreviousApp")) {
+    // Hiding the focused window lets the window manager focus the previous one.
+    success(call, fl_value_new_bool(true));
   } else if (is_method(call, "dispose")) {
     success(call, fl_value_new_bool(true));
   } else if (!foreground_input_call(call)) {

@@ -32,7 +32,7 @@ Every row below still needs native verification on macOS, Windows and Android (p
 |---|---|---|---|
 | Start or stop Collecting | Global hotkey (⌃⌘C bound by default); queue drawer from the header action; Quick Paste Queue tab; menu bar row opens the drawer | Hotkey **unbound** by default, with a "Set shortcuts" prompt (decision P2); drawer; Quick Paste Queue tab; tray row opens the drawer | IME Queue tab (Collect); app queue drawer (header action). Tile long-press: not provided (decision A3) |
 | Add specific items | History multi-select and row menu, keeping selection order; Quick Paste Mod+Shift+Q; snippet "Add to queue" | Same as macOS | History (inspector drawer and bulk selection); IME module tab "Add to queue" (the delivered text is queued as a stored copy; a secret one stays masked); text-selection "Add to Paste Queue"; Share sheet (Quick access setting turns this entry off) |
-| Paste next | Global hotkey ⌃⌘V; Quick Paste Queue tab. The main-window drawer only copies (see 7.4) | Hotkey unbound by default; Quick Paste Queue tab | IME "Insert next". **G**: widget "Copy next" (decision P4) is not implemented. Tile "Copy next": Dev (decision A3) |
+| Paste next | Global hotkey ⌃⌘V; Quick Paste Queue tab; main-window drawer, which hides to the tray and pastes into the app used before (copies while Accessibility is missing or when Paste next copies only) | Hotkey unbound by default; Quick Paste Queue tab; main-window drawer, as on macOS (without a tray the window stays and copies) | IME "Insert next"; the app queue drawer copies, since Android has no previous app to paste into. **G**: widget "Copy next" (decision P4) is not implemented. Tile "Copy next": Dev (decision A3) |
 | Paste all | Quick Paste Queue tab; queue drawer | Same | IME Queue tab; app queue drawer |
 | Manage (reorder, edit, remove, Reverse, separator) | Queue drawer and Quick Paste Queue tab | Same | IME Queue tab (drag handles, move actions) and app queue drawer |
 | Floating mini panel | X (decision P3) | X | — |
@@ -371,7 +371,6 @@ Still to measure:
    - IME "Save as snippet" item action;
    - widget "Copy next" (decision P4);
    - Android app and widget "Copy latest from other device" (decision A3).
-2. A native hook that hides the main window and reactivates the previous app, so the main-window queue drawer can paste instead of only copying (I3).
 3. Quick Paste masks only authenticated secrets (`clip.secret`). History also masks clips that a rule marked secret (`HistoryClip.masked`). Aligning the two is a possible follow-up.
 4. Report the target app from the Wayland companions so Quick Paste applies per-app default paste pipelines there (section 4.3).
 5. Decide whether `SnippetOp::SetPreference` (`snippets.require_auth`) should be a privileged operation (section 4.2).

@@ -282,6 +282,16 @@ class MainFlutterWindow: NSWindow {
         result(MacosAccessibility.isTrusted(prompt: false))
       case "requestAccessibility":
         result(MacosAccessibility.isTrusted(prompt: true))
+      case "activatePreviousApp":
+        // The app stays active after its last window hides. Hiding the app
+        // activates the one used before it; leaving the hidden state at once
+        // keeps Quick Paste and the menu bar item able to show windows.
+        self.orderOut(nil)
+        NSApplication.shared.hide(nil)
+        DispatchQueue.main.async {
+          if NSApplication.shared.isHidden { NSApplication.shared.unhideWithoutActivation() }
+        }
+        result(true)
       case "dispose":
         self.quickPastePresentation?.shutdown()
         result(true)
