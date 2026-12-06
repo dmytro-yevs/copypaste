@@ -505,6 +505,7 @@ impl Runtime {
             Method::Transforms { op } => self.transforms(id, op),
             Method::Rules { op } => self.rules(id, op),
             Method::Storage { op } => self.storage(id, op),
+            Method::ImportSources { op } => self.import_sources(id, op, &mut |_| true),
             Method::Watch
             | Method::WatchRuntime
             | Method::WatchEvents { .. }
@@ -562,6 +563,7 @@ impl Runtime {
             Method::BackupStream { dest_path } => self.backup(id, &dest_path, |progress| {
                 emit(Response::ok(id, ResponseData::Progress(progress)))
             }),
+            Method::ImportSources { op } => self.import_sources(id, op, emit),
             method => self.request_blocking(id, method),
         }
     }
@@ -976,7 +978,10 @@ impl Runtime {
                     _ => unreachable!("only fatal import errors can be partial"),
                 }
             }
-            Err(error @ copypaste_core::ImportError::Crypto(_)) => {
+            Err(
+                error @ (copypaste_core::ImportError::Crypto(_)
+                | copypaste_core::ImportError::Source(_)),
+            ) => {
                 tracing::warn!(?error, "import failed to encrypt an item");
                 Response::err(id, ErrorCode::Internal, MSG_ENCRYPT)
             }

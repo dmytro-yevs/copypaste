@@ -509,6 +509,8 @@ pub enum ResponseData {
     SkipLog(Vec<crate::rules::SkipEvent>),
     StorageFootprint(crate::storage::StorageFootprint),
     UpgradeBackups(Vec<crate::storage::UpgradeBackupInfo>),
+    ImportSources(Vec<crate::import_sources::DetectedImportSource>),
+    ImportPreview(crate::import_sources::ImportPreview),
     Empty {},
 }
 

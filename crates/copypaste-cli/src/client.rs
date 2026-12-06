@@ -75,6 +75,23 @@ impl Connection {
     }
 
     async fn call(&mut self, method: Method, deadline: Instant) -> Result<Response, CliError> {
+        let id = self.send(method, deadline).await?;
+        self.receive(id, deadline).await
+    }
+
+    /// The final reply of a streamed request. Each progress frame renews the
+    /// long budget, so a long import is not cut off while it advances.
+    async fn call_streamed(&mut self, method: Method) -> Result<Response, CliError> {
+        let id = self.send(method, Instant::now() + TRANSFER_TIMEOUT).await?;
+        loop {
+            let response = self.receive(id, Instant::now() + TRANSFER_TIMEOUT).await?;
+            if !matches!(response.data, Some(ResponseData::Progress(_))) {
+                return Ok(response);
+            }
+        }
+    }
+
+    async fn send(&mut self, method: Method, deadline: Instant) -> Result<u64, CliError> {
         let id = next_id();
         let request = Request {
             id,
@@ -87,7 +104,10 @@ impl Connection {
         before(deadline, self.framed.send(line))
             .await?
             .map_err(|_| CliError::DaemonUnreachable)?;
+        Ok(id)
+    }
 
+    async fn receive(&mut self, id: u64, deadline: Instant) -> Result<Response, CliError> {
         let line = match before(deadline, self.framed.next()).await? {
             Some(Ok(line)) => line,
             // A dropped connection with no reply is the daemon's read-timeout
@@ -175,6 +195,12 @@ where
 /// contract.
 pub async fn request(method: Method) -> Result<Response, CliError> {
     request_at(&socket_path(), method).await
+}
+
+/// Send one streamed request and return its final reply.
+pub async fn request_streamed(method: Method) -> Result<Response, CliError> {
+    let mut connection = Connection::open(&socket_path(), Instant::now() + REQUEST_TIMEOUT).await?;
+    connection.call_streamed(method).await
 }
 
 /// Ask the Windows daemon to stop and prove that its connected process exited.

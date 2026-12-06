@@ -139,6 +139,8 @@ fn variant_tag(data: &ResponseData) -> &'static str {
         ResponseData::SkipLog(_) => "skip_log",
         ResponseData::StorageFootprint(_) => "storage_footprint",
         ResponseData::UpgradeBackups(_) => "upgrade_backups",
+        ResponseData::ImportSources(_) => "import_sources",
+        ResponseData::ImportPreview(_) => "import_preview",
         ResponseData::Empty {} => "empty",
     }
 }
@@ -219,6 +221,8 @@ fn every_response_data_variant_has_a_distinct_round_trip() {
             skipped_duplicate: 1,
             skipped_empty: 1,
             skipped_too_large: 0,
+            skipped_by_rule: 0,
+            skipped_unreadable: 0,
             pins_failed: 1,
         }),
         ResponseData::Backup(BackupData { size_bytes: 3 }),
@@ -350,10 +354,17 @@ fn every_response_data_variant_has_a_distinct_round_trip() {
         }),
         ResponseData::StorageFootprint(Default::default()),
         ResponseData::UpgradeBackups(vec![]),
+        ResponseData::ImportSources(vec![]),
+        ResponseData::ImportPreview(copypaste_ipc::import_sources::ImportPreview {
+            source: copypaste_ipc::import_sources::ImportSource::Maccy,
+            count: 2,
+            oldest_ms: Some(1),
+            newest_ms: None,
+        }),
         ResponseData::Empty {},
     ];
 
-    assert_eq!(variants.len(), 36);
+    assert_eq!(variants.len(), 38);
     for variant in variants {
         assert_tagged_round_trip(variant);
     }
@@ -597,6 +608,18 @@ fn streamed_frames_carry_their_progress_and_only_streamed_methods_stream() {
     assert!(!Method::Export { limit: 0 }.streams_progress());
     assert!(!Method::Backup {
         dest_path: "b".into()
+    }
+    .streams_progress());
+    use copypaste_ipc::import_sources::{ImportSource, ImportSourceOp};
+    assert!(Method::ImportSources {
+        op: ImportSourceOp::Run {
+            source: ImportSource::Ditto,
+            path: None
+        }
+    }
+    .streams_progress());
+    assert!(!Method::ImportSources {
+        op: ImportSourceOp::Detect
     }
     .streams_progress());
 }

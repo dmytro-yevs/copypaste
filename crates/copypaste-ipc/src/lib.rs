@@ -18,6 +18,7 @@ pub use sync_status::{PeerSyncStatus, RelayState, SyncPhase, SyncStatus};
 pub mod error;
 mod file_operations;
 pub mod health;
+pub mod import_sources;
 pub mod limits;
 mod organization;
 pub mod paste_queue;
@@ -521,6 +522,9 @@ pub enum Method {
     Storage {
         op: storage::StorageOp,
     },
+    ImportSources {
+        op: import_sources::ImportSourceOp,
+    },
 
     /// Stop the daemon.
     ///
@@ -581,6 +585,7 @@ impl Method {
             Self::Transforms { op } => Some(op),
             Self::Rules { op } => Some(op),
             Self::Storage { op } => Some(op),
+            Self::ImportSources { op } => Some(op),
             _ => None,
         }
     }
@@ -599,6 +604,10 @@ pub trait OpGates {
     fn is_long_running(&self) -> bool;
     /// Served by the daemon only to the CopyPaste app.
     fn privileged(&self) -> bool;
+    /// Replies with interim frames before its final reply.
+    fn streams_progress(&self) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]
@@ -791,6 +800,8 @@ mod tests {
                 skipped_duplicate: 1,
                 skipped_empty: 2,
                 skipped_too_large: 3,
+                skipped_by_rule: 0,
+                skipped_unreadable: 0,
                 pins_failed: 1,
             }),
         );

@@ -50,6 +50,10 @@ rclip-rtf.workspace = true
 tempfile.workspace = true
 # Content-rule patterns and detectors.
 regex.workspace = true
+# Other clipboard managers' stores: their locations and RFC 3339 dates. Both
+# are already linked through `copypaste-ipc` and `copypaste-runtime`.
+directories.workspace = true
+jiff.workspace = true
 # Synced snippet abbreviation normalization (NFKC, then case folding).
 icu_normalizer.workspace = true
 icu_casemap.workspace = true

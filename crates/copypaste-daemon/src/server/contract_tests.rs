@@ -119,6 +119,9 @@ fn expected(method: &Method) -> Expected {
         Method::Storage { .. } => {
             Expected::Data(|data| matches!(data, ResponseData::StorageFootprint(_)))
         }
+        Method::ImportSources { .. } => {
+            Expected::Data(|data| matches!(data, ResponseData::ImportSources(_)))
+        }
         Method::Clips { .. } => {
             Expected::Data(|data| matches!(data, ResponseData::ClipAnnotations(_)))
         }
@@ -332,6 +335,9 @@ fn cases(root: &Path) -> Vec<Method> {
         Method::Storage {
             op: copypaste_ipc::storage::StorageOp::Footprint,
         },
+        Method::ImportSources {
+            op: copypaste_ipc::import_sources::ImportSourceOp::Detect,
+        },
         Method::Clips {
             op: copypaste_ipc::clips::ClipOp::SetHiddenFromIntegrations {
                 ids: vec!["missing".into()],
@@ -416,7 +422,7 @@ async fn every_method_crosses_the_platform_transport_with_a_typed_outcome() {
     let methods = cases(dir.path());
     assert_eq!(
         methods.len(),
-        70,
+        71,
         "a Method has no contract case, or this count was not bumped with it"
     );
 
