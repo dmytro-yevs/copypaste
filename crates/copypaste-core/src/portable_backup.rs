@@ -391,8 +391,7 @@ pub fn restore(
 ) -> Result<Restored, HistoryError> {
     let mut opened = OpenReader::new(input, &FORMAT, passphrase).map_err(seal_error)?;
     let result = (|| {
-        let header =
-            read_frame(&mut opened, MAX_FRAME_HEADER)?.ok_or(HistoryError::DamagedBackup)?;
+        let header = read_frame(&mut opened, MAX_FRAME_HEADER)?;
         let header: Header =
             serde_json::from_slice(&header).map_err(|_| HistoryError::NotPortableBackup)?;
         if header.format != NAME {
@@ -411,11 +410,15 @@ pub fn restore(
         };
         let mut reported: Option<Instant> = None;
         let mut batch = Batch::default();
-        while let Some(meta) = read_frame(&mut opened, MAX_FRAME_HEADER)? {
+        loop {
+            // A record's header is never empty, so an empty one ends the stream.
+            let meta = read_frame(&mut opened, MAX_FRAME_HEADER)?;
+            if meta.is_empty() {
+                break;
+            }
             let item: SyncItem =
                 serde_json::from_slice(&meta).map_err(|_| HistoryError::DamagedBackup)?;
-            let payload =
-                read_frame(&mut opened, MAX_CONTENT_BYTES)?.ok_or(HistoryError::DamagedBackup)?;
+            let payload = read_frame(&mut opened, MAX_CONTENT_BYTES)?;
             batch.push(item, payload);
             progress.processed += 1;
             progress.total = progress.total.max(progress.processed);
@@ -442,19 +445,13 @@ pub fn restore(
     })
 }
 
-/// Reads one frame; `None` is the empty frame that ends the stream.
-fn read_frame(
-    input: &mut impl Read,
-    limit: usize,
-) -> Result<Option<Zeroizing<Vec<u8>>>, HistoryError> {
+/// Reads one frame, which may be empty.
+fn read_frame(input: &mut impl Read, limit: usize) -> Result<Zeroizing<Vec<u8>>, HistoryError> {
     let mut len = [0_u8; 4];
     input
         .read_exact(&mut len)
         .map_err(|_| HistoryError::DamagedBackup)?;
     let len = u32::from_be_bytes(len) as usize;
-    if len == 0 {
-        return Ok(None);
-    }
     if len > limit {
         return Err(HistoryError::DamagedBackup);
     }
@@ -462,7 +459,7 @@ fn read_frame(
     input
         .read_exact(&mut bytes)
         .map_err(|_| HistoryError::DamagedBackup)?;
-    Ok(Some(bytes))
+    Ok(bytes)
 }
 
 #[derive(Default)]
