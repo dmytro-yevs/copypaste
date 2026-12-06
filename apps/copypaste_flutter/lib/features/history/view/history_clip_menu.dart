@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:copypaste_flutter/l10n/l10n.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../../app/theme/app_icon_frame.dart';
@@ -8,6 +10,7 @@ import '../../../app/theme/app_overlays.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/app_toast.dart';
 import '../../../app/theme/app_tokens.dart';
+import '../../../platform/desktop/desktop_shortcuts.dart';
 import '../../../shared/state_view.dart';
 import '../../content_rules/view/rule_trace_panel.dart';
 import '../../transforms/models/transform_models.dart';
@@ -128,6 +131,33 @@ enum HistoryClipAction {
   };
 }
 
+/// The key that runs [action] on the selected History clip; Quick Paste
+/// uses the same keys for transforming and queueing.
+SingleActivator? historyClipActionShortcut(HistoryClipAction action) =>
+    switch (action) {
+      HistoryClipAction.edit => desktopShortcut(LogicalKeyboardKey.keyE),
+      HistoryClipAction.transform => desktopShortcut(LogicalKeyboardKey.keyT),
+      HistoryClipAction.addToQueue => desktopShortcut(
+        LogicalKeyboardKey.keyQ,
+        shift: true,
+      ),
+      _ => null,
+    };
+
+/// Deletes the selected History clip: ⌘⌫ on macOS, Ctrl+Delete elsewhere,
+/// where plain Delete does the same.
+SingleActivator get historyDeleteShortcut => desktopShortcut(
+  defaultTargetPlatform == TargetPlatform.macOS
+      ? LogicalKeyboardKey.backspace
+      : LogicalKeyboardKey.delete,
+);
+
+/// A menu item's key hint, shown only where the keyboard is the norm.
+Widget? _menuShortcut(SingleActivator? shortcut) =>
+    shortcut == null || !usesDesktopShortcuts
+    ? null
+    : MenuShortcut(activator: shortcut, combiner: const SizedBox.shrink());
+
 /// The feature actions available for [clip], in display order. An action
 /// whose capability the repository lacks is never offered.
 List<HistoryClipAction> historyClipActions(
@@ -151,12 +181,14 @@ List<HistoryClipAction> historyClipActions(
 }
 
 /// Menu entries for [actions]; [keyPrefix] names the surface in their keys.
+/// [showShortcuts] adds the History list's keys, for menus of its rows.
 List<MenuItem> historyClipActionMenuItems(
   BuildContext context, {
   required HistoryController controller,
   required HistoryClip clip,
   required Iterable<HistoryClipAction> actions,
   required String keyPrefix,
+  bool showShortcuts = false,
 }) => [
   for (final action in actions)
     MenuButton(
@@ -173,6 +205,9 @@ List<MenuItem> historyClipActionMenuItems(
         size: AppIconSize.sm,
         child: Icon(action.icon(clip), size: AppIconSize.sm),
       ),
+      trailing: showShortcuts
+          ? _menuShortcut(historyClipActionShortcut(action))
+          : null,
       child: Text(action.label(context, clip)),
     ),
 ];
@@ -193,6 +228,7 @@ List<MenuItem> historyClipMenuItems(
     String label,
     VoidCallback onPressed, {
     Color? color,
+    SingleActivator? shortcut,
   }) => MenuButton(
     key: ValueKey<String>('history-menu-$id-${clip.id}'),
     onPressed: (_) => onPressed(),
@@ -200,6 +236,7 @@ List<MenuItem> historyClipMenuItems(
       size: AppIconSize.sm,
       child: Icon(icon, size: AppIconSize.sm, color: color),
     ),
+    trailing: _menuShortcut(shortcut),
     child: Text(label, style: TextStyle(color: color)),
   );
 
@@ -212,6 +249,7 @@ List<MenuItem> historyClipMenuItems(
         () => unawaited(
           copyHistoryClip(context, controller: controller, clipId: clip.id),
         ),
+        shortcut: desktopShortcut(LogicalKeyboardKey.keyC),
       ),
     if (clip.contentKind.isTextual)
       item(
@@ -265,6 +303,7 @@ List<MenuItem> historyClipMenuItems(
       clip: clip,
       actions: historyClipActions(controller, clip),
       keyPrefix: 'history-menu',
+      showShortcuts: true,
     ),
     ...historyModuleActionMenuItems(
       context,
@@ -274,17 +313,24 @@ List<MenuItem> historyClipMenuItems(
       keyPrefix: 'history-menu',
     ),
     const MenuDivider(),
-    item('delete', LucideIcons.trash2, strings.commonDelete, () {
-      if (!controller.mutations.isDeletePending(clip.id)) {
-        unawaited(
-          showHistoryDeleteDialog(
-            context,
-            controller: controller,
-            clipId: clip.id,
-          ),
-        );
-      }
-    }, color: Theme.of(context).colorScheme.destructive),
+    item(
+      'delete',
+      LucideIcons.trash2,
+      strings.commonDelete,
+      () {
+        if (!controller.mutations.isDeletePending(clip.id)) {
+          unawaited(
+            showHistoryDeleteDialog(
+              context,
+              controller: controller,
+              clipId: clip.id,
+            ),
+          );
+        }
+      },
+      color: Theme.of(context).colorScheme.destructive,
+      shortcut: historyDeleteShortcut,
+    ),
   ];
 }
 

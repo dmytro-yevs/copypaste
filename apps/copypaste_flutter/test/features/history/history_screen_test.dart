@@ -3079,11 +3079,75 @@ void main() {
     expect(controller.selection.selectedId, 'clip-0');
     expect(row('clip-0').top, greaterThanOrEqualTo(viewport.top));
 
-    // In the search field the arrows stay caret keys.
+    // Down in the search field moves to the first result, and the arrows
+    // go on from there.
+    await press(LogicalKeyboardKey.arrowDown, times: 3);
+    expect(controller.selection.selectedId, 'clip-3');
     await tester.tap(find.byType(TextField).first);
     await tester.pump();
     await press(LogicalKeyboardKey.arrowDown);
     expect(controller.selection.selectedId, 'clip-0');
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(controller.selection.selectedId, 'clip-1');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Home, End, the page keys and Delete act on the selection', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _ScreenRepository()
+      ..page = HistoryClipPage(
+        items: [
+          for (var index = 0; index < 30; index++)
+            HistoryClip(
+              id: 'clip-$index',
+              contentType: 'text',
+              preview: 'Clip $index',
+              createdAt: DateTime(2026, 1, 2, 12, 59 - index),
+              pinned: false,
+            ),
+        ],
+      );
+    final controller = HistoryController(
+      repository,
+      confirmSingleDelete: ValueNotifier(false),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('Clip 0'));
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.end);
+    expect(controller.selection.selectedId, 'clip-29');
+    await press(LogicalKeyboardKey.home);
+    expect(controller.selection.selectedId, 'clip-0');
+    await press(LogicalKeyboardKey.pageDown);
+    final paged = int.parse(controller.selection.selectedId!.split('-').last);
+    expect(paged, greaterThan(1));
+    await press(LogicalKeyboardKey.pageUp);
+    expect(controller.selection.selectedId, 'clip-0');
+
+    // Delete removes the row and selects the one that took its place.
+    await press(LogicalKeyboardKey.delete);
+    expect(controller.window.clipById('clip-0'), isNull);
+    expect(controller.selection.selectedId, 'clip-1');
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(repository.deletedIds, ['clip-0']);
     expect(tester.takeException(), isNull);
   });
 

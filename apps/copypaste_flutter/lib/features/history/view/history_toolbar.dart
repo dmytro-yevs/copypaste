@@ -15,6 +15,7 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../../app/theme/app_filter_indicator.dart';
+import '../../../platform/desktop/desktop_shortcuts.dart';
 import 'history_bulk_toolbar.dart';
 import 'history_clip_menu.dart';
 import 'history_date_filter.dart';
@@ -29,11 +30,15 @@ class HistoryToolbar extends StatefulWidget {
     required this.controller,
     required this.searchController,
     this.findRequests,
+    this.onSearchSubmitted,
   });
 
   final HistoryController controller;
   final TextEditingController searchController;
   final ValueNotifier<bool>? findRequests;
+
+  /// Enter in the search field on a desktop: moves to the results.
+  final VoidCallback? onSearchSubmitted;
 
   @override
   State<HistoryToolbar> createState() => _HistoryToolbarState();
@@ -315,8 +320,10 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
       decoration: AppTheme.searchFieldDecoration(context),
       placeholder: Text(context.l10n.historySearch),
       onChanged: _searchChanged,
-      onSubmitted: (value) =>
-          unawaited(widget.controller.searchSuggestions.remember(value)),
+      onSubmitted: (value) {
+        unawaited(widget.controller.searchSuggestions.remember(value));
+        if (usesDesktopShortcuts) widget.onSearchSubmitted?.call();
+      },
       skipInputFeatureFocusTraversal: true,
       features: compact
           ? [
