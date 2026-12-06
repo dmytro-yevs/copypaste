@@ -15,6 +15,8 @@ pub const FILE_BUCKET: &str = "clipboard-files";
 /// One sealed object: padded plaintext, nonce and tag.
 pub const MAX_OBJECT_BYTES: usize = OBJECT_PLAINTEXT_BYTES + 64;
 const OBJECT_TIMEOUT: Duration = Duration::from_secs(120);
+/// The bucket policy's per-account object quota, so one answer names them all.
+const MAX_EXPIRED_NAMES: usize = 512;
 
 #[derive(Debug, thiserror::Error)]
 pub enum StorageError {
@@ -107,6 +109,58 @@ impl SupabaseStorage {
             })
     }
 
+    /// Deletes the account's objects the server holds past the file TTL,
+    /// whichever device uploaded them, and returns how many it named. A
+    /// project without the expiry function (`*_clipboard_files_expiry.sql`)
+    /// answers with an error.
+    pub async fn delete_expired(&self, token: &str, user_id: &str) -> Result<usize, StorageError> {
+        let folder = format!("{user_id}/");
+        let names: Vec<String> = self
+            .expired(token)
+            .await?
+            .into_iter()
+            .filter(|name| name.starts_with(&folder))
+            .collect();
+        self.delete(token, &names).await?;
+        Ok(names.len())
+    }
+
+    async fn expired(&self, token: &str) -> Result<Vec<String>, StorageError> {
+        #[derive(serde::Deserialize)]
+        struct Expired {
+            name: String,
+        }
+        let response = self
+            .request(
+                reqwest::Method::POST,
+                "rest/v1/rpc/expired_clipboard_files",
+                token,
+            )
+            .json(&serde_json::json!({ "max_names": MAX_EXPIRED_NAMES }))
+            .send()
+            .await
+            .map_err(|_| StorageError::Network)?;
+        let status = response.status();
+        if !status.is_success() {
+            return Err(classify(status));
+        }
+        let body = read_capped(response, MAX_EXPIRED_NAMES * 128)
+            .await
+            .map_err(|error| match error {
+                BodyError::TooLarge => StorageError::TooLarge,
+                BodyError::Network(_) => StorageError::Network,
+            })?;
+        let expired: Vec<Expired> =
+            serde_json::from_slice(&body).map_err(|_| StorageError::Refused {
+                status: status.as_u16(),
+            })?;
+        Ok(expired
+            .into_iter()
+            .map(|entry| entry.name)
+            .filter(|name| name.len() <= 128)
+            .collect())
+    }
+
     /// Removes objects; names that are already gone are not an error.
     pub async fn delete(&self, token: &str, paths: &[String]) -> Result<(), StorageError> {
         if paths.is_empty() {
@@ -186,5 +240,35 @@ mod tests {
             storage.download("token", "missing").await,
             Err(StorageError::NotFound)
         ));
+    }
+
+    #[tokio::test]
+    async fn any_device_deletes_the_expired_objects_the_server_names_in_its_folder() {
+        let server = MockServer::start().await;
+        let own = object_path("user-1", "0123456789abcdef0123456789abcdef", 0);
+        Mock::given(method("POST"))
+            .and(path("/rest/v1/rpc/expired_clipboard_files"))
+            .and(header("authorization", "Bearer token"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!([
+                { "name": own },
+                { "name": "user-2/0123456789abcdef0123456789abcdef/00000" },
+            ])))
+            .expect(1)
+            .mount(&server)
+            .await;
+        Mock::given(method("DELETE"))
+            .and(path(format!("/storage/v1/object/{FILE_BUCKET}")))
+            .and(wiremock::matchers::body_json(
+                serde_json::json!({ "prefixes": [own] }),
+            ))
+            .respond_with(ResponseTemplate::new(200))
+            .expect(1)
+            .mount(&server)
+            .await;
+        let storage = SupabaseStorage::with_client(
+            CloudConfig::new_loopback(server.uri(), "anon").unwrap(),
+            HttpClient::default(),
+        );
+        assert_eq!(storage.delete_expired("token", "user-1").await.unwrap(), 1);
     }
 }
