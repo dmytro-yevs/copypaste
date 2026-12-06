@@ -152,6 +152,42 @@ void main() {
     expect(tester.getTopLeft(row).dy, closeTo(y, 1));
   });
 
+  testWidgets('stays at the top when a clip arrives there', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(1000, 600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repo = _PrependingRepository();
+    final controller = HistoryController(repo);
+    addTearDown(controller.dispose);
+    addTearDown(repo.events.close);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    repo.clips.insert(
+      0,
+      HistoryClip(
+        id: 'new',
+        contentType: 'text/plain',
+        preview: 'new',
+        createdAt: DateTime.utc(2026, 1, 1, 0, 0, 1),
+        pinned: false,
+      ),
+    );
+    repo.events.add(HistoryRuntimeEvent.itemsChanged);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final viewport = tester.getRect(find.byType(CustomScrollView).first);
+    final row = tester.getRect(find.byKey(const ValueKey('history-row-new')));
+    expect(row.top, greaterThanOrEqualTo(viewport.top));
+    expect(row.bottom, lessThanOrEqualTo(viewport.bottom));
+  });
+
   testWidgets('renders a rebuilt prefix after history was offstage', (
     tester,
   ) async {
