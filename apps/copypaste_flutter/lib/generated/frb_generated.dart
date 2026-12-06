@@ -5985,6 +5985,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SyncIssueCode dco_decode_box_autoadd_sync_issue_code(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_sync_issue_code(raw);
+  }
+
+  @protected
   TextExportSummary dco_decode_box_autoadd_text_export_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_text_export_summary(raw);
@@ -7276,6 +7282,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SyncIssueCode? dco_decode_opt_box_autoadd_sync_issue_code(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_sync_issue_code(raw);
+  }
+
+  @protected
   TextExportSummary? dco_decode_opt_box_autoadd_text_export_summary(
     dynamic raw,
   ) {
@@ -7913,18 +7925,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   RuntimeSyncIssue dco_decode_runtime_sync_issue(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return RuntimeSyncIssue(
-      code: dco_decode_String(arr[0]),
+      code: dco_decode_sync_issue_code(arr[0]),
       scope: dco_decode_String(arr[1]),
-      title: dco_decode_String(arr[2]),
-      message: dco_decode_String(arr[3]),
-      severity: dco_decode_String(arr[4]),
-      blocking: dco_decode_bool(arr[5]),
-      pending: dco_decode_bool(arr[6]),
-      sinceMs: dco_decode_i_64(arr[7]),
-      count: dco_decode_u_64(arr[8]),
+      severity: dco_decode_String(arr[2]),
+      blocking: dco_decode_bool(arr[3]),
+      pending: dco_decode_bool(arr[4]),
+      sinceMs: dco_decode_i_64(arr[5]),
+      count: dco_decode_u_64(arr[6]),
     );
   }
 
@@ -7941,7 +7951,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       error: dco_decode_opt_String(arr[3]),
       sent: dco_decode_u_64(arr[4]),
       received: dco_decode_u_64(arr[5]),
-      issueTitle: dco_decode_opt_String(arr[6]),
+      issueCode: dco_decode_opt_box_autoadd_sync_issue_code(arr[6]),
       issueSeverity: dco_decode_opt_String(arr[7]),
       resolvedMs: dco_decode_opt_box_autoadd_i_64(arr[8]),
     );
@@ -8016,6 +8026,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       images: dco_decode_bool(arr[1]),
       files: dco_decode_bool(arr[2]),
     );
+  }
+
+  @protected
+  SyncIssueCode dco_decode_sync_issue_code(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return SyncIssueCode.values[raw as int];
   }
 
   @protected
@@ -8797,6 +8813,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_runtime_sync_status(deserializer));
+  }
+
+  @protected
+  SyncIssueCode sse_decode_box_autoadd_sync_issue_code(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_sync_issue_code(deserializer));
   }
 
   @protected
@@ -10639,6 +10663,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SyncIssueCode? sse_decode_opt_box_autoadd_sync_issue_code(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_sync_issue_code(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   TextExportSummary? sse_decode_opt_box_autoadd_text_export_summary(
     SseDeserializer deserializer,
   ) {
@@ -11490,10 +11527,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   @protected
   RuntimeSyncIssue sse_decode_runtime_sync_issue(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    var var_code = sse_decode_String(deserializer);
+    var var_code = sse_decode_sync_issue_code(deserializer);
     var var_scope = sse_decode_String(deserializer);
-    var var_title = sse_decode_String(deserializer);
-    var var_message = sse_decode_String(deserializer);
     var var_severity = sse_decode_String(deserializer);
     var var_blocking = sse_decode_bool(deserializer);
     var var_pending = sse_decode_bool(deserializer);
@@ -11502,8 +11537,6 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     return RuntimeSyncIssue(
       code: var_code,
       scope: var_scope,
-      title: var_title,
-      message: var_message,
       severity: var_severity,
       blocking: var_blocking,
       pending: var_pending,
@@ -11523,7 +11556,9 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_error = sse_decode_opt_String(deserializer);
     var var_sent = sse_decode_u_64(deserializer);
     var var_received = sse_decode_u_64(deserializer);
-    var var_issueTitle = sse_decode_opt_String(deserializer);
+    var var_issueCode = sse_decode_opt_box_autoadd_sync_issue_code(
+      deserializer,
+    );
     var var_issueSeverity = sse_decode_opt_String(deserializer);
     var var_resolvedMs = sse_decode_opt_box_autoadd_i_64(deserializer);
     return RuntimeSyncLogEntry(
@@ -11533,7 +11568,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       error: var_error,
       sent: var_sent,
       received: var_received,
-      issueTitle: var_issueTitle,
+      issueCode: var_issueCode,
       issueSeverity: var_issueSeverity,
       resolvedMs: var_resolvedMs,
     );
@@ -11616,6 +11651,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       images: var_images,
       files: var_files,
     );
+  }
+
+  @protected
+  SyncIssueCode sse_decode_sync_issue_code(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return SyncIssueCode.values[inner];
   }
 
   @protected
@@ -12537,6 +12579,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_runtime_sync_status(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_sync_issue_code(
+    SyncIssueCode self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_sync_issue_code(self, serializer);
   }
 
   @protected
@@ -14144,6 +14195,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_sync_issue_code(
+    SyncIssueCode? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_sync_issue_code(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_opt_box_autoadd_text_export_summary(
     TextExportSummary? self,
     SseSerializer serializer,
@@ -14793,10 +14857,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    sse_encode_String(self.code, serializer);
+    sse_encode_sync_issue_code(self.code, serializer);
     sse_encode_String(self.scope, serializer);
-    sse_encode_String(self.title, serializer);
-    sse_encode_String(self.message, serializer);
     sse_encode_String(self.severity, serializer);
     sse_encode_bool(self.blocking, serializer);
     sse_encode_bool(self.pending, serializer);
@@ -14816,7 +14878,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_String(self.error, serializer);
     sse_encode_u_64(self.sent, serializer);
     sse_encode_u_64(self.received, serializer);
-    sse_encode_opt_String(self.issueTitle, serializer);
+    sse_encode_opt_box_autoadd_sync_issue_code(self.issueCode, serializer);
     sse_encode_opt_String(self.issueSeverity, serializer);
     sse_encode_opt_box_autoadd_i_64(self.resolvedMs, serializer);
   }
@@ -14874,6 +14936,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.text, serializer);
     sse_encode_bool(self.images, serializer);
     sse_encode_bool(self.files, serializer);
+  }
+
+  @protected
+  void sse_encode_sync_issue_code(
+    SyncIssueCode self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
   }
 
   @protected

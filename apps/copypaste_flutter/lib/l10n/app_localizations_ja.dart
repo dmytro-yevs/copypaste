@@ -2393,6 +2393,166 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get syncIssueVersionMismatchTitle => 'バージョンに互換性がありません';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      '両方のデバイスで CopyPaste をアップデートしてください。';
+
+  @override
+  String get syncIssueConnectionLostTitle => '接続が中断されました';
+
+  @override
+  String get syncIssueConnectionLostMessage => '同期の完了前に接続が切れました。';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle => 'セキュリティ保護された接続が中断されました';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage => '暗号化された接続を確認できませんでした。';
+
+  @override
+  String get syncIssueTimedOutTitle => 'デバイスが応答しません';
+
+  @override
+  String get syncIssueTimedOutMessage => 'デバイスが時間内に応答しませんでした。';
+
+  @override
+  String get syncIssueHistoryBusyTitle => '履歴が使用中です';
+
+  @override
+  String get syncIssueHistoryBusyMessage => '履歴が使用中です。同期は自動的に再試行されます。';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'リソースを利用できません';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'このデバイスで同期に必要なリソースを確保できませんでした。';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => '履歴を利用できません';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'このデバイスで履歴を読み取りまたは保存できませんでした。';
+
+  @override
+  String get syncIssueStorageFullTitle => 'ストレージがいっぱいです';
+
+  @override
+  String get syncIssueStorageFullMessage => '同期を続けるには、このデバイスの空き容量を増やしてください。';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle => 'ストレージへのアクセスが拒否されました';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'このデバイスで CopyPaste のストレージへのアクセスを許可し直してください。';
+
+  @override
+  String get syncIssueHistoryLockedTitle => '履歴がロックされています';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      '同期を続けるには、このデバイスの安全なストレージのロックを解除してください。';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => '履歴の整合性に問題があります';
+
+  @override
+  String get syncIssueHistoryCorruptMessage => 'このデバイスで履歴が整合性チェックに失敗しました。';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle => '履歴のバージョンに対応していません';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'この履歴には互換性のある CopyPaste のバージョンが必要です。';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle => '履歴データを開けません';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      '保存されたクリップボードデータを検証または開くことができませんでした。';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => '暗号化を利用できません';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      '安全なストレージでクリップボードデータを暗号化できませんでした。';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle => 'デバイスグループを利用できません';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'ペアリングしたデバイスのグループを読み取りまたは保存できませんでした。';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'デバイスグループが拒否されました';
+
+  @override
+  String get syncIssueMembershipRejectedMessage => 'デバイスグループの更新を確認できませんでした。';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => '無効なデータを受信しました';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage => 'このデバイスからのデータを検証できませんでした。';
+
+  @override
+  String get syncIssueProtocolLimitTitle => '同期の上限を超えました';
+
+  @override
+  String get syncIssueProtocolLimitMessage => 'このデバイスのデータが同期の上限を超えています。';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle => '同期データを準備できません';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'このデバイスでクリップを同期用に準備できませんでした。';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'クリップがサイズ上限を超えています';
+
+  @override
+  String get syncIssueItemsTooLargeMessage => 'これらのクリップは同期のサイズ上限を超えています。';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => '一部のクリップを利用できません';
+
+  @override
+  String get syncIssueItemsUnavailableMessage => '要求した一部のクリップが送信されませんでした。';
+
+  @override
+  String get syncIssueItemsRejectedTitle => '一部のクリップの検証に失敗しました';
+
+  @override
+  String get syncIssueItemsRejectedMessage => '一部のクリップを検証できませんでした。';
+
+  @override
+  String get syncIssueClockSkewTitle => 'デバイスの時刻を確認してください';
+
+  @override
+  String get syncIssueClockSkewMessage => '一部のクリップが未来の日時です。両方の時計を確認してください。';
+
+  @override
+  String get syncIssueMorePendingTitle => '保留中のクリップがあります';
+
+  @override
+  String get syncIssueMorePendingMessage => '次のバッチを待っています。';
+
+  @override
+  String get syncIssueUnknownFailureTitle => '同期が中断されました';
+
+  @override
+  String get syncIssueUnknownFailureMessage => '同期が完了しませんでした。原因は報告されていません。';
+
+  @override
   String syncHeaderSemanticsLabel(String status) {
     return '同期：$status';
   }

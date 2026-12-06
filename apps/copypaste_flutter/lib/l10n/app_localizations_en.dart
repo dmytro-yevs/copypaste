@@ -2501,6 +2501,182 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get syncIssueVersionMismatchTitle => 'Incompatible versions';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'Update CopyPaste on both devices.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'Connection interrupted';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'The connection ended before sync finished.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Secure connection interrupted';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'The encrypted connection couldn\'t be verified.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'Device didn\'t respond';
+
+  @override
+  String get syncIssueTimedOutMessage => 'The device didn\'t respond in time.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'History is busy';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'History is busy. Sync will retry automatically.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Resources unavailable';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'This device couldn\'t allocate resources for sync.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'History unavailable';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Couldn\'t read or save history on this device.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Storage full';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Free up storage on this device to keep syncing.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle => 'Storage access denied';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Restore CopyPaste\'s storage access on this device.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'History locked';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Unlock secure storage on this device to keep syncing.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => 'History integrity problem';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'History failed an integrity check on this device.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle => 'History version unsupported';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'This history needs a compatible CopyPaste version.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle =>
+      'History data can\'t be opened';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Stored clipboard data couldn\'t be verified or opened.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Encryption unavailable';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Secure storage couldn\'t encrypt clipboard data.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle => 'Device group unavailable';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Couldn\'t read or save the paired device group.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Device group rejected';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'The device group update couldn\'t be verified.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Invalid data received';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Data from this device couldn\'t be validated.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => 'Sync limit exceeded';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Data from this device exceeds sync limits.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle =>
+      'Sync data couldn\'t be prepared';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'This device couldn\'t prepare clips for sync.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Clips exceed the size limit';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'These clips exceed the sync size limit.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => 'Some clips are unavailable';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'Some requested clips weren\'t sent.';
+
+  @override
+  String get syncIssueItemsRejectedTitle => 'Some clips failed validation';
+
+  @override
+  String get syncIssueItemsRejectedMessage =>
+      'Some clips couldn\'t be validated.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Check device time';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Some clips are dated in the future. Check both clocks.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'More clips pending';
+
+  @override
+  String get syncIssueMorePendingMessage => 'Waiting for the next batch.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Sync interrupted';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'The sync attempt didn\'t finish. No cause was reported.';
+
+  @override
   String syncHeaderSemanticsLabel(String status) {
     return 'Sync: $status';
   }

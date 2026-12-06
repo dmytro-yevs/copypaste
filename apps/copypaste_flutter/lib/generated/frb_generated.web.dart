@@ -206,6 +206,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RuntimeSyncStatus dco_decode_box_autoadd_runtime_sync_status(dynamic raw);
 
   @protected
+  SyncIssueCode dco_decode_box_autoadd_sync_issue_code(dynamic raw);
+
+  @protected
   TextExportSummary dco_decode_box_autoadd_text_export_summary(dynamic raw);
 
   @protected
@@ -678,6 +681,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SyncIssueCode? dco_decode_opt_box_autoadd_sync_issue_code(dynamic raw);
+
+  @protected
   TextExportSummary? dco_decode_opt_box_autoadd_text_export_summary(
     dynamic raw,
   );
@@ -854,6 +860,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncContentKinds dco_decode_sync_content_kinds(dynamic raw);
+
+  @protected
+  SyncIssueCode dco_decode_sync_issue_code(dynamic raw);
 
   @protected
   SyncOutcome dco_decode_sync_outcome(dynamic raw);
@@ -1178,6 +1187,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuntimeSyncStatus sse_decode_box_autoadd_runtime_sync_status(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  SyncIssueCode sse_decode_box_autoadd_sync_issue_code(
     SseDeserializer deserializer,
   );
 
@@ -1774,6 +1788,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SyncIssueCode? sse_decode_opt_box_autoadd_sync_issue_code(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   TextExportSummary? sse_decode_opt_box_autoadd_text_export_summary(
     SseDeserializer deserializer,
   );
@@ -2008,6 +2027,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SyncContentKinds sse_decode_sync_content_kinds(SseDeserializer deserializer);
+
+  @protected
+  SyncIssueCode sse_decode_sync_issue_code(SseDeserializer deserializer);
 
   @protected
   SyncOutcome sse_decode_sync_outcome(SseDeserializer deserializer);
@@ -2422,6 +2444,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_runtime_sync_status(
     RuntimeSyncStatus self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_sync_issue_code(
+    SyncIssueCode self,
     SseSerializer serializer,
   );
 
@@ -3179,6 +3207,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_sync_issue_code(
+    SyncIssueCode? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_text_export_summary(
     TextExportSummary? self,
     SseSerializer serializer,
@@ -3483,6 +3517,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     SyncContentKinds self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_sync_issue_code(SyncIssueCode self, SseSerializer serializer);
 
   @protected
   void sse_encode_sync_outcome(SyncOutcome self, SseSerializer serializer);

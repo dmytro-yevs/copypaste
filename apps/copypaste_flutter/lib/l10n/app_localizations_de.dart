@@ -2557,6 +2557,186 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get syncIssueVersionMismatchTitle => 'Inkompatible Versionen';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'Aktualisiere CopyPaste auf beiden Geräten.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'Verbindung unterbrochen';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'Die Verbindung endete vor Abschluss des Syncs.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Sichere Verbindung unterbrochen';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'Die verschlüsselte Verbindung konnte nicht überprüft werden.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'Gerät hat nicht geantwortet';
+
+  @override
+  String get syncIssueTimedOutMessage =>
+      'Das Gerät hat nicht rechtzeitig geantwortet.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'Verlauf ist beschäftigt';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'Der Verlauf ist beschäftigt. Sync wird automatisch wiederholt.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Ressourcen nicht verfügbar';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'Dieses Gerät konnte keine Ressourcen für den Sync bereitstellen.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'Verlauf nicht verfügbar';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Der Verlauf konnte auf diesem Gerät nicht gelesen oder gespeichert werden.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Speicher voll';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Gib Speicher auf diesem Gerät frei, um weiter zu synchronisieren.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle =>
+      'Speicherzugriff verweigert';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Erlaube CopyPaste auf diesem Gerät wieder den Speicherzugriff.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'Verlauf gesperrt';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Entsperre den sicheren Speicher auf diesem Gerät, um fortzufahren.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => 'Verlauf beschädigt';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'Der Verlauf hat die Integritätsprüfung auf diesem Gerät nicht bestanden.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle =>
+      'Verlaufsversion nicht unterstützt';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'Dieser Verlauf benötigt eine kompatible CopyPaste-Version.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle =>
+      'Verlaufsdaten lassen sich nicht öffnen';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Gespeicherte Zwischenablagedaten konnten nicht geprüft oder geöffnet werden.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle =>
+      'Verschlüsselung nicht verfügbar';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Der sichere Speicher konnte die Zwischenablagedaten nicht verschlüsseln.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle =>
+      'Gerätegruppe nicht verfügbar';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Die Gruppe gekoppelter Geräte konnte nicht gelesen oder gespeichert werden.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Gerätegruppe abgelehnt';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'Die Aktualisierung der Gerätegruppe konnte nicht überprüft werden.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Ungültige Daten empfangen';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Die Daten dieses Geräts konnten nicht geprüft werden.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => 'Sync-Limit überschritten';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Die Daten dieses Geräts überschreiten die Sync-Limits.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle => 'Sync-Daten nicht vorbereitet';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'Dieses Gerät konnte die Einträge nicht für den Sync vorbereiten.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Einträge über dem Größenlimit';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'Diese Einträge überschreiten das Sync-Größenlimit.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => 'Einige Einträge fehlen';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'Einige angeforderte Einträge wurden nicht gesendet.';
+
+  @override
+  String get syncIssueItemsRejectedTitle => 'Einige Einträge sind ungültig';
+
+  @override
+  String get syncIssueItemsRejectedMessage =>
+      'Einige Einträge konnten nicht geprüft werden.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Gerätezeit prüfen';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Einige Einträge liegen in der Zukunft. Prüfe die Uhrzeit beider Geräte.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'Weitere Einträge ausstehend';
+
+  @override
+  String get syncIssueMorePendingMessage => 'Warten auf den nächsten Stapel.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Sync unterbrochen';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'Der Sync-Versuch wurde nicht abgeschlossen. Keine Ursache gemeldet.';
+
+  @override
   String syncHeaderSemanticsLabel(String status) {
     return 'Sync: $status';
   }

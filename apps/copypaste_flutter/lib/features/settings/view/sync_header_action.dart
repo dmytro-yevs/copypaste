@@ -383,7 +383,7 @@ class _SyncPeerRow extends StatelessWidget {
         (
           label: issue.title,
           value:
-              '${issue.code} · ${formatSystemDateTime(context, issue.since)}',
+              '${issue.code.name} · ${formatSystemDateTime(context, issue.since)}',
         ),
       if (peer.skippedTooLarge > 0)
         (

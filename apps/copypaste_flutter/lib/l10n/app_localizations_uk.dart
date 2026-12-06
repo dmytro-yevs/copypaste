@@ -2574,6 +2574,184 @@ class AppLocalizationsUk extends AppLocalizations {
   }
 
   @override
+  String get syncIssueVersionMismatchTitle => 'Несумісні версії';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'Оновіть CopyPaste на обох пристроях.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'З’єднання перервано';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'З’єднання завершилося до кінця синхронізації.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Захищене з’єднання перервано';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'Не вдалося перевірити зашифроване з’єднання.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'Пристрій не відповів';
+
+  @override
+  String get syncIssueTimedOutMessage => 'Пристрій не відповів вчасно.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'Історія зайнята';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'Історія зайнята. Синхронізація повториться автоматично.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Ресурси недоступні';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'Цьому пристрою забракло ресурсів для синхронізації.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'Історія недоступна';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Не вдалося прочитати або зберегти історію на цьому пристрої.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Сховище заповнене';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Звільніть місце на цьому пристрої, щоб продовжити синхронізацію.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle =>
+      'Доступ до сховища заборонено';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Поверніть CopyPaste доступ до сховища на цьому пристрої.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'Історію заблоковано';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Розблокуйте захищене сховище на цьому пристрої, щоб продовжити.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => 'Проблема цілісності історії';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'Історія не пройшла перевірку цілісності на цьому пристрої.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle =>
+      'Версія історії не підтримується';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'Для цієї історії потрібна сумісна версія CopyPaste.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle =>
+      'Не вдається відкрити дані історії';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Не вдалося перевірити або відкрити збережені дані буфера.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Шифрування недоступне';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Захищене сховище не змогло зашифрувати дані буфера.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle =>
+      'Група пристроїв недоступна';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Не вдалося прочитати або зберегти групу сполучених пристроїв.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Групу пристроїв відхилено';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'Не вдалося перевірити оновлення групи пристроїв.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Отримано недійсні дані';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Не вдалося перевірити дані з цього пристрою.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => 'Перевищено ліміт синхронізації';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Дані з цього пристрою перевищують ліміти синхронізації.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle => 'Не вдалося підготувати дані';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'Цей пристрій не зміг підготувати кліпи до синхронізації.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Кліпи перевищують ліміт розміру';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'Ці кліпи перевищують ліміт розміру для синхронізації.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => 'Деякі кліпи недоступні';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'Деякі запитані кліпи не надіслано.';
+
+  @override
+  String get syncIssueItemsRejectedTitle => 'Деякі кліпи не пройшли перевірку';
+
+  @override
+  String get syncIssueItemsRejectedMessage =>
+      'Не вдалося перевірити деякі кліпи.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Перевірте час на пристроях';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Деякі кліпи датовано майбутнім. Перевірте годинники обох пристроїв.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'Ще є кліпи в черзі';
+
+  @override
+  String get syncIssueMorePendingMessage => 'Очікування наступної партії.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Синхронізацію перервано';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'Спроба синхронізації не завершилася. Причину не повідомлено.';
+
+  @override
   String syncHeaderSemanticsLabel(String status) {
     return 'Синхронізація: $status';
   }

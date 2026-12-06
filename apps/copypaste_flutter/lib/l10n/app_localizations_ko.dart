@@ -2380,6 +2380,166 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get syncIssueVersionMismatchTitle => '호환되지 않는 버전';
+
+  @override
+  String get syncIssueVersionMismatchMessage => '두 기기 모두에서 CopyPaste를 업데이트하세요.';
+
+  @override
+  String get syncIssueConnectionLostTitle => '연결 중단됨';
+
+  @override
+  String get syncIssueConnectionLostMessage => '동기화가 끝나기 전에 연결이 끊어졌습니다.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle => '보안 연결 중단됨';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage => '암호화된 연결을 확인할 수 없습니다.';
+
+  @override
+  String get syncIssueTimedOutTitle => '기기가 응답하지 않음';
+
+  @override
+  String get syncIssueTimedOutMessage => '기기가 제시간에 응답하지 않았습니다.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => '기록 사용 중';
+
+  @override
+  String get syncIssueHistoryBusyMessage => '기록이 사용 중입니다. 동기화가 자동으로 다시 시도됩니다.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => '리소스를 사용할 수 없음';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      '이 기기에서 동기화에 필요한 리소스를 할당할 수 없습니다.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => '기록을 사용할 수 없음';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage => '이 기기에서 기록을 읽거나 저장할 수 없습니다.';
+
+  @override
+  String get syncIssueStorageFullTitle => '저장 공간 부족';
+
+  @override
+  String get syncIssueStorageFullMessage => '동기화를 계속하려면 이 기기의 저장 공간을 확보하세요.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle => '저장 공간 접근 거부됨';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      '이 기기에서 CopyPaste의 저장 공간 접근을 다시 허용하세요.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => '기록 잠김';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      '동기화를 계속하려면 이 기기의 보안 저장소 잠금을 해제하세요.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => '기록 무결성 문제';
+
+  @override
+  String get syncIssueHistoryCorruptMessage => '이 기기에서 기록이 무결성 검사를 통과하지 못했습니다.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle => '지원되지 않는 기록 버전';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      '이 기록에는 호환되는 CopyPaste 버전이 필요합니다.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle => '기록 데이터를 열 수 없음';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      '저장된 클립보드 데이터를 확인하거나 열 수 없습니다.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => '암호화를 사용할 수 없음';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      '보안 저장소에서 클립보드 데이터를 암호화할 수 없습니다.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle => '기기 그룹을 사용할 수 없음';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      '페어링된 기기 그룹을 읽거나 저장할 수 없습니다.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => '기기 그룹 거부됨';
+
+  @override
+  String get syncIssueMembershipRejectedMessage => '기기 그룹 업데이트를 확인할 수 없습니다.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => '잘못된 데이터 수신';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage => '이 기기에서 받은 데이터를 확인할 수 없습니다.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => '동기화 한도 초과';
+
+  @override
+  String get syncIssueProtocolLimitMessage => '이 기기의 데이터가 동기화 한도를 초과합니다.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle => '동기화 데이터를 준비할 수 없음';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      '이 기기에서 동기화할 클립을 준비할 수 없습니다.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => '클립이 크기 한도를 초과함';
+
+  @override
+  String get syncIssueItemsTooLargeMessage => '이 클립은 동기화 크기 한도를 초과합니다.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => '일부 클립을 사용할 수 없음';
+
+  @override
+  String get syncIssueItemsUnavailableMessage => '요청한 일부 클립이 전송되지 않았습니다.';
+
+  @override
+  String get syncIssueItemsRejectedTitle => '일부 클립 검증 실패';
+
+  @override
+  String get syncIssueItemsRejectedMessage => '일부 클립을 확인할 수 없습니다.';
+
+  @override
+  String get syncIssueClockSkewTitle => '기기 시간 확인 필요';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      '일부 클립의 시간이 미래로 되어 있습니다. 두 기기의 시계를 확인하세요.';
+
+  @override
+  String get syncIssueMorePendingTitle => '대기 중인 클립 있음';
+
+  @override
+  String get syncIssueMorePendingMessage => '다음 묶음을 기다리는 중입니다.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => '동기화 중단됨';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      '동기화가 완료되지 않았습니다. 원인이 보고되지 않았습니다.';
+
+  @override
   String syncHeaderSemanticsLabel(String status) {
     return '동기화: $status';
   }

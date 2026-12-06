@@ -2570,6 +2570,189 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get syncIssueVersionMismatchTitle => 'Versions incompatibles';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'Mettez à jour CopyPaste sur les deux appareils.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'Connexion interrompue';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'La connexion s’est arrêtée avant la fin de la synchronisation.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Connexion sécurisée interrompue';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'Impossible de vérifier la connexion chiffrée.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'L’appareil n’a pas répondu';
+
+  @override
+  String get syncIssueTimedOutMessage => 'L’appareil n’a pas répondu à temps.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'Historique occupé';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'L’historique est occupé. La synchronisation reprendra seule.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Ressources indisponibles';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'Cet appareil n’a pas pu allouer de ressources à la synchronisation.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'Historique indisponible';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Impossible de lire ou d’enregistrer l’historique sur cet appareil.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Stockage plein';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Libérez de l’espace sur cet appareil pour continuer la synchronisation.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle =>
+      'Accès au stockage refusé';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Rétablissez l’accès de CopyPaste au stockage sur cet appareil.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'Historique verrouillé';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Déverrouillez le stockage sécurisé de cet appareil pour continuer.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle =>
+      'Problème d’intégrité de l’historique';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'L’historique a échoué au contrôle d’intégrité sur cet appareil.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle =>
+      'Version de l’historique non prise en charge';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'Cet historique nécessite une version compatible de CopyPaste.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle =>
+      'Impossible d’ouvrir les données de l’historique';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Les données enregistrées du presse-papiers n’ont pas pu être vérifiées ni ouvertes.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Chiffrement indisponible';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Le stockage sécurisé n’a pas pu chiffrer les données du presse-papiers.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle =>
+      'Groupe d’appareils indisponible';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Impossible de lire ou d’enregistrer le groupe d’appareils associés.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Groupe d’appareils refusé';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'Impossible de vérifier la mise à jour du groupe d’appareils.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Données reçues non valides';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Impossible de valider les données de cet appareil.';
+
+  @override
+  String get syncIssueProtocolLimitTitle =>
+      'Limite de synchronisation dépassée';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Les données de cet appareil dépassent les limites de synchronisation.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle =>
+      'Données de synchronisation non préparées';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'Cet appareil n’a pas pu préparer les éléments à synchroniser.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Éléments trop volumineux';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'Ces éléments dépassent la taille maximale de synchronisation.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle =>
+      'Certains éléments sont indisponibles';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'Certains éléments demandés n’ont pas été envoyés.';
+
+  @override
+  String get syncIssueItemsRejectedTitle =>
+      'Certains éléments n’ont pas été validés';
+
+  @override
+  String get syncIssueItemsRejectedMessage =>
+      'Impossible de valider certains éléments.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Vérifiez l’heure des appareils';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Certains éléments sont datés dans le futur. Vérifiez les deux horloges.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'D’autres éléments en attente';
+
+  @override
+  String get syncIssueMorePendingMessage => 'En attente du lot suivant.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Synchronisation interrompue';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'La synchronisation n’a pas abouti. Aucune cause n’a été signalée.';
+
+  @override
   String syncHeaderSemanticsLabel(String status) {
     return 'Synchronisation : $status';
   }

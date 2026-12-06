@@ -4312,6 +4312,306 @@ abstract class AppLocalizations {
   /// **'Sent {sent, plural, =1{1 clip} other{{sent} clips}} · Received {received, plural, =1{1 clip} other{{received} clips}}'**
   String syncLogClipsTransferred(int sent, int received);
 
+  /// Title of the synchronization problem 'VersionMismatch' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Incompatible versions'**
+  String get syncIssueVersionMismatchTitle;
+
+  /// Explanation of the synchronization problem 'VersionMismatch' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Update CopyPaste on both devices.'**
+  String get syncIssueVersionMismatchMessage;
+
+  /// Title of the synchronization problem 'ConnectionLost' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection interrupted'**
+  String get syncIssueConnectionLostTitle;
+
+  /// Explanation of the synchronization problem 'ConnectionLost' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection ended before sync finished.'**
+  String get syncIssueConnectionLostMessage;
+
+  /// Title of the synchronization problem 'SecureChannelInterrupted' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure connection interrupted'**
+  String get syncIssueSecureChannelInterruptedTitle;
+
+  /// Explanation of the synchronization problem 'SecureChannelInterrupted' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'The encrypted connection couldn\'t be verified.'**
+  String get syncIssueSecureChannelInterruptedMessage;
+
+  /// Title of the synchronization problem 'TimedOut' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Device didn\'t respond'**
+  String get syncIssueTimedOutTitle;
+
+  /// Explanation of the synchronization problem 'TimedOut' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'The device didn\'t respond in time.'**
+  String get syncIssueTimedOutMessage;
+
+  /// Title of the synchronization problem 'HistoryBusy' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History is busy'**
+  String get syncIssueHistoryBusyTitle;
+
+  /// Explanation of the synchronization problem 'HistoryBusy' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'History is busy. Sync will retry automatically.'**
+  String get syncIssueHistoryBusyMessage;
+
+  /// Title of the synchronization problem 'ResourcesUnavailable' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Resources unavailable'**
+  String get syncIssueResourcesUnavailableTitle;
+
+  /// Explanation of the synchronization problem 'ResourcesUnavailable' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'This device couldn\'t allocate resources for sync.'**
+  String get syncIssueResourcesUnavailableMessage;
+
+  /// Title of the synchronization problem 'HistoryUnavailable' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History unavailable'**
+  String get syncIssueHistoryUnavailableTitle;
+
+  /// Explanation of the synchronization problem 'HistoryUnavailable' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read or save history on this device.'**
+  String get syncIssueHistoryUnavailableMessage;
+
+  /// Title of the synchronization problem 'StorageFull' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage full'**
+  String get syncIssueStorageFullTitle;
+
+  /// Explanation of the synchronization problem 'StorageFull' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Free up storage on this device to keep syncing.'**
+  String get syncIssueStorageFullMessage;
+
+  /// Title of the synchronization problem 'StoragePermissionDenied' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage access denied'**
+  String get syncIssueStoragePermissionDeniedTitle;
+
+  /// Explanation of the synchronization problem 'StoragePermissionDenied' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore CopyPaste\'s storage access on this device.'**
+  String get syncIssueStoragePermissionDeniedMessage;
+
+  /// Title of the synchronization problem 'HistoryLocked' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History locked'**
+  String get syncIssueHistoryLockedTitle;
+
+  /// Explanation of the synchronization problem 'HistoryLocked' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock secure storage on this device to keep syncing.'**
+  String get syncIssueHistoryLockedMessage;
+
+  /// Title of the synchronization problem 'HistoryCorrupt' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History integrity problem'**
+  String get syncIssueHistoryCorruptTitle;
+
+  /// Explanation of the synchronization problem 'HistoryCorrupt' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'History failed an integrity check on this device.'**
+  String get syncIssueHistoryCorruptMessage;
+
+  /// Title of the synchronization problem 'HistoryIncompatible' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History version unsupported'**
+  String get syncIssueHistoryIncompatibleTitle;
+
+  /// Explanation of the synchronization problem 'HistoryIncompatible' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'This history needs a compatible CopyPaste version.'**
+  String get syncIssueHistoryIncompatibleMessage;
+
+  /// Title of the synchronization problem 'LocalPayloadInvalid' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'History data can\'t be opened'**
+  String get syncIssueLocalPayloadInvalidTitle;
+
+  /// Explanation of the synchronization problem 'LocalPayloadInvalid' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored clipboard data couldn\'t be verified or opened.'**
+  String get syncIssueLocalPayloadInvalidMessage;
+
+  /// Title of the synchronization problem 'EncryptionUnavailable' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption unavailable'**
+  String get syncIssueEncryptionUnavailableTitle;
+
+  /// Explanation of the synchronization problem 'EncryptionUnavailable' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure storage couldn\'t encrypt clipboard data.'**
+  String get syncIssueEncryptionUnavailableMessage;
+
+  /// Title of the synchronization problem 'MembershipUnavailable' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Device group unavailable'**
+  String get syncIssueMembershipUnavailableTitle;
+
+  /// Explanation of the synchronization problem 'MembershipUnavailable' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read or save the paired device group.'**
+  String get syncIssueMembershipUnavailableMessage;
+
+  /// Title of the synchronization problem 'MembershipRejected' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Device group rejected'**
+  String get syncIssueMembershipRejectedTitle;
+
+  /// Explanation of the synchronization problem 'MembershipRejected' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'The device group update couldn\'t be verified.'**
+  String get syncIssueMembershipRejectedMessage;
+
+  /// Title of the synchronization problem 'InvalidPeerData' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid data received'**
+  String get syncIssueInvalidPeerDataTitle;
+
+  /// Explanation of the synchronization problem 'InvalidPeerData' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from this device couldn\'t be validated.'**
+  String get syncIssueInvalidPeerDataMessage;
+
+  /// Title of the synchronization problem 'ProtocolLimit' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync limit exceeded'**
+  String get syncIssueProtocolLimitTitle;
+
+  /// Explanation of the synchronization problem 'ProtocolLimit' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Data from this device exceeds sync limits.'**
+  String get syncIssueProtocolLimitMessage;
+
+  /// Title of the synchronization problem 'LocalProtocolError' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync data couldn\'t be prepared'**
+  String get syncIssueLocalProtocolErrorTitle;
+
+  /// Explanation of the synchronization problem 'LocalProtocolError' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'This device couldn\'t prepare clips for sync.'**
+  String get syncIssueLocalProtocolErrorMessage;
+
+  /// Title of the synchronization problem 'ItemsTooLarge' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Clips exceed the size limit'**
+  String get syncIssueItemsTooLargeTitle;
+
+  /// Explanation of the synchronization problem 'ItemsTooLarge' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'These clips exceed the sync size limit.'**
+  String get syncIssueItemsTooLargeMessage;
+
+  /// Title of the synchronization problem 'ItemsUnavailable' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Some clips are unavailable'**
+  String get syncIssueItemsUnavailableTitle;
+
+  /// Explanation of the synchronization problem 'ItemsUnavailable' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Some requested clips weren\'t sent.'**
+  String get syncIssueItemsUnavailableMessage;
+
+  /// Title of the synchronization problem 'ItemsRejected' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Some clips failed validation'**
+  String get syncIssueItemsRejectedTitle;
+
+  /// Explanation of the synchronization problem 'ItemsRejected' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Some clips couldn\'t be validated.'**
+  String get syncIssueItemsRejectedMessage;
+
+  /// Title of the synchronization problem 'ClockSkew' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Check device time'**
+  String get syncIssueClockSkewTitle;
+
+  /// Explanation of the synchronization problem 'ClockSkew' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Some clips are dated in the future. Check both clocks.'**
+  String get syncIssueClockSkewMessage;
+
+  /// Title of the synchronization problem 'MorePending' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'More clips pending'**
+  String get syncIssueMorePendingTitle;
+
+  /// Explanation of the synchronization problem 'MorePending' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the next batch.'**
+  String get syncIssueMorePendingMessage;
+
+  /// Title of the synchronization problem 'UnknownFailure' shown in sync details and the activity log.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync interrupted'**
+  String get syncIssueUnknownFailureTitle;
+
+  /// Explanation of the synchronization problem 'UnknownFailure' shown under its title in sync details.
+  ///
+  /// In en, this message translates to:
+  /// **'The sync attempt didn\'t finish. No cause was reported.'**
+  String get syncIssueUnknownFailureMessage;
+
   /// Screen reader label of the header button that opens synchronization details; {status} is the current synchronization status.
   ///
   /// In en, this message translates to:

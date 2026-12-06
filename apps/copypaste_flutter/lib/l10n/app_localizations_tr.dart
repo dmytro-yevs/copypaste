@@ -2525,6 +2525,183 @@ class AppLocalizationsTr extends AppLocalizations {
   }
 
   @override
+  String get syncIssueVersionMismatchTitle => 'Uyumsuz sürümler';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'CopyPaste\'i her iki cihazda da güncelleyin.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'Bağlantı kesildi';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'Bağlantı, senkronizasyon bitmeden sona erdi.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Güvenli bağlantı kesildi';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'Şifreli bağlantı doğrulanamadı.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'Cihaz yanıt vermedi';
+
+  @override
+  String get syncIssueTimedOutMessage => 'Cihaz zamanında yanıt vermedi.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'Geçmiş meşgul';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'Geçmiş meşgul. Senkronizasyon otomatik olarak yeniden denenecek.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Kaynaklar kullanılamıyor';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'Bu cihaz senkronizasyon için kaynak ayıramadı.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'Geçmiş kullanılamıyor';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Bu cihazda geçmiş okunamadı veya kaydedilemedi.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Depolama alanı dolu';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Senkronizasyona devam etmek için bu cihazda yer açın.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle =>
+      'Depolama erişimi reddedildi';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Bu cihazda CopyPaste\'in depolama erişimini geri verin.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'Geçmiş kilitli';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Devam etmek için bu cihazda güvenli depolamanın kilidini açın.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => 'Geçmiş bütünlük sorunu';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'Geçmiş bu cihazda bütünlük denetiminden geçemedi.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle =>
+      'Geçmiş sürümü desteklenmiyor';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'Bu geçmiş uyumlu bir CopyPaste sürümü gerektiriyor.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle => 'Geçmiş verileri açılamıyor';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Kayıtlı pano verileri doğrulanamadı veya açılamadı.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Şifreleme kullanılamıyor';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Güvenli depolama pano verilerini şifreleyemedi.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle =>
+      'Cihaz grubu kullanılamıyor';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Eşlenmiş cihaz grubu okunamadı veya kaydedilemedi.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Cihaz grubu reddedildi';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'Cihaz grubu güncellemesi doğrulanamadı.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Geçersiz veri alındı';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Bu cihazdan gelen veriler doğrulanamadı.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => 'Senkronizasyon sınırı aşıldı';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Bu cihazdan gelen veriler senkronizasyon sınırlarını aşıyor.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle =>
+      'Senkronizasyon verisi hazırlanamadı';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'Bu cihaz öğeleri senkronizasyon için hazırlayamadı.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Öğeler boyut sınırını aşıyor';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'Bu öğeler senkronizasyon boyut sınırını aşıyor.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => 'Bazı öğeler kullanılamıyor';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'İstenen bazı öğeler gönderilmedi.';
+
+  @override
+  String get syncIssueItemsRejectedTitle => 'Bazı öğeler doğrulanamadı';
+
+  @override
+  String get syncIssueItemsRejectedMessage => 'Bazı öğeler doğrulanamadı.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Cihaz saatini kontrol edin';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Bazı öğelerin tarihi ileride. İki cihazın saatini kontrol edin.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'Bekleyen başka öğeler var';
+
+  @override
+  String get syncIssueMorePendingMessage => 'Sonraki grup bekleniyor.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Senkronizasyon yarıda kesildi';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'Senkronizasyon tamamlanmadı. Bir neden bildirilmedi.';
+
+  @override
   String syncHeaderSemanticsLabel(String status) {
     return 'Senkronizasyon: $status';
   }
