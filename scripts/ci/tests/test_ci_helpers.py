@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+import runpy
 import tempfile
 import json
 import subprocess
@@ -8,8 +9,19 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from workflow_yaml import read_workflow
 
+SCRIPT_SUITES = runpy.run_path(str(Path(__file__).resolve().parents[1] / "run-script-tests.py"))["suites"]
+
 
 class CiHelpersTest(unittest.TestCase):
+    def test_every_test_directory_runs_unless_another_job_owns_it(self):
+        paths = ["scripts/test_a.py", "scripts/helper.py", ".githooks/test_hook.py",
+                 "scripts/modules/tests/test_b.py", "scripts/check.test.sh"]
+        directories, shell = SCRIPT_SUITES(paths, ["scripts/modules/tests"])
+        self.assertEqual(directories, [".githooks", "scripts"])
+        self.assertEqual(shell, ["scripts/check.test.sh"])
+        with self.assertRaisesRegex(ValueError, "hold no tests"):
+            SCRIPT_SUITES(paths, ["scripts/removed/tests"])
+
     def test_timing_wrapper_preserves_failed_command_status(self):
         command = Path(__file__).resolve().parents[1] / "timed.py"
         result = subprocess.run([sys.executable, str(command), "compilation", sys.executable,
