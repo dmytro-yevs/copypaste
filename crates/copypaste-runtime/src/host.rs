@@ -153,6 +153,11 @@ pub trait ClipboardWriter: Send + Sync {
         None
     }
 
+    /// Copies the native host refused for their size, for `status`.
+    fn rejected_too_large_count(&self) -> u64 {
+        0
+    }
+
     /// See [`RuntimeHost::history_cleared`].
     fn history_cleared(&self) {}
 
@@ -225,7 +230,10 @@ impl RuntimeHost for InProcessHost {
             capabilities: BTreeMap::new(),
             clipboard_available: true,
             clipboard_backend: "android".to_owned(),
-            counters: DiagnosticCounters::default(),
+            counters: DiagnosticCounters {
+                rejected_too_large: self.0.rejected_too_large_count(),
+                ..DiagnosticCounters::default()
+            },
         }
     }
 }
