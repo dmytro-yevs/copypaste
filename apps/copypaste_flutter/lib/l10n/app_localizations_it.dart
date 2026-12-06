@@ -6697,6 +6697,50 @@ class AppLocalizationsIt extends AppLocalizations {
       'Scorciatoie da tastiera globali. Disattiva quelle che non usi.';
 
   @override
+  String get shortcutsTitle => 'Scorciatoie da tastiera';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Tutte le scorciatoie dell\'app in un elenco';
+
+  @override
+  String get shortcutsShowAction => 'Mostra';
+
+  @override
+  String get shortcutsRefresh => 'Aggiorna';
+
+  @override
+  String get shortcutsCloseOverlay => 'Chiudi pannello o pagina';
+
+  @override
+  String get shortcutsFullScreen => 'Schermo intero';
+
+  @override
+  String get shortcutsCloseWindow => 'Chiudi finestra';
+
+  @override
+  String get shortcutsMoveSelection => 'Elemento precedente o successivo';
+
+  @override
+  String get shortcutsFirstLast => 'Primo o ultimo elemento';
+
+  @override
+  String get shortcutsPage => 'Pagina precedente o successiva';
+
+  @override
+  String get shortcutsSelectAll => 'Seleziona tutto';
+
+  @override
+  String get shortcutsInvertPaste =>
+      'Copia invece di incollare, o il contrario';
+
+  @override
+  String get shortcutsPickClip => 'Incolla l\'elemento da 1 a 9';
+
+  @override
+  String get shortcutsNextTab => 'Scheda successiva o precedente';
+
+  @override
   String get settingsShortcutEnabledLabel => 'Disattiva questa scorciatoia';
 
   @override

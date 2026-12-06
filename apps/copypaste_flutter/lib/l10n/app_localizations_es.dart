@@ -6691,6 +6691,49 @@ class AppLocalizationsEs extends AppLocalizations {
       'Atajos de teclado globales. Desactiva los que no uses.';
 
   @override
+  String get shortcutsTitle => 'Atajos de teclado';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Todos los atajos de la app en una lista';
+
+  @override
+  String get shortcutsShowAction => 'Mostrar';
+
+  @override
+  String get shortcutsRefresh => 'Actualizar';
+
+  @override
+  String get shortcutsCloseOverlay => 'Cerrar panel o página';
+
+  @override
+  String get shortcutsFullScreen => 'Pantalla completa';
+
+  @override
+  String get shortcutsCloseWindow => 'Cerrar ventana';
+
+  @override
+  String get shortcutsMoveSelection => 'Recorte anterior o siguiente';
+
+  @override
+  String get shortcutsFirstLast => 'Primer o último recorte';
+
+  @override
+  String get shortcutsPage => 'Página anterior o siguiente';
+
+  @override
+  String get shortcutsSelectAll => 'Seleccionar todo';
+
+  @override
+  String get shortcutsInvertPaste => 'Copiar en vez de pegar, o al revés';
+
+  @override
+  String get shortcutsPickClip => 'Pegar el recorte 1 a 9';
+
+  @override
+  String get shortcutsNextTab => 'Pestaña siguiente o anterior';
+
+  @override
   String get settingsShortcutEnabledLabel => 'Desactivar este atajo';
 
   @override

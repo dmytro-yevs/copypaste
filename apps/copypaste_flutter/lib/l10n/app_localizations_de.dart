@@ -6677,6 +6677,49 @@ class AppLocalizationsDe extends AppLocalizations {
       'Globale Tastenkürzel. Schalten Sie nicht benötigte aus.';
 
   @override
+  String get shortcutsTitle => 'Tastenkürzel';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Alle Tastenkürzel der App in einer Liste';
+
+  @override
+  String get shortcutsShowAction => 'Anzeigen';
+
+  @override
+  String get shortcutsRefresh => 'Aktualisieren';
+
+  @override
+  String get shortcutsCloseOverlay => 'Bereich oder Seite schließen';
+
+  @override
+  String get shortcutsFullScreen => 'Vollbild';
+
+  @override
+  String get shortcutsCloseWindow => 'Fenster schließen';
+
+  @override
+  String get shortcutsMoveSelection => 'Vorheriger oder nächster Eintrag';
+
+  @override
+  String get shortcutsFirstLast => 'Erster oder letzter Eintrag';
+
+  @override
+  String get shortcutsPage => 'Vorherige oder nächste Seite';
+
+  @override
+  String get shortcutsSelectAll => 'Alle auswählen';
+
+  @override
+  String get shortcutsInvertPaste => 'Kopieren statt einfügen oder umgekehrt';
+
+  @override
+  String get shortcutsPickClip => 'Eintrag 1 bis 9 einfügen';
+
+  @override
+  String get shortcutsNextTab => 'Nächster oder vorheriger Tab';
+
+  @override
   String get settingsShortcutEnabledLabel => 'Dieses Tastenkürzel ausschalten';
 
   @override

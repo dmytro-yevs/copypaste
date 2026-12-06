@@ -10443,6 +10443,90 @@ abstract class AppLocalizations {
   /// **'Global keyboard shortcuts. Switch off any you do not use.'**
   String get settingsSectionShortcutsSummary;
 
+  /// Title of the keyboard shortcuts reference and the entry that opens it. Noun.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get shortcutsTitle;
+
+  /// One-line description of the Keyboard shortcuts row in Settings, Shortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Every app shortcut in one list'**
+  String get shortcutsSettingDescription;
+
+  /// Button that opens the keyboard shortcuts reference. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get shortcutsShowAction;
+
+  /// Keyboard shortcuts reference: reloads the history list. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get shortcutsRefresh;
+
+  /// Keyboard shortcuts reference: Escape closes an open side panel or a nested page.
+  ///
+  /// In en, this message translates to:
+  /// **'Close panel or page'**
+  String get shortcutsCloseOverlay;
+
+  /// Keyboard shortcuts reference: enters or leaves full screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get shortcutsFullScreen;
+
+  /// Keyboard shortcuts reference: closes the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Close window'**
+  String get shortcutsCloseWindow;
+
+  /// Keyboard shortcuts reference: the arrow keys select the clip above or below.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous or next clip'**
+  String get shortcutsMoveSelection;
+
+  /// Keyboard shortcuts reference: Home and End select the first or last clip.
+  ///
+  /// In en, this message translates to:
+  /// **'First or last clip'**
+  String get shortcutsFirstLast;
+
+  /// Keyboard shortcuts reference: Page Up and Page Down move the selection by a page.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous or next page'**
+  String get shortcutsPage;
+
+  /// Keyboard shortcuts reference: selects every clip while selecting several.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get shortcutsSelectAll;
+
+  /// Keyboard shortcuts reference for Quick Paste: Option or Alt with Enter only copies when pasting is on, and pastes when it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy instead of paste, or the reverse'**
+  String get shortcutsInvertPaste;
+
+  /// Keyboard shortcuts reference for Quick Paste: the command key with a digit pastes one of the first nine clips.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste clip 1 to 9'**
+  String get shortcutsPickClip;
+
+  /// Keyboard shortcuts reference for Quick Paste: Control with Tab switches tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Next or previous tab'**
+  String get shortcutsNextTab;
+
   /// Accessibility label of the switch that turns one global shortcut on or off.
   ///
   /// In en, this message translates to:

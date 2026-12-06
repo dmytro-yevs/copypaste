@@ -163,6 +163,12 @@ class CopyPasteApp extends StatelessWidget {
                 onQuit: desktopWindow?.quit,
                 onToggleFullScreen: desktopWindow?.toggleFullScreen,
                 onExitFullScreen: desktopWindow?.exitFullScreen,
+                onShowKeyboardShortcuts: () => unawaited(
+                  showKeyboardShortcuts(
+                    context,
+                    quickPaste: quickPasteShortcutKeys(quickPasteSettings),
+                  ),
+                ),
                 onRefresh: historyController == null
                     ? null
                     : () {

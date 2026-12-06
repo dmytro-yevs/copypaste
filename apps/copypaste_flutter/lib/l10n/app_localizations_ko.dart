@@ -6234,6 +6234,48 @@ class AppLocalizationsKo extends AppLocalizations {
       '전역 키보드 단축키입니다. 사용하지 않는 단축키는 끌 수 있습니다.';
 
   @override
+  String get shortcutsTitle => '키보드 단축키';
+
+  @override
+  String get shortcutsSettingDescription => '앱의 모든 단축키를 한 목록에서';
+
+  @override
+  String get shortcutsShowAction => '보기';
+
+  @override
+  String get shortcutsRefresh => '새로고침';
+
+  @override
+  String get shortcutsCloseOverlay => '패널 또는 페이지 닫기';
+
+  @override
+  String get shortcutsFullScreen => '전체 화면';
+
+  @override
+  String get shortcutsCloseWindow => '창 닫기';
+
+  @override
+  String get shortcutsMoveSelection => '이전 또는 다음 클립';
+
+  @override
+  String get shortcutsFirstLast => '첫 번째 또는 마지막 클립';
+
+  @override
+  String get shortcutsPage => '이전 또는 다음 페이지';
+
+  @override
+  String get shortcutsSelectAll => '모두 선택';
+
+  @override
+  String get shortcutsInvertPaste => '붙여넣기 대신 복사, 또는 그 반대';
+
+  @override
+  String get shortcutsPickClip => '클립 1~9 붙여넣기';
+
+  @override
+  String get shortcutsNextTab => '다음 또는 이전 탭';
+
+  @override
   String get settingsShortcutEnabledLabel => '이 단축키 끄기';
 
   @override

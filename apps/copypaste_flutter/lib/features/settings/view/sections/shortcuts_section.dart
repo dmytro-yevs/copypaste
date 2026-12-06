@@ -2,6 +2,9 @@ import 'dart:async';
 
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
+import '../../../../app/shell/keyboard_shortcuts.dart';
+import '../../../../app/theme/app_icon_frame.dart';
+import '../../../../app/theme/app_theme.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../platform/desktop/global_shortcut.dart';
 import '../../controller/quick_paste_settings_controller.dart';
@@ -13,20 +16,18 @@ import '../shortcut_recorder.dart';
 import 'built_in_settings_section.dart';
 import 'settings_section_parts.dart';
 
-/// Global shortcuts; feature contributions add their own rows below.
+/// The shortcuts reference and global shortcuts; feature contributions add
+/// their own rows below.
 class ShortcutsSettingsSection extends BuiltInSettingsSection {
   const ShortcutsSettingsSection({required super.keys, this.quickPaste});
 
   static const _quickPasteShortcut = 'result-quick-paste-shortcut';
+  static const _reference = 'result-keyboard-shortcuts';
 
   final QuickPasteSettingsController? quickPaste;
 
   @override
   SettingsSectionId get id => SettingsSectionId.shortcuts;
-
-  @override
-  bool isAvailable({required bool hasContributions}) =>
-      quickPaste != null || hasContributions;
 
   /// Recording a shortcut is input.
   @override
@@ -36,6 +37,11 @@ class ShortcutsSettingsSection extends BuiltInSettingsSection {
   List<SettingsSearchTarget> searchTargets(BuildContext context) {
     final l10n = context.l10n;
     return [
+      target(
+        _reference,
+        label: l10n.shortcutsTitle,
+        description: l10n.shortcutsSettingDescription,
+      ),
       if (quickPaste != null)
         target(
           _quickPasteShortcut,
@@ -57,6 +63,8 @@ class ShortcutsSettingsSection extends BuiltInSettingsSection {
     showHeading: showHeading,
     quickPasteShortcutKey: keys[_quickPasteShortcut],
     quickPasteShortcutHighlighted: scope.isHighlighted(_quickPasteShortcut),
+    referenceKey: keys[_reference],
+    referenceHighlighted: scope.isHighlighted(_reference),
   );
 }
 
@@ -67,12 +75,16 @@ class _ShortcutsView extends StatelessWidget {
     required this.showHeading,
     required this.quickPasteShortcutKey,
     required this.quickPasteShortcutHighlighted,
+    required this.referenceKey,
+    required this.referenceHighlighted,
   });
 
   final QuickPasteSettingsController? quickPaste;
   final bool showHeading;
   final Key quickPasteShortcutKey;
   final bool quickPasteShortcutHighlighted;
+  final Key referenceKey;
+  final bool referenceHighlighted;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +97,24 @@ class _ShortcutsView extends StatelessWidget {
         title: SettingsSectionId.shortcuts.label,
         description: SettingsSectionId.shortcuts.description,
         children: [
+          SettingRow(
+            key: referenceKey,
+            highlighted: referenceHighlighted,
+            title: context.l10n.shortcutsTitle,
+            description: context.l10n.shortcutsSettingDescription,
+            trailing: Button.outline(
+              key: const ValueKey<String>('settings-keyboard-shortcuts'),
+              style: AppTheme.controlButtonStyle(const ButtonStyle.outline()),
+              onPressed: () => unawaited(
+                showKeyboardShortcuts(
+                  context,
+                  quickPaste: quickPasteShortcutKeys(controller),
+                ),
+              ),
+              leading: const AppIconFrame(child: Icon(LucideIcons.keyboard)),
+              child: Text(context.l10n.shortcutsShowAction),
+            ),
+          ),
           if (controller != null && controller.supported)
             SettingRow(
               key: quickPasteShortcutKey,

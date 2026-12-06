@@ -6524,6 +6524,48 @@ class AppLocalizationsEn extends AppLocalizations {
       'Global keyboard shortcuts. Switch off any you do not use.';
 
   @override
+  String get shortcutsTitle => 'Keyboard shortcuts';
+
+  @override
+  String get shortcutsSettingDescription => 'Every app shortcut in one list';
+
+  @override
+  String get shortcutsShowAction => 'Show';
+
+  @override
+  String get shortcutsRefresh => 'Refresh';
+
+  @override
+  String get shortcutsCloseOverlay => 'Close panel or page';
+
+  @override
+  String get shortcutsFullScreen => 'Full screen';
+
+  @override
+  String get shortcutsCloseWindow => 'Close window';
+
+  @override
+  String get shortcutsMoveSelection => 'Previous or next clip';
+
+  @override
+  String get shortcutsFirstLast => 'First or last clip';
+
+  @override
+  String get shortcutsPage => 'Previous or next page';
+
+  @override
+  String get shortcutsSelectAll => 'Select all';
+
+  @override
+  String get shortcutsInvertPaste => 'Copy instead of paste, or the reverse';
+
+  @override
+  String get shortcutsPickClip => 'Paste clip 1 to 9';
+
+  @override
+  String get shortcutsNextTab => 'Next or previous tab';
+
+  @override
   String get settingsShortcutEnabledLabel => 'Switch off this shortcut';
 
   @override

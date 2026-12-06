@@ -6722,6 +6722,49 @@ class AppLocalizationsPl extends AppLocalizations {
       'Globalne skróty klawiaturowe. Wyłącz te, których nie używasz.';
 
   @override
+  String get shortcutsTitle => 'Skróty klawiszowe';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Wszystkie skróty aplikacji na jednej liście';
+
+  @override
+  String get shortcutsShowAction => 'Pokaż';
+
+  @override
+  String get shortcutsRefresh => 'Odśwież';
+
+  @override
+  String get shortcutsCloseOverlay => 'Zamknij panel lub stronę';
+
+  @override
+  String get shortcutsFullScreen => 'Pełny ekran';
+
+  @override
+  String get shortcutsCloseWindow => 'Zamknij okno';
+
+  @override
+  String get shortcutsMoveSelection => 'Poprzedni lub następny wpis';
+
+  @override
+  String get shortcutsFirstLast => 'Pierwszy lub ostatni wpis';
+
+  @override
+  String get shortcutsPage => 'Poprzednia lub następna strona';
+
+  @override
+  String get shortcutsSelectAll => 'Zaznacz wszystko';
+
+  @override
+  String get shortcutsInvertPaste => 'Kopiuj zamiast wklejać lub odwrotnie';
+
+  @override
+  String get shortcutsPickClip => 'Wklej wpis od 1 do 9';
+
+  @override
+  String get shortcutsNextTab => 'Następna lub poprzednia karta';
+
+  @override
   String get settingsShortcutEnabledLabel => 'Wyłącz ten skrót';
 
   @override

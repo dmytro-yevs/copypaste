@@ -6690,6 +6690,49 @@ class AppLocalizationsPt extends AppLocalizations {
       'Atalhos de teclado globais. Desative os que não usa.';
 
   @override
+  String get shortcutsTitle => 'Atalhos de teclado';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Todos os atalhos do app em uma lista';
+
+  @override
+  String get shortcutsShowAction => 'Mostrar';
+
+  @override
+  String get shortcutsRefresh => 'Atualizar';
+
+  @override
+  String get shortcutsCloseOverlay => 'Fechar painel ou página';
+
+  @override
+  String get shortcutsFullScreen => 'Tela cheia';
+
+  @override
+  String get shortcutsCloseWindow => 'Fechar janela';
+
+  @override
+  String get shortcutsMoveSelection => 'Clipe anterior ou seguinte';
+
+  @override
+  String get shortcutsFirstLast => 'Primeiro ou último clipe';
+
+  @override
+  String get shortcutsPage => 'Página anterior ou seguinte';
+
+  @override
+  String get shortcutsSelectAll => 'Selecionar tudo';
+
+  @override
+  String get shortcutsInvertPaste => 'Copiar em vez de colar, ou o contrário';
+
+  @override
+  String get shortcutsPickClip => 'Colar o clipe 1 a 9';
+
+  @override
+  String get shortcutsNextTab => 'Guia seguinte ou anterior';
+
+  @override
   String get settingsShortcutEnabledLabel => 'Desativar este atalho';
 
   @override

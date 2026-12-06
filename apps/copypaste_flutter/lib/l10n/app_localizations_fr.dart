@@ -6710,6 +6710,49 @@ class AppLocalizationsFr extends AppLocalizations {
       'Raccourcis clavier globaux. Désactivez ceux que vous n’utilisez pas.';
 
   @override
+  String get shortcutsTitle => 'Raccourcis clavier';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Tous les raccourcis de l\'app dans une liste';
+
+  @override
+  String get shortcutsShowAction => 'Afficher';
+
+  @override
+  String get shortcutsRefresh => 'Actualiser';
+
+  @override
+  String get shortcutsCloseOverlay => 'Fermer le panneau ou la page';
+
+  @override
+  String get shortcutsFullScreen => 'Plein écran';
+
+  @override
+  String get shortcutsCloseWindow => 'Fermer la fenêtre';
+
+  @override
+  String get shortcutsMoveSelection => 'Élément précédent ou suivant';
+
+  @override
+  String get shortcutsFirstLast => 'Premier ou dernier élément';
+
+  @override
+  String get shortcutsPage => 'Page précédente ou suivante';
+
+  @override
+  String get shortcutsSelectAll => 'Tout sélectionner';
+
+  @override
+  String get shortcutsInvertPaste => 'Copier au lieu de coller, ou l\'inverse';
+
+  @override
+  String get shortcutsPickClip => 'Coller l\'élément 1 à 9';
+
+  @override
+  String get shortcutsNextTab => 'Onglet suivant ou précédent';
+
+  @override
   String get settingsShortcutEnabledLabel => 'Désactiver ce raccourci';
 
   @override

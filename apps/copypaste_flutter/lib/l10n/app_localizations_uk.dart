@@ -6716,6 +6716,49 @@ class AppLocalizationsUk extends AppLocalizations {
       'Глобальні клавіатурні скорочення. Вимкніть ті, якими не користуєтеся.';
 
   @override
+  String get shortcutsTitle => 'Клавіатурні скорочення';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Усі скорочення програми в одному списку';
+
+  @override
+  String get shortcutsShowAction => 'Показати';
+
+  @override
+  String get shortcutsRefresh => 'Оновити';
+
+  @override
+  String get shortcutsCloseOverlay => 'Закрити панель або сторінку';
+
+  @override
+  String get shortcutsFullScreen => 'Повноекранний режим';
+
+  @override
+  String get shortcutsCloseWindow => 'Закрити вікно';
+
+  @override
+  String get shortcutsMoveSelection => 'Попередній або наступний кліп';
+
+  @override
+  String get shortcutsFirstLast => 'Перший або останній кліп';
+
+  @override
+  String get shortcutsPage => 'Попередня або наступна сторінка';
+
+  @override
+  String get shortcutsSelectAll => 'Вибрати все';
+
+  @override
+  String get shortcutsInvertPaste => 'Копіювати замість вставлення або навпаки';
+
+  @override
+  String get shortcutsPickClip => 'Вставити кліп 1–9';
+
+  @override
+  String get shortcutsNextTab => 'Наступна або попередня вкладка';
+
+  @override
   String get settingsShortcutEnabledLabel => 'Вимкнути цей шорткат';
 
   @override

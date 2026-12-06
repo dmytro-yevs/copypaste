@@ -6099,6 +6099,48 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSectionShortcutsSummary => '全局键盘快捷键。可以关闭不用的快捷键。';
 
   @override
+  String get shortcutsTitle => '键盘快捷键';
+
+  @override
+  String get shortcutsSettingDescription => '在一个列表中查看所有应用快捷键';
+
+  @override
+  String get shortcutsShowAction => '显示';
+
+  @override
+  String get shortcutsRefresh => '刷新';
+
+  @override
+  String get shortcutsCloseOverlay => '关闭面板或页面';
+
+  @override
+  String get shortcutsFullScreen => '全屏';
+
+  @override
+  String get shortcutsCloseWindow => '关闭窗口';
+
+  @override
+  String get shortcutsMoveSelection => '上一个或下一个剪贴项';
+
+  @override
+  String get shortcutsFirstLast => '第一个或最后一个剪贴项';
+
+  @override
+  String get shortcutsPage => '上一页或下一页';
+
+  @override
+  String get shortcutsSelectAll => '全选';
+
+  @override
+  String get shortcutsInvertPaste => '复制而不粘贴，或反之';
+
+  @override
+  String get shortcutsPickClip => '粘贴第 1 至 9 个剪贴项';
+
+  @override
+  String get shortcutsNextTab => '下一个或上一个标签页';
+
+  @override
   String get settingsShortcutEnabledLabel => '关闭此快捷键';
 
   @override

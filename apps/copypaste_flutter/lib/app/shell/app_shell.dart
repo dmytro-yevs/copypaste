@@ -14,6 +14,7 @@ import 'app_header.dart';
 import 'app_mobile_navigation.dart';
 import 'header_action_content.dart';
 import 'header_fit.dart';
+import 'keyboard_shortcuts.dart';
 import '../navigation/app_destination_viewport.dart';
 import '../../platform/desktop/desktop_shortcuts.dart';
 
@@ -34,6 +35,7 @@ class AppShell extends StatefulWidget {
     this.onToggleFullScreen,
     this.onExitFullScreen,
     this.onRefresh,
+    this.onShowKeyboardShortcuts,
   }) : assert(
          destinations.length == AppDestination.values.length,
          'Provide a root widget for every app destination.',
@@ -62,6 +64,10 @@ class AppShell extends StatefulWidget {
   final Future<void> Function()? onToggleFullScreen;
   final Future<void> Function()? onExitFullScreen;
   final VoidCallback? onRefresh;
+
+  /// Opens the shortcuts reference, bound to F1 and the command key with
+  /// slash on desktop.
+  final VoidCallback? onShowKeyboardShortcuts;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -214,6 +220,9 @@ class _AppShellState extends State<AppShell> {
                     widget.controller.findInHistory,
                 if (widget.onRefresh != null)
                   ...desktopRefreshBindings(widget.onRefresh!),
+                if (widget.onShowKeyboardShortcuts case final show?)
+                  for (final activator in keyboardShortcutsActivators)
+                    activator: show,
                 if (defaultTargetPlatform != TargetPlatform.macOS) ...{
                   const SingleActivator(
                     LogicalKeyboardKey.browserBack,

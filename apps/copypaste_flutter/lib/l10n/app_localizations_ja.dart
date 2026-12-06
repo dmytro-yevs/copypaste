@@ -6254,6 +6254,48 @@ class AppLocalizationsJa extends AppLocalizations {
       'グローバルなキーボードショートカット。使わないものはオフにできます。';
 
   @override
+  String get shortcutsTitle => 'キーボードショートカット';
+
+  @override
+  String get shortcutsSettingDescription => 'アプリのすべてのショートカットを一覧表示';
+
+  @override
+  String get shortcutsShowAction => '表示';
+
+  @override
+  String get shortcutsRefresh => '更新';
+
+  @override
+  String get shortcutsCloseOverlay => 'パネルまたはページを閉じる';
+
+  @override
+  String get shortcutsFullScreen => 'フルスクリーン';
+
+  @override
+  String get shortcutsCloseWindow => 'ウインドウを閉じる';
+
+  @override
+  String get shortcutsMoveSelection => '前または次のクリップ';
+
+  @override
+  String get shortcutsFirstLast => '最初または最後のクリップ';
+
+  @override
+  String get shortcutsPage => '前または次のページ';
+
+  @override
+  String get shortcutsSelectAll => 'すべて選択';
+
+  @override
+  String get shortcutsInvertPaste => '貼り付けの代わりにコピー（またはその逆）';
+
+  @override
+  String get shortcutsPickClip => 'クリップ 1〜9 を貼り付け';
+
+  @override
+  String get shortcutsNextTab => '次または前のタブ';
+
+  @override
   String get settingsShortcutEnabledLabel => 'このショートカットをオフにする';
 
   @override

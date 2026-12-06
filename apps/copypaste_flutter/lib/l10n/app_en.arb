@@ -8013,6 +8013,62 @@
   },
   "settingsSectionShortcuts": "Shortcuts",
   "settingsSectionShortcutsSummary": "Global keyboard shortcuts. Switch off any you do not use.",
+  "shortcutsTitle": "Keyboard shortcuts",
+  "@shortcutsTitle": {
+    "description": "Title of the keyboard shortcuts reference and the entry that opens it. Noun."
+  },
+  "shortcutsSettingDescription": "Every app shortcut in one list",
+  "@shortcutsSettingDescription": {
+    "description": "One-line description of the Keyboard shortcuts row in Settings, Shortcuts."
+  },
+  "shortcutsShowAction": "Show",
+  "@shortcutsShowAction": {
+    "description": "Button that opens the keyboard shortcuts reference. Verb."
+  },
+  "shortcutsRefresh": "Refresh",
+  "@shortcutsRefresh": {
+    "description": "Keyboard shortcuts reference: reloads the history list. Verb."
+  },
+  "shortcutsCloseOverlay": "Close panel or page",
+  "@shortcutsCloseOverlay": {
+    "description": "Keyboard shortcuts reference: Escape closes an open side panel or a nested page."
+  },
+  "shortcutsFullScreen": "Full screen",
+  "@shortcutsFullScreen": {
+    "description": "Keyboard shortcuts reference: enters or leaves full screen."
+  },
+  "shortcutsCloseWindow": "Close window",
+  "@shortcutsCloseWindow": {
+    "description": "Keyboard shortcuts reference: closes the window."
+  },
+  "shortcutsMoveSelection": "Previous or next clip",
+  "@shortcutsMoveSelection": {
+    "description": "Keyboard shortcuts reference: the arrow keys select the clip above or below."
+  },
+  "shortcutsFirstLast": "First or last clip",
+  "@shortcutsFirstLast": {
+    "description": "Keyboard shortcuts reference: Home and End select the first or last clip."
+  },
+  "shortcutsPage": "Previous or next page",
+  "@shortcutsPage": {
+    "description": "Keyboard shortcuts reference: Page Up and Page Down move the selection by a page."
+  },
+  "shortcutsSelectAll": "Select all",
+  "@shortcutsSelectAll": {
+    "description": "Keyboard shortcuts reference: selects every clip while selecting several."
+  },
+  "shortcutsInvertPaste": "Copy instead of paste, or the reverse",
+  "@shortcutsInvertPaste": {
+    "description": "Keyboard shortcuts reference for Quick Paste: Option or Alt with Enter only copies when pasting is on, and pastes when it is off."
+  },
+  "shortcutsPickClip": "Paste clip 1 to 9",
+  "@shortcutsPickClip": {
+    "description": "Keyboard shortcuts reference for Quick Paste: the command key with a digit pastes one of the first nine clips."
+  },
+  "shortcutsNextTab": "Next or previous tab",
+  "@shortcutsNextTab": {
+    "description": "Keyboard shortcuts reference for Quick Paste: Control with Tab switches tabs."
+  },
   "settingsShortcutEnabledLabel": "Switch off this shortcut",
   "@settingsSectionShortcuts": {
     "description": "Settings section with global keyboard shortcuts."

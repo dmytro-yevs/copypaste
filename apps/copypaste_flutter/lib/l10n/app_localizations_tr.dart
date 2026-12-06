@@ -6548,6 +6548,49 @@ class AppLocalizationsTr extends AppLocalizations {
       'Genel klavye kısayolları. Kullanmadıklarınızı kapatın.';
 
   @override
+  String get shortcutsTitle => 'Klavye kısayolları';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Uygulamanın tüm kısayolları tek listede';
+
+  @override
+  String get shortcutsShowAction => 'Göster';
+
+  @override
+  String get shortcutsRefresh => 'Yenile';
+
+  @override
+  String get shortcutsCloseOverlay => 'Paneli veya sayfayı kapat';
+
+  @override
+  String get shortcutsFullScreen => 'Tam ekran';
+
+  @override
+  String get shortcutsCloseWindow => 'Pencereyi kapat';
+
+  @override
+  String get shortcutsMoveSelection => 'Önceki veya sonraki öğe';
+
+  @override
+  String get shortcutsFirstLast => 'İlk veya son öğe';
+
+  @override
+  String get shortcutsPage => 'Önceki veya sonraki sayfa';
+
+  @override
+  String get shortcutsSelectAll => 'Tümünü seç';
+
+  @override
+  String get shortcutsInvertPaste => 'Yapıştırmak yerine kopyala veya tersi';
+
+  @override
+  String get shortcutsPickClip => '1-9 numaralı öğeyi yapıştır';
+
+  @override
+  String get shortcutsNextTab => 'Sonraki veya önceki sekme';
+
+  @override
   String get settingsShortcutEnabledLabel => 'Bu kısayolu kapat';
 
   @override
