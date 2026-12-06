@@ -151,6 +151,8 @@ mod windows;
 mod linux;
 #[cfg(all(target_os = "linux", not(feature = "dev-fake-clipboard")))]
 mod linux_attribution;
+#[cfg(any(test, all(target_os = "linux", not(feature = "dev-fake-clipboard"))))]
+mod linux_capture_status;
 
 #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
 pub use fake::FakeClipboard;

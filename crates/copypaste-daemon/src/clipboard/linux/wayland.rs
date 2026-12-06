@@ -35,6 +35,7 @@ use wayland_protocols_wlr::data_control::v1::client::{
     zwlr_data_control_source_v1::ZwlrDataControlSourceV1,
 };
 
+use super::super::linux_capture_status::WaylandFailure;
 use super::super::{
     Capture, CapturePolicy, ChangeSignal, ClipboardSource, SourcePolicyEvidence, WriteOptions,
 };
@@ -56,7 +57,8 @@ struct PublicState {
     active: bool,
     dirty: bool,
     sequence: u64,
-    protocol_unsupported: bool,
+    /// Why the last connection attempt failed; `None` after a success.
+    failure: Option<WaylandFailure>,
     signal: Arc<ChangeSignal>,
 }
 
@@ -160,10 +162,8 @@ pub(in crate::clipboard) struct WaylandClipboard {
 }
 
 impl WaylandClipboard {
-    pub(super) fn protocol_unsupported(&self) -> bool {
-        self.state
-            .lock()
-            .is_ok_and(|state| state.protocol_unsupported)
+    pub(super) fn failure(&self) -> Option<WaylandFailure> {
+        self.state.lock().ok().and_then(|state| state.failure)
     }
 
     /// Probe protocol and seat availability without observing a selection or
@@ -598,11 +598,20 @@ struct Session {
 
 impl Session {
     fn connect(public: Arc<Mutex<PublicState>>) -> Option<Self> {
-        if let Ok(mut state) = public.lock() {
-            state.protocol_unsupported = false;
-        }
-        let connection = Connection::connect_to_env().ok()?;
-        let (globals, mut queue) = registry_queue_init::<Worker>(&connection).ok()?;
+        let fail = |failure: WaylandFailure| {
+            if let Ok(mut state) = public.lock() {
+                state.failure = Some(failure);
+            }
+        };
+        let Some((_connection, globals, mut queue)) =
+            Connection::connect_to_env().ok().and_then(|connection| {
+                let (globals, queue) = registry_queue_init::<Worker>(&connection).ok()?;
+                Some((connection, globals, queue))
+            })
+        else {
+            fail(WaylandFailure::Unreachable);
+            return None;
+        };
         let qh = queue.handle();
         let manager = globals
             .bind::<ExtDataControlManagerV1, _, _>(&qh, 1..=1, ())
@@ -615,9 +624,7 @@ impl Session {
                     .map(Manager::Wlr)
             });
         let Some(manager) = manager else {
-            if let Ok(mut state) = public.lock() {
-                state.protocol_unsupported = true;
-            }
+            fail(WaylandFailure::NoDataControl);
             return None;
         };
         let registry = globals.registry();
@@ -629,9 +636,7 @@ impl Session {
                 .collect()
         });
         if seats.is_empty() {
-            if let Ok(mut state) = public.lock() {
-                state.protocol_unsupported = true;
-            }
+            fail(WaylandFailure::NoSeat);
             return None;
         }
         let mut state = Worker::new(public);
@@ -648,7 +653,7 @@ impl Session {
             public.active = !state.lost;
             public.dirty = false;
             public.sequence = state.sequence;
-            public.protocol_unsupported = false;
+            public.failure = None;
         }
         Some(Self { queue, state })
     }

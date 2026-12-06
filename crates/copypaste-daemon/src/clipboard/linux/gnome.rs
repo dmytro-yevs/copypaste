@@ -16,6 +16,7 @@ use tracing::debug;
 use zbus::blocking::{connection::Builder, Connection, Proxy};
 use zbus::fdo::RequestNameFlags;
 
+use super::super::linux_capture_status::BridgeProbe;
 use super::super::{
     Capture, CapturePolicy, ChangeSignal, ClipboardSource, SourcePolicyEvidence, WriteOptions,
 };
@@ -76,6 +77,8 @@ struct State {
     mimes: Vec<String>,
     source: Option<SourceIdentity>,
     owner: Option<String>,
+    /// The last bridge that answered spoke another protocol version.
+    outdated: bool,
     signal: Arc<ChangeSignal>,
     #[cfg(test)]
     watch_diagnostics: WatchDiagnostics,
@@ -132,12 +135,21 @@ enum Command {
 impl GnomeClipboard {
     /// Probe only the authenticated protocol contract. Never request Snapshot
     /// or Read while deciding which adapter will own capture.
-    pub(super) fn probe_gnome() -> bool {
+    pub(super) fn probe_gnome() -> BridgeProbe {
         probe_bridge(GNOME)
     }
 
-    pub(super) fn probe_kwin() -> bool {
+    pub(super) fn probe_kwin() -> BridgeProbe {
         probe_bridge(KWIN)
+    }
+
+    /// What this adapter last learned about its bridge, for status reports.
+    pub(super) fn bridge_probe(&self) -> BridgeProbe {
+        match self.state.lock() {
+            Ok(state) if state.active && state.watching => BridgeProbe::Ready,
+            Ok(state) if state.outdated => BridgeProbe::VersionMismatch,
+            _ => BridgeProbe::Absent,
+        }
     }
 
     pub(super) fn new(data_dir: &Path, signal: Arc<ChangeSignal>) -> std::io::Result<Self> {
@@ -296,27 +308,30 @@ impl GnomeClipboard {
     }
 }
 
-fn probe_bridge(bridge: Bridge) -> bool {
+fn probe_bridge(bridge: Bridge) -> BridgeProbe {
     // zbus blocking uses its own runtime and must stay off the Tokio thread.
     thread::spawn(move || {
         let Ok(connection) =
             Builder::session().and_then(|builder| builder.method_timeout(RPC_TIMEOUT).build())
         else {
-            return false;
+            return BridgeProbe::Absent;
         };
         let Some(owner) = verified_service_owner(&connection, bridge) else {
-            return false;
+            return BridgeProbe::Absent;
         };
         let Ok(proxy) = Proxy::new(&connection, owner.as_str(), PATH, INTERFACE) else {
-            return false;
+            return BridgeProbe::Absent;
         };
-        proxy
-            .call::<_, _, u32>("Version", &())
-            .is_ok_and(|version| version == BRIDGE_VERSION)
-            && owner_is_current(&connection, bridge, &owner)
+        match proxy.call::<_, _, u32>("Version", &()) {
+            Ok(BRIDGE_VERSION) if owner_is_current(&connection, bridge, &owner) => {
+                BridgeProbe::Ready
+            }
+            Ok(BRIDGE_VERSION) | Err(_) => BridgeProbe::Absent,
+            Ok(_) => BridgeProbe::VersionMismatch,
+        }
     })
     .join()
-    .unwrap_or(false)
+    .unwrap_or(BridgeProbe::Absent)
 }
 
 impl Drop for GnomeClipboard {
@@ -543,6 +558,9 @@ fn activate(connection: &Connection, state: &Arc<Mutex<State>>, bridge: Bridge) 
         return;
     };
     if version != BRIDGE_VERSION {
+        if let Ok(mut state) = state.lock() {
+            state.outdated = true;
+        }
         invalidate_owner(state, Some(&owner));
         return;
     }
@@ -563,6 +581,7 @@ fn activate(connection: &Connection, state: &Arc<Mutex<State>>, bridge: Bridge) 
         }
         state.active = true;
         state.watching = true;
+        state.outdated = false;
         if state.sequence <= sequence {
             state.dirty = false;
             state.sequence = sequence;
