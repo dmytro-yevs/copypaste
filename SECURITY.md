@@ -6,8 +6,25 @@ and the impact.
 
 CopyPaste encrypts stored history, keeps keys in the platform keystore, and respects
 private and confidential clipboard markers when the operating system provides them.
-Pairing requires both devices to confirm the same code. Modules are trusted native
+Pairing requires both devices to confirm the same code; its digits bind nonces
+both devices committed to before either revealed its own (pairing with versions
+before 0.1.8 uses digits from the handshake alone). A device answers a nearby
+pairing request only while it shows Add device. Modules are trusted native
 extensions and are not sandboxed.
+
+A device learned from another device's roster is accepted only with an admission
+signed by a device that confirmed it by pairing. Every device marks a device
+added elsewhere as new, names who added it, and lists it in notifications until
+it is opened. Removing a device also removes the devices only it confirmed; the
+removal dialog lists them. Signing in to the cloud account with the sync
+passphrase also admits a device, so whoever holds both can add one; it is shown
+as joined with the account.
+
+On the local network a device advertises its name, app and protocol version,
+platform, device class, operating system name, the ids of its pairings and a
+hash of its device-group key. The ids and the hash are stable, so they link the
+device across networks. A relay must use `wss://` unless it runs on the same
+computer.
 
 OCR and semantic-search inference run locally. Clipboard history synchronizes
 only with paired devices or, when enabled, through Supabase Sync. Supabase Sync
@@ -28,7 +45,9 @@ passphrase. Whoever operates or can read the Supabase project still sees:
   (256-byte steps up to 4 KiB, then at most 12 % above the content size);
 - the content type of a deleted clip;
 - device ids and key epochs in the device-group and space-key tables, and the
-  sizes and times of encrypted roster rows, key envelopes and file objects;
+  sizes and times of encrypted roster rows (two per device: the second, named
+  with an `__endorsed` suffix, also carries admission signatures), key
+  envelopes and file objects;
 - which Argon2id parameter set stretches the sync passphrase, and a check value
   derived from the key;
 - connection metadata such as IP addresses and request times.
