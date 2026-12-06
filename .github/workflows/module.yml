@@ -16,6 +16,11 @@ on:
     secrets:
       TAURI_SIGNING_PRIVATE_KEY: {required: true}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: {required: true}
+      # Windows Authenticode identity of the release: a PFX, or SignPath when configured.
+      WINDOWS_SIGNING_CERTIFICATE_BASE64: {required: false}
+      WINDOWS_SIGNING_CERTIFICATE_PASSWORD: {required: false}
+      WINDOWS_TIMESTAMP_URL: {required: false}
+      SIGNPATH_API_TOKEN: {required: false}
   workflow_dispatch:
     inputs:
       module:
@@ -183,6 +188,80 @@ jobs:
           worker="$GITHUB_WORKSPACE/target/release/copypaste-daemon"
           if [[ "$PLATFORM" == windows ]]; then worker="$worker.exe"; fi
           COPYPASTE_INFERENCE_WORKER="$worker" cargo +1.96 test --locked -p copypaste-modules signed_semantic_package -- --ignored --nocapture
+      # Windows checks a module library when CopyPaste loads it, as it does the
+      # application's binaries, so it carries the release's Authenticode identity.
+      - name: Select Windows module signing
+        id: windows-signing
+        if: matrix.platform == 'windows'
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' && 'configured' || '' }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          SIGNPATH_CERTIFICATE_THUMBPRINT: ${{ vars.SIGNPATH_CERTIFICATE_THUMBPRINT }}
+          LIBRARY: modules/${{ needs.preflight.outputs.module }}/target/release/${{ matrix.library }}
+        run: |
+          mode="$(PYTHONPATH=scripts/release python3 -c 'import os, runpy; print(runpy.run_path("scripts/release/preflight-sources.py")["windows_signing"](os.environ))')"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          if [[ "$mode" == external ]]; then
+            mkdir -p target/windows-signing/unsigned-module
+            cp "$LIBRARY" target/windows-signing/unsigned-module/
+          fi
+      - name: Sign Windows module library
+        id: local-module-signature
+        if: matrix.platform == 'windows' && steps.windows-signing.outputs.mode == 'local'
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
+          WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
+          WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+          LIBRARY: modules/${{ needs.preflight.outputs.module }}/target/release/${{ matrix.library }}
+        run: |
+          try {
+            ./scripts/release/windows-sign.ps1 -Operation Prepare -OutputPfxPath "$env:RUNNER_TEMP\copypaste-module.pfx"
+            ./scripts/release/windows-sign.ps1 -Operation Sign -File (Resolve-Path -LiteralPath $env:LIBRARY).Path
+            "identity=$(./scripts/release/windows-sign.ps1 -Operation Identity)" >> $env:GITHUB_OUTPUT
+          } finally {
+            ./scripts/release/windows-sign.ps1 -Operation Cleanup
+          }
+      - name: Stage Windows module library for external signing
+        id: unsigned-module
+        if: matrix.platform == 'windows' && steps.windows-signing.outputs.mode == 'external'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 7
+          name: windows-unsigned-module-${{ needs.preflight.outputs.module }}
+          if-no-files-found: error
+          path: target/windows-signing/unsigned-module/
+      - name: Sign Windows module library with SignPath
+        if: matrix.platform == 'windows' && steps.windows-signing.outputs.mode == 'external'
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: module
+          github-artifact-id: ${{ steps.unsigned-module.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: target/windows-signing/signed-module
+      - name: Verify and import the SignPath-signed module library
+        id: external-module-signature
+        if: matrix.platform == 'windows' && steps.windows-signing.outputs.mode == 'external'
+        shell: pwsh
+        env:
+          WINDOWS_SIGNING_EXPECTED_THUMBPRINT: ${{ vars.SIGNPATH_CERTIFICATE_THUMBPRINT }}
+          LIBRARY: modules/${{ needs.preflight.outputs.module }}/target/release/${{ matrix.library }}
+          LIBRARY_NAME: ${{ matrix.library }}
+        run: |
+          $returned = @(Get-ChildItem -LiteralPath target/windows-signing/signed-module -Recurse -File)
+          if ($returned.Count -ne 1 -or $returned[0].Name -cne $env:LIBRARY_NAME) {
+            throw "SignPath did not return exactly $env:LIBRARY_NAME"
+          }
+          ./scripts/release/windows-sign.ps1 -Operation PrepareExternal
+          ./scripts/release/windows-sign.ps1 -Operation Verify -File $returned[0].FullName
+          Copy-Item -LiteralPath $returned[0].FullName -Destination $env:LIBRARY -Force
+          "identity=$(./scripts/release/windows-sign.ps1 -Operation Identity)" >> $env:GITHUB_OUTPUT
       - name: Sign target package
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -191,6 +270,25 @@ jobs:
         run: |
           mkdir -p dist
           python3 scripts/modules/package.py --module-dir "modules/$MODULE" --library "$LIBRARY" --platform "$PLATFORM" --architecture "$ARCHITECTURE" --output "$PACKAGE"
+      - name: Check Windows module signing coverage
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          MODE: ${{ steps.windows-signing.outputs.mode }}
+          IDENTITY: ${{ steps.local-module-signature.outputs.identity || steps.external-module-signature.outputs.identity }}
+        run: |
+          $identity = $env:IDENTITY | ConvertFrom-Json
+          $extracted = Join-Path $env:RUNNER_TEMP "module-package"
+          Remove-Item -LiteralPath $extracted -Recurse -Force -ErrorAction SilentlyContinue
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $env:PACKAGE).Path, $extracted)
+          ./scripts/release/windows-signature-inventory.ps1 -Root $extracted -Output "$env:RUNNER_TEMP/module-signing.json"
+          $arguments = @("--manifest", "packaging/windows/signing.json", "--set", "module",
+            "--inventory", "$env:RUNNER_TEMP/module-signing.json", "--mode", $env:MODE,
+            "--expected-thumbprint", $identity.thumbprint, "--require-complete", "--summary", $env:GITHUB_STEP_SUMMARY)
+          if ($identity.untrustedRoot) { $arguments += "--allow-untrusted-root" }
+          python scripts/release/windows_signing_coverage.py @arguments
+          if ($LASTEXITCODE -ne 0) { throw "The Windows module package ships a binary without the release signature" }
       - name: Qualify exact production package
         env:
           PROGRAM: target/release/${{ matrix.program }}

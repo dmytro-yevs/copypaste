@@ -7,26 +7,8 @@
 //! self-write and the size gate stop being API reading.
 //! Anything they do not touch still is.
 //!
-//! # macOS 16 will make this read a user-visible event
-//!
-//! macOS 16 alerts the user when an app reads the general pasteboard
-//! programmatically, and adds `NSPasteboard.accessBehavior` to request
-//! always-allow. Every clipboard manager on the platform is affected; polling
-//! `changeCount` without reading is not what trips it, `dataForType` is.
-//!
-//! Two things this is *not*. It is not the TCC problem in ADR-0001 — that one
-//! comes from ad-hoc signing and is why the app needs no Accessibility
-//! permission, whereas this arrives however the app is signed and cannot be
-//! bought off with a Developer ID. And it is not a reason to poll less often:
-//! the alert is about reading at all, so a slower loop would only make capture
-//! worse without making the prompt rarer.
-//!
-//! Left as a note rather than an implementation because the API cannot be
-//! exercised here and guessing at its shape is how a binding-level assumption
-//! becomes a bug. Whoever first builds on macOS 16 should decide where the
-//! always-allow request belongs — most likely the app at first run, not the
-//! daemon mid-poll, since a prompt raised by a background process with no
-//! window is a prompt with no context.
+//! Pasteboard privacy (macOS 15.4+) gates content reads only; `changeCount`
+//! and type probes stay free. See `paste_access` for the Ask/Deny policy.
 
 // objc2 0.2/0.5 marks a shifting set of pasteboard accessors `unsafe`.
 // Wrapping every call and allowing the redundant ones keeps this module
@@ -42,6 +24,7 @@ use tracing::{debug, info, warn};
 
 mod attribution;
 mod file;
+mod paste_access;
 
 use super::change::{clear_sentinel_on_delta_mismatch, Change, ChangeTracker, SELF_WRITE_DELTA};
 use super::{Capture, CapturePolicy, ClipboardSource, WriteOptions, MAX_CAPTURE_BYTES};
@@ -247,6 +230,19 @@ impl MacOsClipboard {
 }
 
 impl ClipboardSource for MacOsClipboard {
+    fn platform_capabilities(
+        &self,
+    ) -> std::collections::BTreeMap<
+        copypaste_ipc::PlatformCapability,
+        copypaste_ipc::CapabilityStatus,
+    > {
+        let access = autoreleasepool(|_pool| {
+            let pb = unsafe { NSPasteboard::generalPasteboard() };
+            paste_access::current(&pb)
+        });
+        paste_access::capabilities(access, self.backend_name())
+    }
+
     /// Type names only: reading them does not request pasteboard contents.
     fn is_empty(&self) -> Option<bool> {
         autoreleasepool(|_pool| {
@@ -301,6 +297,11 @@ impl ClipboardSource for MacOsClipboard {
             // Private mode must be a capture gate, not merely an ingest choice:
             // acknowledge the change without reading either attribution or data.
             if policy.settings.private_mode {
+                self.source_coverage.consume(count, observation, None, true);
+                return None;
+            }
+            // Ask or Deny: a read would alert on every copy or be refused.
+            if !paste_access::current(&pb).reads_allowed() {
                 self.source_coverage.consume(count, observation, None, true);
                 return None;
             }

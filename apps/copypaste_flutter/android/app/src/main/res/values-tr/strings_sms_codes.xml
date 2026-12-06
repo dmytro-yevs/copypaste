@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sms_code_tile_label">SMS kodu</string>
+    <string name="sms_code_tile_waiting">Bekleniyor</string>
+    <string name="sms_code_channel_name">SMS kodları</string>
+    <string name="sms_code_channel_description">Yeni bir SMS\'teki kodu kopyalamak için sorar.</string>
+    <string name="sms_code_received_title">Kod alındı</string>
+    <string name="sms_code_received_text">CopyPaste\'in kopyalaması için dokunun</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SMS Codes through SMS User Consent: the tile and the code notification.
+     None of these strings ever embeds message content. -->
+<resources>
+    <string name="sms_code_tile_label">SMS code</string>
+    <string name="sms_code_tile_waiting">Waiting</string>
+    <string name="sms_code_channel_name">SMS codes</string>
+    <string name="sms_code_channel_description">Asks to copy the code from a new SMS message.</string>
+    <string name="sms_code_received_title">Code received</string>
+    <string name="sms_code_received_text">Tap to let CopyPaste copy it</string>
+</resources>

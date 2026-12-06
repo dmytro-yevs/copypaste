@@ -12,19 +12,33 @@ It is not available on macOS, Windows or Linux.
 
 ## How it works
 
-CopyPaste itself never asks for SMS access. A separate small app,
-**CopyPaste SMS**, published with each CopyPaste release and signed with the
-same key, receives new messages and hands them to this module on your phone.
-The module finds the code and copies only the code.
+Codes arrive in one of two ways:
+
+- **One tap per code (default).** Tap **SMS code** in Quick Settings, or **Wait
+  for a code** in **Set up SMS access**, before the code arrives. For five
+  minutes Android watches for a message with a code and asks once whether
+  CopyPaste may read it. This uses SMS User Consent in Google Play services and
+  needs no SMS permission.
+- **Automatic (optional).** **CopyPaste SMS**, a separate small app published
+  with each CopyPaste release and signed with the same key, reads new messages
+  in the background and hands them to this module on your phone. SMS
+  permissions belong only to it; CopyPaste itself never asks for SMS access.
+  It targets API 36, because Android 17 withholds standard OTP messages for
+  three hours from apps that target API 37. Messages in the WebOTP or SMS
+  Retriever format reach it only after three hours on Android 17; use the tap
+  for those.
+
+Either way the module finds the code and copies only the code.
 
 ## Set up
 
-1. Open **Settings → Modules** and install **SMS Codes**.
-2. Open its settings and tap **Set up SMS access**.
+1. Open **Settings → Modules**, install **SMS Codes** and turn it on. The
+   one-tap way works from then on.
+2. For automatic codes, open its settings and tap **Set up SMS access**.
 3. Install **CopyPaste SMS** when asked and give it SMS access.
 4. Allow the **SMS notification**. Android needs it to keep SMS Codes working
    in the background.
-5. Tap **Apply SMS access**, then turn the module on.
+5. Tap **Apply SMS access**.
 
 ## What gets copied
 
@@ -44,8 +58,7 @@ The module finds the code and copies only the code.
 - Message text is checked on the phone and then discarded. The module stores
   nothing and makes no network requests; only the code enters your encrypted
   history.
-- CopyPaste SMS only receives messages. It never sends or deletes them and
-  never becomes your default SMS app.
+- Neither way sends or deletes messages or makes an app the default SMS app.
 - To stop SMS access, turn the module off or uninstall CopyPaste SMS.
 
 ## Troubleshooting

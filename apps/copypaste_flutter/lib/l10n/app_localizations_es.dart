@@ -289,6 +289,28 @@ class AppLocalizationsEs extends AppLocalizations {
       'La protección del dispositivo (Play Protect, Auto Blocker) bloqueó esta actualización. Permítela allí y vuelve a buscar.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android bloqueó esta actualización: desarrollador no verificado.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android no pudo verificar esta actualización. Reinténtalo con conexión.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Permitir apps de desarrolladores no verificados';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'En Opciones de desarrollador. Android espera 24 horas una vez.';
+
+  @override
+  String get updateInstallGuideAction => 'Guía de instalación';
+
+  @override
+  String get updateAdbInstallTitle => 'Instalar desde un ordenador';
+
+  @override
   String get updateInstallationConflict =>
       'La actualización entra en conflicto con la app instalada.';
 
@@ -1535,6 +1557,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Pausar o reanudar la captura del portapapeles.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Permite que CopyPaste guarde copias de otras apps.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Estado no disponible';
 
   @override
@@ -1543,6 +1569,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste no está recibiendo los cambios del portapapeles en este dispositivo.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Acceso al portapapeles';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Listo.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Volver a comprobar';
 
   @override
   String get settingsRetentionTitle => 'Conservación';
@@ -2826,6 +2861,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se puede mostrar la vinculación de forma segura.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Permite «Dispositivos cercanos» para vincular por esta Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Primero muestra y compara el código de verificación.';
 
@@ -3958,6 +3997,28 @@ class AppLocalizationsEs extends AppLocalizations {
       'Opcional para el pegado automático';
 
   @override
+  String get sharedPasteAccessTitle => 'Pegar desde otras apps';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Permitido: CopyPaste guarda cada copia';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'Si macOS pregunta, elige Permitir';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS pregunta en cada copia. Pon CopyPaste en Permitir';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'No se guardan copias. Pon CopyPaste en Permitir';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'No se pudieron abrir los ajustes de Privacidad y seguridad.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Disponible en la app CopyPaste instalada.';
 
@@ -4055,6 +4116,12 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'No se detectó ninguna sesión de escritorio X11 o Wayland compatible.';
+
+  @override
+  String get onboardingLinuxCapture => 'Captura del portapapeles';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Lista.';
 
   @override
   String get onboardingLinuxCompanion => 'Complemento de GNOME o KDE';
@@ -4394,6 +4461,32 @@ class AppLocalizationsEs extends AppLocalizations {
       'Necesaria mientras Códigos SMS está activo';
 
   @override
+  String get modulesSmsConsent => 'Un toque por código';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Toca Código SMS en Ajustes rápidos y luego Permitir';
+
+  @override
+  String get modulesSmsConsentListening =>
+      'Esperando el próximo código durante 5 minutos';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Requiere servicios de Google Play. Usa CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Esperar un código';
+
+  @override
+  String get modulesSmsConsentFailed =>
+      'No se pudo empezar a esperar un código.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Opcional: copiar cada código sin tocar';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
@@ -4602,6 +4695,50 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'El acceso al portapapeles no está disponible en esta sesión Wayland. Activa el complemento firmado de GNOME o KDE y vuelve a comprobarlo.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'No se puede acceder a la pantalla Wayland. Reinicia CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Solo se puede acceder a XWayland. Abre CopyPaste desde el escritorio.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Este compositor bloquea el acceso al portapapeles. Usa una sesión X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'La captura necesita el complemento del escritorio. Abre la configuración para añadirlo.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'El complemento del escritorio está desactualizado. Abre la configuración para actualizarlo.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'El compositor no informa de ningún puesto de entrada. Cierra sesión y vuelve a entrar.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'El entorno aislado oculta el portapapeles. Instala el paquete deb o la AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'No se puede abrir la pantalla X11. Reinicia CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'Al servidor X le falta XFixes 2. Actualízalo o usa Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Se perdió la conexión con el portapapeles. Reconectando…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'La captura del portapapeles no está disponible. Vuelve a comprobarlo.';
 
   @override
   String get historyMoreActions => 'Más acciones';
@@ -6954,6 +7091,35 @@ class AppLocalizationsEs extends AppLocalizations {
       'Permite que una ventana invisible de 1 píxel lea el portapapeles.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Acceso a registros';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Cuando Android pregunte, permite el acceso único';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Rechazado. Captura la comprobación superpuesta.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => '¿Interruptor atenuado?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Información de la app → ⋮ → Permitir ajustes restringidos';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Información';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'No se pudo abrir la información de la app.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'No se pudo solicitar el acceso a fotos.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'No se pudieron abrir los ajustes de superposición.';
 
@@ -7155,6 +7321,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Tu espacio';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Dispositivos cercanos';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Necesario para vincular y sincronizar en esta Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

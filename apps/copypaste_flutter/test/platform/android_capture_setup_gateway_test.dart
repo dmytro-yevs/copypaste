@@ -24,6 +24,9 @@ void main() {
             'batteryExempt': false,
             'captureEnabled': true,
             'serviceRunning': true,
+            'captureFallback': true,
+            'logAccess': 'denied',
+            'restrictedSettings': true,
             'lastCaptureAtMs': 7,
             'observedAtMs': 8,
             'shizuku': {
@@ -45,6 +48,9 @@ void main() {
       expect(state.backgroundCaptureRunning, isTrue);
       expect(state.lastCaptureAtMs, 7);
       expect(state.shizuku.permission, isTrue);
+      expect(state.captureFallback, isTrue);
+      expect(state.logAccess, AndroidLogAccess.denied);
+      expect(state.restrictedSettings, isTrue);
       await subscription.cancel();
       expect(cancelled, isTrue);
     },

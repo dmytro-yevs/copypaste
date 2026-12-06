@@ -22,6 +22,7 @@ import 'features/modules/repository/file_selector_module_input_picker.dart';
 import 'features/modules/repository/github_module_marketplace_repository.dart';
 import 'platform/modules/module_marketplace_platform.dart';
 import 'platform/modules/android_module_access.dart';
+import 'platform/android/local_network_permission.dart';
 
 import 'features/transfers/file_operations_controller.dart';
 import 'features/transfers/runtime_file_operations_repository.dart';
@@ -542,6 +543,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
           captureProtection: MethodChannelPairingCaptureProtection(),
           admissionAcknowledgements:
               SharedPreferencesAdmissionAcknowledgementStore(),
+          localNetwork: LocalNetworkPermission.forPlatform(),
         )..setPresentationActive(_visibility.value);
         _onboarding?.attachPairing(
           DevicesOnboardingPairing(_devicesController!),

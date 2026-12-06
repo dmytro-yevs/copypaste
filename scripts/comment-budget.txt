@@ -43,7 +43,6 @@ crates/copypaste-core/src/sync/source.rs
 crates/copypaste-core/src/transfer/mod.rs
 crates/copypaste-daemon/src/capture.rs
 crates/copypaste-daemon/src/clipboard/fake.rs
-crates/copypaste-daemon/src/clipboard/macos.rs
 crates/copypaste-daemon/src/clipboard/mod.rs
 crates/copypaste-daemon/src/server/halted.rs
 crates/copypaste-daemon/src/server/listener.rs

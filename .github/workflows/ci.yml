@@ -397,6 +397,22 @@ jobs:
           COPYPASTE_FLUTTER_TESTS: ${{ matrix.tests == 'host-io' && github.event_name == 'push' && 'all' || matrix.tests }}
           # Measured on the default branch only, where every suite runs anyway.
           COPYPASTE_FLUTTER_COVERAGE: ${{ matrix.tests == 'all' && github.event_name == 'push' && '1' || '0' }}
+      # Debug builds are unsigned: this lists every PE file and fails on one that
+      # packaging/windows/signing.json does not classify, so the release signs it.
+      - name: Report Windows binary signing coverage
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          ./scripts/release/windows-signature-inventory.ps1 -Root apps/copypaste_flutter/build/windows/x64/runner/Debug -Output "$env:RUNNER_TEMP/windows-signing-inventory.json"
+          python scripts/release/windows_signing_coverage.py --manifest packaging/windows/signing.json --set application --inventory "$env:RUNNER_TEMP/windows-signing-inventory.json" --mode unsigned --summary "$env:GITHUB_STEP_SUMMARY"
+      # Play Protect blocks sideloaded APKs that ask for SMS, a notification
+      # listener or accessibility; the target SDK decides local network access.
+      - name: Check the Android manifest policy
+        if: matrix.platform == 'android'
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print apps/copypaste_flutter/build/app/outputs/flutter-apk/app-debug.apk > "$RUNNER_TEMP/android-manifest.xml"
+          python3 scripts/ci/android_manifest_policy.py main "$RUNNER_TEMP/android-manifest.xml"
       # The debug build above generated the Gradle wrapper and compiled the
       # Rust bridge for this ABI; the unit tests reuse both.
       - name: Android Kotlin unit tests

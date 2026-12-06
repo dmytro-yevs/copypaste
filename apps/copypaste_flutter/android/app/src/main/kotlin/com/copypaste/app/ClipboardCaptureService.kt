@@ -3,13 +3,17 @@ package com.copypaste.app
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import androidx.core.content.ContextCompat
 import java.util.concurrent.atomic.AtomicBoolean
 
 class ClipboardCaptureService : Service() {
     private var captureHostId = 0L
     private var monitor: BackgroundCaptureMonitor? = null
+    private var lastStartId = 0
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onCreate() {
@@ -19,13 +23,13 @@ class ClipboardCaptureService : Service() {
         running.set(true)
         NativeRuntimeCapture.setCaptureRunning(true)
         AndroidCaptureSignals.changed()
+        instance = this
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val selected = monitorFor(AndroidCaptureState.captureMethod(this))
-        if (monitor != null && monitor !== selected) monitor?.stop(expectedHost = captureHostId)
-        monitor = selected
-        activeMonitor = selected
+        lastStartId = startId
+        val selected = chooseMonitor(this)
+        select(selected)
         if (!AndroidCaptureState.captureEnabled(this) ||
             !AndroidCaptureState.backgroundCaptureReady(this) ||
             !AndroidCaptureState.notificationGranted(this)
@@ -35,7 +39,27 @@ class ClipboardCaptureService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        BackgroundActivityNotification.start(this)
+        try {
+            BackgroundActivityNotification.start(this)
+        } catch (_: RuntimeException) {
+            // Android 12+ refuses a foreground start the system did not allow.
+            RuntimeLogEvent.CAPTURE_LOST.log()
+            selected.stop()
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        startMonitor(selected)
+        // A process the system ends is restarted with capture as the user left it.
+        return START_STICKY
+    }
+
+    private fun select(selected: BackgroundCaptureMonitor) {
+        if (monitor != null && monitor !== selected) monitor?.stop(expectedHost = captureHostId)
+        monitor = selected
+        activeMonitor = selected
+    }
+
+    private fun startMonitor(selected: BackgroundCaptureMonitor) {
         if (!selected.start(
                 this,
                 onStarted = { started ->
@@ -55,13 +79,21 @@ class ClipboardCaptureService : Service() {
         ) {
             RuntimeLogEvent.CAPTURE_ACCESS_MISSING.log()
             selected.stop()
-            stopSelf(startId)
+            stopSelf(lastStartId)
         }
         captureHostId = selected.hostId()
-        return START_NOT_STICKY
+    }
+
+    private fun reselectMonitor() {
+        val selected = chooseMonitor(this)
+        if (selected === monitor && selected.isListening()) return
+        select(selected)
+        startMonitor(selected)
+        AndroidCaptureSignals.changed()
     }
 
     override fun onDestroy() {
+        if (instance === this) instance = null
         val current = monitor
         current?.stop(expectedHost = captureHostId)
         val listening = current?.isListening() == true
@@ -75,14 +107,53 @@ class ClipboardCaptureService : Service() {
 
     companion object {
         private val running = AtomicBoolean(false)
+        private val main = Handler(Looper.getMainLooper())
         @Volatile private var activeMonitor: BackgroundCaptureMonitor? = null
+        @Volatile private var instance: ClipboardCaptureService? = null
 
-        private fun monitorFor(method: BackgroundCaptureMethod): BackgroundCaptureMonitor = when (method) {
-            BackgroundCaptureMethod.LOG_TRIGGER -> BackgroundClipboardMonitor
-            BackgroundCaptureMethod.POLLING -> ClipboardPollingMonitor
+        /** The log trigger needs log access; until Android grants it, the overlay check covers. */
+        private fun chooseMonitor(context: Context): BackgroundCaptureMonitor {
+            if (AndroidCaptureState.captureMethod(context) == BackgroundCaptureMethod.POLLING) {
+                return ClipboardPollingMonitor
+            }
+            val access = AndroidCaptureState.logAccess(context)
+            if (LogAccess.useLogReader(
+                    Build.VERSION.SDK_INT, access, MainActivity.isForeground,
+                    BackgroundClipboardMonitor.isListening(),
+                )
+            ) {
+                return BackgroundClipboardMonitor
+            }
+            if (access != LogAccessStatus.DENIED) {
+                AndroidCaptureState.setLogAccess(context, LogAccessStatus.WAITING_FOR_APP)
+            }
+            return ClipboardPollingMonitor
         }
 
         fun isRunning(): Boolean = running.get() && activeMonitor?.isListening() == true
+
+        /** The log trigger is selected, but the overlay check runs in its place. */
+        fun fallbackActive(context: Context): Boolean =
+            isRunning() && activeMonitor === ClipboardPollingMonitor &&
+                AndroidCaptureState.captureMethod(context) == BackgroundCaptureMethod.LOG_TRIGGER
+
+        /** Chooses the monitor again after the log access answer changed. */
+        internal fun reselect(context: Context) {
+            main.post {
+                val service = instance
+                if (service == null) restoreIfEnabled(context)
+                else if (AndroidCaptureState.captureEnabled(service)) service.reselectMonitor()
+            }
+        }
+
+        /** The app is visible: a log trigger waiting for access can ask now. */
+        internal fun resumeLogTrigger(context: Context) {
+            if (fallbackActive(context) &&
+                AndroidCaptureState.logAccess(context) != LogAccessStatus.DENIED
+            ) {
+                reselect(context)
+            }
+        }
 
         fun startCapture(context: Context): Boolean {
             if (!AndroidCaptureState.backgroundCaptureReady(context) ||

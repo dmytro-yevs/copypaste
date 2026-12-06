@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
@@ -34,6 +35,7 @@ internal object AndroidCaptureState {
     private const val lastBackgroundCaptureAtKey = "last-background-capture-at"
     private const val captureMethodKey = "capture-method"
     private const val syncKeepAliveKey = "sync-keep-alive"
+    private const val logAccessKey = "log-access"
 
     fun privilegedGrants(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_LOGS) ==
@@ -63,6 +65,20 @@ internal object AndroidCaptureState {
         BackgroundCaptureMethod.POLLING -> overlayGranted(context)
     }
 
+    fun logAccess(context: Context): LogAccessStatus =
+        if (Build.VERSION.SDK_INT < LogAccess.consentSdk) LogAccessStatus.NOT_REQUIRED
+        else LogAccessStatus.fromWire(
+            context.getSharedPreferences(preferences, Context.MODE_PRIVATE).getString(logAccessKey, null),
+        ) ?: LogAccessStatus.WAITING_FOR_APP
+
+    fun setLogAccess(context: Context, status: LogAccessStatus) {
+        context.getSharedPreferences(preferences, Context.MODE_PRIVATE)
+            .edit()
+            .putString(logAccessKey, status.wireName)
+            .apply()
+        AndroidCaptureSignals.changed()
+    }
+
     fun syncKeepAliveEnabled(context: Context): Boolean =
         context.getSharedPreferences(preferences, Context.MODE_PRIVATE)
             .getBoolean(syncKeepAliveKey, false)
@@ -79,6 +95,19 @@ internal object AndroidCaptureState {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Android 13+ keeps some settings greyed out for apps installed from a
+     * downloaded or local file until the user allows restricted settings.
+     */
+    fun restrictedSettingsLikely(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        val source = runCatching {
+            context.packageManager.getInstallSourceInfo(context.packageName).packageSource
+        }.getOrNull()
+        return source == PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE ||
+            source == PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE
+    }
 
     fun batteryExempt(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java)

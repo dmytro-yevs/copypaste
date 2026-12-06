@@ -43,6 +43,17 @@ class AndroidModuleAccess implements ModuleAccessRepository {
   Future<SmsModuleAccessState> configureSms() => _state('configure');
 
   @override
+  Future<SmsModuleAccessState> waitForSmsCode() async {
+    try {
+      return _decode(
+        await _channel.invokeMapMethod<String, Object?>('waitForCode'),
+      );
+    } on PlatformException {
+      throw ModulesException(AppStrings.current.modulesSmsConsentFailed);
+    }
+  }
+
+  @override
   Future<void> installSmsApp() async {
     try {
       await _channel.invokeMethod<void>('installCompanion');
@@ -92,6 +103,9 @@ class AndroidModuleAccess implements ModuleAccessRepository {
         permission: shizuku['permission'] as bool,
       ),
       adbCommands: value['adbCommands'] as String,
+      consentAvailable: value['consentAvailable'] as bool? ?? false,
+      consentEnabled: value['consentEnabled'] as bool? ?? false,
+      consentListening: value['consentListening'] as bool? ?? false,
     );
   }
 

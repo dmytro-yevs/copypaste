@@ -314,6 +314,30 @@
   "@updateInstallationBlocked": {
     "description": "Update error message on Android shown next to the Check again action when device protection refuses to install the update. Play Protect and Auto Blocker are product names."
   },
+  "updateDeveloperUnverified": "Android blocked this update: developer not verified.",
+  "@updateDeveloperUnverified": {
+    "description": "Update error on Android when Android developer verification refuses the update because the developer is not verified. Shown with a Check again action and install help below."
+  },
+  "updateVerificationUnavailable": "Android couldn't verify this update. Try again online.",
+  "@updateVerificationUnavailable": {
+    "description": "Update error on Android when Android could not complete developer verification, usually without a network connection."
+  },
+  "updateUnverifiedAllowTitle": "Allow apps from unverified developers",
+  "@updateUnverifiedAllowTitle": {
+    "description": "Settings row title under a blocked Android update. Names the Android developer option that allows installing apps from unverified developers."
+  },
+  "updateUnverifiedAllowDescription": "In Developer options. Android waits 24 hours once.",
+  "@updateUnverifiedAllowDescription": {
+    "description": "Settings row description under updateUnverifiedAllowTitle: where the option is and Android's one-time 24-hour waiting period."
+  },
+  "updateInstallGuideAction": "Install guide",
+  "@updateInstallGuideAction": {
+    "description": "Button that opens the Android install guide web page."
+  },
+  "updateAdbInstallTitle": "Install from a computer",
+  "@updateAdbInstallTitle": {
+    "description": "Settings row title under a blocked Android update; its description is the adb command that installs the release from a computer."
+  },
   "updateInstallationConflict": "The update conflicts with the installed app.",
   "@updateInstallationConflict": {
     "description": "Update error message on Android shown when the update package conflicts with the installed app, for example a different signature."
@@ -1824,6 +1848,10 @@
   "@settingsClipboardCaptureSearchDescription": {
     "description": "Search result description for the clipboard capture switch."
   },
+  "settingsPasteAccessSearchDescription": "Let CopyPaste save copies from other apps.",
+  "@settingsPasteAccessSearchDescription": {
+    "description": "Search result description on macOS for the row that shows whether macOS lets CopyPaste read what other apps copy."
+  },
   "settingsCaptureStateUnavailable": "State unavailable",
   "@settingsCaptureStateUnavailable": {
     "description": "Clipboard capture row description when the capture state is unknown."
@@ -1835,6 +1863,18 @@
   "settingsCaptureStoppedMessage": "CopyPaste is not currently receiving clipboard changes on this device.",
   "@settingsCaptureStoppedMessage": {
     "description": "Alert message when clipboard capture is enabled but not running. CopyPaste is the product name."
+  },
+  "settingsLinuxClipboardAccessTitle": "Clipboard access",
+  "@settingsLinuxClipboardAccessTitle": {
+    "description": "Title of the Linux row in Clipboard settings that shows whether the clipboard service can read the system clipboard."
+  },
+  "settingsLinuxClipboardAccessReady": "Ready.",
+  "@settingsLinuxClipboardAccessReady": {
+    "description": "Status under the Linux Clipboard access row in Settings when capture reads the clipboard."
+  },
+  "settingsCaptureCheckAgain": "Check again",
+  "@settingsCaptureCheckAgain": {
+    "description": "Button on the Linux Clipboard access row in Settings that reads the capture status again."
   },
   "settingsRetentionTitle": "Retention",
   "@settingsRetentionTitle": {
@@ -3364,6 +3404,10 @@
   "@pairingSecurePresentationUnavailable": {
     "description": "Error when the app cannot protect the pairing screen from screenshots and screen recording."
   },
+  "pairingLocalNetworkDenied": "Allow Nearby devices to pair over this Wi-Fi.",
+  "@pairingLocalNetworkDenied": {
+    "description": "Pairing error on Android when the user did not allow the Nearby devices permission, which local network pairing needs."
+  },
   "pairingVerificationCodeRequired": "Reveal and compare the verification code first.",
   "@pairingVerificationCodeRequired": {
     "description": "Error when the user tries to confirm pairing before the verification code is shown."
@@ -4704,6 +4748,30 @@
   "@onboardingAutoPasteOptional": {
     "description": "Description of the macOS Accessibility row when the permission is not granted; it is only needed for automatic pasting."
   },
+  "sharedPasteAccessTitle": "Paste from other apps",
+  "@sharedPasteAccessTitle": {
+    "description": "Row title on macOS (setup step and Settings) for the per-app system setting that lets CopyPaste read what other apps copy. Mirrors the macOS Privacy & Security pane 'Paste from Other Apps'."
+  },
+  "sharedPasteAccessAllowed": "Allowed: CopyPaste saves every copy",
+  "@sharedPasteAccessAllowed": {
+    "description": "macOS paste access row description when the system setting is Allow (or the macOS version has no such setting)."
+  },
+  "sharedPasteAccessNotAsked": "If macOS asks, choose Allow",
+  "@sharedPasteAccessNotAsked": {
+    "description": "macOS paste access row description before macOS has ever asked: when macOS shows its paste alert for CopyPaste, the user should choose Allow."
+  },
+  "sharedPasteAccessAsk": "macOS asks on each copy. Set CopyPaste to Allow",
+  "@sharedPasteAccessAsk": {
+    "description": "macOS paste access row description when the system setting is Ask: macOS would alert on every copy, so CopyPaste does not read copies until the user sets it to Allow in System Settings."
+  },
+  "sharedPasteAccessDenied": "Copies aren't saved. Set CopyPaste to Allow",
+  "@sharedPasteAccessDenied": {
+    "description": "macOS paste access row description when the system setting is Deny: copies from other apps are not saved until the user sets CopyPaste to Allow in System Settings."
+  },
+  "sharedPasteAccessOpenFailed": "Couldn't open Privacy & Security settings.",
+  "@sharedPasteAccessOpenFailed": {
+    "description": "Error shown on macOS when the Privacy & Security settings page could not be opened from the paste access row."
+  },
   "onboardingMacosStartAtLoginUnavailable": "Available in the installed CopyPaste app.",
   "@onboardingMacosStartAtLoginUnavailable": {
     "description": "Description of the Start at login row on macOS when the app runs from a location that cannot register a login item."
@@ -4807,6 +4875,14 @@
   "onboardingLinuxSessionUnsupported": "No supported X11 or Wayland desktop session was detected.",
   "@onboardingLinuxSessionUnsupported": {
     "description": "Status shown when the Linux desktop session type is not supported."
+  },
+  "onboardingLinuxCapture": "Clipboard capture",
+  "@onboardingLinuxCapture": {
+    "description": "Title of the Linux setup row that shows whether CopyPaste can read the system clipboard."
+  },
+  "onboardingLinuxCaptureReady": "Ready.",
+  "@onboardingLinuxCaptureReady": {
+    "description": "Status under the Linux clipboard capture row when the daemon reads the clipboard."
   },
   "onboardingLinuxCompanion": "GNOME or KDE companion",
   "@onboardingLinuxCompanion": {
@@ -5208,6 +5284,34 @@
   "@modulesSmsNotificationDescription": {
     "description": "Description of the SMS notification row. SMS Codes is the module name."
   },
+  "modulesSmsConsent": "One tap per code",
+  "@modulesSmsConsent": {
+    "description": "SMS access drawer row title for the default mode: SMS User Consent, where each code needs one tap and one Allow, with no SMS permission."
+  },
+  "modulesSmsConsentDescription": "Tap SMS code in Quick Settings, then Allow",
+  "@modulesSmsConsentDescription": {
+    "description": "SMS access drawer row description. 'SMS code' is the name of CopyPaste's Quick Settings tile (Android string sms_code_tile_label); 'Allow' is the button on Android's consent sheet."
+  },
+  "modulesSmsConsentListening": "Waiting for the next code for 5 minutes",
+  "@modulesSmsConsentListening": {
+    "description": "SMS access drawer row description while Android waits up to five minutes for the next code."
+  },
+  "modulesSmsConsentUnavailable": "Needs Google Play services. Use CopyPaste SMS.",
+  "@modulesSmsConsentUnavailable": {
+    "description": "SMS access drawer row description on devices without Google Play services; the separate CopyPaste SMS app still works there."
+  },
+  "modulesSmsWaitForCode": "Wait for a code",
+  "@modulesSmsWaitForCode": {
+    "description": "Button that starts a five-minute wait for the next SMS code."
+  },
+  "modulesSmsConsentFailed": "Couldn't start waiting for a code.",
+  "@modulesSmsConsentFailed": {
+    "description": "Error when Android could not start waiting for an SMS code."
+  },
+  "modulesSmsAutomaticOptional": "Optional: copy every code without a tap",
+  "@modulesSmsAutomaticOptional": {
+    "description": "Label above the CopyPaste SMS companion app row: the companion is optional and copies codes automatically."
+  },
   "modulesSmsApp": "CopyPaste SMS",
   "@modulesSmsApp": {
     "description": "Title of the setup row for the separate Android app that alone holds SMS access. Product name; do not translate."
@@ -5468,6 +5572,50 @@
   "onboardingLinuxWaylandClipboardUnavailable": "Clipboard access is unavailable in this Wayland session. Enable the signed GNOME or KDE companion, then check again.",
   "@onboardingLinuxWaylandClipboardUnavailable": {
     "description": "Error shown when Linux setup cannot continue because the Wayland session gives no clipboard access. Wayland, GNOME and KDE are product names."
+  },
+  "sharedLinuxCaptureWaylandUnreachable": "Can't reach the Wayland display. Restart CopyPaste.",
+  "@sharedLinuxCaptureWaylandUnreachable": {
+    "description": "Linux capture problem shown in setup and Settings: the clipboard service cannot connect to the Wayland display. Wayland is a display server name; CopyPaste is the product name."
+  },
+  "sharedLinuxCaptureXwaylandOnly": "Only XWayland is reachable. Start CopyPaste from the desktop.",
+  "@sharedLinuxCaptureXwaylandOnly": {
+    "description": "Linux capture problem: in a Wayland session CopyPaste only reached the XWayland compatibility server, which misses copies from Wayland apps. XWayland is a product name."
+  },
+  "sharedLinuxCaptureDataControlMissing": "This compositor blocks clipboard access. Use an X11 session.",
+  "@sharedLinuxCaptureDataControlMissing": {
+    "description": "Linux capture problem: the Wayland compositor offers no clipboard-manager protocol (data-control). X11 is a display server name."
+  },
+  "sharedLinuxCaptureCompanionRequired": "Capture needs the desktop companion. Open setup to add it.",
+  "@sharedLinuxCaptureCompanionRequired": {
+    "description": "Linux capture problem: this desktop (GNOME) only shares the clipboard through the CopyPaste desktop companion, which is not running. Shown next to an Open setup action."
+  },
+  "sharedLinuxCaptureCompanionOutdated": "The desktop companion is outdated. Open setup to update it.",
+  "@sharedLinuxCaptureCompanionOutdated": {
+    "description": "Linux capture problem: the installed CopyPaste desktop companion speaks an older protocol version. Shown next to an Open setup action."
+  },
+  "sharedLinuxCaptureNoSeat": "The compositor reports no input seat. Sign out and back in.",
+  "@sharedLinuxCaptureNoSeat": {
+    "description": "Linux capture problem: the Wayland compositor reports no input seat, so there is no clipboard to watch."
+  },
+  "sharedLinuxCaptureSandboxed": "The sandbox hides the clipboard. Install the deb or AppImage.",
+  "@sharedLinuxCaptureSandboxed": {
+    "description": "Linux capture problem: CopyPaste runs in a Flatpak or Snap sandbox that hides clipboard-manager access. deb and AppImage are package format names."
+  },
+  "sharedLinuxCaptureX11Unreachable": "Can't open the X11 display. Restart CopyPaste.",
+  "@sharedLinuxCaptureX11Unreachable": {
+    "description": "Linux capture problem: the clipboard service cannot open or lost the X11 display. X11 is a display server name."
+  },
+  "sharedLinuxCaptureXfixesMissing": "The X server lacks XFixes 2. Update it or use Wayland.",
+  "@sharedLinuxCaptureXfixesMissing": {
+    "description": "Linux capture problem: the X server lacks the XFixes 2 extension that reports clipboard changes. XFixes and Wayland are technical names."
+  },
+  "sharedLinuxCaptureReconnecting": "Clipboard connection lost. Reconnecting…",
+  "@sharedLinuxCaptureReconnecting": {
+    "description": "Linux capture status: the clipboard connection dropped and CopyPaste is reconnecting on its own."
+  },
+  "sharedLinuxCaptureUnavailable": "Clipboard capture is unavailable. Check again.",
+  "@sharedLinuxCaptureUnavailable": {
+    "description": "Linux capture problem without a known cause, for example when the clipboard service did not answer."
   },
   "historyMoreActions": "More actions",
   "@historyMoreActions": {
@@ -8294,6 +8442,38 @@
   "@onboardingAndroidOverlayDescription": {
     "description": "Explains why the overlay permission is needed for polling."
   },
+  "onboardingAndroidLogAccess": "Log access",
+  "@onboardingAndroidLogAccess": {
+    "description": "Android setup row title about Android 13+ permission to read system logs, which the log trigger capture method needs."
+  },
+  "onboardingAndroidLogAccessAsking": "When Android asks, allow one-time log access",
+  "@onboardingAndroidLogAccessAsking": {
+    "description": "Android setup row description while Android shows its own dialog asking whether CopyPaste may access all device logs. 'Allow one-time access' is the Android button."
+  },
+  "onboardingAndroidLogAccessDenied": "Declined. The overlay check captures instead.",
+  "@onboardingAndroidLogAccessDenied": {
+    "description": "Android setup row description after the user declined log access; capture continues with the overlay check method. Shown with a Try again button."
+  },
+  "onboardingAndroidRestrictedSettings": "Greyed-out switch?",
+  "@onboardingAndroidRestrictedSettings": {
+    "description": "Android setup row title for apps installed from a file on Android 13+, where some system switches stay greyed out until restricted settings are allowed."
+  },
+  "onboardingAndroidRestrictedSettingsDescription": "App info → ⋮ → Allow restricted settings",
+  "@onboardingAndroidRestrictedSettingsDescription": {
+    "description": "Steps to allow restricted settings in Android: App info, the More (three dots) menu, then 'Allow restricted settings'."
+  },
+  "onboardingAndroidAppInfo": "App info",
+  "@onboardingAndroidAppInfo": {
+    "description": "Button that opens CopyPaste's App info page in Android settings."
+  },
+  "onboardingAndroidAppInfoFailed": "Couldn't open App info.",
+  "@onboardingAndroidAppInfoFailed": {
+    "description": "Error when Android's App info page for CopyPaste could not be opened."
+  },
+  "onboardingAndroidScreenshotAccessFailed": "Couldn't request photo access.",
+  "@onboardingAndroidScreenshotAccessFailed": {
+    "description": "Error when Android setup could not request photo access for saving screenshots."
+  },
   "onboardingAndroidOverlaySettingsFailed": "Couldn't open overlay settings.",
   "@onboardingAndroidOverlaySettingsFailed": {
     "description": "Error when Android overlay permission settings cannot be opened."
@@ -8540,6 +8720,14 @@
   "devicesSpaceTitle": "Your space",
   "@devicesSpaceTitle": {
     "description": "Device space UI text."
+  },
+  "devicesLocalNetworkTitle": "Nearby devices",
+  "@devicesLocalNetworkTitle": {
+    "description": "Devices screen card title on Android when the Nearby devices permission (local network access) is not allowed. 'Nearby devices' is the Android permission name."
+  },
+  "devicesLocalNetworkDescription": "Needed to pair and sync on this Wi-Fi",
+  "@devicesLocalNetworkDescription": {
+    "description": "Devices screen card description: why CopyPaste needs the Nearby devices permission. Shown with an Allow button."
   },
   "devicesSpaceSummary": "{count, plural, =1{Only this device} other{{count} devices}}",
   "@devicesSpaceSummary": {

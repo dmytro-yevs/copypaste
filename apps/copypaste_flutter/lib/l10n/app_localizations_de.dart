@@ -289,6 +289,28 @@ class AppLocalizationsDe extends AppLocalizations {
       'Der Geräteschutz (Play Protect, Auto Blocker) hat dieses Update blockiert. Dort erlauben, dann erneut prüfen.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android hat dieses Update blockiert: Entwickler nicht verifiziert.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android konnte dieses Update nicht prüfen. Online erneut versuchen.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Apps von nicht verifizierten Entwicklern zulassen';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'In den Entwickleroptionen. Android wartet einmalig 24 Stunden.';
+
+  @override
+  String get updateInstallGuideAction => 'Anleitung';
+
+  @override
+  String get updateAdbInstallTitle => 'Über einen Computer installieren';
+
+  @override
   String get updateInstallationConflict =>
       'Das Update steht in Konflikt mit der installierten App.';
 
@@ -1534,6 +1556,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Erfassung der Zwischenablage pausieren oder fortsetzen.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'CopyPaste Kopien aus anderen Apps speichern lassen.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Status nicht verfügbar';
 
   @override
@@ -1542,6 +1568,16 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste empfängt auf diesem Gerät derzeit keine Änderungen der Zwischenablage.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle =>
+      'Zugriff auf die Zwischenablage';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Bereit.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Erneut prüfen';
 
   @override
   String get settingsRetentionTitle => 'Aufbewahrung';
@@ -2816,6 +2852,10 @@ class AppLocalizationsDe extends AppLocalizations {
       'Die sichere Anzeige der Kopplung ist nicht verfügbar.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Erlaube „Geräte in der Nähe“, um über dieses WLAN zu koppeln.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Zuerst den Bestätigungscode einblenden und vergleichen.';
 
@@ -3934,6 +3974,28 @@ class AppLocalizationsDe extends AppLocalizations {
       'Optional für automatisches Einfügen';
 
   @override
+  String get sharedPasteAccessTitle => 'Einfügen aus anderen Apps';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Erlaubt: CopyPaste speichert jede Kopie';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'Wenn macOS fragt, „Erlauben“ wählen';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS fragt bei jeder Kopie. CopyPaste auf „Erlauben“ setzen';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Kopien werden nicht gespeichert. CopyPaste auf „Erlauben“ setzen';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Die Einstellungen „Datenschutz & Sicherheit“ konnten nicht geöffnet werden.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'In der installierten CopyPaste-App verfügbar.';
 
@@ -4030,6 +4092,12 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Keine unterstützte X11- oder Wayland-Desktopsitzung erkannt.';
+
+  @override
+  String get onboardingLinuxCapture => 'Erfassung der Zwischenablage';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Bereit.';
 
   @override
   String get onboardingLinuxCompanion =>
@@ -4368,6 +4436,32 @@ class AppLocalizationsDe extends AppLocalizations {
       'Erforderlich, solange SMS-Codes läuft';
 
   @override
+  String get modulesSmsConsent => 'Ein Tippen pro Code';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'In den Schnelleinstellungen auf SMS-Code tippen, dann Zulassen';
+
+  @override
+  String get modulesSmsConsentListening =>
+      'Wartet 5 Minuten auf den nächsten Code';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Benötigt Google Play-Dienste. Nutze CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Auf Code warten';
+
+  @override
+  String get modulesSmsConsentFailed =>
+      'Warten auf einen Code konnte nicht starten.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Optional: jeden Code ohne Tippen kopieren';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
@@ -4580,6 +4674,50 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'In dieser Wayland-Sitzung ist kein Zugriff auf die Zwischenablage verfügbar. Die signierte Begleiterweiterung für GNOME oder KDE aktivieren, dann erneut prüfen.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Wayland-Anzeige nicht erreichbar. CopyPaste neu starten.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Nur XWayland erreichbar. CopyPaste über den Desktop starten.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Dieser Compositor sperrt den Zugriff auf die Zwischenablage. X11-Sitzung verwenden.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Für die Erfassung ist die Begleiterweiterung nötig. Zum Hinzufügen die Einrichtung öffnen.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Die Begleiterweiterung ist veraltet. Zum Aktualisieren die Einrichtung öffnen.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Der Compositor meldet keinen Eingabeplatz. Ab- und wieder anmelden.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Die Sandbox verbirgt die Zwischenablage. Das deb-Paket oder AppImage installieren.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'X11-Anzeige kann nicht geöffnet werden. CopyPaste neu starten.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'Dem X-Server fehlt XFixes 2. Aktualisieren oder Wayland verwenden.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Verbindung zur Zwischenablage verloren. Wird neu verbunden …';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Die Erfassung der Zwischenablage ist nicht verfügbar. Erneut prüfen.';
 
   @override
   String get historyMoreActions => 'Weitere Aktionen';
@@ -6928,6 +7066,35 @@ class AppLocalizationsDe extends AppLocalizations {
       'Lässt ein unsichtbares 1-Pixel-Fenster die Zwischenablage lesen.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Protokollzugriff';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Wenn Android fragt, einmaligen Zugriff erlauben';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Abgelehnt. Stattdessen erfasst die Overlay-Prüfung.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Schalter ausgegraut?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'App-Info → ⋮ → Eingeschränkte Einstellungen zulassen';
+
+  @override
+  String get onboardingAndroidAppInfo => 'App-Info';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'App-Info konnte nicht geöffnet werden.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Fotozugriff konnte nicht angefragt werden.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Overlay-Einstellungen konnten nicht geöffnet werden.';
 
@@ -7130,6 +7297,13 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Dein Space';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Geräte in der Nähe';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Nötig zum Koppeln und Synchronisieren in diesem WLAN';
 
   @override
   String devicesSpaceSummary(int count) {

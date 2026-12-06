@@ -290,6 +290,28 @@ class AppLocalizationsPl extends AppLocalizations {
       'Ochrona urządzenia (Play Protect, Auto Blocker) zablokowała tę aktualizację. Zezwól na nią tam, a następnie sprawdź ponownie.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android zablokował tę aktualizację: niezweryfikowany deweloper.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android nie mógł zweryfikować tej aktualizacji. Spróbuj ponownie online.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Zezwalaj na aplikacje niezweryfikowanych deweloperów';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'W Opcjach programisty. Android raz czeka 24 godziny.';
+
+  @override
+  String get updateInstallGuideAction => 'Instrukcja';
+
+  @override
+  String get updateAdbInstallTitle => 'Zainstaluj z komputera';
+
+  @override
   String get updateInstallationConflict =>
       'Aktualizacja powoduje konflikt z zainstalowaną aplikacją.';
 
@@ -1539,6 +1561,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wstrzymuj lub wznawiaj przechwytywanie schowka.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Pozwól CopyPaste zapisywać kopie z innych aplikacji.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Stan niedostępny';
 
   @override
@@ -1547,6 +1573,15 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste nie odbiera obecnie zmian schowka na tym urządzeniu.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Dostęp do schowka';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Gotowy.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Sprawdź ponownie';
 
   @override
   String get settingsRetentionTitle => 'Przechowywanie';
@@ -2826,6 +2861,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Bezpieczne wyświetlanie parowania jest niedostępne.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Zezwól na „Urządzenia w pobliżu”, aby sparować przez tę sieć Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Najpierw pokaż i porównaj kod weryfikacyjny.';
 
@@ -3965,6 +4004,28 @@ class AppLocalizationsPl extends AppLocalizations {
       'Opcjonalne, do automatycznego wklejania';
 
   @override
+  String get sharedPasteAccessTitle => 'Wklejanie z innych aplikacji';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Zezwolono: CopyPaste zapisuje każdą kopię';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'Gdy macOS zapyta, wybierz Zezwól';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS pyta przy każdej kopii. Ustaw CopyPaste na Zezwól';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Kopie nie są zapisywane. Ustaw CopyPaste na Zezwól';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Nie można otworzyć ustawień Prywatność i ochrona.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Dostępne w zainstalowanej aplikacji CopyPaste.';
 
@@ -4062,6 +4123,12 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Nie wykryto obsługiwanej sesji pulpitu X11 ani Wayland.';
+
+  @override
+  String get onboardingLinuxCapture => 'Przechwytywanie schowka';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Gotowe.';
 
   @override
   String get onboardingLinuxCompanion => 'Komponent towarzyszący GNOME lub KDE';
@@ -4398,6 +4465,30 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wymagane podczas działania modułu Kody SMS';
 
   @override
+  String get modulesSmsConsent => 'Jedno dotknięcie na kod';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Dotknij Kod SMS w Szybkich ustawieniach, potem Zezwól';
+
+  @override
+  String get modulesSmsConsentListening => 'Czekam 5 minut na następny kod';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Wymaga Usług Google Play. Użyj CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Czekaj na kod';
+
+  @override
+  String get modulesSmsConsentFailed => 'Nie udało się zacząć czekać na kod.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Opcjonalnie: kopiuj każdy kod bez dotykania';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
@@ -4606,6 +4697,50 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'Dostęp do schowka jest niedostępny w tej sesji Wayland. Włącz podpisany komponent towarzyszący dla GNOME lub KDE, a następnie sprawdź ponownie.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Brak dostępu do ekranu Wayland. Uruchom ponownie CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Dostępny jest tylko XWayland. Uruchom CopyPaste z pulpitu.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Ten kompozytor blokuje dostęp do schowka. Użyj sesji X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Przechwytywanie wymaga komponentu towarzyszącego. Otwórz konfigurację, aby go dodać.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Komponent towarzyszący jest nieaktualny. Otwórz konfigurację, aby go zaktualizować.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Kompozytor nie zgłasza stanowiska wejścia. Wyloguj się i zaloguj ponownie.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Piaskownica ukrywa schowek. Zainstaluj pakiet deb lub AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Nie można otworzyć ekranu X11. Uruchom ponownie CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'Serwer X nie obsługuje XFixes 2. Zaktualizuj go lub użyj Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Utracono połączenie ze schowkiem. Ponowne łączenie…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Przechwytywanie schowka jest niedostępne. Sprawdź ponownie.';
 
   @override
   String get historyMoreActions => 'Więcej działań';
@@ -6990,6 +7125,35 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pozwala niewidocznemu oknu 1 piksela odczytywać schowek.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Dostęp do logów';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Gdy Android zapyta, zezwól na jednorazowy dostęp';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Odrzucono. Przechwytuje sprawdzanie nakładką.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Przełącznik wyszarzony?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Informacje o aplikacji → ⋮ → Zezwól na ustawienia z ograniczeniami';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Informacje';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'Nie udało się otworzyć informacji o aplikacji.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Nie udało się poprosić o dostęp do zdjęć.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Nie udało się otworzyć ustawień nakładki.';
 
@@ -7189,6 +7353,13 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Twoja przestrzeń';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Urządzenia w pobliżu';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Potrzebne do parowania i synchronizacji w tej sieci Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

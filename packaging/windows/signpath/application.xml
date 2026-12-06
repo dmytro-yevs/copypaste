@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Artifact configuration "application": CopyPaste's own binaries, staged flat by the release workflow. -->
+<!-- Artifact configuration "application": the "own" list of the application set in ../signing.json, staged flat by the release workflow. -->
 <artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
   <zip-file>
     <pe-file path="CopyPaste.exe"><authenticode-sign/></pe-file>

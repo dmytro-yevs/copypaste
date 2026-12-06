@@ -286,6 +286,28 @@ class AppLocalizationsUk extends AppLocalizations {
       'Захист пристрою (Play Protect, Auto Blocker) заблокував це оновлення. Дозвольте його там, а потім перевірте знову.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android заблокував оновлення: розробника не верифіковано.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android не зміг перевірити оновлення. Спробуйте знову онлайн.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Дозволити застосунки неверифікованих розробників';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'У параметрах розробника. Android один раз чекає 24 години.';
+
+  @override
+  String get updateInstallGuideAction => 'Інструкція';
+
+  @override
+  String get updateAdbInstallTitle => 'Встановити з комп’ютера';
+
+  @override
   String get updateInstallationConflict =>
       'Оновлення конфліктує зі встановленою програмою.';
 
@@ -1536,6 +1558,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Призупинити або відновити запис буфера обміну.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Дозвольте CopyPaste зберігати копії з інших програм.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Стан недоступний';
 
   @override
@@ -1544,6 +1570,15 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'Зараз CopyPaste не отримує змін буфера обміну на цьому пристрої.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Доступ до буфера обміну';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Готово.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Перевірити знову';
 
   @override
   String get settingsRetentionTitle => 'Зберігання';
@@ -2826,6 +2861,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Захищене відображення сполучення недоступне.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Дозвольте «Пристрої поблизу», щоб сполучити через цю Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Спочатку покажіть і порівняйте код перевірки.';
 
@@ -3955,6 +3994,29 @@ class AppLocalizationsUk extends AppLocalizations {
   String get onboardingAutoPasteOptional => 'Необов’язково, для автовставлення';
 
   @override
+  String get sharedPasteAccessTitle => 'Вставлення з інших програм';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Дозволено: CopyPaste зберігає кожну копію';
+
+  @override
+  String get sharedPasteAccessNotAsked =>
+      'Коли macOS запитає, виберіть «Дозволити»';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS питає при кожній копії. Встановіть для CopyPaste «Дозволити»';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Копії не зберігаються. Встановіть для CopyPaste «Дозволити»';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Не вдалося відкрити налаштування «Конфіденційність і безпека».';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Доступно у встановленій програмі CopyPaste.';
 
@@ -4052,6 +4114,12 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Не виявлено підтримуваного сеансу X11 або Wayland.';
+
+  @override
+  String get onboardingLinuxCapture => 'Запис буфера обміну';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Готово.';
 
   @override
   String get onboardingLinuxCompanion => 'Супровідний компонент GNOME або KDE';
@@ -4387,6 +4455,31 @@ class AppLocalizationsUk extends AppLocalizations {
       'Потрібне під час роботи модуля «SMS-коди»';
 
   @override
+  String get modulesSmsConsent => 'Одне торкання на код';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Торкніться «SMS-код» у швидких налаштуваннях, потім «Дозволити»';
+
+  @override
+  String get modulesSmsConsentListening =>
+      'Очікування наступного коду 5 хвилин';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Потрібні Сервіси Google Play. Використайте CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Чекати код';
+
+  @override
+  String get modulesSmsConsentFailed => 'Не вдалося почати очікування коду.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Необов’язково: копіювати кожен код без торкання';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
@@ -4590,6 +4683,50 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'У цьому сеансі Wayland немає доступу до буфера обміну. Увімкніть підписаний супровідний компонент для GNOME або KDE, а потім перевірте знову.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Немає доступу до дисплея Wayland. Перезапустіть CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Доступний лише XWayland. Запустіть CopyPaste зі стільниці.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Цей композитор блокує доступ до буфера обміну. Використайте сеанс X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Для запису потрібен супровідний компонент. Відкрийте налаштування, щоб додати його.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Супровідний компонент застарів. Відкрийте налаштування, щоб оновити його.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Композитор не повідомляє про місце введення. Вийдіть і увійдіть знову.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Пісочниця приховує буфер обміну. Установіть пакет deb або AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Не вдається відкрити дисплей X11. Перезапустіть CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'X-сервер не підтримує XFixes 2. Оновіть його або використайте Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'З’єднання з буфером обміну втрачено. Повторне підключення…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Запис буфера обміну недоступний. Перевірте знову.';
 
   @override
   String get historyMoreActions => 'Інші дії';
@@ -6980,6 +7117,35 @@ class AppLocalizationsUk extends AppLocalizations {
       'Дає змогу невидимому вікну 1 піксель читати буфер обміну.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Доступ до журналів';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Коли Android запитає, дозвольте одноразовий доступ';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Відхилено. Натомість захоплює перевірка накладанням.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Перемикач неактивний?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Про застосунок → ⋮ → Дозволити обмежені налаштування';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Про застосунок';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'Не вдалося відкрити дані про застосунок.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Не вдалося запитати доступ до фото.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Не вдалося відкрити налаштування накладення.';
 
@@ -7181,6 +7347,13 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Ваш простір';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Пристрої поблизу';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Потрібно для сполучення й синхронізації в цій Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

@@ -288,6 +288,28 @@ class AppLocalizationsPt extends AppLocalizations {
       'A proteção do dispositivo (Play Protect, Auto Blocker) bloqueou esta atualização. Permita-a lá e verifique novamente.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'O Android bloqueou esta atualização: desenvolvedor não verificado.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'O Android não conseguiu verificar esta atualização. Tente de novo online.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Permitir apps de desenvolvedores não verificados';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'Nas Opções do desenvolvedor. O Android espera 24 horas uma vez.';
+
+  @override
+  String get updateInstallGuideAction => 'Guia de instalação';
+
+  @override
+  String get updateAdbInstallTitle => 'Instalar pelo computador';
+
+  @override
   String get updateInstallationConflict =>
       'A atualização entra em conflito com o app instalado.';
 
@@ -1533,6 +1555,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'Pausar ou retomar a captura da área de transferência.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Permita que o CopyPaste guarde cópias de outros apps.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Estado indisponível';
 
   @override
@@ -1541,6 +1567,16 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'No momento, o CopyPaste não está recebendo alterações da área de transferência neste dispositivo.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle =>
+      'Acesso à área de transferência';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Pronto.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Verificar novamente';
 
   @override
   String get settingsRetentionTitle => 'Retenção';
@@ -2821,6 +2857,10 @@ class AppLocalizationsPt extends AppLocalizations {
       'A exibição segura do pareamento não está disponível.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Permita \"Dispositivos por perto\" para parear neste Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Revele e compare o código de verificação primeiro.';
 
@@ -3952,6 +3992,29 @@ class AppLocalizationsPt extends AppLocalizations {
       'Opcional para a colagem automática';
 
   @override
+  String get sharedPasteAccessTitle => 'Colar de outros apps';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Permitido: o CopyPaste guarda cada cópia';
+
+  @override
+  String get sharedPasteAccessNotAsked =>
+      'Se o macOS perguntar, escolha Permitir';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'O macOS pergunta a cada cópia. Defina o CopyPaste como Permitir';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'As cópias não são guardadas. Defina o CopyPaste como Permitir';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Não foi possível abrir os ajustes de Privacidade e Segurança.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Disponível no app CopyPaste instalado.';
 
@@ -4049,6 +4112,12 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Nenhuma sessão de área de trabalho X11 ou Wayland compatível foi detectada.';
+
+  @override
+  String get onboardingLinuxCapture => 'Captura da área de transferência';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Pronta.';
 
   @override
   String get onboardingLinuxCompanion => 'Complemento para GNOME ou KDE';
@@ -4387,6 +4456,32 @@ class AppLocalizationsPt extends AppLocalizations {
       'Necessária enquanto o módulo Códigos SMS estiver em execução';
 
   @override
+  String get modulesSmsConsent => 'Um toque por código';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Toque em Código SMS nas Configurações rápidas e em Permitir';
+
+  @override
+  String get modulesSmsConsentListening =>
+      'Aguardando o próximo código por 5 minutos';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Requer o Google Play Services. Use o CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Aguardar um código';
+
+  @override
+  String get modulesSmsConsentFailed =>
+      'Não foi possível começar a aguardar um código.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Opcional: copiar cada código sem tocar';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
@@ -4593,6 +4688,50 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'O acesso à área de transferência não está disponível nesta sessão Wayland. Ative o complemento assinado para GNOME ou KDE e verifique novamente.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Não é possível acessar a tela Wayland. Reinicie o CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Só o XWayland está acessível. Abra o CopyPaste pela área de trabalho.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Este compositor bloqueia o acesso à área de transferência. Use uma sessão X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'A captura precisa do complemento da área de trabalho. Abra a configuração para adicioná-lo.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'O complemento da área de trabalho está desatualizado. Abra a configuração para atualizá-lo.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'O compositor não informa nenhum posto de entrada. Saia e entre novamente.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'A sandbox oculta a área de transferência. Instale o pacote deb ou o AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Não é possível abrir a tela X11. Reinicie o CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'O servidor X não tem XFixes 2. Atualize-o ou use o Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'A conexão com a área de transferência caiu. Reconectando…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'A captura da área de transferência não está disponível. Verifique novamente.';
 
   @override
   String get historyMoreActions => 'Mais ações';
@@ -6950,6 +7089,35 @@ class AppLocalizationsPt extends AppLocalizations {
       'Permite que uma janela invisível de 1 píxel leia a área de transferência.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Acesso aos registros';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Quando o Android pedir, permita o acesso único';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Recusado. A verificação por sobreposição captura no lugar.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Chave desativada?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Informações do app → ⋮ → Permitir configurações restritas';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Informações';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'Não foi possível abrir as informações do app.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Não foi possível pedir acesso às fotos.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Não foi possível abrir as definições de sobreposição.';
 
@@ -7151,6 +7319,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Seu espaço';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Dispositivos por perto';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Necessário para parear e sincronizar neste Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

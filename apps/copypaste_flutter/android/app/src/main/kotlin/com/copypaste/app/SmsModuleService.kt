@@ -46,17 +46,25 @@ class SmsModuleService : Service() {
             ) return UNAVAILABLE
             val enabled = handlerState == NativeSmsModules.HANDLER_ENABLED
             SmsInboxMonitor.setEnabled(context, enabled)
+            SmsCodeConsent.setEnabled(context, enabled)
             context.packageManager.setComponentEnabledSetting(
                 ComponentName(context, SmsModuleReceiver::class.java),
                 if (enabled) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                 PackageManager.DONT_KILL_APP,
             )
             if (!enabled) { context.stopService(Intent(context, SmsModuleService::class.java)); return SYNCHRONIZED }
-            if (!AndroidSmsAccess.granted(context)) return ACCESS_MISSING
-            return try {
-                ContextCompat.startForegroundService(context, Intent(context, SmsModuleService::class.java))
-                SYNCHRONIZED
-            } catch (_: RuntimeException) { SERVICE_REFUSED }
+            return when (smsCodeSource(AndroidSmsAccess.granted(context), SmsCodeConsent.available(context))) {
+                // Codes arrive one tap at a time; nothing runs in the background.
+                SmsCodeSource.CONSENT -> {
+                    context.stopService(Intent(context, SmsModuleService::class.java))
+                    SYNCHRONIZED
+                }
+                SmsCodeSource.NONE -> ACCESS_MISSING
+                SmsCodeSource.COMPANION -> try {
+                    ContextCompat.startForegroundService(context, Intent(context, SmsModuleService::class.java))
+                    SYNCHRONIZED
+                } catch (_: RuntimeException) { SERVICE_REFUSED }
+            }
         }
     }
 }

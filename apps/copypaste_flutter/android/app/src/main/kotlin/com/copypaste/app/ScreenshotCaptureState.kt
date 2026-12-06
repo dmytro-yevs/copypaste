@@ -66,8 +66,6 @@ internal object ScreenshotCaptureState {
         }
     }
 
-    fun permissionRequested(context: Context): Boolean = preferences(context).getBoolean("requested", false)
-    fun markPermissionRequested(context: Context) { preferences(context).edit().putBoolean("requested", true).commit() }
     fun permissionAttempts(context: Context): Int = preferences(context).getInt("attempts", 0)
     fun recordPermissionAttempt(context: Context) {
         preferences(context).edit().putInt("attempts", permissionAttempts(context) + 1).commit()

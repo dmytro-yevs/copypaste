@@ -574,6 +574,42 @@ abstract class AppLocalizations {
   /// **'Device protection (Play Protect, Auto Blocker) blocked this update. Allow it there, then check again.'**
   String get updateInstallationBlocked;
 
+  /// Update error on Android when Android developer verification refuses the update because the developer is not verified. Shown with a Check again action and install help below.
+  ///
+  /// In en, this message translates to:
+  /// **'Android blocked this update: developer not verified.'**
+  String get updateDeveloperUnverified;
+
+  /// Update error on Android when Android could not complete developer verification, usually without a network connection.
+  ///
+  /// In en, this message translates to:
+  /// **'Android couldn\'t verify this update. Try again online.'**
+  String get updateVerificationUnavailable;
+
+  /// Settings row title under a blocked Android update. Names the Android developer option that allows installing apps from unverified developers.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow apps from unverified developers'**
+  String get updateUnverifiedAllowTitle;
+
+  /// Settings row description under updateUnverifiedAllowTitle: where the option is and Android's one-time 24-hour waiting period.
+  ///
+  /// In en, this message translates to:
+  /// **'In Developer options. Android waits 24 hours once.'**
+  String get updateUnverifiedAllowDescription;
+
+  /// Button that opens the Android install guide web page.
+  ///
+  /// In en, this message translates to:
+  /// **'Install guide'**
+  String get updateInstallGuideAction;
+
+  /// Settings row title under a blocked Android update; its description is the adb command that installs the release from a computer.
+  ///
+  /// In en, this message translates to:
+  /// **'Install from a computer'**
+  String get updateAdbInstallTitle;
+
   /// Update error message on Android shown when the update package conflicts with the installed app, for example a different signature.
   ///
   /// In en, this message translates to:
@@ -2608,6 +2644,12 @@ abstract class AppLocalizations {
   /// **'Pause or resume clipboard capture.'**
   String get settingsClipboardCaptureSearchDescription;
 
+  /// Search result description on macOS for the row that shows whether macOS lets CopyPaste read what other apps copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Let CopyPaste save copies from other apps.'**
+  String get settingsPasteAccessSearchDescription;
+
   /// Clipboard capture row description when the capture state is unknown.
   ///
   /// In en, this message translates to:
@@ -2625,6 +2667,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'CopyPaste is not currently receiving clipboard changes on this device.'**
   String get settingsCaptureStoppedMessage;
+
+  /// Title of the Linux row in Clipboard settings that shows whether the clipboard service can read the system clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard access'**
+  String get settingsLinuxClipboardAccessTitle;
+
+  /// Status under the Linux Clipboard access row in Settings when capture reads the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready.'**
+  String get settingsLinuxClipboardAccessReady;
+
+  /// Button on the Linux Clipboard access row in Settings that reads the capture status again.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get settingsCaptureCheckAgain;
 
   /// Settings row title for how long clipboard history is kept. Noun.
   ///
@@ -4714,6 +4774,12 @@ abstract class AppLocalizations {
   /// **'Secure pairing presentation is unavailable.'**
   String get pairingSecurePresentationUnavailable;
 
+  /// Pairing error on Android when the user did not allow the Nearby devices permission, which local network pairing needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow Nearby devices to pair over this Wi-Fi.'**
+  String get pairingLocalNetworkDenied;
+
   /// Error when the user tries to confirm pairing before the verification code is shown.
   ///
   /// In en, this message translates to:
@@ -6519,6 +6585,42 @@ abstract class AppLocalizations {
   /// **'Optional for auto-paste'**
   String get onboardingAutoPasteOptional;
 
+  /// Row title on macOS (setup step and Settings) for the per-app system setting that lets CopyPaste read what other apps copy. Mirrors the macOS Privacy & Security pane 'Paste from Other Apps'.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste from other apps'**
+  String get sharedPasteAccessTitle;
+
+  /// macOS paste access row description when the system setting is Allow (or the macOS version has no such setting).
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed: CopyPaste saves every copy'**
+  String get sharedPasteAccessAllowed;
+
+  /// macOS paste access row description before macOS has ever asked: when macOS shows its paste alert for CopyPaste, the user should choose Allow.
+  ///
+  /// In en, this message translates to:
+  /// **'If macOS asks, choose Allow'**
+  String get sharedPasteAccessNotAsked;
+
+  /// macOS paste access row description when the system setting is Ask: macOS would alert on every copy, so CopyPaste does not read copies until the user sets it to Allow in System Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'macOS asks on each copy. Set CopyPaste to Allow'**
+  String get sharedPasteAccessAsk;
+
+  /// macOS paste access row description when the system setting is Deny: copies from other apps are not saved until the user sets CopyPaste to Allow in System Settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies aren\'t saved. Set CopyPaste to Allow'**
+  String get sharedPasteAccessDenied;
+
+  /// Error shown on macOS when the Privacy & Security settings page could not be opened from the paste access row.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open Privacy & Security settings.'**
+  String get sharedPasteAccessOpenFailed;
+
   /// Description of the Start at login row on macOS when the app runs from a location that cannot register a login item.
   ///
   /// In en, this message translates to:
@@ -6674,6 +6776,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No supported X11 or Wayland desktop session was detected.'**
   String get onboardingLinuxSessionUnsupported;
+
+  /// Title of the Linux setup row that shows whether CopyPaste can read the system clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard capture'**
+  String get onboardingLinuxCapture;
+
+  /// Status under the Linux clipboard capture row when the daemon reads the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready.'**
+  String get onboardingLinuxCaptureReady;
 
   /// Title of the Linux setup row for the desktop extension that integrates with GNOME or KDE (desktop environment names).
   ///
@@ -7245,6 +7359,48 @@ abstract class AppLocalizations {
   /// **'Required while SMS Codes runs'**
   String get modulesSmsNotificationDescription;
 
+  /// SMS access drawer row title for the default mode: SMS User Consent, where each code needs one tap and one Allow, with no SMS permission.
+  ///
+  /// In en, this message translates to:
+  /// **'One tap per code'**
+  String get modulesSmsConsent;
+
+  /// SMS access drawer row description. 'SMS code' is the name of CopyPaste's Quick Settings tile (Android string sms_code_tile_label); 'Allow' is the button on Android's consent sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap SMS code in Quick Settings, then Allow'**
+  String get modulesSmsConsentDescription;
+
+  /// SMS access drawer row description while Android waits up to five minutes for the next code.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for the next code for 5 minutes'**
+  String get modulesSmsConsentListening;
+
+  /// SMS access drawer row description on devices without Google Play services; the separate CopyPaste SMS app still works there.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs Google Play services. Use CopyPaste SMS.'**
+  String get modulesSmsConsentUnavailable;
+
+  /// Button that starts a five-minute wait for the next SMS code.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait for a code'**
+  String get modulesSmsWaitForCode;
+
+  /// Error when Android could not start waiting for an SMS code.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start waiting for a code.'**
+  String get modulesSmsConsentFailed;
+
+  /// Label above the CopyPaste SMS companion app row: the companion is optional and copies codes automatically.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional: copy every code without a tap'**
+  String get modulesSmsAutomaticOptional;
+
   /// Title of the setup row for the separate Android app that alone holds SMS access. Product name; do not translate.
   ///
   /// In en, this message translates to:
@@ -7574,6 +7730,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clipboard access is unavailable in this Wayland session. Enable the signed GNOME or KDE companion, then check again.'**
   String get onboardingLinuxWaylandClipboardUnavailable;
+
+  /// Linux capture problem shown in setup and Settings: the clipboard service cannot connect to the Wayland display. Wayland is a display server name; CopyPaste is the product name.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach the Wayland display. Restart CopyPaste.'**
+  String get sharedLinuxCaptureWaylandUnreachable;
+
+  /// Linux capture problem: in a Wayland session CopyPaste only reached the XWayland compatibility server, which misses copies from Wayland apps. XWayland is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'Only XWayland is reachable. Start CopyPaste from the desktop.'**
+  String get sharedLinuxCaptureXwaylandOnly;
+
+  /// Linux capture problem: the Wayland compositor offers no clipboard-manager protocol (data-control). X11 is a display server name.
+  ///
+  /// In en, this message translates to:
+  /// **'This compositor blocks clipboard access. Use an X11 session.'**
+  String get sharedLinuxCaptureDataControlMissing;
+
+  /// Linux capture problem: this desktop (GNOME) only shares the clipboard through the CopyPaste desktop companion, which is not running. Shown next to an Open setup action.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture needs the desktop companion. Open setup to add it.'**
+  String get sharedLinuxCaptureCompanionRequired;
+
+  /// Linux capture problem: the installed CopyPaste desktop companion speaks an older protocol version. Shown next to an Open setup action.
+  ///
+  /// In en, this message translates to:
+  /// **'The desktop companion is outdated. Open setup to update it.'**
+  String get sharedLinuxCaptureCompanionOutdated;
+
+  /// Linux capture problem: the Wayland compositor reports no input seat, so there is no clipboard to watch.
+  ///
+  /// In en, this message translates to:
+  /// **'The compositor reports no input seat. Sign out and back in.'**
+  String get sharedLinuxCaptureNoSeat;
+
+  /// Linux capture problem: CopyPaste runs in a Flatpak or Snap sandbox that hides clipboard-manager access. deb and AppImage are package format names.
+  ///
+  /// In en, this message translates to:
+  /// **'The sandbox hides the clipboard. Install the deb or AppImage.'**
+  String get sharedLinuxCaptureSandboxed;
+
+  /// Linux capture problem: the clipboard service cannot open or lost the X11 display. X11 is a display server name.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t open the X11 display. Restart CopyPaste.'**
+  String get sharedLinuxCaptureX11Unreachable;
+
+  /// Linux capture problem: the X server lacks the XFixes 2 extension that reports clipboard changes. XFixes and Wayland are technical names.
+  ///
+  /// In en, this message translates to:
+  /// **'The X server lacks XFixes 2. Update it or use Wayland.'**
+  String get sharedLinuxCaptureXfixesMissing;
+
+  /// Linux capture status: the clipboard connection dropped and CopyPaste is reconnecting on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard connection lost. Reconnecting…'**
+  String get sharedLinuxCaptureReconnecting;
+
+  /// Linux capture problem without a known cause, for example when the clipboard service did not answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard capture is unavailable. Check again.'**
+  String get sharedLinuxCaptureUnavailable;
 
   /// Tooltip and accessible name of the icon button on a History row that opens a menu with more clip actions.
   ///
@@ -10791,6 +11013,54 @@ abstract class AppLocalizations {
   /// **'Lets an invisible 1-pixel window read the clipboard.'**
   String get onboardingAndroidOverlayDescription;
 
+  /// Android setup row title about Android 13+ permission to read system logs, which the log trigger capture method needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Log access'**
+  String get onboardingAndroidLogAccess;
+
+  /// Android setup row description while Android shows its own dialog asking whether CopyPaste may access all device logs. 'Allow one-time access' is the Android button.
+  ///
+  /// In en, this message translates to:
+  /// **'When Android asks, allow one-time log access'**
+  String get onboardingAndroidLogAccessAsking;
+
+  /// Android setup row description after the user declined log access; capture continues with the overlay check method. Shown with a Try again button.
+  ///
+  /// In en, this message translates to:
+  /// **'Declined. The overlay check captures instead.'**
+  String get onboardingAndroidLogAccessDenied;
+
+  /// Android setup row title for apps installed from a file on Android 13+, where some system switches stay greyed out until restricted settings are allowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Greyed-out switch?'**
+  String get onboardingAndroidRestrictedSettings;
+
+  /// Steps to allow restricted settings in Android: App info, the More (three dots) menu, then 'Allow restricted settings'.
+  ///
+  /// In en, this message translates to:
+  /// **'App info → ⋮ → Allow restricted settings'**
+  String get onboardingAndroidRestrictedSettingsDescription;
+
+  /// Button that opens CopyPaste's App info page in Android settings.
+  ///
+  /// In en, this message translates to:
+  /// **'App info'**
+  String get onboardingAndroidAppInfo;
+
+  /// Error when Android's App info page for CopyPaste could not be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open App info.'**
+  String get onboardingAndroidAppInfoFailed;
+
+  /// Error when Android setup could not request photo access for saving screenshots.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t request photo access.'**
+  String get onboardingAndroidScreenshotAccessFailed;
+
   /// Error when Android overlay permission settings cannot be opened.
   ///
   /// In en, this message translates to:
@@ -11120,6 +11390,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your space'**
   String get devicesSpaceTitle;
+
+  /// Devices screen card title on Android when the Nearby devices permission (local network access) is not allowed. 'Nearby devices' is the Android permission name.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby devices'**
+  String get devicesLocalNetworkTitle;
+
+  /// Devices screen card description: why CopyPaste needs the Nearby devices permission. Shown with an Allow button.
+  ///
+  /// In en, this message translates to:
+  /// **'Needed to pair and sync on this Wi-Fi'**
+  String get devicesLocalNetworkDescription;
 
   /// Count of devices in the space, this device included.
   ///

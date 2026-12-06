@@ -246,6 +246,25 @@ class AppLocalizationsZh extends AppLocalizations {
       '设备保护功能（Play Protect、Auto Blocker）阻止了此更新。请在其中允许后再次检查。';
 
   @override
+  String get updateDeveloperUnverified => 'Android 已阻止此更新：开发者未经验证。';
+
+  @override
+  String get updateVerificationUnavailable => 'Android 无法验证此更新。请联网后重试。';
+
+  @override
+  String get updateUnverifiedAllowTitle => '允许安装未经验证的开发者的应用';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      '在开发者选项中开启。Android 仅首次等待 24 小时。';
+
+  @override
+  String get updateInstallGuideAction => '安装指南';
+
+  @override
+  String get updateAdbInstallTitle => '通过电脑安装';
+
+  @override
   String get updateInstallationConflict => '更新与已安装的应用冲突。';
 
   @override
@@ -1374,6 +1393,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsClipboardCaptureSearchDescription => '暂停或恢复剪贴板捕获。';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      '允许 CopyPaste 保存来自其他 App 的拷贝。';
+
+  @override
   String get settingsCaptureStateUnavailable => '状态不可用';
 
   @override
@@ -1381,6 +1404,15 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsCaptureStoppedMessage => 'CopyPaste 目前未在此设备上接收剪贴板更改。';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => '剪贴板访问';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => '已就绪。';
+
+  @override
+  String get settingsCaptureCheckAgain => '再次检查';
 
   @override
   String get settingsRetentionTitle => '保留期限';
@@ -2546,6 +2578,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingSecurePresentationUnavailable => '无法安全显示配对信息。';
 
   @override
+  String get pairingLocalNetworkDenied => '请允许“附近的设备”以通过此 Wi-Fi 配对。';
+
+  @override
   String get pairingVerificationCodeRequired => '请先显示并比对验证码。';
 
   @override
@@ -3564,6 +3599,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingAutoPasteOptional => '可选，用于自动粘贴';
 
   @override
+  String get sharedPasteAccessTitle => '从其他 App 粘贴';
+
+  @override
+  String get sharedPasteAccessAllowed => '已允许：CopyPaste 会保存每次拷贝';
+
+  @override
+  String get sharedPasteAccessNotAsked => '如果 macOS 询问，请选择“允许”';
+
+  @override
+  String get sharedPasteAccessAsk => 'macOS 每次拷贝都会询问。请将 CopyPaste 设为“允许”';
+
+  @override
+  String get sharedPasteAccessDenied => '拷贝不会被保存。请将 CopyPaste 设为“允许”';
+
+  @override
+  String get sharedPasteAccessOpenFailed => '无法打开“隐私与安全性”设置。';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable => '在已安装的 CopyPaste 应用中可用。';
 
   @override
@@ -3647,6 +3700,12 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       '未检测到受支持的 X11 或 Wayland 桌面会话。';
+
+  @override
+  String get onboardingLinuxCapture => '剪贴板捕获';
+
+  @override
+  String get onboardingLinuxCaptureReady => '已就绪。';
 
   @override
   String get onboardingLinuxCompanion => 'GNOME 或 KDE 配套组件';
@@ -3948,6 +4007,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modulesSmsNotificationDescription => '“短信验证码”运行期间必需';
 
   @override
+  String get modulesSmsConsent => '每个验证码点按一次';
+
+  @override
+  String get modulesSmsConsentDescription => '在快捷设置中点按“短信验证码”，然后允许';
+
+  @override
+  String get modulesSmsConsentListening => '正在等待下一个验证码（5 分钟）';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      '需要 Google Play 服务。请使用 CopyPaste SMS。';
+
+  @override
+  String get modulesSmsWaitForCode => '等待验证码';
+
+  @override
+  String get modulesSmsConsentFailed => '无法开始等待验证码。';
+
+  @override
+  String get modulesSmsAutomaticOptional => '可选：无需点按即可复制每个验证码';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
@@ -4128,6 +4209,42 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       '此 Wayland 会话无法访问剪贴板。请启用已签名的 GNOME 或 KDE 配套组件，然后再次检查。';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      '无法连接 Wayland 显示。请重新启动 CopyPaste。';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      '只能连接 XWayland。请从桌面启动 CopyPaste。';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing => '此合成器阻止访问剪贴板。请使用 X11 会话。';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired => '捕获需要桌面配套组件。请打开设置向导进行添加。';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated => '桌面配套组件已过时。请打开设置向导进行更新。';
+
+  @override
+  String get sharedLinuxCaptureNoSeat => '合成器未报告输入座席。请注销后重新登录。';
+
+  @override
+  String get sharedLinuxCaptureSandboxed => '沙盒隐藏了剪贴板。请安装 deb 或 AppImage 版本。';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable => '无法打开 X11 显示。请重新启动 CopyPaste。';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'X 服务器缺少 XFixes 2。请更新或改用 Wayland。';
+
+  @override
+  String get sharedLinuxCaptureReconnecting => '剪贴板连接已断开。正在重新连接…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable => '剪贴板捕获不可用。请再次检查。';
 
   @override
   String get historyMoreActions => '更多操作';
@@ -6313,6 +6430,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingAndroidOverlayDescription => '让一个不可见的 1 像素窗口读取剪贴板。';
 
   @override
+  String get onboardingAndroidLogAccess => '日志访问权限';
+
+  @override
+  String get onboardingAndroidLogAccessAsking => 'Android 询问时，请允许一次性访问';
+
+  @override
+  String get onboardingAndroidLogAccessDenied => '已拒绝。改用悬浮窗检查来捕获。';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => '开关显示为灰色？';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      '应用信息 → ⋮ → 允许受限制的设置';
+
+  @override
+  String get onboardingAndroidAppInfo => '应用信息';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => '无法打开应用信息。';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed => '无法请求照片访问权限。';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed => '无法打开悬浮窗设置。';
 
   @override
@@ -6491,6 +6633,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => '你的空间';
+
+  @override
+  String get devicesLocalNetworkTitle => '附近的设备';
+
+  @override
+  String get devicesLocalNetworkDescription => '在此 Wi-Fi 上配对和同步时需要';
 
   @override
   String devicesSpaceSummary(int count) {

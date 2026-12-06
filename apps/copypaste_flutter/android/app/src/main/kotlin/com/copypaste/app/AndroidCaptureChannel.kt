@@ -206,6 +206,18 @@ internal class AndroidCaptureChannel(
             }
             "openShizuku" -> result.success(openShizuku())
             "requestOverlayPermission" -> result.success(openOverlaySettings())
+            "openAppInfo" -> result.success(
+                launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${activity.packageName}"))),
+            )
+            "retryLogAccess" -> {
+                AndroidCaptureState.setLogAccess(activity, LogAccessStatus.WAITING_FOR_APP)
+                ClipboardCaptureService.reselect(activity)
+                result.success(state())
+            }
+            "localNetworkState" -> result.success(localNetworkState())
+            "requestLocalNetwork" -> activity.requestLocalNetworkPermission {
+                result.success(localNetworkState())
+            }
             "setCaptureMethod" -> {
                 val method = BackgroundCaptureMethod.fromWire(call.argument<String>("method"))
                 if (method == null) result.error("invalid_arguments", null, null)
@@ -269,10 +281,18 @@ internal class AndroidCaptureChannel(
         "captureEnabled" to AndroidCaptureState.captureEnabled(activity),
         "foregroundCaptureEnabled" to AndroidCaptureState.foregroundCaptureEnabled(activity),
         "serviceRunning" to ClipboardCaptureService.isRunning(),
+        "captureFallback" to ClipboardCaptureService.fallbackActive(activity),
+        "logAccess" to AndroidCaptureState.logAccess(activity).wireName,
+        "restrictedSettings" to AndroidCaptureState.restrictedSettingsLikely(activity),
         "lastCaptureAtMs" to AndroidCaptureState.lastCaptureAt(activity),
         "observedAtMs" to System.currentTimeMillis(),
         "shizuku" to shizuku.facts().asMap(),
         "adbCommands" to adbCaptureGrantCommands(activity.packageName),
+    )
+
+    private fun localNetworkState(): Map<String, Boolean> = mapOf(
+        "required" to LocalNetworkAccess.required(activity),
+        "granted" to LocalNetworkAccess.granted(activity),
     )
 
     private fun openShizuku(): Boolean {

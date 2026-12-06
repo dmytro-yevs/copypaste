@@ -2,6 +2,7 @@ import '../../../platform/desktop/global_shortcut.dart';
 import '../../../platform/permissions/linux_integration.dart';
 import '../../../platform/startup/launch_at_login.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/linux_capture_blocker_text.dart';
 import '../repository/onboarding_store.dart';
 import 'onboarding_setup.dart';
 
@@ -27,17 +28,7 @@ class LinuxOnboardingSetup extends OnboardingSetup {
   LinuxIntegrationStatus? get status => _status;
 
   /// Whether clipboard capture works, which is all onboarding requires.
-  bool get captureReady {
-    final status = _status;
-    if (status == null ||
-        status.session == LinuxDesktopSession.unsupported ||
-        !status.clipboard) {
-      return false;
-    }
-    return status.capabilities.isEmpty ||
-        status.capability(LinuxCapabilityKind.clipboardCapture).state ==
-            LinuxCapabilityState.available;
-  }
+  bool get captureReady => _status != null && _status!.captureBlocker == null;
 
   /// Whether optional Quick Paste input is also ready.
   bool get quickPasteReady => captureReady && _status!.quickPaste;
@@ -149,20 +140,18 @@ class LinuxOnboardingSetup extends OnboardingSetup {
     _status = await _integration.status();
   }
 
+  /// The daemon's named cause when it reported one, else the session's
+  /// general requirement.
   String _captureRequirement() {
     final status = _status;
     final strings = AppStrings.current;
-    return switch (status?.session) {
-      LinuxDesktopSession.unsupported ||
-      null => strings.onboardingLinuxSessionRequired,
-      _
-          when status!.clipboard &&
-              status.capability(LinuxCapabilityKind.clipboardCapture).state ==
-                  LinuxCapabilityState.needsCompanion =>
-        strings.onboardingLinuxCompanionCapturePaused,
-      LinuxDesktopSession.x11 => strings.onboardingLinuxX11ClipboardUnavailable,
-      LinuxDesktopSession.wayland =>
-        strings.onboardingLinuxWaylandClipboardUnavailable,
-    };
+    final blocker = status?.captureBlocker;
+    if (status == null) return strings.onboardingLinuxSessionRequired;
+    if (blocker != null && blocker != LinuxCaptureBlocker.unknown) {
+      return linuxCaptureBlockerText(strings, blocker);
+    }
+    return status.session == LinuxDesktopSession.x11
+        ? strings.onboardingLinuxX11ClipboardUnavailable
+        : strings.onboardingLinuxWaylandClipboardUnavailable;
   }
 }

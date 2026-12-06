@@ -288,6 +288,28 @@ class AppLocalizationsFr extends AppLocalizations {
       'La protection de l’appareil (Play Protect, Auto Blocker) a bloqué cette mise à jour. Autorisez-la à cet endroit, puis recherchez à nouveau.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android a bloqué cette mise à jour : développeur non vérifié.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android n’a pas pu vérifier cette mise à jour. Réessayez en ligne.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Autoriser les applis de développeurs non vérifiés';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'Dans les Options pour les développeurs. Android attend 24 h une fois.';
+
+  @override
+  String get updateInstallGuideAction => 'Guide d’installation';
+
+  @override
+  String get updateAdbInstallTitle => 'Installer depuis un ordinateur';
+
+  @override
   String get updateInstallationConflict =>
       'La mise à jour est en conflit avec l’application installée.';
 
@@ -1540,6 +1562,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Suspendre ou reprendre la capture du presse-papiers.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Permettre à CopyPaste d’enregistrer les copies d’autres apps.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'État indisponible';
 
   @override
@@ -1548,6 +1574,15 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste ne reçoit actuellement pas les modifications du presse-papiers sur cet appareil.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Accès au presse-papiers';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Prêt.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Vérifier à nouveau';
 
   @override
   String get settingsRetentionTitle => 'Conservation';
@@ -2832,6 +2867,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'L’affichage sécurisé de l’association n’est pas disponible.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Autorisez « Appareils à proximité » pour associer via ce Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Affichez et comparez d’abord le code de vérification.';
 
@@ -3965,6 +4004,29 @@ class AppLocalizationsFr extends AppLocalizations {
       'Facultatif pour le collage automatique';
 
   @override
+  String get sharedPasteAccessTitle => 'Coller depuis d’autres apps';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Autorisé : CopyPaste enregistre chaque copie';
+
+  @override
+  String get sharedPasteAccessNotAsked =>
+      'Si macOS demande, choisissez Autoriser';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS demande à chaque copie. Réglez CopyPaste sur Autoriser';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Les copies ne sont pas enregistrées. Réglez CopyPaste sur Autoriser';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Impossible d’ouvrir les réglages Confidentialité et sécurité.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Disponible dans l’app CopyPaste installée.';
 
@@ -4062,6 +4124,12 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Aucune session de bureau X11 ou Wayland prise en charge n’a été détectée.';
+
+  @override
+  String get onboardingLinuxCapture => 'Capture du presse-papiers';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Prête.';
 
   @override
   String get onboardingLinuxCompanion => 'Compagnon GNOME ou KDE';
@@ -4401,6 +4469,32 @@ class AppLocalizationsFr extends AppLocalizations {
       'Requise pendant l’exécution de Codes SMS';
 
   @override
+  String get modulesSmsConsent => 'Une touche par code';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Touchez Code SMS dans les Réglages rapides, puis Autoriser';
+
+  @override
+  String get modulesSmsConsentListening =>
+      'Attente du prochain code pendant 5 minutes';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Nécessite les services Google Play. Utilisez CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Attendre un code';
+
+  @override
+  String get modulesSmsConsentFailed =>
+      'Impossible de commencer à attendre un code.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Facultatif : copier chaque code sans toucher';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
@@ -4614,6 +4708,50 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'L’accès au presse-papiers n’est pas disponible dans cette session Wayland. Activez le compagnon signé GNOME ou KDE, puis vérifiez à nouveau.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Affichage Wayland inaccessible. Redémarrez CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Seul XWayland est accessible. Lancez CopyPaste depuis le bureau.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Ce compositeur bloque l’accès au presse-papiers. Utilisez une session X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'La capture nécessite le compagnon du bureau. Ouvrez la configuration pour l’ajouter.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Le compagnon du bureau est obsolète. Ouvrez la configuration pour le mettre à jour.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Le compositeur ne signale aucun poste d’entrée. Déconnectez-vous puis reconnectez-vous.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Le bac à sable masque le presse-papiers. Installez le paquet deb ou l’AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Impossible d’ouvrir l’affichage X11. Redémarrez CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'Le serveur X ne prend pas en charge XFixes 2. Mettez-le à jour ou utilisez Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Connexion au presse-papiers perdue. Reconnexion…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'La capture du presse-papiers est indisponible. Vérifiez à nouveau.';
 
   @override
   String get historyMoreActions => 'Plus d’actions';
@@ -6976,6 +7114,35 @@ class AppLocalizationsFr extends AppLocalizations {
       'Permet à une fenêtre invisible de 1 pixel de lire le presse-papiers.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Accès aux journaux';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Quand Android le demande, autorisez l’accès unique';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Refusé. La vérification par superposition capture à la place.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Interrupteur grisé ?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Infos sur l’appli → ⋮ → Autoriser les paramètres restreints';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Infos appli';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'Impossible d’ouvrir les infos de l’appli.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Impossible de demander l’accès aux photos.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Impossible d\'ouvrir les paramètres de superposition.';
 
@@ -7178,6 +7345,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Votre espace';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Appareils à proximité';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Requis pour associer et synchroniser sur ce Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

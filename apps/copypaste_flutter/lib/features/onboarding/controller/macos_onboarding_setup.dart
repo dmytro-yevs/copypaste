@@ -1,23 +1,30 @@
+import '../../../platform/macos/macos_paste_access.dart';
 import '../../../platform/macos/macos_setup_gateway.dart';
 import '../../../platform/startup/launch_at_login.dart';
 import '../../../l10n/l10n.dart';
 import '../repository/onboarding_store.dart';
 import 'onboarding_setup.dart';
 
-/// Accessibility and Login Item setup for macOS.
+/// Accessibility, paste access and Login Item setup for macOS.
 class MacosOnboardingSetup extends OnboardingSetup {
   MacosOnboardingSetup({
     required OnboardingStore store,
     required MacosSetupGateway setup,
     required LaunchAtLoginGateway startup,
+    MacosPasteAccessGateway? pasteAccess,
     super.quickPasteShortcut,
   }) : _store = store,
        _setup = setup,
-       _startup = startup;
+       _startup = startup,
+       _pasteAccessGateway = pasteAccess;
 
   final OnboardingStore _store;
   final MacosSetupGateway _setup;
   final LaunchAtLoginGateway _startup;
+  final MacosPasteAccessGateway? _pasteAccessGateway;
+
+  /// Null while unknown, so the row stays hidden.
+  MacosPasteAccess? _pasteAccess;
 
   LaunchAtLoginStatus _startupStatus = LaunchAtLoginStatus.disabled;
   bool _accessibilityGranted = false;
@@ -32,6 +39,7 @@ class MacosOnboardingSetup extends OnboardingSetup {
   String get platformLabel => 'macOS';
   LaunchAtLoginStatus get startupStatus => _startupStatus;
   bool get accessibilityGranted => _accessibilityGranted;
+  MacosPasteAccess? get pasteAccess => _pasteAccess;
   bool get launchAtLogin => _launchAtLogin;
   bool get launchAtLoginAvailable =>
       _startupStatus != LaunchAtLoginStatus.unavailable;
@@ -144,6 +152,18 @@ class MacosOnboardingSetup extends OnboardingSetup {
     }
   }
 
+  Future<void> openPasteAccessSettings() async {
+    final gateway = _pasteAccessGateway;
+    if (gateway == null) return;
+    try {
+      if (await gateway.openSettings()) return;
+    } catch (_) {
+      // Reported below like a refusal.
+    }
+    errorMessage = AppStrings.current.sharedPasteAccessOpenFailed;
+    notifyIfActive();
+  }
+
   @override
   Future<void> persistCompletion() => _store.markComplete();
 
@@ -153,6 +173,12 @@ class MacosOnboardingSetup extends OnboardingSetup {
 
   Future<void> _refreshSystemState() async {
     _accessibilityGranted = await _setup.accessibilityGranted();
+    try {
+      _pasteAccess = await _pasteAccessGateway?.read();
+    } catch (_) {
+      // An unreadable setting hides the row; capture reports its own state.
+      _pasteAccess = null;
+    }
     _startupStatus = await _startup.read();
     if (_loginItemRegistered) _loginDefaultPending = false;
     _launchAtLogin =

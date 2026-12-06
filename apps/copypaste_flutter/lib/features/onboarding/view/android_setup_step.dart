@@ -94,6 +94,21 @@ class AndroidSetupStep extends StatelessWidget {
               ],
             ),
           ),
+          if (state?.restrictedSettings == true) ...[
+            const Gap(AppSpacing.lg),
+            Card(
+              child: SetupSettingRow(
+                icon: LucideIcons.lock,
+                title: l10n.onboardingAndroidRestrictedSettings,
+                description:
+                    l10n.onboardingAndroidRestrictedSettingsDescription,
+                action: Button.ghost(
+                  onPressed: setup.busy ? null : setup.openAppInfo,
+                  child: Text(l10n.onboardingAndroidAppInfo),
+                ),
+              ),
+            ),
+          ],
           const Gap(AppSpacing.lg),
           _CaptureMethodChoice(setup: setup),
           const Gap(AppSpacing.lg),
@@ -134,11 +149,55 @@ class AndroidSetupStep extends StatelessWidget {
               onApplyAccess: setup.applyShizukuGrants,
               onCopyCommands: setup.copyAdbCommands,
             ),
+          if (state != null &&
+              setup.captureMethod ==
+                  AndroidBackgroundCaptureMethod.logTrigger &&
+              (state.logAccess == AndroidLogAccess.asking ||
+                  state.logAccess == AndroidLogAccess.denied)) ...[
+            const Gap(AppSpacing.lg),
+            Card(
+              child: SetupSettingRow(
+                icon: LucideIcons.scrollText,
+                title: l10n.onboardingAndroidLogAccess,
+                description: state.logAccess == AndroidLogAccess.denied
+                    ? l10n.onboardingAndroidLogAccessDenied
+                    : l10n.onboardingAndroidLogAccessAsking,
+                action: state.logAccess == AndroidLogAccess.denied
+                    ? Button.ghost(
+                        onPressed: setup.busy ? null : setup.retryLogAccess,
+                        child: Text(l10n.commonTryAgain),
+                      )
+                    : null,
+              ),
+            ),
+          ],
           const Gap(AppSpacing.lg),
           _Verification(setup: setup),
         ] else ...[
           const Gap(AppSpacing.lg),
           Text(l10n.onboardingAndroidFullCaptureLater).muted().textSmall(),
+        ],
+        if (setup.screenshots case final screenshots?
+            when screenshots.enabled) ...[
+          const Gap(AppSpacing.lg),
+          Card(
+            child: SetupSettingRow(
+              icon: LucideIcons.image,
+              title: l10n.settingsSaveScreenshotsTitle,
+              description: l10n.settingsScreenshotAccessDescription,
+              statusIcon: screenshots.needsPermission
+                  ? null
+                  : LucideIcons.circleCheck,
+              action: screenshots.needsPermission
+                  ? Button.ghost(
+                      onPressed: setup.busy
+                          ? null
+                          : setup.requestScreenshotAccess,
+                      child: Text(l10n.sharedAllow),
+                    )
+                  : null,
+            ),
+          ),
         ],
       ],
     );

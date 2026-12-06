@@ -18,6 +18,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../app/theme/app_tooltip.dart';
 import '../../../platform/desktop/desktop_visibility_controller.dart';
+import '../../../platform/macos/macos_paste_access.dart';
 import '../../../shared/adaptive_breakpoints.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/failure_toasts.dart';
@@ -28,6 +29,7 @@ import '../../applications/repository/application_catalog.dart';
 import '../controller/quick_paste_settings_controller.dart';
 import '../controller/settings_controller.dart';
 import '../controller/launch_at_login_controller.dart';
+import '../controller/macos_paste_access_controller.dart';
 import '../controller/settings_navigation_state.dart';
 import '../controller/storage_maintenance_controller.dart';
 import '../models/settings_models.dart';
@@ -108,6 +110,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
   final _keys = SettingsTargetKeys();
   late final _applications = ApplicationDirectory(widget.applications);
 
+  /// The macOS paste access row's state; null on other platforms.
+  late final _pasteAccess = defaultTargetPlatform == TargetPlatform.macOS
+      ? MacosPasteAccessController(MethodChannelMacosPasteAccessGateway())
+      : null;
+
   /// The built-in sections, recreated with the widget.
   late Map<SettingsSectionId, BuiltInSettingsSection> _builtInSections;
 
@@ -132,6 +139,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       text: widget.controller.navigation.searchText,
     );
     _builtInSections = _createBuiltInSections();
+    unawaited(_pasteAccess?.refresh());
   }
 
   @override
@@ -152,6 +160,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _searchController.dispose();
     _searchFocus.dispose();
     _detailRevision.dispose();
+    _pasteAccess?.dispose();
     super.dispose();
   }
 
@@ -177,6 +186,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
         screen: context,
         controller: widget.controller,
         onOpenAndroidCaptureSetup: widget.onOpenAndroidCaptureSetup,
+        pasteAccess: _pasteAccess,
+        linuxDesktop: widget.quickPaste?.tracksLinuxIntegration == true
+            ? widget.quickPaste
+            : null,
       ),
       PrivacySettingsSection(
         keys: _keys,
@@ -249,11 +262,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
             failure: () => startup.error,
             child: content,
           );
-    if (visibility == null) return withStartup;
+    final pasteAccess = _pasteAccess;
+    final withPasteAccess = pasteAccess == null
+        ? withStartup
+        : FailureToasts(
+            listenable: pasteAccess,
+            failure: () => pasteAccess.error,
+            child: withStartup,
+          );
+    if (visibility == null) return withPasteAccess;
     return FailureToasts(
       listenable: visibility,
       failure: () => visibility.error,
-      child: withStartup,
+      child: withPasteAccess,
     );
   }
 

@@ -282,6 +282,28 @@ class AppLocalizationsEn extends AppLocalizations {
       'Device protection (Play Protect, Auto Blocker) blocked this update. Allow it there, then check again.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android blocked this update: developer not verified.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android couldn\'t verify this update. Try again online.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Allow apps from unverified developers';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'In Developer options. Android waits 24 hours once.';
+
+  @override
+  String get updateInstallGuideAction => 'Install guide';
+
+  @override
+  String get updateAdbInstallTitle => 'Install from a computer';
+
+  @override
   String get updateInstallationConflict =>
       'The update conflicts with the installed app.';
 
@@ -1498,6 +1520,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Pause or resume clipboard capture.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Let CopyPaste save copies from other apps.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'State unavailable';
 
   @override
@@ -1506,6 +1532,15 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste is not currently receiving clipboard changes on this device.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Clipboard access';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Ready.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Check again';
 
   @override
   String get settingsRetentionTitle => 'Retention';
@@ -2751,6 +2786,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Secure pairing presentation is unavailable.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Allow Nearby devices to pair over this Wi-Fi.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Reveal and compare the verification code first.';
 
@@ -3831,6 +3870,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get onboardingAutoPasteOptional => 'Optional for auto-paste';
 
   @override
+  String get sharedPasteAccessTitle => 'Paste from other apps';
+
+  @override
+  String get sharedPasteAccessAllowed => 'Allowed: CopyPaste saves every copy';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'If macOS asks, choose Allow';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS asks on each copy. Set CopyPaste to Allow';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Copies aren\'t saved. Set CopyPaste to Allow';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Couldn\'t open Privacy & Security settings.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Available in the installed CopyPaste app.';
 
@@ -3926,6 +3986,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'No supported X11 or Wayland desktop session was detected.';
+
+  @override
+  String get onboardingLinuxCapture => 'Clipboard capture';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Ready.';
 
   @override
   String get onboardingLinuxCompanion => 'GNOME or KDE companion';
@@ -4262,6 +4328,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Required while SMS Codes runs';
 
   @override
+  String get modulesSmsConsent => 'One tap per code';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Tap SMS code in Quick Settings, then Allow';
+
+  @override
+  String get modulesSmsConsentListening =>
+      'Waiting for the next code for 5 minutes';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Needs Google Play services. Use CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Wait for a code';
+
+  @override
+  String get modulesSmsConsentFailed => 'Couldn\'t start waiting for a code.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Optional: copy every code without a tap';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
@@ -4462,6 +4553,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'Clipboard access is unavailable in this Wayland session. Enable the signed GNOME or KDE companion, then check again.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Can\'t reach the Wayland display. Restart CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Only XWayland is reachable. Start CopyPaste from the desktop.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'This compositor blocks clipboard access. Use an X11 session.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Capture needs the desktop companion. Open setup to add it.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'The desktop companion is outdated. Open setup to update it.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'The compositor reports no input seat. Sign out and back in.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'The sandbox hides the clipboard. Install the deb or AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Can\'t open the X11 display. Restart CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'The X server lacks XFixes 2. Update it or use Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Clipboard connection lost. Reconnecting…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Clipboard capture is unavailable. Check again.';
 
   @override
   String get historyMoreActions => 'More actions';
@@ -6771,6 +6906,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'Lets an invisible 1-pixel window read the clipboard.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Log access';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'When Android asks, allow one-time log access';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Declined. The overlay check captures instead.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Greyed-out switch?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'App info → ⋮ → Allow restricted settings';
+
+  @override
+  String get onboardingAndroidAppInfo => 'App info';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => 'Couldn\'t open App info.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Couldn\'t request photo access.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Couldn\'t open overlay settings.';
 
@@ -6967,6 +7130,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Your space';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Nearby devices';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Needed to pair and sync on this Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {

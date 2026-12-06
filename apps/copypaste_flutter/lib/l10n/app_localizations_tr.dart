@@ -282,6 +282,28 @@ class AppLocalizationsTr extends AppLocalizations {
       'Cihaz koruması (Play Protect, Auto Blocker) bu güncellemeyi engelledi. Oradan izin verin, ardından yeniden denetleyin.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android bu güncellemeyi engelledi: geliştirici doğrulanmamış.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android bu güncellemeyi doğrulayamadı. Çevrimiçi yeniden deneyin.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Doğrulanmamış geliştiricilerin uygulamalarına izin ver';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'Geliştirici seçeneklerinde. Android bir kez 24 saat bekler.';
+
+  @override
+  String get updateInstallGuideAction => 'Kurulum kılavuzu';
+
+  @override
+  String get updateAdbInstallTitle => 'Bilgisayardan yükle';
+
+  @override
   String get updateInstallationConflict =>
       'Güncelleme, yüklü uygulamayla çakışıyor.';
 
@@ -1511,6 +1533,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Pano yakalamayı duraklatın veya sürdürün.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'CopyPaste\'in diğer uygulamalardaki kopyaları kaydetmesine izin verin.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Durum kullanılamıyor';
 
   @override
@@ -1519,6 +1545,15 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       'CopyPaste şu anda bu cihazda pano değişikliklerini almıyor.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => 'Pano erişimi';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Hazır.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Yeniden denetle';
 
   @override
   String get settingsRetentionTitle => 'Saklama süresi';
@@ -2779,6 +2814,10 @@ class AppLocalizationsTr extends AppLocalizations {
       'Güvenli eşleme görünümü kullanılamıyor.';
 
   @override
+  String get pairingLocalNetworkDenied =>
+      'Bu Wi-Fi üzerinden eşlemek için Yakındaki cihazlar\'a izin verin.';
+
+  @override
   String get pairingVerificationCodeRequired =>
       'Önce doğrulama kodunu gösterip karşılaştırın.';
 
@@ -3871,6 +3910,28 @@ class AppLocalizationsTr extends AppLocalizations {
       'Otomatik yapıştırma için isteğe bağlı';
 
   @override
+  String get sharedPasteAccessTitle => 'Diğer uygulamalardan yapıştırma';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'İzin verildi: CopyPaste her kopyayı kaydeder';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'macOS sorarsa İzin ver\'i seçin';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS her kopyada sorar. CopyPaste\'i İzin ver olarak ayarlayın';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Kopyalar kaydedilmiyor. CopyPaste\'i İzin ver olarak ayarlayın';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Gizlilik ve Güvenlik ayarları açılamadı.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       'Yüklü CopyPaste uygulamasında kullanılabilir.';
 
@@ -3967,6 +4028,12 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Desteklenen bir X11 veya Wayland masaüstü oturumu algılanmadı.';
+
+  @override
+  String get onboardingLinuxCapture => 'Pano yakalama';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Hazır.';
 
   @override
   String get onboardingLinuxCompanion => 'GNOME veya KDE yardımcısı';
@@ -4301,6 +4368,30 @@ class AppLocalizationsTr extends AppLocalizations {
       'SMS kodları modülü çalışırken gerekli';
 
   @override
+  String get modulesSmsConsent => 'Kod başına bir dokunuş';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Hızlı Ayarlar\'da SMS kodu\'na dokunun, ardından İzin ver';
+
+  @override
+  String get modulesSmsConsentListening => 'Sonraki kod 5 dakika bekleniyor';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Google Play Hizmetleri gerekir. CopyPaste SMS\'i kullanın.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Kod bekle';
+
+  @override
+  String get modulesSmsConsentFailed => 'Kod beklemeye başlanamadı.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'İsteğe bağlı: her kodu dokunmadan kopyala';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
@@ -4500,6 +4591,50 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       'Bu Wayland oturumunda pano erişimi kullanılamıyor. İmzalı GNOME veya KDE yardımcısını etkinleştirin, ardından yeniden denetleyin.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Wayland ekranına ulaşılamıyor. CopyPaste\'i yeniden başlatın.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Yalnızca XWayland\'e ulaşılabiliyor. CopyPaste\'i masaüstünden başlatın.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Bu birleştirici pano erişimini engelliyor. Bir X11 oturumu kullanın.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Yakalama için masaüstü yardımcısı gerekiyor. Eklemek için kurulumu açın.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Masaüstü yardımcısı eski. Güncellemek için kurulumu açın.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Birleştirici giriş koltuğu bildirmiyor. Oturumu kapatıp yeniden açın.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Korumalı alan panoyu gizliyor. deb paketini veya AppImage\'ı yükleyin.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'X11 ekranı açılamıyor. CopyPaste\'i yeniden başlatın.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'X sunucusunda XFixes 2 yok. Güncelleyin veya Wayland kullanın.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Pano bağlantısı koptu. Yeniden bağlanılıyor…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Pano yakalama kullanılamıyor. Yeniden denetleyin.';
 
   @override
   String get historyMoreActions => 'Diğer işlemler';
@@ -6796,6 +6931,34 @@ class AppLocalizationsTr extends AppLocalizations {
       'Görünmez 1 piksellik bir pencerenin panoyu okumasını sağlar.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Günlük erişimi';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Android sorduğunda tek seferlik erişime izin verin';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Reddedildi. Bunun yerine kaplama denetimi yakalar.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Anahtar gri mi?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Uygulama bilgileri → ⋮ → Kısıtlanmış ayarlara izin ver';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Uygulama bilgisi';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => 'Uygulama bilgileri açılamadı.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Fotoğraf erişimi istenemedi.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Yer paylaşımı ayarları açılamadı.';
 
@@ -6990,6 +7153,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => 'Alanınız';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Yakındaki cihazlar';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Bu Wi-Fi\'da eşleme ve eşitleme için gerekli';
 
   @override
   String devicesSpaceSummary(int count) {

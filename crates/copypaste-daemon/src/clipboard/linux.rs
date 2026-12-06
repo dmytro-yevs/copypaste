@@ -5,7 +5,7 @@ use std::io::{Read, Write};
 use std::os::fd::{AsRawFd, BorrowedFd};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -21,6 +21,10 @@ use x11rb::protocol::Event;
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
+use super::linux_capture_status::{
+    bridge_blocker, wayland_blocker, x11_blocker, BridgeProbe, CaptureBlocker, SessionFacts,
+    X11Failure,
+};
 use super::{
     Capture, CapturePolicy, ChangeSignal, ClipboardSource, SourcePolicyEvidence, WriteOptions,
 };
@@ -180,6 +184,7 @@ pub(super) struct X11Clipboard {
     sender: Arc<Sender>,
     changed: Arc<ChangeFlag>,
     available: Arc<AtomicBool>,
+    failure: Arc<AtomicU8>,
     worker: Option<JoinHandle<()>>,
     staging: super::file_materialize::StagingArea,
     spill: super::spill::Spill,
@@ -203,22 +208,50 @@ impl ChangeFlag {
 
 struct WorkerAvailability {
     available: Arc<AtomicBool>,
+    failure: Arc<AtomicU8>,
     signal: Arc<ChangeSignal>,
 }
 
+const X11_UNREACHABLE: u8 = 1;
+const X11_XFIXES_MISSING: u8 = 2;
+const X11_LOST: u8 = 3;
+
 impl WorkerAvailability {
-    fn new(available: Arc<AtomicBool>, signal: Arc<ChangeSignal>) -> Self {
+    /// Starts pessimistic: setup that stops before XFixes could not use the display.
+    fn new(available: Arc<AtomicBool>, failure: Arc<AtomicU8>, signal: Arc<ChangeSignal>) -> Self {
         available.store(false, Ordering::Release);
-        Self { available, signal }
+        failure.store(X11_UNREACHABLE, Ordering::Release);
+        Self {
+            available,
+            failure,
+            signal,
+        }
+    }
+
+    fn fail(&self, failure: u8) {
+        self.failure.store(failure, Ordering::Release);
     }
 
     fn mark_ready(&self) {
+        self.failure.store(0, Ordering::Release);
         self.available.store(true, Ordering::Release);
+    }
+}
+
+fn x11_failure(code: u8) -> Option<X11Failure> {
+    match code {
+        X11_UNREACHABLE => Some(X11Failure::Unreachable),
+        X11_XFIXES_MISSING => Some(X11Failure::XfixesMissing),
+        X11_LOST => Some(X11Failure::Lost),
+        _ => None,
     }
 }
 
 impl Drop for WorkerAvailability {
     fn drop(&mut self) {
+        if self.available.load(Ordering::Acquire) {
+            self.failure.store(X11_LOST, Ordering::Release);
+        }
         self.available.store(false, Ordering::Release);
         // The capture loop re-reads availability and resumes timed retries.
         self.signal.notify.notify_one();
@@ -241,9 +274,11 @@ impl X11Clipboard {
         let thread_changed = Arc::clone(&changed);
         let available = Arc::new(AtomicBool::new(false));
         let thread_available = Arc::clone(&available);
+        let failure = Arc::new(AtomicU8::new(0));
+        let thread_failure = Arc::clone(&failure);
         let worker = thread::Builder::new()
             .name("copypaste-x11-clipboard".into())
-            .spawn(move || worker(rx, read, thread_changed, thread_available))?;
+            .spawn(move || worker(rx, read, thread_changed, thread_available, thread_failure))?;
         Ok(Self {
             sender: Arc::new(Sender {
                 commands: tx,
@@ -251,6 +286,7 @@ impl X11Clipboard {
             }),
             changed,
             available,
+            failure,
             worker: Some(worker),
             staging,
             spill: super::spill::Spill::new(data_dir),
@@ -273,6 +309,9 @@ impl X11Clipboard {
             &self.spill,
             &mut self.rejected_too_large,
         )
+    }
+    fn failure(&self) -> Option<X11Failure> {
+        x11_failure(self.failure.load(Ordering::Acquire))
     }
     fn write(&self, payload: Selection) -> anyhow::Result<()> {
         let (tx, rx) = mpsc::channel();
@@ -307,6 +346,10 @@ pub(in crate::clipboard) struct AdaptiveClipboard {
     source_attribution_required: bool,
     /// Refusals counted by replaced adapters, so the reported total only grows.
     retired_rejections: u64,
+    facts: SessionFacts,
+    /// The last compositor bridge probe, which explains a GNOME session.
+    bridge: Option<BridgeProbe>,
+    reported: Option<CaptureBlocker>,
 }
 
 impl AdaptiveClipboard {
@@ -334,6 +377,7 @@ impl AdaptiveClipboard {
             return;
         }
         self.last_probe = Instant::now();
+        self.report_blocker();
         if !self.should_probe(settings) {
             return;
         }
@@ -344,9 +388,12 @@ impl AdaptiveClipboard {
         }
         let replacement = if matches!(self.active, LinuxClipboard::Wayland(_)) {
             let signal = Arc::clone(&self.signal);
-            if gnome::GnomeClipboard::probe_gnome() {
+            let gnome = gnome::GnomeClipboard::probe_gnome();
+            let kwin = (gnome != BridgeProbe::Ready).then(gnome::GnomeClipboard::probe_kwin);
+            self.bridge = Some(kwin.map_or(gnome, |kwin| gnome.or(kwin)));
+            if gnome == BridgeProbe::Ready {
                 gnome::GnomeClipboard::new(&self.data_dir, signal).map(LinuxClipboard::Gnome)
-            } else if gnome::GnomeClipboard::probe_kwin() {
+            } else if kwin == Some(BridgeProbe::Ready) {
                 gnome::GnomeClipboard::new_kwin(&self.data_dir, signal).map(LinuxClipboard::Kwin)
             } else {
                 return;
@@ -369,6 +416,38 @@ impl AdaptiveClipboard {
             self.retired_rejections += self.active.rejected_too_large_count();
             self.active = replacement;
             self.inactive_since = None;
+        }
+    }
+
+    /// Why capture is not running, or `None` while the transport works.
+    fn blocker(&self) -> Option<CaptureBlocker> {
+        if self.active.is_available() {
+            return None;
+        }
+        Some(match &self.active {
+            LinuxClipboard::Wayland(source) => {
+                wayland_blocker(self.facts, source.failure(), self.bridge)
+            }
+            LinuxClipboard::Gnome(source) | LinuxClipboard::Kwin(source) => {
+                bridge_blocker(source.bridge_probe())
+            }
+            LinuxClipboard::X11(source) => x11_blocker(source.failure()),
+            LinuxClipboard::Adaptive(_) => CaptureBlocker::Disconnected,
+        })
+    }
+
+    /// Logs each new cause once, so a silent capture leaves a trace.
+    fn report_blocker(&mut self) {
+        let blocker = self.blocker();
+        if blocker == self.reported {
+            return;
+        }
+        self.reported = blocker;
+        match blocker {
+            Some(blocker) => {
+                tracing::warn!(reason = blocker.code(), "clipboard capture is blocked")
+            }
+            None => tracing::info!("clipboard capture is available"),
         }
     }
 }
@@ -398,8 +477,9 @@ impl LinuxClipboard {
         // an authenticated bridge on its bounded reconnect cadence.
         let data_control = wayland;
         let needs_bridge = wayland && source_attribution_required;
-        let gnome = needs_bridge && gnome::GnomeClipboard::probe_gnome();
-        let kwin = needs_bridge && !gnome && gnome::GnomeClipboard::probe_kwin();
+        let gnome = needs_bridge && gnome::GnomeClipboard::probe_gnome() == BridgeProbe::Ready;
+        let kwin =
+            needs_bridge && !gnome && gnome::GnomeClipboard::probe_kwin() == BridgeProbe::Ready;
         let selected = select_adapter(
             wayland,
             std::env::var_os("DISPLAY").is_some(),
@@ -428,6 +508,9 @@ impl LinuxClipboard {
             signal,
             source_attribution_required,
             retired_rejections: 0,
+            facts: SessionFacts::current(wayland),
+            bridge: None,
+            reported: None,
         })))
     }
 }
@@ -643,24 +726,19 @@ impl ClipboardSource for LinuxClipboard {
     }
     fn platform_capabilities(&self) -> BTreeMap<PlatformCapability, CapabilityStatus> {
         if let Self::Adaptive(source) = self {
-            return source.active.platform_capabilities();
+            let mut capabilities = source.active.platform_capabilities();
+            if let Some(blocker) = source.blocker() {
+                capabilities
+                    .values_mut()
+                    .for_each(|status| blocker.apply(status));
+            }
+            return capabilities;
         }
-        let mut capabilities = clipboard_capabilities(
+        clipboard_capabilities(
             self.is_available(),
             self.backend_name(),
             matches!(self, Self::Wayland(_)),
-        );
-        if matches!(self, Self::Wayland(source) if source.protocol_unsupported()) {
-            for status in capabilities.values_mut() {
-                status.state = CapabilityState::Unsupported;
-                status.guarantee = CapabilityGuarantee::None;
-                status.reason = Some(
-                    "The compositor exposes neither ext-data-control-v1 nor wlr-data-control with a seat."
-                        .into(),
-                );
-            }
-        }
-        capabilities
+        )
     }
 
     fn poll(&mut self) -> Option<Capture> {
@@ -890,8 +968,9 @@ fn worker(
     mut wake: UnixStream,
     changed: Arc<ChangeFlag>,
     available: Arc<AtomicBool>,
+    failure: Arc<AtomicU8>,
 ) {
-    let availability = WorkerAvailability::new(available, Arc::clone(&changed.signal));
+    let availability = WorkerAvailability::new(available, failure, Arc::clone(&changed.signal));
     let Ok((connection, screen)) = x11rb::connect(None) else {
         return;
     };
@@ -920,6 +999,7 @@ fn worker(
     let Ok(atoms) = Atoms::intern(&connection) else {
         return;
     };
+    availability.fail(X11_XFIXES_MISSING);
     let Ok(version) =
         connection.xfixes_query_version(XFIXES_SELECTION_VERSION.0, XFIXES_SELECTION_VERSION.1)
     else {
@@ -1835,21 +1915,30 @@ mod tests {
     #[test]
     fn x11_worker_availability_tracks_setup_and_unwind() {
         let available = Arc::new(AtomicBool::new(false));
+        let failure = Arc::new(AtomicU8::new(0));
         let failed_setup = Arc::clone(&available);
+        let setup_failure = Arc::clone(&failure);
         let failed_worker = thread::spawn(move || {
-            let _availability = WorkerAvailability::new(failed_setup, Default::default());
+            let _availability =
+                WorkerAvailability::new(failed_setup, setup_failure, Default::default());
         });
         failed_worker.join().expect("setup worker exits normally");
         assert!(
             !available.load(Ordering::Acquire),
             "a worker that returns before setup must remain unavailable"
         );
+        assert_eq!(
+            x11_failure(failure.load(Ordering::Acquire)),
+            Some(X11Failure::Unreachable)
+        );
 
         let worker_available = Arc::clone(&available);
+        let worker_failure = Arc::clone(&failure);
         let (ready, started) = mpsc::sync_channel(1);
         let (release, continue_worker) = mpsc::sync_channel(1);
         let worker = thread::spawn(move || {
-            let availability = WorkerAvailability::new(worker_available, Default::default());
+            let availability =
+                WorkerAvailability::new(worker_available, worker_failure, Default::default());
             assert!(!availability.available.load(Ordering::Acquire));
             availability.mark_ready();
             ready.send(()).expect("report worker readiness");
@@ -1862,6 +1951,10 @@ mod tests {
         release.send(()).expect("release worker");
         assert!(worker.join().is_err());
         assert!(!available.load(Ordering::Acquire));
+        assert_eq!(
+            x11_failure(failure.load(Ordering::Acquire)),
+            Some(X11Failure::Lost)
+        );
     }
 
     #[derive(Clone)]

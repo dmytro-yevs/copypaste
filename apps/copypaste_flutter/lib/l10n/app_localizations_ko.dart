@@ -263,6 +263,27 @@ class AppLocalizationsKo extends AppLocalizations {
       '기기 보호 기능(Play Protect, Auto Blocker)이 이 업데이트를 차단했습니다. 해당 설정에서 허용한 다음 다시 확인하십시오.';
 
   @override
+  String get updateDeveloperUnverified =>
+      'Android가 이 업데이트를 차단했습니다: 확인되지 않은 개발자입니다.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android가 이 업데이트를 확인하지 못했습니다. 온라인에서 다시 시도하세요.';
+
+  @override
+  String get updateUnverifiedAllowTitle => '확인되지 않은 개발자의 앱 허용';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      '개발자 옵션에서 설정합니다. 처음 한 번 24시간 기다립니다.';
+
+  @override
+  String get updateInstallGuideAction => '설치 가이드';
+
+  @override
+  String get updateAdbInstallTitle => '컴퓨터에서 설치';
+
+  @override
   String get updateInstallationConflict => '업데이트가 설치된 앱과 충돌합니다.';
 
   @override
@@ -1419,6 +1440,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '클립보드 수집을 일시 정지하거나 재개합니다.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'CopyPaste가 다른 앱의 복사 내용을 저장하도록 허용합니다.';
+
+  @override
   String get settingsCaptureStateUnavailable => '상태를 알 수 없음';
 
   @override
@@ -1427,6 +1452,15 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get settingsCaptureStoppedMessage =>
       '현재 CopyPaste가 이 기기에서 클립보드 변경 사항을 받고 있지 않습니다.';
+
+  @override
+  String get settingsLinuxClipboardAccessTitle => '클립보드 접근';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => '준비되었습니다.';
+
+  @override
+  String get settingsCaptureCheckAgain => '다시 확인';
 
   @override
   String get settingsRetentionTitle => '보관 기간';
@@ -2612,6 +2646,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingSecurePresentationUnavailable => '보안 페어링 화면을 사용할 수 없습니다.';
 
   @override
+  String get pairingLocalNetworkDenied => '이 Wi-Fi로 페어링하려면 \'근처 기기\'를 허용하세요.';
+
+  @override
   String get pairingVerificationCodeRequired => '먼저 확인 코드를 표시하고 비교하십시오.';
 
   @override
@@ -3649,6 +3686,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboardingAutoPasteOptional => '자동 붙여넣기용 선택 사항';
 
   @override
+  String get sharedPasteAccessTitle => '다른 앱에서 붙여넣기';
+
+  @override
+  String get sharedPasteAccessAllowed => '허용됨: CopyPaste가 모든 복사를 저장합니다';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'macOS가 물으면 허용을 선택하십시오';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      '복사할 때마다 macOS가 묻습니다. CopyPaste를 허용으로 설정하십시오';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      '복사 내용이 저장되지 않습니다. CopyPaste를 허용으로 설정하십시오';
+
+  @override
+  String get sharedPasteAccessOpenFailed => '개인정보 보호 및 보안 설정을 열 수 없습니다.';
+
+  @override
   String get onboardingMacosStartAtLoginUnavailable =>
       '설치된 CopyPaste 앱에서 사용할 수 있습니다.';
 
@@ -3741,6 +3798,12 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       '지원되는 X11 또는 Wayland 데스크톱 세션이 감지되지 않았습니다.';
+
+  @override
+  String get onboardingLinuxCapture => '클립보드 수집';
+
+  @override
+  String get onboardingLinuxCaptureReady => '준비되었습니다.';
 
   @override
   String get onboardingLinuxCompanion => 'GNOME 또는 KDE 컴패니언';
@@ -4054,6 +4117,28 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modulesSmsNotificationDescription => 'SMS 코드 실행 중 필요';
 
   @override
+  String get modulesSmsConsent => '코드마다 한 번 탭';
+
+  @override
+  String get modulesSmsConsentDescription => '빠른 설정에서 SMS 코드를 탭한 뒤 허용';
+
+  @override
+  String get modulesSmsConsentListening => '다음 코드를 5분 동안 기다리는 중';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Google Play 서비스가 필요합니다. CopyPaste SMS를 사용하세요.';
+
+  @override
+  String get modulesSmsWaitForCode => '코드 기다리기';
+
+  @override
+  String get modulesSmsConsentFailed => '코드 대기를 시작할 수 없습니다.';
+
+  @override
+  String get modulesSmsAutomaticOptional => '선택 사항: 탭 없이 모든 코드 복사';
+
+  @override
   String get modulesSmsApp => 'CopyPaste SMS';
 
   @override
@@ -4238,6 +4323,48 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       '이 Wayland 세션에서는 클립보드 접근을 사용할 수 없습니다. 서명된 GNOME 또는 KDE 컴패니언을 켠 다음 다시 확인하십시오.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Wayland 디스플레이에 연결할 수 없습니다. CopyPaste를 다시 시작하십시오.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'XWayland에만 연결할 수 있습니다. 데스크톱에서 CopyPaste를 시작하십시오.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      '이 컴포지터는 클립보드 접근을 차단합니다. X11 세션을 사용하십시오.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      '수집하려면 데스크톱 컴패니언이 필요합니다. 설정을 열어 추가하십시오.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      '데스크톱 컴패니언이 오래되었습니다. 설정을 열어 업데이트하십시오.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      '컴포지터가 입력 시트를 보고하지 않습니다. 로그아웃한 후 다시 로그인하십시오.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      '샌드박스가 클립보드를 숨깁니다. deb 패키지나 AppImage를 설치하십시오.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'X11 디스플레이를 열 수 없습니다. CopyPaste를 다시 시작하십시오.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'X 서버에 XFixes 2가 없습니다. 업데이트하거나 Wayland를 사용하십시오.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting => '클립보드 연결이 끊겼습니다. 다시 연결하는 중…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable => '클립보드 수집을 사용할 수 없습니다. 다시 확인하십시오.';
 
   @override
   String get historyMoreActions => '추가 작업';
@@ -6449,6 +6576,31 @@ class AppLocalizationsKo extends AppLocalizations {
       '보이지 않는 1픽셀 창이 클립보드를 읽도록 합니다.';
 
   @override
+  String get onboardingAndroidLogAccess => '로그 액세스';
+
+  @override
+  String get onboardingAndroidLogAccessAsking => 'Android가 물으면 일회성 액세스를 허용하세요';
+
+  @override
+  String get onboardingAndroidLogAccessDenied => '거부됨. 대신 오버레이 확인으로 캡처합니다.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => '스위치가 회색인가요?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      '앱 정보 → ⋮ → 제한된 설정 허용';
+
+  @override
+  String get onboardingAndroidAppInfo => '앱 정보';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => '앱 정보를 열 수 없습니다.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed => '사진 액세스를 요청할 수 없습니다.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed => '오버레이 설정을 열 수 없습니다.';
 
   @override
@@ -6634,6 +6786,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get devicesSpaceTitle => '내 스페이스';
+
+  @override
+  String get devicesLocalNetworkTitle => '근처 기기';
+
+  @override
+  String get devicesLocalNetworkDescription => '이 Wi-Fi에서 페어링하고 동기화하는 데 필요';
 
   @override
   String devicesSpaceSummary(int count) {

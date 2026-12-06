@@ -6,8 +6,13 @@ import '../../../../app/theme/app_icon_frame.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../../platform/permissions/linux_integration.dart';
 import '../../../../shared/format_bytes.dart';
+import '../../../../shared/macos_paste_access_text.dart';
+import '../../../../shared/linux_capture_blocker_text.dart';
 import '../../../../shared/system_date_time.dart';
+import '../../controller/quick_paste_settings_controller.dart';
+import '../../controller/macos_paste_access_controller.dart';
 import '../../controller/settings_controller.dart';
 import '../../controller/settings_navigation_state.dart';
 import '../../models/save_folder_label.dart';
@@ -29,11 +34,14 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
     required this.screen,
     required this.controller,
     this.onOpenAndroidCaptureSetup,
+    this.pasteAccess,
+    this.linuxDesktop,
   });
 
   static const _androidBackgroundCapture = 'result-android-background-capture';
   static const _screenshotCapture = 'result-screenshot-capture';
   static const _clipboardCapture = 'result-clipboard-capture';
+  static const _pasteAccess = 'result-paste-access';
   static const _retention = 'result-retention';
   static const _historyLimit = 'result-history-limit';
   static const _storageQuota = 'result-storage-quota';
@@ -46,6 +54,12 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
   final BuildContext screen;
   final SettingsController controller;
   final Future<void> Function()? onOpenAndroidCaptureSetup;
+
+  /// The macOS "Paste from Other Apps" setting; null on other platforms.
+  final MacosPasteAccessController? pasteAccess;
+
+  /// Holds the Linux desktop integration status; null on other platforms.
+  final QuickPasteSettingsController? linuxDesktop;
 
   @override
   SettingsSectionId get id => SettingsSectionId.clipboard;
@@ -73,6 +87,12 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
         label: l10n.settingsClipboardCaptureTitle,
         description: l10n.settingsClipboardCaptureSearchDescription,
       ),
+      if (pasteAccess?.access?.listedInSystemSettings == true)
+        target(
+          _pasteAccess,
+          label: l10n.sharedPasteAccessTitle,
+          description: l10n.settingsPasteAccessSearchDescription,
+        ),
       target(
         _retention,
         label: l10n.settingsRetentionTitle,
@@ -224,6 +244,17 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
             content: Text(l10n.settingsCaptureStoppedMessage),
           ),
         ],
+        if (linuxDesktop case final linux?)
+          ListenableBuilder(
+            listenable: linux,
+            builder: (context, _) => _linuxClipboardAccessRow(context, linux),
+          ),
+        if (pasteAccess case final pasteAccess?)
+          ListenableBuilder(
+            listenable: pasteAccess,
+            builder: (context, _) =>
+                _pasteAccessRow(context, scope, pasteAccess),
+          ),
         SettingRow(
           key: keys[_retention],
           highlighted: scope.isHighlighted(_retention),
@@ -420,6 +451,68 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
     FileStorageMode.link => l10n.settingsFileStorageLink,
     FileStorageMode.copy => l10n.settingsFileStorageCopy,
   };
+
+  /// Whether the Linux clipboard service reads the system clipboard, and
+  /// the one action that fixes it when it does not.
+  static Widget _linuxClipboardAccessRow(
+    BuildContext context,
+    QuickPasteSettingsController linux,
+  ) {
+    final l10n = context.l10n;
+    final blocker = switch (linux.linuxIntegration) {
+      final status? => status.captureBlocker,
+      null => LinuxCaptureBlocker.unknown,
+    };
+    return SettingRow(
+      title: l10n.settingsLinuxClipboardAccessTitle,
+      description: blocker == null
+          ? l10n.settingsLinuxClipboardAccessReady
+          : linuxCaptureBlockerText(l10n, blocker),
+      trailing: blocker == null
+          ? null
+          : Button.secondary(
+              style: AppTheme.actionButtonStyle(const ButtonStyle.secondary()),
+              onPressed: linux.busy
+                  ? null
+                  : blocker.companionFixes
+                  ? linux.openLinuxCompanionSetup
+                  : linux.refreshLinuxIntegration,
+              child: Text(
+                blocker.companionFixes
+                    ? l10n.settingsOpenSetup
+                    : l10n.settingsCaptureCheckAgain,
+              ),
+            ),
+    );
+  }
+
+  /// Whether macOS lets CopyPaste read other apps' copies, with the one
+  /// action that fixes it when it does not.
+  Widget _pasteAccessRow(
+    BuildContext context,
+    SettingsSectionScope scope,
+    MacosPasteAccessController pasteAccess,
+  ) {
+    final access = pasteAccess.access;
+    if (access == null || !access.listedInSystemSettings) {
+      return const SizedBox.shrink();
+    }
+    final l10n = context.l10n;
+    return SettingRow(
+      key: keys[_pasteAccess],
+      highlighted: scope.isHighlighted(_pasteAccess),
+      title: l10n.sharedPasteAccessTitle,
+      description: macosPasteAccessText(l10n, access),
+      trailing: access.blocksCapture
+          ? Button.secondary(
+              style: AppTheme.actionButtonStyle(const ButtonStyle.secondary()),
+              onPressed: pasteAccess.openSettings,
+              leading: const AppIconFrame(child: Icon(LucideIcons.shieldCheck)),
+              child: Text(l10n.commonOpenSettings),
+            )
+          : null,
+    );
+  }
 
   static Widget _storageUsage(BuildContext context, StorageUsage? usage) =>
       usage == null

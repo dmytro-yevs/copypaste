@@ -57,6 +57,9 @@ class QuickPasteSettingsController extends ChangeNotifier
       _supported ? _registeredShortcut : null;
   bool get accessibilityGranted => _accessibilityGranted;
   LinuxIntegrationStatus? get linuxIntegration => _linuxIntegration;
+
+  /// Whether this controller reads the Linux desktop integration status.
+  bool get tracksLinuxIntegration => _linuxIntegrationPort != null;
   String? get registeredShortcutDescription => switch (_registrar) {
     LinuxPortalDesktopShortcutRegistrar registrar =>
       registrar.registeredTriggerDescription(DesktopShortcutId.quickPaste),

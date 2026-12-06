@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "sets": {
+    "application": {
+      "own": [
+        "CopyPaste.exe",
+        "copypaste-cli.exe",
+        "copypaste-daemon.exe",
+        "copypaste_flutter_bridge.dll",
+        "Uninstall.exe"
+      ],
+      "upstream": [
+        {"path": "flutter_windows.dll", "source": "Flutter engine, prebuilt by Google"},
+        {"path": "*_plugin.dll", "source": "Flutter plugin built from its third-party source"},
+        {"path": "cnativeapi.dll", "source": "cnativeapi plugin built from its third-party source"},
+        {"path": "flutter_local_notifications_windows.dll", "source": "flutter_local_notifications_windows plugin built from its third-party source"},
+        {"path": "dartjni.dll", "source": "jni plugin built from its third-party source when the build host has a JDK"}
+      ]
+    },
+    "installer": {
+      "own": ["CopyPaste-v*-windows-x86_64-setup.exe"],
+      "upstream": []
+    },
+    "module": {
+      "own": ["bin/module.dll"],
+      "upstream": [
+        {"path": "bin/onnxruntime.dll", "source": "ONNX Runtime, prebuilt by Microsoft"}
+      ]
+    }
+  }
+}
