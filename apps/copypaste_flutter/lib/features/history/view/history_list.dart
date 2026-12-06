@@ -13,12 +13,14 @@ import 'package:copypaste_flutter/features/history/controller/history_window_ind
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/shared/state_view.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../../platform/desktop/desktop_shortcuts.dart';
 import 'history_clip_card.dart';
 import 'history_clip_menu.dart';
+import 'history_delete_dialog.dart';
 import 'history_sections.dart';
 import 'history_toolbar.dart';
 import 'history_window_scroll.dart';
@@ -31,6 +33,8 @@ class HistoryList extends StatefulWidget {
     required this.scrollController,
     required this.searchController,
     this.findRequests,
+    this.onOpenTransforms,
+    this.quickPasteShortcut,
     required this.showKindLabel,
     required this.onSelected,
     required this.onDragSelection,
@@ -40,6 +44,8 @@ class HistoryList extends StatefulWidget {
   final ScrollController scrollController;
   final TextEditingController searchController;
   final ValueNotifier<bool>? findRequests;
+  final VoidCallback? onOpenTransforms;
+  final ValueListenable<String?>? quickPasteShortcut;
   final bool showKindLabel;
   final ValueChanged<HistoryClip> onSelected;
   final void Function(String, Offset, ScrollableState) onDragSelection;
@@ -158,31 +164,49 @@ class HistoryListState extends State<HistoryList> {
           ?.findAncestorWidgetOfExactType<HistoryToolbar>() !=
       null;
 
-  /// Shortcuts for the selected clip, unless a text field owns them:
-  /// copy, and the edit and transform actions.
-  static final _clipShortcuts = {
-    LogicalKeyboardKey.keyE: HistoryClipAction.edit,
-    LogicalKeyboardKey.keyT: HistoryClipAction.transform,
-  };
-
-  /// Plain arrows only: with a modifier they belong to other controls, such
-  /// as reordering a pinned clip.
+  /// Plain keys only: with a modifier the arrows belong to other controls,
+  /// such as reordering a pinned clip.
   static const _previousClip = SingleActivator(LogicalKeyboardKey.arrowUp);
   static const _nextClip = SingleActivator(LogicalKeyboardKey.arrowDown);
+  static const _previousPage = SingleActivator(LogicalKeyboardKey.pageUp);
+  static const _nextPage = SingleActivator(LogicalKeyboardKey.pageDown);
+  static const _firstClip = SingleActivator(LogicalKeyboardKey.home);
+  static const _lastClip = SingleActivator(LogicalKeyboardKey.end);
+  static const _deleteKey = SingleActivator(
+    LogicalKeyboardKey.delete,
+    includeRepeats: false,
+  );
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
-    if (controller.bulk.isBulkSelecting || _editingText) {
-      return KeyEventResult.ignored;
-    }
+    if (controller.bulk.isBulkSelecting) return KeyEventResult.ignored;
     final keyboard = HardwareKeyboard.instance;
-    final step = _previousClip.accepts(event, keyboard)
-        ? -1
-        : _nextClip.accepts(event, keyboard)
-        ? 1
-        : 0;
-    if (step != 0 && controller.window.state == HistoryLoadState.ready) {
-      _moveSelection(step);
-      return KeyEventResult.handled;
+    if (_editingText) {
+      // Down leaves the search for its results, as in Quick Paste.
+      return _toolbarFocused && _nextClip.accepts(event, keyboard) && _enter()
+          ? KeyEventResult.handled
+          : KeyEventResult.ignored;
+    }
+    if (controller.window.state == HistoryLoadState.ready &&
+        orderedIds.isNotEmpty) {
+      if (_firstClip.accepts(event, keyboard)) {
+        _selectClip(orderedIds.first);
+        return KeyEventResult.handled;
+      }
+      if (_lastClip.accepts(event, keyboard)) {
+        _selectClip(orderedIds.last);
+        return KeyEventResult.handled;
+      }
+      final step = switch (event) {
+        _ when _previousClip.accepts(event, keyboard) => -1,
+        _ when _nextClip.accepts(event, keyboard) => 1,
+        _ when _previousPage.accepts(event, keyboard) => -_pageRows,
+        _ when _nextPage.accepts(event, keyboard) => _pageRows,
+        _ => 0,
+      };
+      if (step != 0) {
+        _moveSelection(step);
+        return KeyEventResult.handled;
+      }
     }
     final id = controller.selection.selectedId;
     if (id == null) return KeyEventResult.ignored;
@@ -190,13 +214,18 @@ class HistoryListState extends State<HistoryList> {
       unawaited(copyHistoryClip(context, controller: controller, clipId: id));
       return KeyEventResult.handled;
     }
+    if (_deleteKey.accepts(event, keyboard) ||
+        historyDeleteShortcut.accepts(event, keyboard)) {
+      unawaited(_deleteSelected(id));
+      return KeyEventResult.handled;
+    }
     final clip =
         controller.selection.selectedClip ?? controller.window.clipById(id);
     if (clip == null) return KeyEventResult.ignored;
-    for (final MapEntry(key: key, value: action) in _clipShortcuts.entries) {
-      if (!desktopShortcut(key).accepts(event, keyboard)) continue;
-      if (!historyClipActions(controller, clip).contains(action)) {
-        return KeyEventResult.ignored;
+    for (final action in historyClipActions(controller, clip)) {
+      if (!(historyClipActionShortcut(action)?.accepts(event, keyboard) ??
+          false)) {
+        continue;
       }
       unawaited(
         runHistoryClipAction(
@@ -219,6 +248,55 @@ class HistoryListState extends State<HistoryList> {
       fallbackId: _firstVisibleClip,
     );
     if (id != null) unawaited(_reveal(id));
+  }
+
+  void _selectClip(String id) {
+    if (controller.selection.selectedId != id) {
+      unawaited(controller.selection.select(id));
+    }
+    unawaited(_reveal(id));
+  }
+
+  /// Moves the keyboard from the search field to the first result.
+  bool _enter() {
+    if (controller.window.state != HistoryLoadState.ready ||
+        orderedIds.isEmpty) {
+      return false;
+    }
+    _focus.requestFocus();
+    _selectClip(orderedIds.first);
+    return true;
+  }
+
+  /// Rows a page key moves: those wholly on screen, less one kept in view.
+  int get _pageRows {
+    final extent = visibleExtent;
+    if (extent == null) return 1;
+    var rows = 0;
+    for (final id in clipRowIds) {
+      final span = rowSpan(id);
+      if (span != null && span.$1 >= 0 && span.$2 <= extent) rows++;
+    }
+    return math.max(1, rows - 1);
+  }
+
+  /// Deletes the selected clip, then selects the row that took its place so
+  /// the next press deletes on down the list.
+  Future<void> _deleteSelected(String id) async {
+    if (controller.mutations.isDeletePending(id)) return;
+    final index = orderedIds.indexOf(id);
+    final neighbours = [
+      if (index >= 0 && index + 1 < orderedIds.length) orderedIds[index + 1],
+      if (index > 0) orderedIds[index - 1],
+    ];
+    await showHistoryDeleteDialog(context, controller: controller, clipId: id);
+    if (!mounted || controller.window.clipById(id) != null) return;
+    for (final next in neighbours) {
+      if (controller.window.clipById(next) == null) continue;
+      _focus.requestFocus();
+      _selectClip(next);
+      return;
+    }
   }
 
   /// The first clip whose row is on screen.
@@ -307,9 +385,26 @@ class HistoryListState extends State<HistoryList> {
         onAction: _resetFilters,
       );
     }
+    final shortcut = widget.quickPasteShortcut;
+    if (shortcut == null) return _startState(context, null);
+    return ValueListenableBuilder<String?>(
+      valueListenable: shortcut,
+      builder: (context, shortcut, _) => _startState(context, shortcut),
+    );
+  }
+
+  /// An empty History says how to fill it: the Quick Paste key on
+  /// desktops, sharing on Android.
+  Widget _startState(BuildContext context, String? shortcut) {
+    final l10n = context.l10n;
     return StateView.empty(
-      title: context.l10n.historyEmptyTitle,
-      message: context.l10n.historyEmptyMessage,
+      key: const ValueKey<String>('history-empty'),
+      title: l10n.historyEmptyTitle,
+      message: Theme.of(context).platform == TargetPlatform.android
+          ? l10n.historyEmptyAndroid
+          : shortcut == null
+          ? l10n.historyEmptyMessage
+          : l10n.historyEmptyQuickPaste(shortcut),
     );
   }
 
@@ -317,16 +412,20 @@ class HistoryListState extends State<HistoryList> {
   Widget build(BuildContext context) =>
       Focus(focusNode: _focus, child: _content(context));
 
+  Widget _toolbar() => HistoryToolbar(
+    controller: controller,
+    searchController: searchController,
+    findRequests: widget.findRequests,
+    onSearchSubmitted: _enter,
+    onOpenTransforms: widget.onOpenTransforms,
+  );
+
   Widget _content(BuildContext context) {
     if (controller.window.state == HistoryLoadState.error) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HistoryToolbar(
-            controller: controller,
-            searchController: searchController,
-            findRequests: widget.findRequests,
-          ),
+          _toolbar(),
           const Gap(AppSpacing.md),
           Expanded(
             child: StateView.error(
@@ -342,11 +441,7 @@ class HistoryListState extends State<HistoryList> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HistoryToolbar(
-            controller: controller,
-            searchController: searchController,
-            findRequests: widget.findRequests,
-          ),
+          _toolbar(),
           if (controller.window.skippedUndecryptable > 0) ...[
             const Gap(AppSpacing.md),
             _SkippedRowsWarning(count: controller.window.skippedUndecryptable),
@@ -359,11 +454,7 @@ class HistoryListState extends State<HistoryList> {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          HistoryToolbar(
-            controller: controller,
-            searchController: searchController,
-            findRequests: widget.findRequests,
-          ),
+          _toolbar(),
           const Expanded(child: StateView.loading()),
         ],
       );
@@ -400,11 +491,7 @@ class HistoryListState extends State<HistoryList> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        HistoryToolbar(
-          controller: controller,
-          searchController: searchController,
-          findRequests: widget.findRequests,
-        ),
+        _toolbar(),
         if (controller.window.skippedUndecryptable > 0) ...[
           const Gap(AppSpacing.md),
           _SkippedRowsWarning(count: controller.window.skippedUndecryptable),

@@ -158,8 +158,12 @@ class AppNavigationController extends ChangeNotifier {
         Future<bool>.value(false);
   }
 
-  /// Handles Escape without requesting an application or window close.
-  Future<bool> handleEscape() async {
+  /// Handles Escape: closes the nested page and nothing beyond it.
+  Future<bool> handleEscape() => maybePop<void>();
+
+  /// Goes back one step: the nested page, else from another destination to
+  /// History.
+  Future<bool> handleBack() async {
     if (await maybePop<void>()) return true;
     if (_selectedDestination == AppDestination.history) return false;
     selectDestination(AppDestination.history);

@@ -658,10 +658,10 @@ class _TransformPaletteState extends State<TransformPalette> {
             ),
           ),
           title: Text(
-            {
+            l10n.joinDetails({
               for (final warning in shown.warnings)
                 l10n.transformWarning(warning),
-            }.join(' · '),
+            }),
           ),
         ),
       );
@@ -814,7 +814,7 @@ class _TransformPaletteState extends State<TransformPalette> {
       ))
         l10n.transformsRandom,
     ];
-    return parts.join(' · ');
+    return l10n.joinDetails(parts);
   }
 }
 

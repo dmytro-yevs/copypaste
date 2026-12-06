@@ -2,6 +2,7 @@ import 'package:copypaste_flutter/app/theme/app_motion.dart';
 import 'package:copypaste_flutter/app/theme/app_theme.dart';
 import 'package:copypaste_flutter/app/theme/app_toast.dart';
 import 'package:copypaste_flutter/shared/failure_toasts.dart';
+import 'package:copypaste_flutter/shared/recent_problems.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -83,6 +84,32 @@ void main() {
 
     await tester.pump(AppMotion.toastFailureHold);
     await tester.pumpAndSettle();
+  });
+
+  testWidgets('a failure stays in the recent problems after its toast', (
+    tester,
+  ) async {
+    RecentProblems.instance.clear();
+    addTearDown(RecentProblems.instance.clear);
+    final context = await pumpApp(tester);
+
+    AppToast.show(context, title: 'Copied');
+    AppToast.show(
+      context,
+      title: 'Export failed',
+      message: 'The folder is read-only.',
+      tone: AppToastTone.error,
+    );
+    await tester.pump(AppMotion.toastFailureHold);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AppToast), findsNothing);
+    expect(
+      RecentProblems.instance.entries.map(
+        (entry) => (entry.title, entry.message),
+      ),
+      [('Export failed', 'The folder is read-only.')],
+    );
   });
 
   testWidgets('a toast is a live region where announcements are discouraged', (

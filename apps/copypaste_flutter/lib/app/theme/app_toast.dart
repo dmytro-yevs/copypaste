@@ -1,9 +1,8 @@
-import 'dart:async';
-
 import 'package:copypaste_flutter/app/theme/app_icon_frame.dart';
-import 'package:flutter/semantics.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
+import '../../shared/announcement.dart';
+import '../../shared/recent_problems.dart';
 import 'app_motion.dart';
 import 'app_theme.dart';
 
@@ -34,8 +33,9 @@ class AppToast extends StatelessWidget {
   final VoidCallback? onAction;
 
   /// Every toast is announced to assistive technology as it appears. A
-  /// failure stays twice as long as other toasts; so does a toast with an
-  /// action while assistive technology is active, so the action can still be
+  /// failure stays twice as long as other toasts, and stays readable in
+  /// [RecentProblems] after it closes; a toast with an action also stays
+  /// longer while assistive technology is active, so the action can still be
   /// reached.
   static ToastOverlay show(
     BuildContext context, {
@@ -58,8 +58,12 @@ class AppToast extends StatelessWidget {
     final accessible =
         actionLabel != null &&
         MediaQuery.maybeAccessibleNavigationOf(context) == true;
+    if (tone == AppToastTone.error) {
+      RecentProblems.instance.record(title: title, message: message);
+    }
     final overlay = showToast(
       context: context,
+      entryDuration: AppMotion.resolveSettled(context, AppMotion.toastEntry),
       showDuration: tone == AppToastTone.error
           ? AppMotion.toastFailureHold
           : accessible
@@ -78,17 +82,7 @@ class AppToast extends StatelessWidget {
               },
       ),
     );
-    // Where the platform discourages direct announcements, the toast is a
-    // live region instead.
-    if (MediaQuery.supportsAnnounceOf(context)) {
-      unawaited(
-        SemanticsService.sendAnnouncement(
-          View.of(context),
-          message == null ? title : '$title\n$message',
-          Directionality.of(context),
-        ),
-      );
-    }
+    Announcement.send(context, message == null ? title : '$title\n$message');
     if (tone == AppToastTone.error) {
       _lastError = overlay;
       _lastErrorMessage = failure;
@@ -134,8 +128,6 @@ class AppToast extends StatelessWidget {
             content: content,
             trailing: action,
           );
-    return MediaQuery.supportsAnnounceOf(context)
-        ? alert
-        : Semantics(container: true, liveRegion: true, child: alert);
+    return Announcement.region(context, child: alert);
   }
 }

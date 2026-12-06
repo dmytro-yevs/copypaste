@@ -43,7 +43,11 @@ class _StorageUsageBarState extends State<StorageUsageBar> {
   }
 
   String _detail(BuildContext context, StorageUsagePart part) =>
-      '${part.label} · ${formatBytes(part.bytes)} · ${_share(context, part.bytes)}';
+      context.l10n.joinDetails([
+        part.label,
+        formatBytes(part.bytes),
+        _share(context, part.bytes),
+      ]);
 
   Widget _dimmable(int index, Widget child) => AppMotion.progressTransition(
     context,

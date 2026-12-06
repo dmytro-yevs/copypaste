@@ -72,6 +72,7 @@ class SettingsScreen extends StatefulWidget {
     this.appearance,
     this.storage,
     this.historyImport = const RuntimeHistoryImportRepository(),
+    this.onClearHistory,
   });
 
   final SettingsController controller;
@@ -89,6 +90,9 @@ class SettingsScreen extends StatefulWidget {
   /// The theme mode and accent of every window.
   final AppAppearance? appearance;
   final StorageMaintenanceController? storage;
+
+  /// Deletes every unpinned clip, offered in Settings > Data.
+  final Future<bool> Function()? onClearHistory;
 
   /// Feature-owned section content, in the order it renders.
   final List<SettingsFeatureSection> featureSections;
@@ -222,6 +226,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         applications: _applications,
         storage: widget.storage,
         devicePreferences: widget.devicePreferences,
+        onClearHistory: widget.onClearHistory,
       ),
       ModulesSettingsSection(
         keys: _keys,
@@ -291,7 +296,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Widget _content(BuildContext context) {
     final selectedSection = _effectiveSelectedSection;
-    final targets = _navigationTargets();
+    // Sections list under their group headings; search results do not.
+    final groups = _searchQuery.isEmpty ? _sectionGroups() : null;
+    final targets = groups == null
+        ? _searchResults()
+        : [for (final (_, members) in groups) ...members];
     final noSearchResults = _searchQuery.isNotEmpty && targets.isEmpty;
 
     return LayoutBuilder(
@@ -341,25 +350,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onSelected: (key) =>
                               _selectNavigationTarget(key, targets),
                           children: [
-                            for (final target in targets)
-                              NavigationItem(
-                                key: ValueKey<String>(target.widgetKey),
-                                style: AppTheme.settingsNavigationButtonStyle,
-                                selectedStyle: AppTheme
-                                    .settingsNavigationSelectedButtonStyle,
-                                // The default marquee keeps a ticker running
-                                // for as long as a label is too long.
-                                overflow: NavigationOverflow.ellipsis,
-                                spacing: AppTheme.settingsNavigationIconSpacing,
-                                label: _navigationTargetLabel(target),
-                                child: AppIconFrame(
-                                  size: AppIconSize.sm,
-                                  child: Icon(
-                                    target.icon,
-                                    size: AppIconSize.sm,
+                            if (groups == null)
+                              for (final target in targets)
+                                _navigationItem(target)
+                            else
+                              for (final (index, (group, members))
+                                  in groups.indexed) ...[
+                                SliverToBoxAdapter(
+                                  child: _NavigationGroupHeading(
+                                    key: ValueKey<String>(
+                                      'settings-group-${group.name}',
+                                    ),
+                                    label: group.label,
+                                    first: index == 0,
                                   ),
                                 ),
-                              ),
+                                for (final target in members)
+                                  _navigationItem(target),
+                              ],
                           ],
                         ),
                       ),
@@ -386,7 +394,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       padding: const EdgeInsets.only(top: AppSpacing.lg),
                       child: content,
                     )
-                  : _compactNavigationList(context, targets),
+                  : _compactNavigationList(
+                      context,
+                      groups ?? [(null, targets)],
+                    ),
             ),
           ],
         );
@@ -485,44 +496,68 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  Widget _navigationItem(SettingsSearchTarget target) => NavigationItem(
+    key: ValueKey<String>(target.widgetKey),
+    style: AppTheme.settingsNavigationButtonStyle,
+    selectedStyle: AppTheme.settingsNavigationSelectedButtonStyle,
+    // The default marquee keeps a ticker running for as long as a label is
+    // too long.
+    overflow: NavigationOverflow.ellipsis,
+    spacing: AppTheme.settingsNavigationIconSpacing,
+    label: _navigationTargetLabel(target),
+    child: AppIconFrame(
+      size: AppIconSize.sm,
+      child: Icon(target.icon, size: AppIconSize.sm),
+    ),
+  );
+
+  /// [groups] without a heading list their targets alone.
   Widget _compactNavigationList(
     BuildContext context,
-    List<SettingsSearchTarget> targets,
+    List<(SettingsSectionGroup?, List<SettingsSearchTarget>)> groups,
   ) {
-    return ListView.separated(
+    return ListView(
       key: const ValueKey<String>('settings-category-list'),
       controller: PrimaryScrollController.maybeOf(context),
       primary: false,
       padding: AppTheme.settingsNavigationPadding.add(
         EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       ),
-      itemCount: targets.length,
-      separatorBuilder: (context, index) =>
-          const Divider(theme: AppTheme.settingsNavigationDividerTheme),
-      itemBuilder: (context, index) {
-        final target = targets[index];
-        return Button.ghost(
-          key: ValueKey<String>('mobile-${target.widgetKey}'),
-          style: AppTheme.settingsCategoryButtonStyle,
-          alignment: Alignment.centerLeft,
-          onPressed: () => _openCompactSection(context, target),
-          child: Row(
-            children: [
-              AppIconFrame(
-                size: AppIconSize.md,
-                child: Icon(target.icon, size: AppIconSize.md),
+      children: [
+        for (final (index, (group, targets)) in groups.indexed) ...[
+          if (group != null)
+            _NavigationGroupHeading(
+              key: ValueKey<String>('settings-group-${group.name}'),
+              label: group.label,
+              first: index == 0,
+            ),
+          for (final (row, target) in targets.indexed) ...[
+            if (row > 0)
+              const Divider(theme: AppTheme.settingsNavigationDividerTheme),
+            Button.ghost(
+              key: ValueKey<String>('mobile-${target.widgetKey}'),
+              style: AppTheme.settingsCategoryButtonStyle,
+              alignment: Alignment.centerLeft,
+              onPressed: () => _openCompactSection(context, target),
+              child: Row(
+                children: [
+                  AppIconFrame(
+                    size: AppIconSize.md,
+                    child: Icon(target.icon, size: AppIconSize.md),
+                  ),
+                  const Gap(AppTheme.settingsNavigationIconSpacing),
+                  Expanded(child: _navigationTargetLabel(target)),
+                  const Gap(AppSpacing.sm),
+                  const AppIconFrame(
+                    size: AppIconSize.sm,
+                    child: Icon(LucideIcons.chevronRight, size: AppIconSize.sm),
+                  ),
+                ],
               ),
-              const Gap(AppTheme.settingsNavigationIconSpacing),
-              Expanded(child: _navigationTargetLabel(target)),
-              const Gap(AppSpacing.sm),
-              const AppIconFrame(
-                size: AppIconSize.sm,
-                child: Icon(LucideIcons.chevronRight, size: AppIconSize.sm),
-              ),
-            ],
-          ),
-        );
-      },
+            ),
+          ],
+        ],
+      ],
     );
   }
 
@@ -710,16 +745,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  List<SettingsSearchTarget> _navigationTargets() {
-    if (_searchQuery.isEmpty) return _sectionTargets();
-    return _searchTargets()
-        .where((target) => target.matches(_searchQuery))
-        .toList(growable: false);
+  List<SettingsSearchTarget> _searchResults() => _searchTargets()
+      .where((target) => target.matches(_searchQuery))
+      .toList(growable: false);
+
+  /// The listed sections under their headings; a group with none is left out.
+  List<(SettingsSectionGroup, List<SettingsSearchTarget>)> _sectionGroups() {
+    return [
+      for (final group in SettingsSectionGroup.values)
+        if (_sectionTargets(group.sections) case final targets
+            when targets.isNotEmpty)
+          (group, targets),
+    ];
   }
 
-  List<SettingsSearchTarget> _sectionTargets() {
+  List<SettingsSearchTarget> _sectionTargets(
+    Iterable<SettingsSectionId> sections,
+  ) {
     return [
-      for (final section in SettingsSectionId.values)
+      for (final section in sections)
         if (section == SettingsSectionId.module)
           for (final module in _moduleSections)
             SettingsSearchTarget(
@@ -746,12 +790,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
   /// rows first, then those its feature contributions add.
   List<SettingsSearchTarget> _searchTargets() {
     return [
-      for (final section in SettingsSectionId.values)
-        if (_sectionAvailable(section)) ...[
-          ...?_builtInSections[section]?.searchTargets(context),
-          for (final contribution in _contributions(section))
-            ...contribution.searchTargets(context),
-        ],
+      for (final group in SettingsSectionGroup.values)
+        for (final section in group.sections)
+          if (_sectionAvailable(section)) ...[
+            ...?_builtInSections[section]?.searchTargets(context),
+            for (final contribution in _contributions(section))
+              ...contribution.searchTargets(context),
+          ],
     ];
   }
 
@@ -829,4 +874,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
       alignment: 0,
     );
   }
+}
+
+/// A heading over a group of sections in settings navigation.
+class _NavigationGroupHeading extends StatelessWidget {
+  const _NavigationGroupHeading({
+    super.key,
+    required this.label,
+    required this.first,
+  });
+
+  final String label;
+
+  /// The first heading sits closer to the search field above it.
+  final bool first;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Padding(
+      padding: EdgeInsetsDirectional.only(
+        start: AppTheme.fieldContentInset,
+        end: AppTheme.fieldContentInset,
+        top: first ? AppSpacing.xs : AppSpacing.lg,
+        bottom: AppSpacing.xs,
+      ),
+      child: Text(
+        label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ).xSmall().semiBold().muted(),
+    ),
+  );
 }

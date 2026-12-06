@@ -780,7 +780,7 @@ class _ClipMeta extends StatelessWidget {
                       child: icon(LucideIcons.tag),
                     ),
                   ),
-                  TextSpan(text: ' ${tags.join(', ')}'),
+                  TextSpan(text: ' ${context.l10n.joinList(tags)}'),
                 ],
                 if (cutLines != null) ...[
                   // Last, so it yields first; the preview is already read

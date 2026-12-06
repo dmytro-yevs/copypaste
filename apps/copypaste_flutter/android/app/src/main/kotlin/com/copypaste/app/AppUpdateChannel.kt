@@ -85,6 +85,7 @@ class AppUpdateChannel(
                 }
             }
             "openReleasePage" -> openReleasePage(call, result)
+            "openProjectPage" -> openReleasePage(call, result, projectPages = true)
             else -> result.notImplemented()
         }
     }
@@ -198,12 +199,22 @@ class AppUpdateChannel(
         return null
     }
 
-    private fun openReleasePage(call: MethodCall, result: MethodChannel.Result) {
+    /** [projectPages] also allows the repository's README and new-issue form. */
+    private fun openReleasePage(
+        call: MethodCall,
+        result: MethodChannel.Result,
+        projectPages: Boolean = false,
+    ) {
         val uri = Uri.parse(call.argument<String>("url") ?: "")
+        val repository = "/dmytro-yevs/copypaste"
         val path = uri.path.orEmpty()
+        val trusted = path.startsWith("$repository/releases/") || path == installGuidePath ||
+            (projectPages && (path == repository || path == "$repository/issues/new"))
         if (uri.scheme != "https" ||
             uri.host != "github.com" ||
-            !(path.startsWith("/dmytro-yevs/copypaste/releases/") || path == installGuidePath)
+            uri.port != -1 ||
+            uri.userInfo != null ||
+            !trusted
         ) {
             result.error("invalid_arguments", null, null)
             return

@@ -10,6 +10,7 @@ import '../../../shared/setup_setting_row.dart';
 import '../../../shared/android_access_setup.dart';
 import '../../../platform/android/android_capture_setup_gateway.dart';
 import 'android_access_companion_setup.dart';
+import 'setup_step_heading.dart';
 
 class AndroidSetupStep extends StatelessWidget {
   const AndroidSetupStep({super.key, required this.setup});
@@ -22,13 +23,11 @@ class AndroidSetupStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          setup.mode == AndroidCaptureMode.full
+        SetupStepHeading(
+          title: setup.mode == AndroidCaptureMode.full
               ? l10n.onboardingAndroidFullCapture
               : l10n.onboardingAndroidBackgroundCapture,
-          style: Theme.of(context).typography.h1,
         ),
-        const Gap(AppSpacing.xxl),
         RadioGroup<AndroidCaptureMode>(
           value: setup.selectedMode,
           onChanged: (mode) => unawaited(setup.selectMode(mode)),

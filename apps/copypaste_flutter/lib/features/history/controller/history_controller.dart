@@ -17,6 +17,7 @@ import 'history_errors.dart';
 import 'history_group_counts_controller.dart';
 import 'history_media_cache.dart';
 import 'history_mutation_controller.dart';
+import 'history_pending_deletes.dart';
 import 'history_module_actions.dart';
 import 'history_ocr_controller.dart';
 import 'history_pinned_order_controller.dart';
@@ -121,6 +122,13 @@ class HistoryController extends ChangeNotifier {
     errors: errors,
     spoilers: spoilers,
     media: media,
+  );
+
+  /// Deletes the view can still undo.
+  late final HistoryPendingDeletes deletions = HistoryPendingDeletes(
+    _scope,
+    this,
+    errors: errors,
   );
   late final HistoryPinnedOrderController pinnedOrder =
       HistoryPinnedOrderController(
@@ -235,6 +243,7 @@ class HistoryController extends ChangeNotifier {
   /// selection identity.
   void suspend() {
     if (_scope.disposed || _scope.suspended) return;
+    unawaited(deletions.flush());
     _scope.suspended = true;
     unawaited(spoilers.setRevealed(null, false));
     bulk.suspend();
@@ -332,6 +341,7 @@ class HistoryController extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(deletions.flush());
     _scope.disposed = true;
     transfers.dispose();
     media.dispose();

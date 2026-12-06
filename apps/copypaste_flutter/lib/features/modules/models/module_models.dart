@@ -44,10 +44,11 @@ String formatModulePlatforms(List<ModulePlatform> platforms) =>
     platforms.isEmpty
     ? AppStrings.current.modulesPlatformsUnknown
     : AppStrings.current.modulesPlatforms(
-        ModulePlatform.values
-            .where(platforms.contains)
-            .map((platform) => platform.label)
-            .join(' · '),
+        AppStrings.current.joinDetails(
+          ModulePlatform.values
+              .where(platforms.contains)
+              .map((platform) => platform.label),
+        ),
       );
 
 typedef ModuleField = DynamicFormField;

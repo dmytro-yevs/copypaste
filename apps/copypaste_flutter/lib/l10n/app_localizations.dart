@@ -202,6 +202,12 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get commonClear;
 
+  /// Action that reverses a change just made, such as a delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get commonUndo;
+
   /// Verb. Keeps a clipboard item at the top of the history so it is never removed automatically.
   ///
   /// In en, this message translates to:
@@ -219,6 +225,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose'**
   String get commonChoose;
+
+  /// Placed between items of one list, such as tag names. Keep any spaces.
+  ///
+  /// In en, this message translates to:
+  /// **', '**
+  String get commonListSeparator;
+
+  /// Placed between separate details on one line, such as a version and a size. Keep any spaces.
+  ///
+  /// In en, this message translates to:
+  /// **' · '**
+  String get commonDetailSeparator;
 
   /// Settings row title for choosing the interface language.
   ///
@@ -832,10 +850,10 @@ abstract class AppLocalizations {
   /// **'Clear history?'**
   String get quickPasteClearHistoryTitle;
 
-  /// Body of the Quick Paste dialog that confirms clearing the clipboard history.
+  /// Message of the Clear history confirmation: pinned clips are kept, and the paired devices clear their copies through sync.
   ///
   /// In en, this message translates to:
-  /// **'Pinned clips will stay in your history.'**
+  /// **'Pinned clips stay. Also cleared on your paired devices.'**
   String get quickPasteClearHistoryMessage;
 
   /// Error shown when clearing the clipboard history from Quick Paste fails.
@@ -1689,6 +1707,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Text transforms'**
   String get settingsSectionTransforms;
+
+  /// Heading over the General, Appearance and Notifications sections in settings navigation. Noun: the application itself.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get settingsGroupApp;
+
+  /// Heading over the Clipboard, Privacy and Content rules sections in settings navigation. Noun: recording what is copied.
+  ///
+  /// In en, this message translates to:
+  /// **'Capture'**
+  String get settingsGroupCapture;
+
+  /// Heading over the Quick Paste, Shortcuts and Text transforms sections in settings navigation. Noun: putting clips into other apps.
+  ///
+  /// In en, this message translates to:
+  /// **'Pasting'**
+  String get settingsGroupPasting;
+
+  /// Heading over the Sync and Data sections in settings navigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync and data'**
+  String get settingsGroupSyncAndData;
+
+  /// Heading over the Modules section and the sections of installed modules in settings navigation. Noun.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions'**
+  String get settingsGroupExtensions;
+
+  /// Heading over the Diagnostics and About sections in settings navigation. Noun: help with the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get settingsGroupSupport;
 
   /// Heading of the Paste Queue settings group. Paste Queue is the product feature name.
   ///
@@ -2962,6 +3016,18 @@ abstract class AppLocalizations {
   /// **'The backup replaces this device\'s history. Settings are kept.'**
   String get settingsRestoreDialogMessage;
 
+  /// Settings > Data row that deletes every unpinned clip after a confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get settingsClearHistoryTitle;
+
+  /// Description of the Clear history row in Settings > Data.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all unpinned clips.'**
+  String get settingsClearHistoryDescription;
+
   /// Error shown in the restore dialog when restoring fails.
   ///
   /// In en, this message translates to:
@@ -4030,6 +4096,36 @@ abstract class AppLocalizations {
   /// **'Show Paste Queue in Quick Paste.'**
   String get settingsQuickPasteQueueTabDescription;
 
+  /// Title of the setting that chooses where Quick Paste opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Open at'**
+  String get settingsQuickPastePlacementTitle;
+
+  /// Description of the setting that chooses where Quick Paste opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Where Quick Paste appears.'**
+  String get settingsQuickPastePlacementDescription;
+
+  /// Option: Quick Paste opens at the text cursor of the app being typed in, or at the pointer when there is none.
+  ///
+  /// In en, this message translates to:
+  /// **'Text cursor'**
+  String get settingsQuickPastePlacementCaret;
+
+  /// Option: Quick Paste opens at the mouse pointer.
+  ///
+  /// In en, this message translates to:
+  /// **'Mouse pointer'**
+  String get settingsQuickPastePlacementPointer;
+
+  /// Option: Quick Paste opens in the middle of the screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Screen center'**
+  String get settingsQuickPastePlacementCenter;
+
   /// macOS alert title when the Accessibility permission is needed for automatic paste. Accessibility is the macOS permission name.
   ///
   /// In en, this message translates to:
@@ -4257,6 +4353,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile updated'**
   String get devicesDetailProfileUpdated;
+
+  /// Button that shows or hides the technical details of a device, such as its ID and address.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get devicesDetailAdvanced;
 
   /// Value shown in a details table when a piece of device or pairing information is not available.
   ///
@@ -5751,17 +5853,29 @@ abstract class AppLocalizations {
   /// **'History is unavailable'**
   String get historyUnavailableTitle;
 
-  /// Empty-state title when History has no clips or no clips match the search and filters.
+  /// Title of the empty History when nothing filters it: nothing was captured yet.
   ///
   /// In en, this message translates to:
-  /// **'No clips found'**
+  /// **'No clips yet'**
   String get historyEmptyTitle;
 
-  /// Empty-state message when History has no clips or no clips match the search and filters.
+  /// Message of the empty History on a desktop whose Quick Paste shortcut is off.
   ///
   /// In en, this message translates to:
-  /// **'Captured clips and matching history appear here.'**
+  /// **'Copy anything and it shows up here.'**
   String get historyEmptyMessage;
+
+  /// Message of the empty History on a desktop: copying fills it, and the Quick Paste shortcut pastes from it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy anything, then press {shortcut} to paste it.'**
+  String historyEmptyQuickPaste(String shortcut);
+
+  /// Message of the empty History on Android: copying or sharing to the app fills it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy anything, or share it to CopyPaste.'**
+  String get historyEmptyAndroid;
 
   /// Title of the History empty state when the search text finds no clips. {query} is the search text as typed, shortened when long.
   ///
@@ -6231,6 +6345,18 @@ abstract class AppLocalizations {
   /// **'Delete this clip?'**
   String get historyDeleteClipTitle;
 
+  /// Toast after clips were deleted from History; it offers Undo for a few seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Clip deleted} other{{count} clips deleted}}'**
+  String historyDeletedToast(int count);
+
+  /// Line in the confirmation for deleting clips: deletes reach the paired devices through sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Also deleted on your paired devices.'**
+  String get historyDeletePairedDevices;
+
   /// Tooltip of the selection toolbar button that opens the tags dialog for the selected clips. Only pinned clips can have tags.
   ///
   /// In en, this message translates to:
@@ -6242,6 +6368,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Exit selection'**
   String get historyBulkExit;
+
+  /// Selection toolbar button that selects every clip the History list shows.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get historyBulkSelectAll;
 
   /// Tooltip of the selection toolbar button that pins the selected clips.
   ///
@@ -6549,6 +6681,18 @@ abstract class AppLocalizations {
   /// **'From any app'**
   String get onboardingQuickPasteShortcutDescription;
 
+  /// One line under the title of the first setup step: how copied content is kept and how to keep apps out. Privacy is the Settings section.
+  ///
+  /// In en, this message translates to:
+  /// **'Stored encrypted. Secrets hidden. Exclude apps in Privacy.'**
+  String get onboardingTrustLine;
+
+  /// Why to turn on Start at login during setup.
+  ///
+  /// In en, this message translates to:
+  /// **'Captures copies as soon as you sign in.'**
+  String get onboardingStartAtLoginDescription;
+
   /// Non-blocking warning shown when the app could not register itself to start at login.
   ///
   /// In en, this message translates to:
@@ -6582,7 +6726,7 @@ abstract class AppLocalizations {
   /// Description of the macOS Accessibility row when the permission is not granted; it is only needed for automatic pasting.
   ///
   /// In en, this message translates to:
-  /// **'Optional for auto-paste'**
+  /// **'Optional. Pastes into the app you were using.'**
   String get onboardingAutoPasteOptional;
 
   /// Row title on macOS (setup step and Settings) for the per-app system setting that lets CopyPaste read what other apps copy. Mirrors the macOS Privacy & Security pane 'Paste from Other Apps'.
@@ -8340,7 +8484,7 @@ abstract class AppLocalizations {
   /// Tray submenu listing captures that content rules did not save, with their number.
   ///
   /// In en, this message translates to:
-  /// **'Recently skipped ({count})'**
+  /// **'{count, plural, other{Recently skipped ({count})}}'**
   String trayRecentlySkipped(int count);
 
   /// Item in the Recently skipped submenu that opens the content rules settings.
@@ -8628,7 +8772,7 @@ abstract class AppLocalizations {
   /// Number of steps of a pipeline.
   ///
   /// In en, this message translates to:
-  /// **'Steps: {count}'**
+  /// **'{count, plural, =1{1 step} other{{count} steps}}'**
   String transformsPipelineSteps(int count);
 
   /// Name of a duplicated pipeline.
@@ -9645,6 +9789,59 @@ abstract class AppLocalizations {
   /// **'Unlock secret clips'**
   String get quickPasteUnlockSecrets;
 
+  /// Screen-reader announcement when the Quick Paste selection moves to a row. kind is the clip type or a module result title; preview is its first line.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {count}, {kind}, {preview}'**
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  );
+
+  /// Screen-reader announcement when the Quick Paste selection moves to a clip copied in another application.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {count}, {kind} from {app}, {preview}'**
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  );
+
+  /// Screen-reader announcement of how many Quick Paste results match the search.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No results} =1{1 result} other{{count} results}}'**
+  String quickPasteResultCount(int count);
+
+  /// Screen-reader announcement of Quick Paste results when more pages remain to load.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{More than 1 result} other{More than {count} results}}'**
+  String quickPasteResultCountMore(int count);
+
+  /// Quick Paste notice on macOS: auto-paste is on but the Accessibility permission is off, so Enter only copies.
+  ///
+  /// In en, this message translates to:
+  /// **'Accessibility permission is off, so Enter only copies'**
+  String get quickPasteAutoPasteNeedsAccessibility;
+
+  /// Quick Paste notice on Linux: auto-paste is on but keyboard control is not allowed, so Enter only copies.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard control is off, so Enter only copies'**
+  String get quickPasteAutoPasteNeedsKeyboard;
+
+  /// Action in the Quick Paste notice that asks for the access auto-paste needs.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable auto-paste'**
+  String get quickPasteEnableAutoPaste;
+
   /// Chip in Quick Paste naming the transform pipeline that Enter pastes text through.
   ///
   /// In en, this message translates to:
@@ -9668,12 +9865,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The original was used instead.'**
   String get quickPasteDefaultSkippedMessage;
-
-  /// Toast message when Quick Paste put content on the clipboard but could not paste it.
-  ///
-  /// In en, this message translates to:
-  /// **'Paste it manually.'**
-  String get quickPastePasteManually;
 
   /// Error title when the content rules cannot be read.
   ///
@@ -10965,6 +11156,24 @@ abstract class AppLocalizations {
   /// **'How much detail is recorded on this device.'**
   String get diagnosticsLogLevelDescription;
 
+  /// Heading of the Diagnostics group that lists failures reported since the app started.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent problems'**
+  String get diagnosticsRecentProblemsTitle;
+
+  /// One-line description of the Diagnostics recent problems group.
+  ///
+  /// In en, this message translates to:
+  /// **'Failures since CopyPaste started, newest first.'**
+  String get diagnosticsRecentProblemsDescription;
+
+  /// Shown in the Diagnostics recent problems group when nothing has failed.
+  ///
+  /// In en, this message translates to:
+  /// **'No problems since CopyPaste started'**
+  String get diagnosticsRecentProblemsEmpty;
+
   /// Title of the Diagnostics row counting clipboard copies that were not saved because they exceed the size limit. The count is shown beside it.
   ///
   /// In en, this message translates to:
@@ -11493,6 +11702,66 @@ abstract class AppLocalizations {
   /// **'Download and verify updates ahead so installing is instant.'**
   String get settingsDownloadUpdatesDescription;
 
+  /// Setting row title in About that opens the release notes of the installed version in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get settingsWhatsNewTitle;
+
+  /// One-line description of What's new in About.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes for this version'**
+  String get settingsWhatsNewDescription;
+
+  /// Setting row title in About that opens the project documentation in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Documentation'**
+  String get settingsDocumentationTitle;
+
+  /// One-line description of Documentation in About.
+  ///
+  /// In en, this message translates to:
+  /// **'Guides and answers to common questions'**
+  String get settingsDocumentationDescription;
+
+  /// Setting row title in About that opens a new GitHub issue in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get settingsReportProblemTitle;
+
+  /// One-line description of Report a problem in About. The issue form arrives with the app version filled in; nothing is sent until the user submits it. GitHub is a brand name.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a prefilled GitHub issue; you choose what to add'**
+  String get settingsReportProblemDescription;
+
+  /// Button that opens a web page in the browser. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get settingsOpenPageAction;
+
+  /// Button that opens the GitHub issue form for Report a problem. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get settingsReportProblemAction;
+
+  /// Space-separated search keywords that find What's new, Documentation and Report a problem. Translate each word and keep the English words too.
+  ///
+  /// In en, this message translates to:
+  /// **'help feedback bug issue changelog github'**
+  String get settingsHelpKeywords;
+
+  /// Error toast when a web page from About cannot be opened in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the page in your browser.'**
+  String get settingsPageOpenFailed;
+
   /// Update row description after a background download. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
@@ -11726,6 +11995,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Global keyboard shortcuts. Switch off any you do not use.'**
   String get settingsSectionShortcutsSummary;
+
+  /// Title of the keyboard shortcuts reference and the entry that opens it. Noun.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get shortcutsTitle;
+
+  /// One-line description of the Keyboard shortcuts row in Settings, Shortcuts.
+  ///
+  /// In en, this message translates to:
+  /// **'Every app shortcut in one list'**
+  String get shortcutsSettingDescription;
+
+  /// Button that opens the keyboard shortcuts reference. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get shortcutsShowAction;
+
+  /// Keyboard shortcuts reference: reloads the history list. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get shortcutsRefresh;
+
+  /// Keyboard shortcuts reference: Escape closes an open side panel or a nested page.
+  ///
+  /// In en, this message translates to:
+  /// **'Close panel or page'**
+  String get shortcutsCloseOverlay;
+
+  /// Keyboard shortcuts reference: enters or leaves full screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get shortcutsFullScreen;
+
+  /// Keyboard shortcuts reference: closes the window.
+  ///
+  /// In en, this message translates to:
+  /// **'Close window'**
+  String get shortcutsCloseWindow;
+
+  /// Keyboard shortcuts reference: the arrow keys select the clip above or below.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous or next clip'**
+  String get shortcutsMoveSelection;
+
+  /// Keyboard shortcuts reference: Home and End select the first or last clip.
+  ///
+  /// In en, this message translates to:
+  /// **'First or last clip'**
+  String get shortcutsFirstLast;
+
+  /// Keyboard shortcuts reference: Page Up and Page Down move the selection by a page.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous or next page'**
+  String get shortcutsPage;
+
+  /// Keyboard shortcuts reference: selects every clip while selecting several.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get shortcutsSelectAll;
+
+  /// Keyboard shortcuts reference for Quick Paste: Option or Alt with Enter only copies when pasting is on, and pastes when it is off.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy instead of paste, or the reverse'**
+  String get shortcutsInvertPaste;
+
+  /// Keyboard shortcuts reference for Quick Paste: the command key with a digit pastes one of the first nine clips.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste clip 1 to 9'**
+  String get shortcutsPickClip;
+
+  /// Keyboard shortcuts reference for Quick Paste: Control with Tab switches tabs.
+  ///
+  /// In en, this message translates to:
+  /// **'Next or previous tab'**
+  String get shortcutsNextTab;
 
   /// Accessibility label of the switch that turns one global shortcut on or off.
   ///

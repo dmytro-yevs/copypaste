@@ -103,7 +103,8 @@ class AppFeatures {
     debugLabel: 'paste-queue-action',
   );
 
-  String? _quickPasteShortcut;
+  /// The Quick Paste shortcut as the tray shows it; null while it is off.
+  final quickPasteShortcut = ValueNotifier<String?>(null);
   List<TrayModuleEntry>? _trayModules;
   bool _started = false;
   bool _disposed = false;
@@ -167,8 +168,8 @@ class AppFeatures {
     final text =
         description ??
         (shortcut == null ? null : desktopShortcutText(shortcut));
-    if (_disposed || text == _quickPasteShortcut) return;
-    _quickPasteShortcut = text;
+    if (_disposed || text == quickPasteShortcut.value) return;
+    quickPasteShortcut.value = text;
     unawaited(
       tray
           ?.setQuickPasteShortcut(text)
@@ -235,6 +236,7 @@ class AppFeatures {
     transforms.dispose();
     contentRules.dispose();
     diagnostics.dispose();
+    quickPasteShortcut.dispose();
     final tray = this.tray;
     try {
       if (tray != null) {

@@ -22,12 +22,15 @@ class WindowMaterial {
   WindowMaterial(const WindowMaterial&) = delete;
   WindowMaterial& operator=(const WindowMaterial&) = delete;
 
-  // Re-reads the transparency, contrast and accent settings after a system
-  // change and reports what changed to Dart.
+  // Re-reads the transparency, contrast, animation and accent settings after
+  // a system change and reports what changed to Dart.
   void HandleSettingChange();
 
  private:
   flutter::EncodableValue Apply();
+  // Re-reads the animation and contrast settings; true when either changed.
+  bool ReadDisplay();
+  flutter::EncodableValue DisplayValue() const;
 
   HWND window_;
   Role role_;
@@ -36,9 +39,13 @@ class WindowMaterial {
   bool active_ = false;
   bool reduced_ = false;
   std::optional<int64_t> accent_;
+  bool reduce_motion_ = false;
+  bool increase_contrast_ = false;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
   std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
       accent_channel_;
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>>
+      display_channel_;
 };
 
 #endif  // RUNNER_WINDOW_MATERIAL_H_

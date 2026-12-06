@@ -375,7 +375,8 @@ guint32 x11_user_time() {
   return GDK_CURRENT_TIME;
 }
 
-bool spawn_quick_paste(const std::string& x11_window, guint32 activation_time) {
+bool spawn_quick_paste(const std::string& x11_window, guint32 activation_time,
+                       LinuxQuickPastePlacement placement) {
   if (activation_time == GDK_CURRENT_TIME) return false;
   g_autofree gchar* endpoint_arg = runtime_endpoint_argument();
   if (endpoint_arg == nullptr) return false;
@@ -403,9 +404,12 @@ bool spawn_quick_paste(const std::string& x11_window, guint32 activation_time) {
   g_snprintf(activation_arg, sizeof(activation_arg),
              "--copypaste-x11-activation-time=%" G_GUINT32_FORMAT,
              activation_time);
+  gchar placement_arg[40] = {};
+  g_snprintf(placement_arg, sizeof(placement_arg), "--copypaste-placement=%s",
+             linux_quick_paste_placement_name(placement));
   gchar* arguments[] = {executable, quick, presentation_arg, endpoint_arg,
-                        activation_arg, x11_window.empty() ? nullptr : x11_arg,
-                        nullptr};
+                        activation_arg, placement_arg,
+                        x11_window.empty() ? nullptr : x11_arg, nullptr};
   if (!g_spawn_async(nullptr, arguments, nullptr, static_cast<GSpawnFlags>(
                      G_SPAWN_SEARCH_PATH | G_SPAWN_DO_NOT_REAP_CHILD),
                      nullptr, nullptr, &bridge_child_pid, nullptr)) {
@@ -1120,8 +1124,18 @@ void quick_paste_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
     const guint32 activation_time = shortcut_time == GDK_CURRENT_TIME
                                         ? x11_user_time()
                                         : shortcut_time;
+    FlValue* args = fl_method_call_get_args(call);
+    FlValue* placement =
+        args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_MAP
+            ? fl_value_lookup_string(args, "placement")
+            : nullptr;
     success(call, fl_value_new_bool(x11 && spawn_quick_paste(
-        x11_quick_paste->focused_window(), activation_time)));
+        x11_quick_paste->focused_window(), activation_time,
+        linux_quick_paste_placement(
+            placement != nullptr &&
+                    fl_value_get_type(placement) == FL_VALUE_TYPE_STRING
+                ? fl_value_get_string(placement)
+                : nullptr))));
   } else if (is_method(call, "activatePreviousApp")) {
     // Hiding the focused window lets the window manager focus the previous one.
     success(call, fl_value_new_bool(true));
@@ -1503,14 +1517,18 @@ void update_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
     }
   } else if (is_method(call, "restoreInstallation")) {
     success(call);
-  } else if (is_method(call, "openReleasePage")) {
+  } else if (is_method(call, "openReleasePage") ||
+             is_method(call, "openProjectPage")) {
     const gchar* url = string_argument(call, "url");
     if (url == nullptr) {
       failure(call, "invalid_arguments", "Release page URL is required.");
       return;
     }
     g_autoptr(GError) error = nullptr;
-    if (!is_linux_release_page_url(url)) {
+    const bool trusted = is_method(call, "openProjectPage")
+                             ? is_linux_project_page_url(url)
+                             : is_linux_release_page_url(url);
+    if (!trusted) {
       failure(call, "open_failed", "Release page URL is not trusted.");
       return;
     }

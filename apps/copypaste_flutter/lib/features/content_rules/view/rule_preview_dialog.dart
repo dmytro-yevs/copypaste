@@ -298,10 +298,10 @@ class _RulePreviewDialogState extends State<RulePreviewDialog> {
     final text = item.masked
         ? l10n.rulesSecretItem
         : item.preview.trim().split('\n').first;
-    final details = [
+    final details = l10n.joinDetails([
       ?item.sourceAppName,
       formatSystemRecentTime(context, item.createdAt),
-    ].join(' · ');
+    ]);
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,

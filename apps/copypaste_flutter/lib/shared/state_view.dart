@@ -4,11 +4,15 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../app/theme/app_theme.dart';
 import '../app/theme/app_tokens.dart';
 import '../l10n/l10n.dart';
+import 'announcement.dart';
 
 enum StateViewKind { loading, empty, error }
 
 /// The application's single state presentation for loading, empty, and errors.
-class StateView extends StatelessWidget {
+///
+/// Assistive technology hears a state as it replaces content and whenever it
+/// changes; a compact state inside a page only when it changes.
+class StateView extends StatefulWidget {
   const StateView.loading({super.key, this.message})
     : kind = StateViewKind.loading,
       title = null,
@@ -61,17 +65,56 @@ class StateView extends StatelessWidget {
   final bool _retry;
 
   @override
+  State<StateView> createState() => _StateViewState();
+}
+
+class _StateViewState extends State<StateView> {
+  String? _spoken;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _announce();
+  }
+
+  @override
+  void didUpdateWidget(StateView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _announce();
+  }
+
+  String get _title => widget.title ?? context.l10n.commonLoading;
+
+  String? get _shownMessage {
+    final message = widget.message;
+    return message != null && message.trim().isNotEmpty && message != _title
+        ? message
+        : null;
+  }
+
+  void _announce() {
+    final message = _shownMessage;
+    final text = message == null ? _title : '$_title\n$message';
+    final previous = _spoken;
+    _spoken = text;
+    if (text == previous || (previous == null && widget.compact)) return;
+    Announcement.send(context, text);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final title = this.title ?? context.l10n.commonLoading;
     final content = _contentFor(
       context,
-      title,
-      _retry ? context.l10n.commonTryAgain : actionLabel,
+      _title,
+      widget._retry ? context.l10n.commonTryAgain : widget.actionLabel,
     );
+    final compact = widget.compact;
     return LayoutBuilder(
       builder: (context, constraints) {
         final child = ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
+          constraints: const BoxConstraints(
+            maxWidth: AppOverlaySize.dialogMaxWidth,
+          ),
           child: content,
         );
         final paddedChild = Padding(
@@ -97,7 +140,9 @@ class StateView extends StatelessWidget {
   }
 
   Widget _contentFor(BuildContext context, String title, String? action) {
-    return switch (kind) {
+    final compact = widget.compact;
+    final icon = widget.icon;
+    return switch (widget.kind) {
       StateViewKind.loading => _standardContent(
         title: title,
         action: action,
@@ -134,26 +179,33 @@ class StateView extends StatelessWidget {
     required Widget leading,
     required String? action,
   }) {
-    final message = this.message;
-    final showMessage =
-        message != null && message.trim().isNotEmpty && message != title;
+    final compact = widget.compact;
+    final message = _shownMessage;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         ExcludeSemantics(child: leading),
         Gap(compact ? AppSpacing.md : AppSpacing.lg),
-        if (compact)
-          Text(title, textAlign: TextAlign.center).small().muted()
-        else
-          Text(title, textAlign: TextAlign.center).h3(),
-        if (showMessage) ...[
-          const Gap(AppSpacing.sm),
-          Text(message, textAlign: TextAlign.center).muted(),
-        ],
+        Announcement.region(
+          context,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (compact)
+                Text(title, textAlign: TextAlign.center).small().muted()
+              else
+                Text(title, textAlign: TextAlign.center).h3(),
+              if (message != null) ...[
+                const Gap(AppSpacing.sm),
+                Text(message, textAlign: TextAlign.center).muted(),
+              ],
+            ],
+          ),
+        ),
         if (action != null) ...[
           const Gap(AppSpacing.lg),
           Button.primary(
-            onPressed: onAction,
+            onPressed: widget.onAction,
             child: Text(action, textAlign: TextAlign.center),
           ),
         ],

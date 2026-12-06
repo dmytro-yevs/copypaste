@@ -51,6 +51,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get commonClear => 'Очистити';
 
   @override
+  String get commonUndo => 'Скасувати';
+
+  @override
   String get commonPin => 'Закріпити';
 
   @override
@@ -58,6 +61,12 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get commonChoose => 'Вибрати';
+
+  @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
 
   @override
   String get settingsLanguageTitle => 'Мова';
@@ -437,7 +446,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Закріплені кліпи залишаться в історії.';
+      'Закріплені кліпи залишаться. На сполучених пристроях історію теж буде очищено.';
 
   @override
   String get quickPasteClearHistoryFailed => 'Не вдалося видалити історію.';
@@ -953,6 +962,24 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsSectionTransforms => 'Перетворення тексту';
+
+  @override
+  String get settingsGroupApp => 'Програма';
+
+  @override
+  String get settingsGroupCapture => 'Запис';
+
+  @override
+  String get settingsGroupPasting => 'Вставлення';
+
+  @override
+  String get settingsGroupSyncAndData => 'Синхронізація та дані';
+
+  @override
+  String get settingsGroupExtensions => 'Розширення';
+
+  @override
+  String get settingsGroupSupport => 'Підтримка';
 
   @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
@@ -1758,6 +1785,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Резервна копія замінить історію на цьому пристрої. Налаштування збережуться.';
 
   @override
+  String get settingsClearHistoryTitle => 'Очистити історію';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Видалити всі незакріплені кліпи.';
+
+  @override
   String get settingsRestoreFailed => 'Не вдалося відновити резервну копію.';
 
   @override
@@ -2449,6 +2483,22 @@ class AppLocalizationsUk extends AppLocalizations {
       'Показувати Paste Queue у Quick Paste.';
 
   @override
+  String get settingsQuickPastePlacementTitle => 'Відкривати біля';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Де з’являється Quick Paste.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => 'Текстовий курсор';
+
+  @override
+  String get settingsQuickPastePlacementPointer => 'Вказівник миші';
+
+  @override
+  String get settingsQuickPastePlacementCenter => 'Центр екрана';
+
+  @override
   String get settingsAccessibilityRequiredTitle =>
       'Потрібен дозвіл «Універсальний доступ»';
 
@@ -2578,6 +2628,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => 'Профіль оновлено';
+
+  @override
+  String get devicesDetailAdvanced => 'Додатково';
 
   @override
   String get devicesValueUnavailable => 'Недоступно';
@@ -3501,11 +3554,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get historyUnavailableTitle => 'Історія недоступна';
 
   @override
-  String get historyEmptyTitle => 'Кліпів не знайдено';
+  String get historyEmptyTitle => 'Кліпів поки немає';
 
   @override
-  String get historyEmptyMessage =>
-      'Тут з’являтимуться записані кліпи й відповідні результати з історії.';
+  String get historyEmptyMessage => 'Скопіюйте будь-що, і воно з’явиться тут.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return 'Скопіюйте щось, а потім натисніть $shortcut, щоб вставити.';
+  }
+
+  @override
+  String get historyEmptyAndroid =>
+      'Скопіюйте щось або поділіться цим із CopyPaste.';
 
   @override
   String historySearchNoMatchesTitle(String query) {
@@ -3780,11 +3841,31 @@ class AppLocalizationsUk extends AppLocalizations {
   String get historyDeleteClipTitle => 'Видалити цей кліп?';
 
   @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Видалено $count кліпу',
+      many: 'Видалено $count кліпів',
+      few: 'Видалено $count кліпи',
+      one: 'Видалено $count кліп',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Також видаляється на сполучених пристроях.';
+
+  @override
   String get historyBulkTagTooltip =>
       'Додати теги до вибраних закріплених кліпів';
 
   @override
   String get historyBulkExit => 'Вийти з режиму вибору';
+
+  @override
+  String get historyBulkSelectAll => 'Вибрати все';
 
   @override
   String get historyBulkPin => 'Закріпити вибрані';
@@ -3974,6 +4055,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => 'З будь-якої програми';
 
   @override
+  String get onboardingTrustLine =>
+      'Зберігається зашифрованим. Секрети приховано. Виключайте програми в «Приватності».';
+
+  @override
+  String get onboardingStartAtLoginDescription =>
+      'Записує скопійоване одразу після входу в систему.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'Не вдалося ввімкнути запуск під час входу. Можна продовжити без нього.';
 
@@ -3991,7 +4080,8 @@ class AppLocalizationsUk extends AppLocalizations {
   String get onboardingAutoPasteEnabled => 'Автовставлення ввімкнено';
 
   @override
-  String get onboardingAutoPasteOptional => 'Необов’язково, для автовставлення';
+  String get onboardingAutoPasteOptional =>
+      'Необов’язково. Вставляє в програму, якою ви користувалися.';
 
   @override
   String get sharedPasteAccessTitle => 'Вставлення з інших програм';
@@ -5183,7 +5273,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return 'Нещодавно пропущені ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Нещодавно пропущені ($count)',
+      many: 'Нещодавно пропущені ($count)',
+      few: 'Нещодавно пропущені ($count)',
+      one: 'Нещодавно пропущений ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5339,7 +5437,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'Кроків: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count кроку',
+      many: '$count кроків',
+      few: '$count кроки',
+      one: '$count крок',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5931,6 +6037,65 @@ class AppLocalizationsUk extends AppLocalizations {
   String get quickPasteUnlockSecrets => 'Розблокувати секретні кліпи';
 
   @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$position з $count, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$position з $count, $kind з $app, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count результату',
+      many: '$count результатів',
+      few: '$count результати',
+      one: '$count результат',
+      zero: 'Немає результатів',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Понад $count результату',
+      many: 'Понад $count результатів',
+      few: 'Понад $count результати',
+      one: 'Понад $count результат',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      '«Універсальний доступ» вимкнено, Enter лише копіює';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard =>
+      'Керування клавіатурою вимкнено, Enter лише копіює';
+
+  @override
+  String get quickPasteEnableAutoPaste => 'Увімкнути автовставлення';
+
+  @override
   String quickPastePastingWith(String name) {
     return 'Вставлення з: $name';
   }
@@ -5946,9 +6111,6 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get quickPasteDefaultSkippedMessage =>
       'Натомість використано оригінал.';
-
-  @override
-  String get quickPastePasteManually => 'Вставте вручну.';
 
   @override
   String get rulesLoadFailed => 'Не вдалося завантажити правила вмісту.';
@@ -7090,6 +7252,17 @@ class AppLocalizationsUk extends AppLocalizations {
       'Скільки подробиць записується на цьому пристрої.';
 
   @override
+  String get diagnosticsRecentProblemsTitle => 'Останні проблеми';
+
+  @override
+  String get diagnosticsRecentProblemsDescription =>
+      'Збої від запуску CopyPaste, нові першими.';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty =>
+      'Жодних проблем від запуску CopyPaste';
+
+  @override
   String get diagnosticsTooLargeTitle => 'Копії, завеликі для збереження';
 
   @override
@@ -7414,6 +7587,40 @@ class AppLocalizationsUk extends AppLocalizations {
       'Заздалегідь завантажує й перевіряє оновлення, щоб встановлення було миттєвим.';
 
   @override
+  String get settingsWhatsNewTitle => 'Що нового';
+
+  @override
+  String get settingsWhatsNewDescription => 'Примітки до цієї версії';
+
+  @override
+  String get settingsDocumentationTitle => 'Документація';
+
+  @override
+  String get settingsDocumentationDescription =>
+      'Посібники та відповіді на часті запитання';
+
+  @override
+  String get settingsReportProblemTitle => 'Повідомити про проблему';
+
+  @override
+  String get settingsReportProblemDescription =>
+      'Відкриває заповнене звернення на GitHub; ви вирішуєте, що додати';
+
+  @override
+  String get settingsOpenPageAction => 'Відкрити';
+
+  @override
+  String get settingsReportProblemAction => 'Повідомити';
+
+  @override
+  String get settingsHelpKeywords =>
+      'довідка відгук помилка зміни help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed =>
+      'Не вдалося відкрити сторінку в браузері.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available завантажено й готово до встановлення.';
   }
@@ -7560,6 +7767,49 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get settingsSectionShortcutsSummary =>
       'Глобальні клавіатурні скорочення. Вимкніть ті, якими не користуєтеся.';
+
+  @override
+  String get shortcutsTitle => 'Клавіатурні скорочення';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Усі скорочення програми в одному списку';
+
+  @override
+  String get shortcutsShowAction => 'Показати';
+
+  @override
+  String get shortcutsRefresh => 'Оновити';
+
+  @override
+  String get shortcutsCloseOverlay => 'Закрити панель або сторінку';
+
+  @override
+  String get shortcutsFullScreen => 'Повноекранний режим';
+
+  @override
+  String get shortcutsCloseWindow => 'Закрити вікно';
+
+  @override
+  String get shortcutsMoveSelection => 'Попередній або наступний кліп';
+
+  @override
+  String get shortcutsFirstLast => 'Перший або останній кліп';
+
+  @override
+  String get shortcutsPage => 'Попередня або наступна сторінка';
+
+  @override
+  String get shortcutsSelectAll => 'Вибрати все';
+
+  @override
+  String get shortcutsInvertPaste => 'Копіювати замість вставлення або навпаки';
+
+  @override
+  String get shortcutsPickClip => 'Вставити кліп 1–9';
+
+  @override
+  String get shortcutsNextTab => 'Наступна або попередня вкладка';
 
   @override
   String get settingsShortcutEnabledLabel => 'Вимкнути цей шорткат';

@@ -330,6 +330,42 @@ void main() {
   );
 
   testWidgets(
+    'Escape closes only transient UI; the back command returns to History',
+    (tester) async {
+      await pumpShell(tester);
+      navigation.selectDestination(AppDestination.devices);
+      await tester.pump();
+      await pushDetail(tester, 'Devices body');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.text('Detail route'), findsNothing);
+      expect(navigation.selectedDestination, AppDestination.devices);
+
+      // A stray Escape keeps the place.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(navigation.selectedDestination, AppDestination.devices);
+
+      final macOS = defaultTargetPlatform == TargetPlatform.macOS;
+      final modifier = macOS
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.altLeft;
+      await tester.sendKeyDownEvent(modifier);
+      await tester.sendKeyEvent(
+        macOS ? LogicalKeyboardKey.bracketLeft : LogicalKeyboardKey.arrowLeft,
+      );
+      await tester.sendKeyUpEvent(modifier);
+      await tester.pumpAndSettle();
+      expect(navigation.selectedDestination, AppDestination.history);
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+    }),
+  );
+
+  testWidgets(
     'back actions close a drawer only through its own guard',
     (tester) async {
       var busy = true;

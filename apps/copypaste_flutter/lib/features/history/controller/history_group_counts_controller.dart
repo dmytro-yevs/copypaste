@@ -86,6 +86,10 @@ class HistoryGroupCountsController {
         try {
           next = await _repository!.groupCounts(query: query, days: days);
           answered = true;
+          // Clips a pending delete hides are still stored and counted.
+          if (_scope.hidden.isNotEmpty) {
+            next = next?.without(_scope.hidden.values.nonNulls);
+          }
         } catch (_) {
           // An unknown count is withheld. The failed days stay requested, so
           // only a change of query, days or history asks again.

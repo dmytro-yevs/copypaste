@@ -7,6 +7,7 @@ import '../../../shared/linux_capture_blocker_text.dart';
 import '../../../shared/setup_setting_row.dart';
 import '../controller/linux_onboarding_setup.dart';
 import 'quick_paste_shortcut_row.dart';
+import 'setup_step_heading.dart';
 
 class LinuxSetupStep extends StatelessWidget {
   const LinuxSetupStep({super.key, required this.setup});
@@ -31,10 +32,10 @@ class LinuxSetupStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(l10n.onboardingLinuxTitle, style: Theme.of(context).typography.h1),
-        const Gap(AppSpacing.sm),
-        Text(l10n.onboardingLinuxSubtitle).muted(),
-        const Gap(AppSpacing.xxl),
+        SetupStepHeading(
+          title: l10n.onboardingLinuxTitle,
+          detail: l10n.onboardingLinuxSubtitle,
+        ),
         Card(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -138,6 +139,7 @@ class LinuxSetupStep extends StatelessWidget {
               SetupSettingRow(
                 icon: LucideIcons.power,
                 title: l10n.onboardingStartAtLogin,
+                description: l10n.onboardingStartAtLoginDescription,
                 action: Checkbox(
                   state: status.startAtLogin
                       ? CheckboxState.checked

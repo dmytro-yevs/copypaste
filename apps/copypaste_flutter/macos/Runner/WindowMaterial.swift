@@ -3,6 +3,7 @@ import FlutterMacOS
 
 private let windowMaterialChannel = "com.copypaste.app/window_material"
 private let systemAccentChannel = "com.copypaste.app/system_accent"
+private let accessibilityDisplayChannel = "com.copypaste.app/accessibility_display"
 
 /// Answers the system accent color and reports when the user changes it.
 final class SystemAccentChannel {
@@ -33,6 +34,42 @@ final class SystemAccentChannel {
     func channel(_ value: CGFloat) -> Int { Int((min(max(value, 0), 1) * 255).rounded()) }
     return 0xFF00_0000 | channel(color.redComponent) << 16
       | channel(color.greenComponent) << 8 | channel(color.blueComponent)
+  }
+}
+
+/// Answers the system's Reduce motion and Increase contrast settings and
+/// reports when either changes; the Flutter engine passes on neither.
+final class AccessibilityDisplayChannel {
+  private let channel: FlutterMethodChannel
+  private var observer: NSObjectProtocol?
+
+  init(messenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(
+      name: accessibilityDisplayChannel, binaryMessenger: messenger)
+    channel.setMethodCallHandler { call, result in
+      result(call.method == "read" ? Self.display() : FlutterMethodNotImplemented)
+    }
+    observer = NSWorkspace.shared.notificationCenter.addObserver(
+      forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
+      object: nil,
+      queue: .main
+    ) { [weak self] _ in
+      self?.channel.invokeMethod("changed", arguments: Self.display())
+    }
+  }
+
+  func detach() {
+    channel.setMethodCallHandler(nil)
+    if let observer { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
+    observer = nil
+  }
+
+  private static func display() -> [String: Bool] {
+    let workspace = NSWorkspace.shared
+    return [
+      "reduceMotion": workspace.accessibilityDisplayShouldReduceMotion,
+      "increaseContrast": workspace.accessibilityDisplayShouldIncreaseContrast,
+    ]
   }
 }
 
@@ -72,6 +109,7 @@ final class WindowMaterialHost {
   private var enabled = false
   private var channel: FlutterMethodChannel?
   private var accent: SystemAccentChannel?
+  private var display: AccessibilityDisplayChannel?
   private var accessibilityObserver: NSObjectProtocol?
 
   init(controller: FlutterViewController, role: Role) {
@@ -88,6 +126,7 @@ final class WindowMaterialHost {
       name: windowMaterialChannel, binaryMessenger: controller.engine.binaryMessenger)
     self.channel = channel
     accent = SystemAccentChannel(messenger: controller.engine.binaryMessenger)
+    display = AccessibilityDisplayChannel(messenger: controller.engine.binaryMessenger)
     channel.setMethodCallHandler { [weak self] call, result in
       guard let self else {
         result(FlutterMethodNotImplemented)
@@ -127,6 +166,8 @@ final class WindowMaterialHost {
     channel = nil
     accent?.detach()
     accent = nil
+    display?.detach()
+    display = nil
     if let accessibilityObserver {
       NSWorkspace.shared.notificationCenter.removeObserver(accessibilityObserver)
     }

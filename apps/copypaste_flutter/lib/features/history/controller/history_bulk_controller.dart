@@ -75,6 +75,22 @@ class HistoryBulkController {
     _scope.notify();
   }
 
+  /// Whether every clip the list shows is selected.
+  bool get allSelected =>
+      _bulkSelectedIds.containsAll(_history.window.visibleVisitedIds);
+
+  /// Selects every clip the list shows; collapsed sections stay out.
+  void selectAll() {
+    if (!_isBulkSelecting ||
+        _isBulkMutating ||
+        isBulkDragSelecting ||
+        allSelected) {
+      return;
+    }
+    _bulkSelectedIds.addAll(_history.window.visibleVisitedIds);
+    _scope.notify();
+  }
+
   void toggleBulkSelection(String id) {
     if (!_isBulkSelecting ||
         _isBulkMutating ||
@@ -182,8 +198,22 @@ class HistoryBulkController {
     _scope.notify();
   }
 
-  Future<bool> deleteBulkSelection() =>
-      _mutateBulkSelection(_HistoryBulkMutation.delete);
+  /// [undoable] hides the selection and deletes it once the view's Undo
+  /// offer ends, where a view makes one.
+  Future<bool> deleteBulkSelection({bool undoable = false}) async {
+    if (!undoable ||
+        !_history.deletions.available ||
+        !_isBulkSelecting ||
+        _isBulkMutating ||
+        isBulkDragSelecting ||
+        _bulkSelectedIds.isEmpty) {
+      return _mutateBulkSelection(_HistoryBulkMutation.delete);
+    }
+    final ids = List<String>.of(_bulkSelectedIds);
+    if (await _history.deletions.delete(ids) == null) return false;
+    endBulkSelection();
+    return true;
+  }
 
   Future<bool> setBulkPinned(bool pinned) => _mutateBulkSelection(
     pinned ? _HistoryBulkMutation.pin : _HistoryBulkMutation.unpin,

@@ -51,6 +51,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonClear => '清除';
 
   @override
+  String get commonUndo => '撤销';
+
+  @override
   String get commonPin => '置顶';
 
   @override
@@ -58,6 +61,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get commonChoose => '选择';
+
+  @override
+  String get commonListSeparator => '、';
+
+  @override
+  String get commonDetailSeparator => ' · ';
 
   @override
   String get settingsLanguageTitle => '语言';
@@ -379,7 +388,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickPasteClearHistoryTitle => '清除历史记录？';
 
   @override
-  String get quickPasteClearHistoryMessage => '已置顶的剪贴项将保留在历史记录中。';
+  String get quickPasteClearHistoryMessage => '已置顶的剪贴项会保留。已配对的设备上也会清除。';
 
   @override
   String get quickPasteClearHistoryFailed => '无法删除历史记录。';
@@ -845,6 +854,24 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsSectionTransforms => '文本转换';
+
+  @override
+  String get settingsGroupApp => '应用';
+
+  @override
+  String get settingsGroupCapture => '捕获';
+
+  @override
+  String get settingsGroupPasting => '粘贴';
+
+  @override
+  String get settingsGroupSyncAndData => '同步与数据';
+
+  @override
+  String get settingsGroupExtensions => '扩展';
+
+  @override
+  String get settingsGroupSupport => '支持';
 
   @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
@@ -1574,6 +1601,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsRestoreDialogMessage => '备份将替换此设备上的历史记录。设置会保留。';
 
   @override
+  String get settingsClearHistoryTitle => '清除历史记录';
+
+  @override
+  String get settingsClearHistoryDescription => '删除所有未置顶的剪贴项。';
+
+  @override
   String get settingsRestoreFailed => '无法恢复备份。';
 
   @override
@@ -2191,6 +2224,21 @@ class AppLocalizationsZh extends AppLocalizations {
       '在 Quick Paste 中显示 Paste Queue。';
 
   @override
+  String get settingsQuickPastePlacementTitle => '打开位置';
+
+  @override
+  String get settingsQuickPastePlacementDescription => 'Quick Paste 的显示位置。';
+
+  @override
+  String get settingsQuickPastePlacementCaret => '文本光标';
+
+  @override
+  String get settingsQuickPastePlacementPointer => '鼠标指针';
+
+  @override
+  String get settingsQuickPastePlacementCenter => '屏幕中央';
+
+  @override
   String get settingsAccessibilityRequiredTitle => '需要辅助功能权限';
 
   @override
@@ -2314,6 +2362,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => '信息更新时间';
+
+  @override
+  String get devicesDetailAdvanced => '高级';
 
   @override
   String get devicesValueUnavailable => '不可用';
@@ -3138,10 +3189,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyUnavailableTitle => '历史记录不可用';
 
   @override
-  String get historyEmptyTitle => '未找到剪贴项';
+  String get historyEmptyTitle => '还没有剪贴项';
 
   @override
-  String get historyEmptyMessage => '捕获的剪贴项和匹配的历史记录将显示在这里。';
+  String get historyEmptyMessage => '复制任何内容，它都会显示在这里。';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return '复制任意内容，然后按 $shortcut 粘贴。';
+  }
+
+  @override
+  String get historyEmptyAndroid => '复制任意内容，或分享到 CopyPaste。';
 
   @override
   String historySearchNoMatchesTitle(String query) {
@@ -3404,10 +3463,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyDeleteClipTitle => '删除此剪贴项？';
 
   @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已删除 $count 个剪贴项',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices => '也会从已配对的设备中删除。';
+
+  @override
   String get historyBulkTagTooltip => '为所选的已置顶剪贴项添加标签';
 
   @override
   String get historyBulkExit => '退出选择';
+
+  @override
+  String get historyBulkSelectAll => '全选';
 
   @override
   String get historyBulkPin => '置顶所选项';
@@ -3581,6 +3656,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => '在任何应用中';
 
   @override
+  String get onboardingTrustLine => '加密存储。机密内容会被隐藏。可在“隐私”中排除应用。';
+
+  @override
+  String get onboardingStartAtLoginDescription => '登录后立即开始捕获你复制的内容。';
+
+  @override
   String get onboardingStartAtLoginEnableFailed => '无法启用“登录时启动”。你可以跳过此项继续。';
 
   @override
@@ -3596,7 +3677,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingAutoPasteEnabled => '已启用自动粘贴';
 
   @override
-  String get onboardingAutoPasteOptional => '可选，用于自动粘贴';
+  String get onboardingAutoPasteOptional => '可选。粘贴到你之前使用的应用中。';
 
   @override
   String get sharedPasteAccessTitle => '从其他 App 粘贴';
@@ -4666,7 +4747,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return '最近跳过 ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '最近跳过 ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4818,7 +4904,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return '步骤：$count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个步骤',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5355,6 +5446,57 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickPasteUnlockSecrets => '解锁机密剪贴项';
 
   @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '第 $position 项，共 $count 项，$kind，$preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '第 $position 项，共 $count 项，来自 $app 的$kind，$preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个结果',
+      zero: '没有结果',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '超过 $count 个结果',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility => '辅助功能权限已关闭，Enter 仅复制';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard => '键盘控制已关闭，Enter 仅复制';
+
+  @override
+  String get quickPasteEnableAutoPaste => '启用自动粘贴';
+
+  @override
   String quickPastePastingWith(String name) {
     return '粘贴时使用：$name';
   }
@@ -5369,9 +5511,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get quickPasteDefaultSkippedMessage => '已改用原始内容。';
-
-  @override
-  String get quickPastePasteManually => '请手动粘贴。';
 
   @override
   String get rulesLoadFailed => '无法加载内容规则。';
@@ -6405,6 +6544,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get diagnosticsLogLevelDescription => '此设备记录的详细程度。';
 
   @override
+  String get diagnosticsRecentProblemsTitle => '最近的问题';
+
+  @override
+  String get diagnosticsRecentProblemsDescription => 'CopyPaste 启动以来的失败，最新的在前。';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty => 'CopyPaste 启动以来没有问题';
+
+  @override
   String get diagnosticsTooLargeTitle => '过大未保存的复制';
 
   @override
@@ -6691,6 +6839,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDownloadUpdatesDescription => '预先下载并验证更新，以便立即安装。';
 
   @override
+  String get settingsWhatsNewTitle => '新功能';
+
+  @override
+  String get settingsWhatsNewDescription => '此版本的发行说明';
+
+  @override
+  String get settingsDocumentationTitle => '文档';
+
+  @override
+  String get settingsDocumentationDescription => '指南和常见问题解答';
+
+  @override
+  String get settingsReportProblemTitle => '报告问题';
+
+  @override
+  String get settingsReportProblemDescription => '打开预填的 GitHub 问题；由你决定添加哪些内容';
+
+  @override
+  String get settingsOpenPageAction => '打开';
+
+  @override
+  String get settingsReportProblemAction => '报告';
+
+  @override
+  String get settingsHelpKeywords =>
+      '帮助 反馈 错误 更新日志 help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed => '无法在浏览器中打开该页面。';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available 已下载，可以安装。';
   }
@@ -6821,6 +7000,48 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsSectionShortcutsSummary => '全局键盘快捷键。可以关闭不用的快捷键。';
+
+  @override
+  String get shortcutsTitle => '键盘快捷键';
+
+  @override
+  String get shortcutsSettingDescription => '在一个列表中查看所有应用快捷键';
+
+  @override
+  String get shortcutsShowAction => '显示';
+
+  @override
+  String get shortcutsRefresh => '刷新';
+
+  @override
+  String get shortcutsCloseOverlay => '关闭面板或页面';
+
+  @override
+  String get shortcutsFullScreen => '全屏';
+
+  @override
+  String get shortcutsCloseWindow => '关闭窗口';
+
+  @override
+  String get shortcutsMoveSelection => '上一个或下一个剪贴项';
+
+  @override
+  String get shortcutsFirstLast => '第一个或最后一个剪贴项';
+
+  @override
+  String get shortcutsPage => '上一页或下一页';
+
+  @override
+  String get shortcutsSelectAll => '全选';
+
+  @override
+  String get shortcutsInvertPaste => '复制而不粘贴，或反之';
+
+  @override
+  String get shortcutsPickClip => '粘贴第 1 至 9 个剪贴项';
+
+  @override
+  String get shortcutsNextTab => '下一个或上一个标签页';
 
   @override
   String get settingsShortcutEnabledLabel => '关闭此快捷键';

@@ -133,4 +133,51 @@ void main() {
     expect(activations, 1);
     expect(find.text('Hint'), findsNothing);
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('keyboard focus opens the tooltip and Escape closes it', (
+    tester,
+  ) async {
+    await pumpTooltip(
+      tester,
+      Button.primary(onPressed: () {}, child: const Text('Anchor')),
+    );
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await tester.pump();
+    expect(focusInside(tester, find.byType(AppTooltip)), isTrue);
+    expect(find.text('Hint'), findsNothing);
+
+    await rest(tester);
+    expect(find.text('Hint'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('Hint'), findsNothing);
+    expect(focusInside(tester, find.byType(AppTooltip)), isTrue);
+
+    // Leaving and coming back by keyboard shows it again; blur closes it.
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+    await rest(tester);
+    expect(find.text('Hint'), findsOneWidget);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    expect(find.text('Hint'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
+
+  testWidgets('the pointer can move onto an open tooltip', (tester) async {
+    await pumpTooltip(tester, const Text('Anchor'));
+    final pointer = await addMouse(tester);
+    await pointer.moveTo(tester.getCenter(find.text('Anchor')));
+    await rest(tester);
+    expect(find.text('Hint'), findsOneWidget);
+
+    await pointer.moveTo(tester.getCenter(find.text('Hint')));
+    await tester.pumpAndSettle();
+    expect(find.text('Hint'), findsOneWidget);
+
+    await pointer.moveTo(Offset.zero);
+    await tester.pumpAndSettle();
+    expect(find.text('Hint'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 }

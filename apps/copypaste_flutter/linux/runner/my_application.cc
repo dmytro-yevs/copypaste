@@ -95,6 +95,10 @@ void set_quick_paste_context(MyApplication* self, const gchar* argument) {
     g_object_set_data_full(
         G_OBJECT(self), "copypaste-presentation-id",
         g_strdup(argument + strlen("--copypaste-presentation-id=")), g_free);
+  } else if (g_str_has_prefix(argument, "--copypaste-placement=")) {
+    g_object_set_data_full(G_OBJECT(self), "copypaste-placement",
+                           g_strdup(argument + strlen("--copypaste-placement=")),
+                           g_free);
   } else if (g_str_has_prefix(argument, "--copypaste-x11-window=")) {
     g_object_set_data_full(G_OBJECT(self), "copypaste-x11-window",
                            g_strdup(argument + strlen("--copypaste-x11-window=")),
@@ -125,10 +129,16 @@ void set_quick_paste_context(MyApplication* self, const gchar* argument) {
 
 void first_frame_cb(MyApplication* self, FlView* view) {
   GtkWidget* window = gtk_widget_get_toplevel(GTK_WIDGET(view));
+  if (self->quick_paste) {
+    place_linux_quick_paste_window(
+        GTK_WINDOW(window),
+        linux_quick_paste_placement(static_cast<const gchar*>(
+            g_object_get_data(G_OBJECT(self), "copypaste-placement"))));
+  }
   gtk_widget_show(window);
   if (self->quick_paste) {
-    // Preserve the compositor's initial monitor/position. Clamp only the size
-    // after the surface exists; inspector changes can clamp its current frame.
+    // Clamp only the size after the surface exists; inspector changes can
+    // clamp its current frame.
     resize_linux_quick_paste_window(GTK_WINDOW(window), false, false);
 #if defined(GDK_WINDOWING_X11)
     if (!self->x11_activation_time_invalid &&

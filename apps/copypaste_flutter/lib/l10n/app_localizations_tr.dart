@@ -51,6 +51,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get commonClear => 'Temizle';
 
   @override
+  String get commonUndo => 'Geri al';
+
+  @override
   String get commonPin => 'Sabitle';
 
   @override
@@ -58,6 +61,12 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get commonChoose => 'Seç';
+
+  @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
 
   @override
   String get settingsLanguageTitle => 'Dil';
@@ -436,7 +445,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Sabitlenmiş öğeler geçmişinizde kalır.';
+      'Sabitlenmiş öğeler kalır. Eşlenmiş cihazlarda da temizlenir.';
 
   @override
   String get quickPasteClearHistoryFailed => 'Geçmiş silinemedi.';
@@ -938,6 +947,24 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get settingsSectionTransforms => 'Metin dönüşümleri';
+
+  @override
+  String get settingsGroupApp => 'Uygulama';
+
+  @override
+  String get settingsGroupCapture => 'Yakalama';
+
+  @override
+  String get settingsGroupPasting => 'Yapıştırma';
+
+  @override
+  String get settingsGroupSyncAndData => 'Senkronizasyon ve veriler';
+
+  @override
+  String get settingsGroupExtensions => 'Uzantılar';
+
+  @override
+  String get settingsGroupSupport => 'Destek';
 
   @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
@@ -1730,6 +1757,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yedek, bu cihazın geçmişinin yerini alır. Ayarlar korunur.';
 
   @override
+  String get settingsClearHistoryTitle => 'Geçmişi temizle';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Sabitlenmemiş tüm öğeleri siler.';
+
+  @override
   String get settingsRestoreFailed => 'Yedek geri yüklenemedi.';
 
   @override
@@ -2407,6 +2441,22 @@ class AppLocalizationsTr extends AppLocalizations {
       'Paste Queue\'yu Quick Paste\'te gösterir.';
 
   @override
+  String get settingsQuickPastePlacementTitle => 'Açılma konumu';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Quick Paste\'in açılacağı yer.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => 'Metin imleci';
+
+  @override
+  String get settingsQuickPastePlacementPointer => 'Fare imleci';
+
+  @override
+  String get settingsQuickPastePlacementCenter => 'Ekranın ortası';
+
+  @override
   String get settingsAccessibilityRequiredTitle =>
       'Erişilebilirlik izni gerekli';
 
@@ -2534,6 +2584,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => 'Profil güncellenme zamanı';
+
+  @override
+  String get devicesDetailAdvanced => 'Gelişmiş';
 
   @override
   String get devicesValueUnavailable => 'Kullanılamıyor';
@@ -3426,11 +3479,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historyUnavailableTitle => 'Geçmiş kullanılamıyor';
 
   @override
-  String get historyEmptyTitle => 'Öğe bulunamadı';
+  String get historyEmptyTitle => 'Henüz öğe yok';
 
   @override
-  String get historyEmptyMessage =>
-      'Yakalanan öğeler ve eşleşen geçmiş burada görünür.';
+  String get historyEmptyMessage => 'Kopyaladığınız her şey burada görünür.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return 'Bir şey kopyalayın, yapıştırmak için $shortcut tuşlarına basın.';
+  }
+
+  @override
+  String get historyEmptyAndroid =>
+      'Bir şey kopyalayın veya CopyPaste ile paylaşın.';
 
   @override
   String historySearchNoMatchesTitle(String query) {
@@ -3700,10 +3761,28 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historyDeleteClipTitle => 'Bu öğe silinsin mi?';
 
   @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count öğe silindi',
+      one: 'Öğe silindi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Eşlenmiş cihazlarınızdan da silinir.';
+
+  @override
   String get historyBulkTagTooltip => 'Seçilen sabitlenmiş öğeleri etiketle';
 
   @override
   String get historyBulkExit => 'Seçimden çık';
+
+  @override
+  String get historyBulkSelectAll => 'Tümünü seç';
 
   @override
   String get historyBulkPin => 'Seçilenleri sabitle';
@@ -3889,6 +3968,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => 'Her uygulamadan';
 
   @override
+  String get onboardingTrustLine =>
+      'Şifreli saklanır. Gizli içerik gizlenir. Uygulamaları Gizlilik\'te hariç tutun.';
+
+  @override
+  String get onboardingStartAtLoginDescription =>
+      'Oturum açar açmaz kopyaladıklarınızı yakalar.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'Girişte başlatma etkinleştirilemedi. Bu özellik olmadan devam edebilirsiniz.';
 
@@ -3907,7 +3994,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboardingAutoPasteOptional =>
-      'Otomatik yapıştırma için isteğe bağlı';
+      'İsteğe bağlı. Kullandığınız uygulamaya yapıştırır.';
 
   @override
   String get sharedPasteAccessTitle => 'Diğer uygulamalardan yapıştırma';
@@ -5067,7 +5154,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return 'Son atlananlar ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Son atlananlar ($count)',
+      one: 'Son atlanan ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5224,7 +5317,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'Adımlar: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count adım',
+      one: '$count adım',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5805,6 +5904,59 @@ class AppLocalizationsTr extends AppLocalizations {
   String get quickPasteUnlockSecrets => 'Gizli öğelerin kilidini aç';
 
   @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$position/$count, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$position/$count, $app kaynaklı $kind, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sonuç',
+      zero: 'Sonuç yok',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sonuçtan fazla',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      'Erişilebilirlik izni kapalı, Enter yalnızca kopyalar';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard =>
+      'Klavye denetimi kapalı, Enter yalnızca kopyalar';
+
+  @override
+  String get quickPasteEnableAutoPaste => 'Otomatik yapıştırmayı aç';
+
+  @override
   String quickPastePastingWith(String name) {
     return 'Şununla yapıştırılıyor: $name';
   }
@@ -5820,9 +5972,6 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get quickPasteDefaultSkippedMessage =>
       'Bunun yerine orijinal kullanıldı.';
-
-  @override
-  String get quickPastePasteManually => 'Elle yapıştırın.';
 
   @override
   String get rulesLoadFailed => 'İçerik kuralları yüklenemedi.';
@@ -6547,7 +6696,7 @@ class AppLocalizationsTr extends AppLocalizations {
       count,
       locale: localeName,
       other: 'Yalnızca son $count öğe denetlendi.',
-      one: 'Yalnızca son $count öğe denetlendi.',
+      one: 'Yalnızca son öğe denetlendi.',
     );
     return '$_temp0';
   }
@@ -6903,6 +7052,17 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu cihazda ne kadar ayrıntı kaydedileceği.';
 
   @override
+  String get diagnosticsRecentProblemsTitle => 'Son sorunlar';
+
+  @override
+  String get diagnosticsRecentProblemsDescription =>
+      'CopyPaste açıldığından beri hatalar, en yenisi önce.';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty =>
+      'CopyPaste açıldığından beri sorun yok';
+
+  @override
   String get diagnosticsTooLargeTitle =>
       'Kaydedilemeyecek kadar büyük kopyalar';
 
@@ -7218,6 +7378,39 @@ class AppLocalizationsTr extends AppLocalizations {
       'Güncellemeleri önceden indirip doğrular, kurulum hemen başlar.';
 
   @override
+  String get settingsWhatsNewTitle => 'Yenilikler';
+
+  @override
+  String get settingsWhatsNewDescription => 'Bu sürümün sürüm notları';
+
+  @override
+  String get settingsDocumentationTitle => 'Belgeler';
+
+  @override
+  String get settingsDocumentationDescription =>
+      'Kılavuzlar ve sık sorulan soruların yanıtları';
+
+  @override
+  String get settingsReportProblemTitle => 'Sorun bildir';
+
+  @override
+  String get settingsReportProblemDescription =>
+      'Önceden doldurulmuş bir GitHub sorunu açar; ne ekleyeceğinizi siz seçersiniz';
+
+  @override
+  String get settingsOpenPageAction => 'Aç';
+
+  @override
+  String get settingsReportProblemAction => 'Bildir';
+
+  @override
+  String get settingsHelpKeywords =>
+      'yardım geri bildirim hata değişiklikler help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed => 'Sayfa tarayıcıda açılamadı.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available indirildi ve kuruluma hazır.';
   }
@@ -7362,6 +7555,49 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get settingsSectionShortcutsSummary =>
       'Genel klavye kısayolları. Kullanmadıklarınızı kapatın.';
+
+  @override
+  String get shortcutsTitle => 'Klavye kısayolları';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Uygulamanın tüm kısayolları tek listede';
+
+  @override
+  String get shortcutsShowAction => 'Göster';
+
+  @override
+  String get shortcutsRefresh => 'Yenile';
+
+  @override
+  String get shortcutsCloseOverlay => 'Paneli veya sayfayı kapat';
+
+  @override
+  String get shortcutsFullScreen => 'Tam ekran';
+
+  @override
+  String get shortcutsCloseWindow => 'Pencereyi kapat';
+
+  @override
+  String get shortcutsMoveSelection => 'Önceki veya sonraki öğe';
+
+  @override
+  String get shortcutsFirstLast => 'İlk veya son öğe';
+
+  @override
+  String get shortcutsPage => 'Önceki veya sonraki sayfa';
+
+  @override
+  String get shortcutsSelectAll => 'Tümünü seç';
+
+  @override
+  String get shortcutsInvertPaste => 'Yapıştırmak yerine kopyala veya tersi';
+
+  @override
+  String get shortcutsPickClip => '1-9 numaralı öğeyi yapıştır';
+
+  @override
+  String get shortcutsNextTab => 'Sonraki veya önceki sekme';
 
   @override
   String get settingsShortcutEnabledLabel => 'Bu kısayolu kapat';

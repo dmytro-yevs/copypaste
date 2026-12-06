@@ -51,6 +51,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get commonClear => '지우기';
 
   @override
+  String get commonUndo => '실행 취소';
+
+  @override
   String get commonPin => '고정';
 
   @override
@@ -58,6 +61,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get commonChoose => '선택';
+
+  @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
 
   @override
   String get settingsLanguageTitle => '언어';
@@ -401,7 +410,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickPasteClearHistoryTitle => '기록을 지우시겠습니까?';
 
   @override
-  String get quickPasteClearHistoryMessage => '고정된 클립은 기록에 유지됩니다.';
+  String get quickPasteClearHistoryMessage =>
+      '고정된 클립은 유지됩니다. 페어링된 기기에서도 지워집니다.';
 
   @override
   String get quickPasteClearHistoryFailed => '기록을 삭제할 수 없습니다.';
@@ -883,6 +893,24 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsSectionTransforms => '텍스트 변환';
+
+  @override
+  String get settingsGroupApp => '앱';
+
+  @override
+  String get settingsGroupCapture => '수집';
+
+  @override
+  String get settingsGroupPasting => '붙여넣기';
+
+  @override
+  String get settingsGroupSyncAndData => '동기화 및 데이터';
+
+  @override
+  String get settingsGroupExtensions => '확장';
+
+  @override
+  String get settingsGroupSupport => '지원';
 
   @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
@@ -1624,6 +1652,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRestoreDialogMessage => '백업이 이 기기의 기록을 대체합니다. 설정은 유지됩니다.';
 
   @override
+  String get settingsClearHistoryTitle => '기록 지우기';
+
+  @override
+  String get settingsClearHistoryDescription => '고정하지 않은 클립을 모두 삭제합니다.';
+
+  @override
   String get settingsRestoreFailed => '백업을 복원할 수 없습니다.';
 
   @override
@@ -2256,6 +2290,22 @@ class AppLocalizationsKo extends AppLocalizations {
       'Quick Paste에 Paste Queue를 표시합니다.';
 
   @override
+  String get settingsQuickPastePlacementTitle => '여는 위치';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Quick Paste가 나타나는 위치입니다.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => '텍스트 커서';
+
+  @override
+  String get settingsQuickPastePlacementPointer => '마우스 포인터';
+
+  @override
+  String get settingsQuickPastePlacementCenter => '화면 가운데';
+
+  @override
   String get settingsAccessibilityRequiredTitle => '손쉬운 사용 권한 필요';
 
   @override
@@ -2380,6 +2430,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => '프로필 업데이트 시각';
+
+  @override
+  String get devicesDetailAdvanced => '고급';
 
   @override
   String get devicesValueUnavailable => '사용할 수 없음';
@@ -3220,10 +3273,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyUnavailableTitle => '기록을 사용할 수 없음';
 
   @override
-  String get historyEmptyTitle => '클립을 찾을 수 없음';
+  String get historyEmptyTitle => '아직 클립이 없습니다';
 
   @override
-  String get historyEmptyMessage => '수집된 클립과 일치하는 기록이 여기에 표시됩니다.';
+  String get historyEmptyMessage => '복사한 내용이 여기에 표시됩니다.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return '무언가를 복사한 다음 $shortcut을(를) 눌러 붙여넣으세요.';
+  }
+
+  @override
+  String get historyEmptyAndroid => '무언가를 복사하거나 CopyPaste로 공유하세요.';
 
   @override
   String historySearchNoMatchesTitle(String query) {
@@ -3488,10 +3549,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyDeleteClipTitle => '이 클립을 삭제하시겠습니까?';
 
   @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '클립 $count개를 삭제함',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices => '페어링된 기기에서도 삭제됩니다.';
+
+  @override
   String get historyBulkTagTooltip => '선택한 고정 클립에 태그 지정';
 
   @override
   String get historyBulkExit => '선택 종료';
+
+  @override
+  String get historyBulkSelectAll => '모두 선택';
 
   @override
   String get historyBulkPin => '선택 항목 고정';
@@ -3666,6 +3743,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => '모든 앱에서';
 
   @override
+  String get onboardingTrustLine =>
+      '암호화하여 저장합니다. 비밀은 숨겨집니다. 개인정보 보호에서 앱을 제외하세요.';
+
+  @override
+  String get onboardingStartAtLoginDescription => '로그인하자마자 복사한 내용을 수집합니다.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       '로그인 시 시작을 켤 수 없습니다. 이 기능 없이 계속할 수 있습니다.';
 
@@ -3683,7 +3767,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboardingAutoPasteEnabled => '자동 붙여넣기 켜짐';
 
   @override
-  String get onboardingAutoPasteOptional => '자동 붙여넣기용 선택 사항';
+  String get onboardingAutoPasteOptional => '선택 사항. 사용하던 앱에 붙여 넣습니다.';
 
   @override
   String get sharedPasteAccessTitle => '다른 앱에서 붙여넣기';
@@ -4787,7 +4871,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return '최근 건너뜀 ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '최근 건너뜀 ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4940,7 +5029,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return '단계: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count단계',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5488,6 +5582,58 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickPasteUnlockSecrets => '비밀 클립 잠금 해제';
 
   @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$count개 중 $position번째, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$count개 중 $position번째, $app의 $kind, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '결과 $count개',
+      zero: '결과 없음',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '결과 $count개 이상',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      '손쉬운 사용 권한이 꺼져 있어 Enter는 복사만 합니다';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard => '키보드 제어가 꺼져 있어 Enter는 복사만 합니다';
+
+  @override
+  String get quickPasteEnableAutoPaste => '자동 붙여넣기 켜기';
+
+  @override
   String quickPastePastingWith(String name) {
     return '붙여넣기 변환: $name';
   }
@@ -5502,9 +5648,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get quickPasteDefaultSkippedMessage => '대신 원본을 사용했습니다.';
-
-  @override
-  String get quickPastePasteManually => '직접 붙여넣으세요.';
 
   @override
   String get rulesLoadFailed => '콘텐츠 규칙을 불러올 수 없습니다.';
@@ -6549,6 +6692,16 @@ class AppLocalizationsKo extends AppLocalizations {
   String get diagnosticsLogLevelDescription => '이 기기에서 기록하는 세부 정보의 양입니다.';
 
   @override
+  String get diagnosticsRecentProblemsTitle => '최근 문제';
+
+  @override
+  String get diagnosticsRecentProblemsDescription =>
+      'CopyPaste 시작 이후의 오류(최신순).';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty => 'CopyPaste 시작 이후 문제 없음';
+
+  @override
   String get diagnosticsTooLargeTitle => '너무 커서 저장되지 않은 복사';
 
   @override
@@ -6846,6 +6999,38 @@ class AppLocalizationsKo extends AppLocalizations {
       '업데이트를 미리 받아 검증해 바로 설치할 수 있게 합니다.';
 
   @override
+  String get settingsWhatsNewTitle => '새로운 기능';
+
+  @override
+  String get settingsWhatsNewDescription => '이 버전의 릴리스 노트';
+
+  @override
+  String get settingsDocumentationTitle => '문서';
+
+  @override
+  String get settingsDocumentationDescription => '가이드와 자주 묻는 질문에 대한 답변';
+
+  @override
+  String get settingsReportProblemTitle => '문제 신고';
+
+  @override
+  String get settingsReportProblemDescription =>
+      '미리 채워진 GitHub 이슈를 엽니다. 추가할 내용은 직접 선택합니다';
+
+  @override
+  String get settingsOpenPageAction => '열기';
+
+  @override
+  String get settingsReportProblemAction => '신고';
+
+  @override
+  String get settingsHelpKeywords =>
+      '도움말 피드백 버그 변경사항 help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed => '브라우저에서 페이지를 열 수 없습니다.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available을(를) 다운로드했으며 설치할 수 있습니다.';
   }
@@ -6982,6 +7167,48 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get settingsSectionShortcutsSummary =>
       '전역 키보드 단축키입니다. 사용하지 않는 단축키는 끌 수 있습니다.';
+
+  @override
+  String get shortcutsTitle => '키보드 단축키';
+
+  @override
+  String get shortcutsSettingDescription => '앱의 모든 단축키를 한 목록에서';
+
+  @override
+  String get shortcutsShowAction => '보기';
+
+  @override
+  String get shortcutsRefresh => '새로고침';
+
+  @override
+  String get shortcutsCloseOverlay => '패널 또는 페이지 닫기';
+
+  @override
+  String get shortcutsFullScreen => '전체 화면';
+
+  @override
+  String get shortcutsCloseWindow => '창 닫기';
+
+  @override
+  String get shortcutsMoveSelection => '이전 또는 다음 클립';
+
+  @override
+  String get shortcutsFirstLast => '첫 번째 또는 마지막 클립';
+
+  @override
+  String get shortcutsPage => '이전 또는 다음 페이지';
+
+  @override
+  String get shortcutsSelectAll => '모두 선택';
+
+  @override
+  String get shortcutsInvertPaste => '붙여넣기 대신 복사, 또는 그 반대';
+
+  @override
+  String get shortcutsPickClip => '클립 1~9 붙여넣기';
+
+  @override
+  String get shortcutsNextTab => '다음 또는 이전 탭';
 
   @override
   String get settingsShortcutEnabledLabel => '이 단축키 끄기';

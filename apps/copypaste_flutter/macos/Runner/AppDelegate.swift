@@ -4,6 +4,7 @@ import FlutterMacOS
 @main
 class AppDelegate: FlutterAppDelegate {
   private var pendingPairingURLs: [URL] = []
+  private var menuCommands: MacosMenuCommands?
   /// Set while the launch event is current; Dart reads it to stay hidden.
   private(set) static var launchedAsLoginItem = false
 
@@ -19,12 +20,19 @@ class AppDelegate: FlutterAppDelegate {
     (mainFlutterWindow as? MainFlutterWindow)?.findInHistory()
   }
 
+  @objc func performMenuCommand(_ sender: NSMenuItem) {
+    menuCommands?.perform(sender, mainWindow: mainFlutterWindow)
+  }
+
   override func applicationDidFinishLaunching(_ notification: Notification) {
     let event = NSAppleEventManager.shared().currentAppleEvent
     Self.launchedAsLoginItem =
       event?.eventID == kAEOpenApplication
       && event?.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue
         == keyAELaunchedAsLogInItem
+    if let controller = mainFlutterWindow?.contentViewController as? FlutterViewController {
+      menuCommands = MacosMenuCommands(binaryMessenger: controller.engine.binaryMessenger)
+    }
     // The window starts hidden; a login launch leaves showing it to Dart.
     if !Self.launchedAsLoginItem {
       mainFlutterWindow?.makeKeyAndOrderFront(nil)
@@ -72,5 +80,12 @@ class AppDelegate: FlutterAppDelegate {
 
   override func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     return .terminateNow
+  }
+}
+
+extension AppDelegate: NSMenuItemValidation {
+  func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+    guard menuItem.action == #selector(performMenuCommand(_:)) else { return true }
+    return menuCommands?.validate(menuItem) ?? false
   }
 }

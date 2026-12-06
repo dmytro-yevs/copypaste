@@ -28,6 +28,45 @@ class SettingsNavigationState {
   }
 }
 
+/// The headings settings navigation lists its sections under, in order.
+enum SettingsSectionGroup {
+  app([
+    SettingsSectionId.general,
+    SettingsSectionId.appearance,
+    SettingsSectionId.notifications,
+  ]),
+  capture([
+    SettingsSectionId.clipboard,
+    SettingsSectionId.privacy,
+    SettingsSectionId.rules,
+  ]),
+  pasting([
+    SettingsSectionId.quickPaste,
+    SettingsSectionId.quickAccess,
+    SettingsSectionId.shortcuts,
+    SettingsSectionId.transforms,
+  ]),
+  syncAndData([SettingsSectionId.sync, SettingsSectionId.data]),
+  extensions([SettingsSectionId.modules, SettingsSectionId.module]),
+  support([SettingsSectionId.diagnostics, SettingsSectionId.about]);
+
+  const SettingsSectionGroup(this.sections);
+
+  final List<SettingsSectionId> sections;
+
+  String get label {
+    final strings = AppStrings.current;
+    return switch (this) {
+      SettingsSectionGroup.app => strings.settingsGroupApp,
+      SettingsSectionGroup.capture => strings.settingsGroupCapture,
+      SettingsSectionGroup.pasting => strings.settingsGroupPasting,
+      SettingsSectionGroup.syncAndData => strings.settingsGroupSyncAndData,
+      SettingsSectionGroup.extensions => strings.settingsGroupExtensions,
+      SettingsSectionGroup.support => strings.settingsGroupSupport,
+    };
+  }
+}
+
 enum SettingsSectionId {
   general(slug: 'general', icon: LucideIcons.settings),
   appearance(slug: 'appearance', icon: LucideIcons.palette),

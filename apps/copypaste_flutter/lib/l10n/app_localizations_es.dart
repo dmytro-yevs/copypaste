@@ -51,6 +51,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonClear => 'Borrar';
 
   @override
+  String get commonUndo => 'Deshacer';
+
+  @override
   String get commonPin => 'Fijar';
 
   @override
@@ -58,6 +61,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get commonChoose => 'Elegir';
+
+  @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
 
   @override
   String get settingsLanguageTitle => 'Idioma';
@@ -445,7 +454,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Los recortes fijados se mantendrán en el historial.';
+      'Los recortes fijados se mantienen. También se borra en los dispositivos vinculados.';
 
   @override
   String get quickPasteClearHistoryFailed =>
@@ -962,6 +971,24 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsSectionTransforms => 'Transformaciones de texto';
+
+  @override
+  String get settingsGroupApp => 'Aplicación';
+
+  @override
+  String get settingsGroupCapture => 'Captura';
+
+  @override
+  String get settingsGroupPasting => 'Pegado';
+
+  @override
+  String get settingsGroupSyncAndData => 'Sincronización y datos';
+
+  @override
+  String get settingsGroupExtensions => 'Extensiones';
+
+  @override
+  String get settingsGroupSupport => 'Soporte';
 
   @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
@@ -1756,6 +1783,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'La copia de seguridad reemplaza el historial de este dispositivo. Los ajustes se conservan.';
 
   @override
+  String get settingsClearHistoryTitle => 'Borrar historial';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Elimina todos los recortes no fijados.';
+
+  @override
   String get settingsRestoreFailed =>
       'No se pudo restaurar la copia de seguridad.';
 
@@ -2445,6 +2479,22 @@ class AppLocalizationsEs extends AppLocalizations {
       'Muestra Paste Queue en Quick Paste.';
 
   @override
+  String get settingsQuickPastePlacementTitle => 'Abrir en';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Dónde aparece Quick Paste.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => 'Cursor de texto';
+
+  @override
+  String get settingsQuickPastePlacementPointer => 'Puntero del ratón';
+
+  @override
+  String get settingsQuickPastePlacementCenter => 'Centro de la pantalla';
+
+  @override
   String get settingsAccessibilityRequiredTitle => 'Se requiere Accesibilidad';
 
   @override
@@ -2575,6 +2625,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => 'Perfil actualizado';
+
+  @override
+  String get devicesDetailAdvanced => 'Avanzado';
 
   @override
   String get devicesValueUnavailable => 'No disponible';
@@ -3505,11 +3558,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get historyUnavailableTitle => 'El historial no está disponible';
 
   @override
-  String get historyEmptyTitle => 'No se encontraron recortes';
+  String get historyEmptyTitle => 'Aún no hay recortes';
 
   @override
-  String get historyEmptyMessage =>
-      'Aquí aparecen los recortes capturados y el historial que coincide.';
+  String get historyEmptyMessage => 'Copia cualquier cosa y aparecerá aquí.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return 'Copia algo y pulsa $shortcut para pegarlo.';
+  }
+
+  @override
+  String get historyEmptyAndroid => 'Copia algo o compártelo con CopyPaste.';
 
   @override
   String historySearchNoMatchesTitle(String query) {
@@ -3783,11 +3843,29 @@ class AppLocalizationsEs extends AppLocalizations {
   String get historyDeleteClipTitle => '¿Eliminar este recorte?';
 
   @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recortes eliminados',
+      one: 'Recorte eliminado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'También se elimina en tus dispositivos vinculados.';
+
+  @override
   String get historyBulkTagTooltip =>
       'Etiquetar los recortes fijados seleccionados';
 
   @override
   String get historyBulkExit => 'Salir de la selección';
+
+  @override
+  String get historyBulkSelectAll => 'Seleccionar todo';
 
   @override
   String get historyBulkPin => 'Fijar seleccionados';
@@ -3976,6 +4054,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => 'Desde cualquier app';
 
   @override
+  String get onboardingTrustLine =>
+      'Se guarda cifrado. Los secretos se ocultan. Excluye apps en Privacidad.';
+
+  @override
+  String get onboardingStartAtLoginDescription =>
+      'Captura lo que copias desde que inicias sesión.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'No se pudo activar la opción Abrir al iniciar sesión. Puedes continuar sin ella.';
 
@@ -3994,7 +4080,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get onboardingAutoPasteOptional =>
-      'Opcional para el pegado automático';
+      'Opcional. Pega en la app que estabas usando.';
 
   @override
   String get sharedPasteAccessTitle => 'Pegar desde otras apps';
@@ -5186,7 +5272,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return 'Omitidos recientemente ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Omitidos recientemente ($count)',
+      many: 'Omitidos recientemente ($count)',
+      one: 'Omitido recientemente ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5343,7 +5436,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'Pasos: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pasos',
+      many: '$count pasos',
+      one: '$count paso',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5941,6 +6041,61 @@ class AppLocalizationsEs extends AppLocalizations {
   String get quickPasteUnlockSecrets => 'Desbloquear recortes secretos';
 
   @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$position de $count, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$position de $count, $kind de $app, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count resultados',
+      one: '1 resultado',
+      zero: 'Sin resultados',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Más de $count resultados',
+      one: 'Más de 1 resultado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      'Accesibilidad desactivada: Intro solo copia';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard =>
+      'Control del teclado desactivado: Intro solo copia';
+
+  @override
+  String get quickPasteEnableAutoPaste => 'Activar pegado automático';
+
+  @override
   String quickPastePastingWith(String name) {
     return 'Pegando con: $name';
   }
@@ -5957,9 +6112,6 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get quickPasteDefaultSkippedMessage =>
       'Se usó el original en su lugar.';
-
-  @override
-  String get quickPastePasteManually => 'Pégalo manualmente.';
 
   @override
   String get rulesLoadFailed =>
@@ -7063,6 +7215,17 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cuánto detalle se registra en este dispositivo.';
 
   @override
+  String get diagnosticsRecentProblemsTitle => 'Problemas recientes';
+
+  @override
+  String get diagnosticsRecentProblemsDescription =>
+      'Fallos desde que se inició CopyPaste, recientes primero.';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty =>
+      'Sin problemas desde que se inició CopyPaste';
+
+  @override
   String get diagnosticsTooLargeTitle => 'Copias demasiado grandes';
 
   @override
@@ -7388,6 +7551,40 @@ class AppLocalizationsEs extends AppLocalizations {
       'Descarga y verifica las actualizaciones por adelantado para instalarlas al instante.';
 
   @override
+  String get settingsWhatsNewTitle => 'Novedades';
+
+  @override
+  String get settingsWhatsNewDescription => 'Notas de esta versión';
+
+  @override
+  String get settingsDocumentationTitle => 'Documentación';
+
+  @override
+  String get settingsDocumentationDescription =>
+      'Guías y respuestas a preguntas frecuentes';
+
+  @override
+  String get settingsReportProblemTitle => 'Informar de un problema';
+
+  @override
+  String get settingsReportProblemDescription =>
+      'Abre una incidencia de GitHub ya rellenada; tú decides qué añadir';
+
+  @override
+  String get settingsOpenPageAction => 'Abrir';
+
+  @override
+  String get settingsReportProblemAction => 'Informar';
+
+  @override
+  String get settingsHelpKeywords =>
+      'ayuda comentarios error cambios help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed =>
+      'No se pudo abrir la página en el navegador.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available está descargado y listo para instalar.';
   }
@@ -7532,6 +7729,49 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsSectionShortcutsSummary =>
       'Atajos de teclado globales. Desactiva los que no uses.';
+
+  @override
+  String get shortcutsTitle => 'Atajos de teclado';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Todos los atajos de la app en una lista';
+
+  @override
+  String get shortcutsShowAction => 'Mostrar';
+
+  @override
+  String get shortcutsRefresh => 'Actualizar';
+
+  @override
+  String get shortcutsCloseOverlay => 'Cerrar panel o página';
+
+  @override
+  String get shortcutsFullScreen => 'Pantalla completa';
+
+  @override
+  String get shortcutsCloseWindow => 'Cerrar ventana';
+
+  @override
+  String get shortcutsMoveSelection => 'Recorte anterior o siguiente';
+
+  @override
+  String get shortcutsFirstLast => 'Primer o último recorte';
+
+  @override
+  String get shortcutsPage => 'Página anterior o siguiente';
+
+  @override
+  String get shortcutsSelectAll => 'Seleccionar todo';
+
+  @override
+  String get shortcutsInvertPaste => 'Copiar en vez de pegar, o al revés';
+
+  @override
+  String get shortcutsPickClip => 'Pegar el recorte 1 a 9';
+
+  @override
+  String get shortcutsNextTab => 'Pestaña siguiente o anterior';
 
   @override
   String get settingsShortcutEnabledLabel => 'Desactivar este atajo';

@@ -326,12 +326,12 @@ class DevicesList extends StatelessWidget {
     required bool selected,
     required VoidCallback? onPressed,
   }) {
-    final colors = Theme.of(context).colorScheme;
+    final fill = AppTheme.borderFill(context);
     final style = selected
         ? const ButtonStyle.card().withBackgroundColor(
-            color: colors.border,
-            hoverColor: colors.border,
-            focusColor: colors.border,
+            color: fill,
+            hoverColor: fill,
+            focusColor: fill,
           )
         : const ButtonStyle.card();
     return Semantics(

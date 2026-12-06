@@ -649,10 +649,10 @@ class _SkipLogDialog extends StatelessWidget {
                         children: [
                           Text(l10n.ruleName(event.ruleName)).small(),
                           Text(
-                            [
+                            l10n.joinDetails([
                               event.sourceAppName ?? l10n.rulesUnknownApp,
                               formatSystemRecentTime(context, event.at),
-                            ].join(' · '),
+                            ]),
                           ).xSmall().muted(),
                         ],
                       ),

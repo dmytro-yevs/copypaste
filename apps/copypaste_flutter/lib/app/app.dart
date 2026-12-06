@@ -21,6 +21,7 @@ import '../features/history/controller/history_controller.dart';
 import '../features/history/view/history_screen.dart';
 import '../features/settings/controller/quick_paste_settings_controller.dart';
 import '../features/settings/controller/settings_controller.dart';
+import '../features/settings/controller/settings_navigation_state.dart';
 import '../features/settings/controller/launch_at_login_controller.dart';
 import '../features/settings/controller/storage_maintenance_controller.dart';
 import 'device_preferences.dart';
@@ -66,6 +67,7 @@ class CopyPasteApp extends StatelessWidget {
     this.onRetryRuntime,
     this.onOpenAndroidCaptureSetup,
     this.onShowWelcomeTour,
+    this.onOpenQuickPaste,
     this.navigatorKey,
     this.language,
   });
@@ -102,6 +104,9 @@ class CopyPasteApp extends StatelessWidget {
 
   /// Starts the first-run tour again; null where there is no onboarding.
   final Future<void> Function()? onShowWelcomeTour;
+
+  /// Opens Quick Paste, for the menu bar; null where there is none.
+  final Future<void> Function()? onOpenQuickPaste;
   final GlobalKey<NavigatorState>? navigatorKey;
   final AppLanguageController? language;
 
@@ -175,6 +180,12 @@ class CopyPasteApp extends StatelessWidget {
                 onQuit: desktopWindow?.quit,
                 onToggleFullScreen: desktopWindow?.toggleFullScreen,
                 onExitFullScreen: desktopWindow?.exitFullScreen,
+                onShowKeyboardShortcuts: () => unawaited(
+                  showKeyboardShortcuts(
+                    context,
+                    quickPaste: quickPasteShortcutKeys(quickPasteSettings),
+                  ),
+                ),
                 onRefresh: historyController == null
                     ? null
                     : () {
@@ -240,6 +251,12 @@ class CopyPasteApp extends StatelessWidget {
                       : HistoryScreen(
                           controller: historyController!,
                           findRequests: navigation.historyFindRequests,
+                          onOpenTransforms: features == null
+                              ? null
+                              : () => features!.openSettings(
+                                  SettingsSectionId.transforms,
+                                ),
+                          quickPasteShortcut: features?.quickPasteShortcut,
                           onDrawerVisibilityChanged:
                               navigation.handleDrawerVisibilityChanged,
                         ),
@@ -276,6 +293,8 @@ class CopyPasteApp extends StatelessWidget {
                           moduleServices: features?.moduleServices,
                           storage: storage,
                           devicePreferences: devicePreferences,
+                          onClearHistory:
+                              historyController?.mutations.deleteAll,
                           appearance: appearance,
                           windowMaterial: windowMaterial,
                         ),
@@ -292,7 +311,16 @@ class CopyPasteApp extends StatelessWidget {
                       title: (context) => context.l10n.captureTooLargeTitle,
                       child: shell,
                     );
-              if (desktopWindow == null) return notified;
+              final commands = AppMenuCommands(
+                navigation: navigation,
+                history: historyController,
+                settings: settingsController,
+                quickPaste: quickPasteSettings,
+                onOpenQuickPaste: onOpenQuickPaste,
+                child: notified,
+              );
+
+              if (desktopWindow == null) return commands;
               return ValueListenableBuilder<DesktopWindowSetupIssue?>(
                 valueListenable: desktopWindow!.setupIssue,
                 builder: (context, issue, child) {
@@ -342,7 +370,7 @@ class CopyPasteApp extends StatelessWidget {
                   showInitial: true,
                   actionLabel: (context) => context.l10n.commonTryAgain,
                   onAction: () => unawaited(desktopWindow!.retry()),
-                  child: notified,
+                  child: commands,
                 ),
               );
             }

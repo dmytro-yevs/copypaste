@@ -115,6 +115,31 @@ TEST(QuickPasteTrayGeometry, ShortSecondaryMonitorConstrainsExpandedInspector) {
   EXPECT_EQ(frame.top, 0);
   EXPECT_EQ(frame.bottom, 468);
 }
+TEST(QuickPasteCaretGeometry, OpensBelowTheCaretOrAboveItNearTheBottom) {
+  const RECT work{0, 0, 1920, 1040};
+  const auto below = QuickPasteCaretFrame(RECT{300, 100, 301, 118}, work, 448, 800, 8, 320);
+  EXPECT_EQ(below.left, 300);
+  EXPECT_EQ(below.top, 126);
+  EXPECT_EQ(below.bottom - below.top, 800);
+  const auto above = QuickPasteCaretFrame(RECT{1800, 960, 1801, 978}, work, 448, 800, 8, 320);
+  EXPECT_EQ(above.right, 1920);
+  EXPECT_EQ(above.bottom, 952);
+  EXPECT_EQ(above.bottom - above.top, 800);
+}
+TEST_F(QuickPastePresentation, CaretPlacementOpensAtThePointerWithoutACaret) {
+  EXPECT_TRUE(PresentQuickPaste(window, api, [] {}, [] { return true; }, {}, false,
+                                std::nullopt, true, QuickPastePlacement::kCaret));
+  EXPECT_EQ(calls.front(), "cursor");
+  EXPECT_EQ(presentation_frame.left, 100);
+  calls.clear();
+  position_count = 0;
+  EXPECT_TRUE(PresentQuickPaste(window, api, [] {}, [] { return true; }, {}, false,
+                                std::nullopt, true, QuickPastePlacement::kCaret,
+                                RECT{400, 200, 401, 218}));
+  EXPECT_EQ(std::count(calls.begin(), calls.end(), std::string("cursor")), 0);
+  EXPECT_EQ(presentation_frame.left, 400);
+  EXPECT_EQ(presentation_frame.top, 226);
+}
 TEST(QuickPasteTrayGeometry, ScaledDimensionsRemainBoundedAboveTheTaskbar) {
   const auto frame = QuickPasteTrayFrame(RECT{3600, 2112, 3648, 2160}, RECT{0, 0, 3840, 2112}, 896, 1200, 16);
   EXPECT_EQ(frame.right, 3648);

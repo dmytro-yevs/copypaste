@@ -13,6 +13,9 @@ import 'app_motion.dart';
 /// whole window redrawing. A tooltip closes as soon as the pointer leaves its
 /// anchor, so it never has to follow one, and a timer waits without frames.
 ///
+/// Keyboard focus opens it after the same delay; blur or Escape closes it. A
+/// pointer may move onto an open tooltip without closing it.
+///
 /// Pressing or activating the control also closes its tooltip, which then
 /// stays closed until the pointer leaves the control and comes back.
 class AppTooltip extends StatefulWidget {
@@ -39,26 +42,32 @@ class _AppTooltipState extends State<AppTooltip> {
   /// it since.
   bool _dismissed = false;
   Offset? _exitedAt;
+  bool _overAnchor = false;
+  bool _overTooltip = false;
+
+  /// Keyboard focus opened the tooltip, so the pointer leaving keeps it.
+  bool _byFocus = false;
 
   @override
   void dispose() {
     _opening?.cancel();
-    HardwareKeyboard.instance.removeHandler(_closeOnActivation);
+    HardwareKeyboard.instance.removeHandler(_handleKey);
     _controller.dispose();
     super.dispose();
   }
 
   void _enter() {
-    if (_opening != null) return;
+    if (_opening != null || _controller.hasOpenOverlay) return;
     _opening = Timer(AppMotion.tooltipDelay, _open);
     // The control consumes the keys that activate it, so they are watched
     // from here. Removing first keeps one handler when this runs again.
     HardwareKeyboard.instance
-      ..removeHandler(_closeOnActivation)
-      ..addHandler(_closeOnActivation);
+      ..removeHandler(_handleKey)
+      ..addHandler(_handleKey);
   }
 
   void _pointerEntered(PointerEnterEvent event) {
+    _overAnchor = true;
     // A pointer that comes back exactly where it left did not move: an
     // overlay covered the control and uncovered it again.
     if (_dismissed && event.position == _exitedAt) return;
@@ -67,22 +76,52 @@ class _AppTooltipState extends State<AppTooltip> {
   }
 
   void _pointerExited(PointerExitEvent event) {
+    _overAnchor = false;
     _exitedAt = event.position;
-    _leave();
+    _leaveUnlessHovered();
+  }
+
+  /// One pointer update reports leaving the anchor before entering the
+  /// tooltip, so the check waits for the rest of that update.
+  void _leaveUnlessHovered() => scheduleMicrotask(() {
+    if (mounted && !_overAnchor && !_overTooltip && !_byFocus) _leave();
+  });
+
+  /// A press dismisses the tooltip only while the pointer stays on the
+  /// control, and a pointer focuses the control it presses.
+  void _focusChanged(bool focused) {
+    if (!focused) {
+      _leave();
+    } else if (!(_dismissed && _overAnchor) &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional) {
+      _dismissed = false;
+      _byFocus = true;
+      _enter();
+    }
   }
 
   void _open() {
     _opening = null;
     if (!mounted) return;
+    final reduced = AppMotion.reducedMotionOf(context);
     unawaited(
       _controller.show<void>(
         context,
-        const TooltipConfiguration(
+        TooltipConfiguration(
           alignment: Alignment.topCenter,
           anchorAlignment: Alignment.bottomCenter,
           follow: false,
+          showDuration: reduced ? AppMotion.instant : null,
+          dismissDuration: reduced ? AppMotion.instant : null,
         ),
-        builder: (context) => widget.tooltip(context),
+        builder: (context) => MouseRegion(
+          onEnter: (_) => _overTooltip = true,
+          onExit: (_) {
+            _overTooltip = false;
+            _leaveUnlessHovered();
+          },
+          child: widget.tooltip(context),
+        ),
         adaptive: false,
       ),
     );
@@ -91,7 +130,9 @@ class _AppTooltipState extends State<AppTooltip> {
   void _leave() {
     _opening?.cancel();
     _opening = null;
-    HardwareKeyboard.instance.removeHandler(_closeOnActivation);
+    _overTooltip = false;
+    _byFocus = false;
+    HardwareKeyboard.instance.removeHandler(_handleKey);
     _controller.close();
   }
 
@@ -100,10 +141,16 @@ class _AppTooltipState extends State<AppTooltip> {
     _leave();
   }
 
-  /// Never claims the key: the control still has to act on it.
-  bool _closeOnActivation(KeyEvent event) {
-    if (event is! KeyDownEvent || !_activationKeys.contains(event.logicalKey)) {
-      return false;
+  /// Claims only an Escape that closes a visible tooltip: the control still
+  /// has to act on its activation keys.
+  bool _handleKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return false;
+    final escape = event.logicalKey == LogicalKeyboardKey.escape;
+    if (!escape && !_activationKeys.contains(event.logicalKey)) return false;
+    if (escape) {
+      final visible = _controller.hasOpenOverlay;
+      if (visible || _opening != null) _dismiss();
+      return visible;
     }
     var within = false;
     FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
@@ -125,20 +172,26 @@ class _AppTooltipState extends State<AppTooltip> {
       TargetPlatform.fuchsia => true,
       _ => false,
     };
-    return TapRegion(
-      onTapOutside: (_) => _leave(),
-      child: MouseRegion(
-        hitTestBehavior: HitTestBehavior.deferToChild,
-        onEnter: _pointerEntered,
-        onExit: _pointerExited,
-        child: Listener(
-          // A touch press belongs to the long press below.
-          onPointerDown: touch ? null : (_) => _dismiss(),
-          child: GestureDetector(
-            onLongPressDown: touch ? (_) => _enter() : null,
-            onLongPressCancel: touch ? _dismiss : null,
-            onLongPressUp: touch ? _dismiss : null,
-            child: widget.child,
+    return Focus(
+      canRequestFocus: false,
+      skipTraversal: true,
+      includeSemantics: false,
+      onFocusChange: _focusChanged,
+      child: TapRegion(
+        onTapOutside: (_) => _leave(),
+        child: MouseRegion(
+          hitTestBehavior: HitTestBehavior.deferToChild,
+          onEnter: _pointerEntered,
+          onExit: _pointerExited,
+          child: Listener(
+            // A touch press belongs to the long press below.
+            onPointerDown: touch ? null : (_) => _dismiss(),
+            child: GestureDetector(
+              onLongPressDown: touch ? (_) => _enter() : null,
+              onLongPressCancel: touch ? _dismiss : null,
+              onLongPressUp: touch ? _dismiss : null,
+              child: widget.child,
+            ),
           ),
         ),
       ),

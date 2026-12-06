@@ -1490,7 +1490,8 @@ void main() {
     expect(find.text('Android 16'), findsOneWidget);
     // Only the card carries the summary; the details rows say the rest.
     expect(find.text('Phone · Android 16'), findsOneWidget);
-    expect(find.text('192.0.2.20:47654'), findsOneWidget);
+    // Technical details wait behind Advanced.
+    expect(find.text('192.0.2.20:47654'), findsNothing);
     expect(find.text('Sync now'), findsOneWidget);
     expect(find.text('Remove from space'), findsOneWidget);
     expect(find.text('Trusted'), findsOneWidget);
@@ -1511,12 +1512,28 @@ void main() {
       expect(border.right.style, BorderStyle.none);
       expect(border.bottom.width, 1);
     }
-    for (final label in ['Status', 'Ping', 'Profile trust']) {
+    for (final label in ['Status', 'Ping']) {
       expect(
         find.descendant(of: metadata, matching: find.text(label)),
         findsOneWidget,
       );
     }
+    final advancedToggle = find.byKey(
+      const ValueKey<String>('device-details-advanced-toggle'),
+    );
+    await tester.ensureVisible(advancedToggle);
+    await tester.tap(advancedToggle);
+    await tester.pumpAndSettle();
+    final advanced = find.byKey(
+      const ValueKey<String>('device-details-advanced'),
+    );
+    for (final label in ['Profile trust', 'LAN endpoint']) {
+      expect(
+        find.descendant(of: advanced, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('192.0.2.20:47654'), findsOneWidget);
     final selectedCardFinder = find.byKey(
       const ValueKey<String>('peer-device-card-peer'),
     );
@@ -1705,13 +1722,30 @@ void main() {
       'Device type',
       'Operating system',
       'CopyPaste version',
+    ]) {
+      expect(
+        find.descendant(of: metadata, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    final advanced = find.byKey(
+      const ValueKey<String>('device-details-advanced'),
+    );
+    expect(advanced, findsNothing);
+    final advancedToggle = find.byKey(
+      const ValueKey<String>('device-details-advanced-toggle'),
+    );
+    await tester.ensureVisible(advancedToggle);
+    await tester.tap(advancedToggle);
+    await tester.pumpAndSettle();
+    for (final label in [
       'Protocol version',
       'Device ID',
       'Profile provenance',
       'Profile updated',
     ]) {
       expect(
-        find.descendant(of: metadata, matching: find.text(label)),
+        find.descendant(of: advanced, matching: find.text(label)),
         findsOneWidget,
       );
     }

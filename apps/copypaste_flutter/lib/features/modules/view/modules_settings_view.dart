@@ -310,11 +310,11 @@ class _ModulesSettingsViewState extends State<ModulesSettingsView> {
           overflow: TextOverflow.ellipsis,
         ).small().muted(),
         Text(
-          [
+          context.l10n.joinDetails([
             installed?.version ?? marketplace!.version.toString(),
             ?size,
             ?notice,
-          ].join(' · '),
+          ]),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ).xSmall().muted(),
