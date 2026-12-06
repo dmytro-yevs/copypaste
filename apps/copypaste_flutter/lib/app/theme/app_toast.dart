@@ -1,9 +1,7 @@
-import 'dart:async';
-
 import 'package:copypaste_flutter/app/theme/app_icon_frame.dart';
-import 'package:flutter/semantics.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
+import '../../shared/announcement.dart';
 import 'app_motion.dart';
 import 'app_theme.dart';
 
@@ -78,17 +76,7 @@ class AppToast extends StatelessWidget {
               },
       ),
     );
-    // Where the platform discourages direct announcements, the toast is a
-    // live region instead.
-    if (MediaQuery.supportsAnnounceOf(context)) {
-      unawaited(
-        SemanticsService.sendAnnouncement(
-          View.of(context),
-          message == null ? title : '$title\n$message',
-          Directionality.of(context),
-        ),
-      );
-    }
+    Announcement.send(context, message == null ? title : '$title\n$message');
     if (tone == AppToastTone.error) {
       _lastError = overlay;
       _lastErrorMessage = failure;
@@ -134,8 +122,6 @@ class AppToast extends StatelessWidget {
             content: content,
             trailing: action,
           );
-    return MediaQuery.supportsAnnounceOf(context)
-        ? alert
-        : Semantics(container: true, liveRegion: true, child: alert);
+    return Announcement.region(context, child: alert);
   }
 }
