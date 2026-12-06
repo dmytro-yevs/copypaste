@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Ne zaman kopyaladığınızı ve hangi uygulamada olduğunuzu algılar; böylece CopyPaste her kopyayı uygulamasıyla kaydeder. Yalnızca öndeki uygulamayı, dokunduğunuz denetimin etiketini ve sistemin “kopyalandı” bildirimlerini okur. Başka hiçbir şeyi okumaz ve hiçbir şey saklamaz. Yalnızca CopyPaste yakalama açıkken çalışır.</string>
+    <!-- Words on copy controls and copy toasts, matched as whole words where words are spaced. -->
+    <string-array name="copy_words">
+        <item>kopyala</item>
+        <item>kopyalandı</item>
+    </string-array>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">복사한 시점과 사용 중인 앱을 감지해 CopyPaste가 각 복사 항목을 해당 앱과 함께 저장하게 합니다. 앞에 있는 앱, 탭한 컨트롤의 레이블, 시스템의 ‘복사됨’ 알림만 읽습니다. 그 밖에는 아무것도 읽지 않고 저장하지 않습니다. CopyPaste 캡처가 켜져 있을 때만 작동합니다.</string>
+    <!-- Words on copy controls and copy toasts, matched as whole words where words are spaced. -->
+    <string-array name="copy_words">
+        <item>복사</item>
+    </string-array>
+</resources>
