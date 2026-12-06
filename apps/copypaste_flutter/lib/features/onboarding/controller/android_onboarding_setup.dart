@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import '../../../platform/android/android_access_companion_gateway.dart';
 import '../../../platform/android/android_capture_setup_gateway.dart';
 import '../../../platform/android/screenshot_capture.dart';
 import '../../../platform/clipboard/clipboard_writer.dart';
@@ -14,10 +15,13 @@ class AndroidOnboardingSetup extends OnboardingSetup {
     required AndroidCaptureSetupGateway setup,
     ClipboardWriter clipboard = const SystemClipboardWriter(),
     ScreenshotCapture? screenshots,
+    AndroidAccessCompanionGateway access =
+        const MethodChannelAndroidAccessCompanionGateway(),
   }) : _store = store,
        _setup = setup,
        _clipboard = clipboard,
-       _screenshotCapture = screenshots;
+       _screenshotCapture = screenshots,
+       _access = access;
 
   static String get _stateReadFailure =>
       AppStrings.current.onboardingAndroidStateReadFailed;
@@ -29,6 +33,7 @@ class AndroidOnboardingSetup extends OnboardingSetup {
   final ClipboardWriter _clipboard;
   final ScreenshotCapture? _screenshotCapture;
   ScreenshotCaptureStatus? _screenshots;
+  final AndroidAccessCompanionGateway _access;
 
   bool _current = false;
   AndroidCaptureMode _selectedMode = AndroidCaptureMode.full;
@@ -188,6 +193,40 @@ class AndroidOnboardingSetup extends OnboardingSetup {
       }
     } catch (_) {
       errorMessage = AppStrings.current.onboardingAndroidOverlaySettingsFailed;
+      notifyIfActive();
+    }
+  }
+
+  /// Opens the CopyPaste Access download; Android installs it from there.
+  Future<void> installAccessApp() => _openAccess(
+    _access.install,
+    () => AppStrings.current.onboardingAndroidAccessDownloadFailed,
+  );
+
+  Future<void> openAccessAppInfo() => _openAccess(
+    _access.openAppInfo,
+    () => AppStrings.current.onboardingAndroidAccessSettingsFailed,
+  );
+
+  /// Call only after the user accepted the CopyPaste Access disclosure.
+  Future<void> openAccessibilitySettings() => _openAccess(
+    _access.openServiceSettings,
+    () => AppStrings.current.onboardingAndroidAccessSettingsFailed,
+  );
+
+  Future<void> _openAccess(
+    Future<bool> Function() open,
+    String Function() failure,
+  ) async {
+    if (busy) return;
+    var opened = false;
+    try {
+      opened = await open();
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      errorMessage = failure();
       notifyIfActive();
     }
   }

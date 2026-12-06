@@ -2121,7 +2121,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsAndroidDescription =>
-      'La captura automática se pausa mientras haya apps excluidas.';
+      'La captura por Accesibilidad omite estas apps; los demás métodos se pausan.';
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
@@ -5773,6 +5773,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Completo: cada recorte se guarda en segundo plano';
 
   @override
+  String get quickAccessTierAccessibility =>
+      'Accesibilidad: guarda las copias detectadas con su app';
+
+  @override
   String get quickAccessTierPanelCollecting =>
       'Teclado de recortes: guarda cada recorte mientras está seleccionado';
 
@@ -6357,7 +6361,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rulesSourceAppNotice =>
-      'En Android solo coinciden los recortes copiados con el teclado de recortes.';
+      'En Android solo coinciden las capturas del teclado o de Accesibilidad.';
 
   @override
   String get rulesPrivacyMarkerNotice =>
@@ -7122,6 +7126,75 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'No se pudieron abrir los ajustes de superposición.';
+
+  @override
+  String get onboardingAndroidAccessibility =>
+      'Accesibilidad (CopyPaste Access)';
+
+  @override
+  String get onboardingAndroidAccessibilityDescription =>
+      'Sin ADB ni sondeo. Guarda las copias detectadas con su app.';
+
+  @override
+  String get onboardingAndroidAccessApp => 'CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessAppDescription =>
+      'App aparte, la única que usa Accesibilidad';
+
+  @override
+  String get onboardingAndroidAccessRestricted =>
+      'Permitir ajustes restringidos';
+
+  @override
+  String get onboardingAndroidAccessRestrictedDescription =>
+      'Si se bloquea: Info. de la app → ⋮ → Permitir ajustes restringidos';
+
+  @override
+  String get onboardingAndroidAccessService => 'Activar CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessServiceDescription =>
+      'Está en los ajustes de Accesibilidad.';
+
+  @override
+  String get onboardingAndroidAccessTurnOn => 'Activar';
+
+  @override
+  String get onboardingAndroidAccessLimits =>
+      'Ve la app en primer plano y los toques en Copiar; puede omitir copias.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureTitle =>
+      'Qué lee CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessDisclosureApp =>
+      'Qué app está en primer plano.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureLabels =>
+      'La etiqueta del botón que tocas, para detectar Copiar.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNotices =>
+      'Avisos de «copiado» de Android y de las apps.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNothingElse =>
+      'Nada más de la pantalla, y no guarda nada.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureDevice =>
+      'Los recortes se quedan en este dispositivo, salvo por tu propia sincronización.';
+
+  @override
+  String get onboardingAndroidAccessDownloadFailed =>
+      'No se pudo abrir la descarga de CopyPaste Access.';
+
+  @override
+  String get onboardingAndroidAccessSettingsFailed =>
+      'No se pudieron abrir los ajustes.';
 
   @override
   String get settingsBackgroundSyncTitle => 'Sincronización en segundo plano';

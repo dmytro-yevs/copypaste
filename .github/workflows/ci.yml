@@ -420,7 +420,7 @@ jobs:
         working-directory: apps/copypaste_flutter/android
         env:
           TARGET_PLATFORM: ${{ matrix.abi }}
-        run: ./gradlew :app:testDebugUnitTest -Ptarget-platform="$TARGET_PLATFORM"
+        run: ./gradlew :app:testDebugUnitTest :access:testDebugUnitTest -Ptarget-platform="$TARGET_PLATFORM"
       # The same emulator setup the module workflow qualifies modules on.
       - name: Enable emulator acceleration
         if: matrix.platform == 'android'

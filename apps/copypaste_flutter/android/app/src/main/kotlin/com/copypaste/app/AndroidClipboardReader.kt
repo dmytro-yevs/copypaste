@@ -73,9 +73,14 @@ internal object AndroidClipboardReader {
         }
     }
 
-    fun openHost(explicit: Boolean = false): Host? {
+    fun openHost(explicit: Boolean = false): Host? = open { NativeRuntimeCapture.openHost(explicit) }
+
+    /** A host whose copies each name their source app; see [captureBackground]. */
+    fun openAttributedHost(): Host? = open(NativeRuntimeCapture::openAttributedHost)
+
+    private fun open(native: () -> Long): Host? {
         val slot = hostSlots.reserve() ?: return null
-        val id = runCatching { NativeRuntimeCapture.openHost(explicit) }.getOrDefault(0L)
+        val id = runCatching(native).getOrDefault(0L)
         if (id <= 0L) { slot.close(); return null }
         return Host(id, slot)
     }
@@ -90,7 +95,8 @@ internal object AndroidClipboardReader {
 
     @Volatile private var backgroundHost: Host? = null
     private val retiringBackgroundHosts = mutableSetOf<Host>()
-    @Synchronized fun startBackground(): Host? = openHost()?.also { backgroundHost = it }
+    @Synchronized fun startBackground(attributed: Boolean = false): Host? =
+        (if (attributed) openAttributedHost() else openHost())?.also { backgroundHost = it }
     @Synchronized fun stopBackground(completion: (Boolean) -> Unit = {}) {
         backgroundHost?.let { retiringBackgroundHosts.add(it) }
         backgroundHost = null
@@ -106,10 +112,11 @@ internal object AndroidClipboardReader {
             }
         }
     }
-    fun captureBackground(context: Context, expectedHost: Long) {
+    /** [source] names the copy's app on an attributed host; exclusions are checked before the read. */
+    fun captureBackground(context: Context, expectedHost: Long, source: ScreenshotSourceApp? = null) {
         val host = backgroundHost?.takeIf { it.id == expectedHost && !it.closed.get() } ?: return
         if (AndroidCaptureState.captureEnabled(context) && AndroidCaptureState.backgroundCaptureReady(context)) {
-            captureClipboard(context, host, background = true)
+            captureClipboard(context, host, background = true, source = source)
         }
     }
     /** [onSaved] runs on the ingestion thread after a clip was stored. */
@@ -298,12 +305,17 @@ internal object AndroidClipboardReader {
         }
     }
 
-    private fun begin(host: Host, completion: ((Boolean) -> Unit)? = null): Pending? {
+    private fun begin(host: Host, completion: ((Boolean) -> Unit)? = null, source: ScreenshotSourceApp? = null): Pending? {
         if (host.closed.get()) return null
         val slot = pendingSlots.reserve() ?: return null
         val pending = Pending(host, completion, slot = slot)
         host.pending.add(pending)
-        pending.attach(runCatching { NativeRuntimeCapture.begin(host.id, Runnable(pending::cancel)) }.getOrDefault(0L))
+        pending.attach(runCatching {
+            if (source == null) NativeRuntimeCapture.begin(host.id, Runnable(pending::cancel))
+            else NativeRuntimeCapture.beginAttributed(
+                host.id, source.packageName, source.name.orEmpty(), source.icon ?: byteArrayOf(), Runnable(pending::cancel),
+            )
+        }.getOrDefault(0L))
         if (pending.token <= 0L || host.closed.get()) { pending.cancel(); return if (completion != null) pending else null }
         return pending
     }
@@ -385,8 +397,14 @@ internal object AndroidClipboardReader {
         pending.enqueue(captured) { data -> materialize(app, pending, data) }
     }
 
-    private fun captureClipboard(context: Context, host: Host, background: Boolean, onSaved: (() -> Unit)? = null) {
-        val pending = begin(host) ?: return
+    private fun captureClipboard(
+        context: Context,
+        host: Host,
+        background: Boolean,
+        onSaved: (() -> Unit)? = null,
+        source: ScreenshotSourceApp? = null,
+    ) {
+        val pending = begin(host, source = source) ?: return
         val captured = clipboardSnapshot(context, pending) ?: return pending.cancel()
         val app = context.applicationContext
         pending.enqueue(captured) { data ->
@@ -435,8 +453,8 @@ internal object AndroidClipboardReader {
         return snapshot.takeIf { read }
     }
 
-    fun readCaptureMetadata(host: Host, action: () -> Unit): Boolean {
-        val pending = begin(host) ?: return false
+    fun readCaptureMetadata(host: Host, source: ScreenshotSourceApp? = null, action: () -> Unit): Boolean {
+        val pending = begin(host, source = source) ?: return false
         return try { pending.direct { pending.read("image/png") { action() } } } finally { pending.cleanup() }
     }
 

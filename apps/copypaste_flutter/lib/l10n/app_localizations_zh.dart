@@ -1895,7 +1895,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsExcludedAppsDesktopDescription => '不自动捕获来自这些应用的内容。';
 
   @override
-  String get settingsExcludedAppsAndroidDescription => '存在排除的应用时，自动捕获会暂停。';
+  String get settingsExcludedAppsAndroidDescription => '无障碍捕获会跳过这些应用；其他方式会暂停。';
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
@@ -5210,6 +5210,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickAccessTierFull => '完整：在后台保存每个剪贴项';
 
   @override
+  String get quickAccessTierAccessibility => '无障碍：保存检测到的复制内容及其来源应用';
+
+  @override
   String get quickAccessTierPanelCollecting => '剪贴项键盘：选中期间保存每个剪贴项';
 
   @override
@@ -5749,7 +5752,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulesUnknownConditionNotice => '此条件来自较新版本的 CopyPaste。';
 
   @override
-  String get rulesSourceAppNotice => '在 Android 上，仅匹配通过剪贴项键盘复制的剪贴项。';
+  String get rulesSourceAppNotice => '在 Android 上，仅匹配通过键盘或无障碍捕获的剪贴项。';
 
   @override
   String get rulesPrivacyMarkerNotice => '并非所有系统都会报告所有标记。';
@@ -6456,6 +6459,67 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get onboardingAndroidOverlaySettingsFailed => '无法打开悬浮窗设置。';
+
+  @override
+  String get onboardingAndroidAccessibility => '无障碍（CopyPaste Access）';
+
+  @override
+  String get onboardingAndroidAccessibilityDescription =>
+      '无需 ADB 或轮询。保存检测到的复制内容及其来源应用。';
+
+  @override
+  String get onboardingAndroidAccessApp => 'CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessAppDescription => '唯一使用无障碍功能的独立应用';
+
+  @override
+  String get onboardingAndroidAccessRestricted => '允许受限设置';
+
+  @override
+  String get onboardingAndroidAccessRestrictedDescription =>
+      '如被阻止：应用信息 → ⋮ → 允许受限设置';
+
+  @override
+  String get onboardingAndroidAccessService => '开启 CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessServiceDescription => '可在无障碍设置中找到。';
+
+  @override
+  String get onboardingAndroidAccessTurnOn => '开启';
+
+  @override
+  String get onboardingAndroidAccessLimits => '可识别前台应用及对“复制”的点按；可能遗漏部分复制。';
+
+  @override
+  String get onboardingAndroidAccessDisclosureTitle =>
+      'CopyPaste Access 会读取的内容';
+
+  @override
+  String get onboardingAndroidAccessDisclosureApp => '当前位于前台的应用。';
+
+  @override
+  String get onboardingAndroidAccessDisclosureLabels => '您点按的按钮标签，用于识别“复制”。';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNotices =>
+      '来自 Android 和应用的“已复制”提示。';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNothingElse =>
+      '不读取屏幕上的其他内容，也不保存任何内容。';
+
+  @override
+  String get onboardingAndroidAccessDisclosureDevice =>
+      '剪贴项保留在此设备上，仅通过您自己的同步离开。';
+
+  @override
+  String get onboardingAndroidAccessDownloadFailed =>
+      '无法打开 CopyPaste Access 下载。';
+
+  @override
+  String get onboardingAndroidAccessSettingsFailed => '无法打开设置。';
 
   @override
   String get settingsBackgroundSyncTitle => '后台同步';

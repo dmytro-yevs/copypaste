@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Notices when you copy and which app you are in, so CopyPaste can save each copy with its app. It reads only the app in front, the label of a control you tap, and system “copied” notices. It reads nothing else and keeps nothing. It works only while CopyPaste capture is on.</string>
+    <!-- Words on copy controls and copy toasts, matched as whole words where words are spaced. -->
+    <string-array name="copy_words">
+        <item>copy</item>
+        <item>copied</item>
+    </string-array>
+</resources>

@@ -26,3 +26,5 @@ plugins {
 include(":app")
 // Separate APK that alone holds SMS access for the SMS Codes module.
 include(":sms")
+// Separate APK that alone holds the accessibility service for copy detection.
+include(":access")

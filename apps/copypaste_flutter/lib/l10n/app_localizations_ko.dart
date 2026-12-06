@@ -1954,7 +1954,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsAndroidDescription =>
-      '제외된 앱이 있으면 자동 수집이 일시 중지됩니다.';
+      '접근성 수집은 이 앱만 건너뛰고, 다른 방법은 일시 중지됩니다.';
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
@@ -5336,6 +5336,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickAccessTierFull => '전체: 모든 클립을 백그라운드에서 저장';
 
   @override
+  String get quickAccessTierAccessibility => '접근성: 감지한 복사를 앱과 함께 저장';
+
+  @override
   String get quickAccessTierPanelCollecting => '클립 키보드: 선택된 동안 모든 클립을 저장';
 
   @override
@@ -5889,7 +5892,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesUnknownConditionNotice => '이 조건은 최신 버전의 CopyPaste에서 만들어졌습니다.';
 
   @override
-  String get rulesSourceAppNotice => 'Android에서는 클립 키보드로 복사한 클립만 일치합니다.';
+  String get rulesSourceAppNotice => 'Android에서는 키보드나 접근성으로 수집한 클립만 일치합니다.';
 
   @override
   String get rulesPrivacyMarkerNotice => '모든 시스템이 모든 표시를 제공하지는 않습니다.';
@@ -6602,6 +6605,69 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get onboardingAndroidOverlaySettingsFailed => '오버레이 설정을 열 수 없습니다.';
+
+  @override
+  String get onboardingAndroidAccessibility => '접근성(CopyPaste Access)';
+
+  @override
+  String get onboardingAndroidAccessibilityDescription =>
+      'ADB나 폴링 없이 감지한 복사를 해당 앱과 함께 저장합니다.';
+
+  @override
+  String get onboardingAndroidAccessApp => 'CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessAppDescription => '접근성을 사용하는 유일한 별도 앱';
+
+  @override
+  String get onboardingAndroidAccessRestricted => '제한된 설정 허용';
+
+  @override
+  String get onboardingAndroidAccessRestrictedDescription =>
+      '차단된 경우: 앱 정보 → ⋮ → 제한된 설정 허용';
+
+  @override
+  String get onboardingAndroidAccessService => 'CopyPaste Access 켜기';
+
+  @override
+  String get onboardingAndroidAccessServiceDescription => '접근성 설정에서 찾을 수 있습니다.';
+
+  @override
+  String get onboardingAndroidAccessTurnOn => '켜기';
+
+  @override
+  String get onboardingAndroidAccessLimits =>
+      '앞에 있는 앱과 복사 탭을 감지하며 일부 복사는 놓칠 수 있습니다.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureTitle =>
+      'CopyPaste Access가 읽는 정보';
+
+  @override
+  String get onboardingAndroidAccessDisclosureApp => '앞에 있는 앱.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureLabels =>
+      '복사를 알아보기 위해 탭한 버튼의 레이블.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNotices =>
+      'Android와 앱의 ‘복사됨’ 알림.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNothingElse =>
+      '화면의 다른 내용은 읽지 않으며 아무것도 저장하지 않습니다.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureDevice =>
+      '클립은 사용자가 설정한 동기화를 제외하고 이 기기에만 남습니다.';
+
+  @override
+  String get onboardingAndroidAccessDownloadFailed =>
+      'CopyPaste Access 다운로드를 열 수 없습니다.';
+
+  @override
+  String get onboardingAndroidAccessSettingsFailed => '설정을 열 수 없습니다.';
 
   @override
   String get settingsBackgroundSyncTitle => '백그라운드 동기화';

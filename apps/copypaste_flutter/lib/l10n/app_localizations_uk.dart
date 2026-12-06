@@ -2119,7 +2119,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsAndroidDescription =>
-      'Поки є виключені програми, автоматичний запис призупинено.';
+      'Запис через спецможливості пропускає ці програми; інші способи призупиняються.';
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
@@ -5760,6 +5760,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Повний: кожен кліп зберігається у фоновому режимі';
 
   @override
+  String get quickAccessTierAccessibility =>
+      'Спецможливості: зберігає помічені копії з їхнім застосунком';
+
+  @override
   String get quickAccessTierPanelCollecting =>
       'Клавіатура кліпів: зберігає кожен кліп, поки вибрана';
 
@@ -6352,7 +6356,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rulesSourceAppNotice =>
-      'В Android збігаються лише кліпи, скопійовані з клавіатури кліпів.';
+      'В Android збігаються лише кліпи з клавіатури кліпів або спецможливостей.';
 
   @override
   String get rulesPrivacyMarkerNotice =>
@@ -7148,6 +7152,75 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Не вдалося відкрити налаштування накладення.';
+
+  @override
+  String get onboardingAndroidAccessibility =>
+      'Спеціальні можливості (CopyPaste Access)';
+
+  @override
+  String get onboardingAndroidAccessibilityDescription =>
+      'Без ADB й опитування. Зберігає помічені копії з їхнім застосунком.';
+
+  @override
+  String get onboardingAndroidAccessApp => 'CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessAppDescription =>
+      'Окремий застосунок, що єдиний використовує спецможливості';
+
+  @override
+  String get onboardingAndroidAccessRestricted =>
+      'Дозволити обмежені налаштування';
+
+  @override
+  String get onboardingAndroidAccessRestrictedDescription =>
+      'Якщо заблоковано: Про застосунок → ⋮ → Дозволити обмежені налаштування';
+
+  @override
+  String get onboardingAndroidAccessService => 'Увімкнути CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessServiceDescription =>
+      'Шукайте в налаштуваннях спеціальних можливостей.';
+
+  @override
+  String get onboardingAndroidAccessTurnOn => 'Увімкнути';
+
+  @override
+  String get onboardingAndroidAccessLimits =>
+      'Бачить застосунок на екрані й натискання «Копіювати»; може пропускати копії.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureTitle =>
+      'Що читає CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessDisclosureApp =>
+      'Який застосунок на передньому плані.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureLabels =>
+      'Підпис кнопки, яку ви торкнулися, щоб розпізнати «Копіювати».';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNotices =>
+      'Сповіщення «Скопійовано» від Android і застосунків.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNothingElse =>
+      'Нічого іншого на екрані, і нічого не зберігає.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureDevice =>
+      'Кліпи лишаються на цьому пристрої, крім вашої власної синхронізації.';
+
+  @override
+  String get onboardingAndroidAccessDownloadFailed =>
+      'Не вдалося відкрити завантаження CopyPaste Access.';
+
+  @override
+  String get onboardingAndroidAccessSettingsFailed =>
+      'Не вдалося відкрити налаштування.';
 
   @override
   String get settingsBackgroundSyncTitle => 'Фонова синхронізація';

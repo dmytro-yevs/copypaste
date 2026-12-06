@@ -146,6 +146,7 @@ internal object QuickAccessStatus {
         "keyboardEnabled" to keyboardEnabled(context),
         "keyboardSelected" to keyboardSelected(context),
         "backgroundCapture" to backgroundCapture(context),
+        "accessibilityCapture" to (AndroidCaptureState.captureMethod(context) == BackgroundCaptureMethod.ACCESSIBILITY),
         "tileRequestSupported" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU),
         "widgetPinSupported" to widgetPinSupported(context),
         "shortcutPinSupported" to LauncherShortcuts.pinSupported(context),

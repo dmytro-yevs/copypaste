@@ -125,6 +125,7 @@ internal class AndroidCaptureChannel(
     private val shizuku = ShizukuCaptureSetup(activity.applicationContext) {
         AndroidCaptureSignals.changed()
     }
+    private val accessCompanion = AccessCompanionChannel(activity, messenger)
 
     init {
         channel.setMethodCallHandler(this)
@@ -133,6 +134,7 @@ internal class AndroidCaptureChannel(
     }
 
     fun dispose() {
+        accessCompanion.dispose()
         channel.setMethodCallHandler(null)
         events.setStreamHandler(null)
         screenshotEvents.setStreamHandler(null)
@@ -288,6 +290,7 @@ internal class AndroidCaptureChannel(
         "observedAtMs" to System.currentTimeMillis(),
         "shizuku" to shizuku.facts().asMap(),
         "adbCommands" to adbCaptureGrantCommands(activity.packageName),
+        "access" to AccessCompanion.asMap(activity),
     )
 
     private fun localNetworkState(): Map<String, Boolean> = mapOf(

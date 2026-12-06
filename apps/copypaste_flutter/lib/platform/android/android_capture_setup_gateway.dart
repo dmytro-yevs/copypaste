@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 
+import 'android_access_companion_gateway.dart';
 import 'android_shizuku_state.dart';
+export 'android_access_companion_gateway.dart' show AndroidAccessCompanionState;
 export 'android_shizuku_state.dart';
 
 /// How Android background capture notices copies in other apps.
@@ -9,7 +11,10 @@ enum AndroidBackgroundCaptureMethod {
   logTrigger('logTrigger'),
 
   /// Checks the clipboard every second; needs only the overlay permission.
-  polling('polling');
+  polling('polling'),
+
+  /// The separate CopyPaste Access app reports each copy and its app.
+  accessibility('accessibility');
 
   const AndroidBackgroundCaptureMethod(this.wireName);
   final String wireName;
@@ -56,6 +61,7 @@ class AndroidCaptureSetupState {
     this.observedAtMs = 0,
     required this.shizuku,
     required this.adbCommands,
+    this.access = const AndroidAccessCompanionState(),
   });
 
   final String packageName;
@@ -78,11 +84,13 @@ class AndroidCaptureSetupState {
   final int observedAtMs;
   final AndroidShizukuState shizuku;
   final List<String> adbCommands;
+  final AndroidAccessCompanionState access;
 
   /// The selected method has the access it needs.
   bool get captureReady => switch (captureMethod) {
     AndroidBackgroundCaptureMethod.logTrigger => privilegedGrants,
     AndroidBackgroundCaptureMethod.polling => overlayGranted,
+    AndroidBackgroundCaptureMethod.accessibility => access.ready,
   };
 
   bool get backgroundCaptureRunning =>
@@ -242,6 +250,7 @@ class MethodChannelAndroidCaptureSetupGateway
       adbCommands: List<String>.unmodifiable(
         (raw['adbCommands'] as List<Object?>? ?? const []).whereType<String>(),
       ),
+      access: AndroidAccessCompanionState.fromWire(raw['access']),
     );
   }
 }

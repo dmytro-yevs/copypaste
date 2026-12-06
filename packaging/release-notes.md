@@ -6,3 +6,4 @@
 - The history database uses SQLCipher 4.20 (SQLite 3.54.1), and CopyPaste closes it before quitting, which removes a crash on exit.
 - On a narrow window, a relay address typed on the Sync page can be saved.
 - The OCR, Semantic Search and Supabase Sync modules ship updated dependencies.
+- On Android, the new optional CopyPaste Access app is one more way to capture copies without ADB or polling: clips get their source app, and an excluded app is skipped instead of pausing capture. CopyPaste itself still declares no accessibility service.

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">コピーした時と使用中のアプリを検知し、CopyPaste が各コピーをアプリと一緒に保存できるようにします。読み取るのは前面のアプリ、タップした操作のラベル、システムの「コピーしました」通知だけです。それ以外は読み取らず、何も保存しません。CopyPaste のキャプチャがオンの間だけ動作します。</string>
+    <!-- Words on copy controls and copy toasts, matched as whole words where words are spaced. -->
+    <string-array name="copy_words">
+        <item>コピー</item>
+    </string-array>
+</resources>

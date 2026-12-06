@@ -113,8 +113,10 @@ class ClipboardCaptureService : Service() {
 
         /** The log trigger needs log access; until Android grants it, the overlay check covers. */
         private fun chooseMonitor(context: Context): BackgroundCaptureMonitor {
-            if (AndroidCaptureState.captureMethod(context) == BackgroundCaptureMethod.POLLING) {
-                return ClipboardPollingMonitor
+            when (AndroidCaptureState.captureMethod(context)) {
+                BackgroundCaptureMethod.POLLING -> return ClipboardPollingMonitor
+                BackgroundCaptureMethod.ACCESSIBILITY -> return AccessibilityCaptureMonitor
+                BackgroundCaptureMethod.LOG_TRIGGER -> Unit
             }
             val access = AndroidCaptureState.logAccess(context)
             if (LogAccess.useLogReader(

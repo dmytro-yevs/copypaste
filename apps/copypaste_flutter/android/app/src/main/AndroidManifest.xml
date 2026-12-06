@@ -20,6 +20,12 @@
         android:name="com.copypaste.app.permission.SMS_BRIDGE"
         android:protectionLevel="signature" />
     <uses-permission android:name="com.copypaste.app.permission.SMS_BRIDGE" />
+    <!-- Copy detection lives only in the separate CopyPaste Access app; this
+         signature permission is the private channel between the two. -->
+    <permission
+        android:name="com.copypaste.app.permission.CAPTURE_BRIDGE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.copypaste.app.permission.CAPTURE_BRIDGE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -127,6 +133,12 @@
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@style/InvisibleTheme" />
+        <!-- CopyPaste Access opens the 1px window here when it notices a copy. -->
+        <activity-alias
+            android:name=".CompanionCaptureTarget"
+            android:targetActivity=".ClipboardFloatingActivity"
+            android:exported="true"
+            android:permission="com.copypaste.app.permission.CAPTURE_BRIDGE" />
         <!-- Quick access surfaces: framework Views and RemoteViews in the main
              process, without a Flutter engine. -->
         <activity
@@ -310,6 +322,7 @@
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
         <package android:name="com.copypaste.app.sms" />
+        <package android:name="com.copypaste.app.access" />
         <package android:name="moe.shizuku.privileged.api" />
         <!-- SMS User Consent checks that its consent screen belongs to Play services. -->
         <package android:name="com.google.android.gms" />

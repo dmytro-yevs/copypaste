@@ -4,6 +4,8 @@ use std::sync::{Arc, Condvar, Mutex, MutexGuard, TryLockError};
 
 use copypaste_ipc::ConfigData;
 
+use crate::capture::CaptureSourceApp;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("capture admission is unavailable")]
 pub struct CaptureAdmissionError;
@@ -18,6 +20,9 @@ pub enum CaptureKind {
     Explicit,
     /// A declared module event has a known OS source, not an unknown app.
     ModuleEvent,
+    /// Implicit capture whose host names the source app of each copy, so an
+    /// exclusion skips only that app. An unnamed copy is treated as Implicit.
+    Attributed,
 }
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CaptureScope {
@@ -32,6 +37,7 @@ struct Operation {
     generation: u64,
     committed: bool,
     cancel: Cancellation,
+    source: Option<Arc<CaptureSourceApp>>,
 }
 struct State {
     config: ConfigData,
@@ -127,13 +133,32 @@ impl CaptureAdmission {
         Some(id)
     }
     pub fn begin(&self, host: u64, cancel: Cancellation) -> Option<u64> {
+        self.begin_from(host, None, cancel)
+    }
+    /// Begins a copy from `source` on an Attributed host; refused while that
+    /// app is excluded, before anything is read.
+    pub fn begin_attributed(
+        &self,
+        host: u64,
+        source: CaptureSourceApp,
+        cancel: Cancellation,
+    ) -> Option<u64> {
+        self.begin_from(host, Some(Arc::new(source)), cancel)
+    }
+    fn begin_from(
+        &self,
+        host: u64,
+        source: Option<Arc<CaptureSourceApp>>,
+        cancel: Cancellation,
+    ) -> Option<u64> {
         let mut state = self.try_state()?;
         let kind = *state.hosts.get(&host)?;
-        if state.closed
+        if (source.is_some() && kind != CaptureKind::Attributed)
+            || state.closed
             || state.transitioning
             || state.operations.len() >= MAX_OPERATIONS
             || state.config.private_mode
-            || (kind == CaptureKind::Implicit && !state.config.excluded_app_bundle_ids.is_empty())
+            || !Self::source_allowed(kind, source.as_deref(), &state.config)
         {
             return None;
         }
@@ -151,9 +176,24 @@ impl CaptureAdmission {
                 generation,
                 committed: false,
                 cancel,
+                source,
             },
         );
         Some(id)
+    }
+    /// Exclusions stop every copy whose source is unknown, and otherwise only
+    /// copies from an excluded app.
+    fn source_allowed(
+        kind: CaptureKind,
+        source: Option<&CaptureSourceApp>,
+        config: &ConfigData,
+    ) -> bool {
+        let excluded = &config.excluded_app_bundle_ids;
+        match (kind, source) {
+            (CaptureKind::Explicit | CaptureKind::ModuleEvent, _) => true,
+            (CaptureKind::Attributed, Some(source)) => !excluded.contains(&source.bundle_id),
+            (CaptureKind::Implicit | CaptureKind::Attributed, _) => excluded.is_empty(),
+        }
     }
     pub fn classify(&self, token: u64, privacy: copypaste_ipc::ClipboardPrivacy) -> bool {
         let Some(mut state) = self.try_state() else {
@@ -198,6 +238,7 @@ impl CaptureAdmission {
             scope,
             committed: false,
             config: state.config.clone(),
+            source: operation.source,
         };
         drop(state);
         #[cfg(test)]
@@ -308,6 +349,8 @@ pub struct Permit<'a> {
     scope: CaptureScope,
     committed: bool,
     pub config: ConfigData,
+    /// The source app admission checked against the exclusions, if any.
+    pub source: Option<Arc<CaptureSourceApp>>,
 }
 impl Permit<'_> {
     /// Only the successful encrypted ingest may enable terminal publication.
@@ -557,6 +600,49 @@ mod tests {
         drop(transition);
         assert!(gate.begin(explicit, Arc::new(|| {})).is_none());
         assert!(gate.acquire(new, CaptureScope::Commit).is_none());
+    }
+
+    #[test]
+    fn attributed_capture_skips_only_the_excluded_source() {
+        let app = |id: &str| CaptureSourceApp {
+            bundle_id: id.into(),
+            name: None,
+            icon: None,
+        };
+        let gate = CaptureAdmission::new(ConfigData {
+            excluded_app_bundle_ids: vec!["com.example.vault".into()],
+            ..Default::default()
+        });
+        let attributed = gate.open_host(CaptureKind::Attributed).unwrap();
+        let implicit = gate.open_host(CaptureKind::Implicit).unwrap();
+        // The excluded app is refused before any read; other apps keep capturing.
+        assert!(gate
+            .begin_attributed(attributed, app("com.example.vault"), Arc::new(|| {}))
+            .is_none());
+        let allowed = gate
+            .begin_attributed(attributed, app("com.example.notes"), Arc::new(|| {}))
+            .unwrap();
+        let permit = gate.acquire(allowed, CaptureScope::Read).unwrap();
+        assert_eq!(
+            permit
+                .source
+                .as_deref()
+                .map(|source| source.bundle_id.as_str()),
+            Some("com.example.notes")
+        );
+        drop(permit);
+        // An unknown source, or a source claimed on another kind of host, fails closed.
+        assert!(gate.begin(attributed, Arc::new(|| {})).is_none());
+        assert!(gate
+            .begin_attributed(implicit, app("com.example.notes"), Arc::new(|| {}))
+            .is_none());
+        let transition = gate.transition().unwrap();
+        transition.publish(ConfigData::default()).unwrap();
+        drop(transition);
+        assert!(gate.begin(attributed, Arc::new(|| {})).is_some());
+        assert!(gate
+            .begin_attributed(attributed, app("com.example.vault"), Arc::new(|| {}))
+            .is_some());
     }
 
     #[test]

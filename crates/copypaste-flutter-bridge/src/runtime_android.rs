@@ -350,27 +350,115 @@ pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_begin(
     let Some(runtime) = RUNTIME.get() else {
         return 0;
     };
-    let Ok(callback) = env.new_global_ref(cancellation) else {
+    let Some(cancel) = cancellation_callback(&env, cancellation) else {
         return 0;
     };
     runtime
         .capture_admission()
-        .begin(
-            host as u64,
-            Arc::new(move || {
-                if let Some(vm) = JAVA_VM.get() {
-                    if let Ok(mut env) = vm.attach_current_thread() {
-                        if env
-                            .call_method(callback.as_obj(), "run", "()V", &[])
-                            .is_err()
-                        {
-                            let _ = env.exception_clear();
-                        }
-                    }
-                }
-            }),
-        )
+        .begin(host as u64, cancel)
         .unwrap_or(0) as jlong
+}
+
+#[allow(non_snake_case)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_openAttributedHost(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jlong {
+    RUNTIME
+        .get()
+        .and_then(|runtime| {
+            runtime
+                .capture_admission()
+                .open_host(copypaste_runtime::capture_admission::CaptureKind::Attributed)
+        })
+        .unwrap_or(0) as jlong
+}
+
+/// Admission checks the named source app against the exclusions before any read.
+#[allow(non_snake_case)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_beginAttributed(
+    mut env: JNIEnv,
+    _class: JClass,
+    host: jlong,
+    package_name: JObject,
+    name: JObject,
+    icon: JByteArray,
+    cancellation: JObject,
+) -> jlong {
+    if host <= 0 {
+        return 0;
+    }
+    let Some(runtime) = RUNTIME.get() else {
+        return 0;
+    };
+    let Some(source) = source_app(&mut env, &package_name, &name, &icon) else {
+        return 0;
+    };
+    let Some(cancel) = cancellation_callback(&env, cancellation) else {
+        return 0;
+    };
+    runtime
+        .capture_admission()
+        .begin_attributed(host as u64, source, cancel)
+        .unwrap_or(0) as jlong
+}
+
+fn cancellation_callback(
+    env: &JNIEnv,
+    cancellation: JObject,
+) -> Option<Arc<dyn Fn() + Send + Sync>> {
+    let callback = env.new_global_ref(cancellation).ok()?;
+    Some(Arc::new(move || {
+        if let Some(vm) = JAVA_VM.get() {
+            if let Ok(mut env) = vm.attach_current_thread() {
+                if env
+                    .call_method(callback.as_obj(), "run", "()V", &[])
+                    .is_err()
+                {
+                    let _ = env.exception_clear();
+                }
+            }
+        }
+    }))
+}
+
+/// A valid package name is required; the name and icon are optional metadata.
+fn source_app(
+    env: &mut JNIEnv,
+    package_name: &JObject,
+    name: &JObject,
+    icon: &JByteArray,
+) -> Option<copypaste_runtime::CaptureSourceApp> {
+    let package_name = env.get_string(package_name.into()).ok()?;
+    let package_name = package_name.to_string_lossy().into_owned();
+    if package_name.is_empty()
+        || package_name.len() > 255
+        || !package_name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._".contains(&byte))
+    {
+        return None;
+    }
+    let name = env
+        .get_string(name.into())
+        .ok()
+        .map(|name| name.to_string_lossy().into_owned())
+        .filter(|name| !name.is_empty() && name.len() <= 1024 && !name.contains('\0'));
+    let icon = env
+        .get_array_length(icon)
+        .ok()
+        .filter(|length| {
+            *length > 0 && *length as usize <= copypaste_ipc::MAX_SOURCE_APP_ICON_BYTES
+        })
+        .and_then(|_| env.convert_byte_array(icon).ok())
+        .and_then(|png| copypaste_core::SourceAppIconMetadata::new(&png, 64, 64));
+    Some(copypaste_runtime::CaptureSourceApp {
+        bundle_id: package_name,
+        name,
+        icon,
+    })
 }
 
 /// Rust keeps the owned permit through Java execution and every exception path.
@@ -758,36 +846,7 @@ pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_ingestBinary(
     let filename = filename.to_string_lossy().into_owned();
     let source_reference = source_reference.to_string_lossy().into_owned();
     // Optional metadata cannot prevent the image from being saved.
-    let source_app = (|| {
-        let package_name = env.get_string((&source_package_name).into()).ok()?;
-        let package_name = package_name.to_string_lossy().into_owned();
-        if package_name.is_empty()
-            || package_name.len() > 255
-            || !package_name
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || b"._".contains(&byte))
-        {
-            return None;
-        }
-        let name = env
-            .get_string((&source_name).into())
-            .ok()
-            .map(|name| name.to_string_lossy().into_owned())
-            .filter(|name| !name.is_empty() && name.len() <= 1024 && !name.contains('\0'));
-        let icon = env
-            .get_array_length(&source_icon)
-            .ok()
-            .filter(|length| {
-                *length > 0 && *length as usize <= copypaste_ipc::MAX_SOURCE_APP_ICON_BYTES
-            })
-            .and_then(|_| env.convert_byte_array(&source_icon).ok())
-            .and_then(|png| copypaste_core::SourceAppIconMetadata::new(&png, 64, 64));
-        Some(copypaste_runtime::CaptureSourceApp {
-            bundle_id: package_name,
-            name,
-            icon,
-        })
-    })();
+    let source_app = source_app(&mut env, &source_package_name, &source_name, &source_icon);
     drop(read);
     if runtime
         .capture_binary_operation(

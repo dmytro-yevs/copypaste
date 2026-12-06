@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Erkennt, wann Sie kopieren und in welcher App Sie sind, damit CopyPaste jede Kopie mit ihrer App speichern kann. Es liest nur die App im Vordergrund, die Beschriftung eines angetippten Bedienelements und Systemhinweise „kopiert“. Sonst liest es nichts und speichert nichts. Es arbeitet nur, solange die Erfassung in CopyPaste an ist.</string>
+    <!-- Words on copy controls and copy toasts, matched as whole words where words are spaced. -->
+    <string-array name="copy_words">
+        <item>kopieren</item>
+        <item>kopiert</item>
+    </string-array>
+</resources>

@@ -390,7 +390,8 @@ class ReleasePipelineTest(unittest.TestCase):
             root = Path(directory)
             for platform, names in {
                 "macos": ["app.dmg", "cli.tar.gz"], "windows": ["app.exe"],
-                "android": ["CopyPaste-v1.2.3-android" + suffix + ".apk" for suffix in ("", "-arm64", "-armv7", "-sms")],
+                "android": ["CopyPaste-v1.2.3-android" + suffix + ".apk"
+                            for suffix in ("", "-arm64", "-armv7", "-sms", "-access")],
             }.items():
                 target = root / platform
                 target.mkdir()

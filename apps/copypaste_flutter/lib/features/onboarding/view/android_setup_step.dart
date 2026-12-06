@@ -9,6 +9,7 @@ import '../repository/android_onboarding_store.dart';
 import '../../../shared/setup_setting_row.dart';
 import '../../../shared/android_access_setup.dart';
 import '../../../platform/android/android_capture_setup_gateway.dart';
+import 'android_access_companion_setup.dart';
 
 class AndroidSetupStep extends StatelessWidget {
   const AndroidSetupStep({super.key, required this.setup});
@@ -113,6 +114,10 @@ class AndroidSetupStep extends StatelessWidget {
           _CaptureMethodChoice(setup: setup),
           const Gap(AppSpacing.lg),
           if (state != null &&
+              setup.captureMethod ==
+                  AndroidBackgroundCaptureMethod.accessibility)
+            AndroidAccessCompanionSetup(setup: setup, access: state.access)
+          else if (state != null &&
               setup.captureMethod == AndroidBackgroundCaptureMethod.polling)
             Card(
               child: SetupSettingRow(
@@ -237,6 +242,14 @@ class _CaptureMethodChoice extends StatelessWidget {
                 child: _Choice(
                   title: l10n.onboardingAndroidPolling,
                   description: l10n.onboardingAndroidPollingDescription,
+                ),
+              ),
+              const Gap(AppSpacing.sm),
+              RadioCard<AndroidBackgroundCaptureMethod>(
+                value: AndroidBackgroundCaptureMethod.accessibility,
+                child: _Choice(
+                  title: l10n.onboardingAndroidAccessibility,
+                  description: l10n.onboardingAndroidAccessibilityDescription,
                 ),
               ),
             ],

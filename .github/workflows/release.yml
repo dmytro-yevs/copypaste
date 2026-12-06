@@ -582,12 +582,14 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android.apk"
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-arm64.apk"
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-armv7.apk"
-          # The separate SMS app alone holds SMS access for the SMS Codes module.
-          (cd android && ./gradlew --no-daemon :sms:assembleRelease)
+          # The separate SMS app alone holds SMS access for the SMS Codes module,
+          # and the separate Access app alone holds the accessibility service.
+          (cd android && ./gradlew --no-daemon :sms:assembleRelease :access:assembleRelease)
           cp build/sms/outputs/apk/release/sms-release.apk "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-sms.apk"
+          cp build/access/outputs/apk/release/access-release.apk "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-access.apk"
           cd ../..
           chmod +x scripts/release/*.sh
-          for architecture in universal arm64 armv7 sms; do
+          for architecture in universal arm64 armv7 sms access; do
             suffix="-$architecture"
             [[ "$architecture" != universal ]] || suffix=""
             artifact="dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android$suffix.apk"
@@ -604,6 +606,7 @@ jobs:
             --artifact "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-arm64.apk" \
             --artifact "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-armv7.apk" \
             --artifact "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-sms.apk" \
+            --artifact "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-access.apk" \
             --version "${{ needs.preflight.outputs.version }}" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --output dist/production-receipt.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

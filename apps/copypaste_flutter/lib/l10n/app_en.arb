@@ -2484,9 +2484,9 @@
   "@settingsExcludedAppsDesktopDescription": {
     "description": "Windows and Linux description of excluded applications."
   },
-  "settingsExcludedAppsAndroidDescription": "Automatic capture pauses while any app is excluded.",
+  "settingsExcludedAppsAndroidDescription": "Accessibility capture skips these apps; other methods pause.",
   "@settingsExcludedAppsAndroidDescription": {
-    "description": "Android description of excluded applications."
+    "description": "Android description of excluded applications: Accessibility capture skips only these apps, the other capture methods pause while any app is excluded."
   },
   "settingsExcludedAppsUnsupportedDescription": "Available on macOS, Windows, Android, and Linux.",
   "@settingsExcludedAppsUnsupportedDescription": {
@@ -6998,6 +6998,10 @@
   "@quickAccessTierFull": {
     "description": "Capture mode status: background capture granted through Shizuku or ADB saves every copy."
   },
+  "quickAccessTierAccessibility": "Accessibility: saves noticed copies with their app",
+  "@quickAccessTierAccessibility": {
+    "description": "Capture mode status: the separate CopyPaste Access app reports copies, which are saved with the app they came from."
+  },
   "quickAccessTierPanelCollecting": "Clips keyboard: saves every clip while selected",
   "@quickAccessTierPanelCollecting": {
     "description": "Capture mode status: the clips keyboard is the current keyboard and saves each copy."
@@ -7647,9 +7651,9 @@
   "@rulesUnknownConditionNotice": {
     "description": "Shown on a condition from a newer version, which this version keeps unchanged."
   },
-  "rulesSourceAppNotice": "On Android, only clips copied with the clips keyboard match.",
+  "rulesSourceAppNotice": "On Android, only keyboard and Accessibility captures match.",
   "@rulesSourceAppNotice": {
-    "description": "Inline notice on a source app condition: Android cannot evaluate it outside the CopyPaste keyboard."
+    "description": "Inline notice on a source app condition: on Android only clips from the CopyPaste keyboard or from Accessibility capture know their source app."
   },
   "rulesPrivacyMarkerNotice": "Not every system reports every marker.",
   "@rulesPrivacyMarkerNotice": {
@@ -8477,6 +8481,78 @@
   "onboardingAndroidOverlaySettingsFailed": "Couldn't open overlay settings.",
   "@onboardingAndroidOverlaySettingsFailed": {
     "description": "Error when Android overlay permission settings cannot be opened."
+  },
+  "onboardingAndroidAccessibility": "Accessibility (CopyPaste Access)",
+  "@onboardingAndroidAccessibility": {
+    "description": "Background capture method that uses the separate CopyPaste Access app and its Android accessibility service. CopyPaste Access is a product name; do not translate it."
+  },
+  "onboardingAndroidAccessibilityDescription": "No ADB, no polling. Saves noticed copies with their app.",
+  "@onboardingAndroidAccessibilityDescription": {
+    "description": "Description of the Accessibility capture method: it needs no ADB and no timed polling, and saves the copies it notices together with the app they came from."
+  },
+  "onboardingAndroidAccessApp": "CopyPaste Access",
+  "@onboardingAndroidAccessApp": {
+    "description": "Title of the setup row for the separate Android app that alone holds the accessibility service. Product name; do not translate."
+  },
+  "onboardingAndroidAccessAppDescription": "Separate app that alone uses Accessibility",
+  "@onboardingAndroidAccessAppDescription": {
+    "description": "Description of the CopyPaste Access setup row: the main app has no accessibility service, only this separate app uses Android accessibility."
+  },
+  "onboardingAndroidAccessRestricted": "Allow restricted settings",
+  "@onboardingAndroidAccessRestricted": {
+    "description": "Title of the Android 13+ step that allows restricted settings for CopyPaste Access. Use the wording of Android's own menu item in this language."
+  },
+  "onboardingAndroidAccessRestrictedDescription": "If blocked: App info → ⋮ → Allow restricted settings",
+  "@onboardingAndroidAccessRestrictedDescription": {
+    "description": "Path to Android's 'Allow restricted settings' item when Android blocks turning on CopyPaste Access. ⋮ is the overflow menu icon; keep the arrows."
+  },
+  "onboardingAndroidAccessService": "Turn on CopyPaste Access",
+  "@onboardingAndroidAccessService": {
+    "description": "Title of the step that turns on the CopyPaste Access accessibility service in Android settings."
+  },
+  "onboardingAndroidAccessServiceDescription": "Find it in Accessibility settings.",
+  "@onboardingAndroidAccessServiceDescription": {
+    "description": "Where the CopyPaste Access service is turned on."
+  },
+  "onboardingAndroidAccessTurnOn": "Turn on",
+  "@onboardingAndroidAccessTurnOn": {
+    "description": "Verb. Button that shows what CopyPaste Access reads, then opens Android's accessibility settings."
+  },
+  "onboardingAndroidAccessLimits": "Sees the app in front and Copy taps; may miss some copies.",
+  "@onboardingAndroidAccessLimits": {
+    "description": "Honest note under the CopyPaste Access steps: it sees only the app in front and taps on Copy controls, so it can miss some copies."
+  },
+  "onboardingAndroidAccessDisclosureTitle": "What CopyPaste Access reads",
+  "@onboardingAndroidAccessDisclosureTitle": {
+    "description": "Title of the disclosure shown before turning on CopyPaste Access: what the accessibility service reads."
+  },
+  "onboardingAndroidAccessDisclosureApp": "Which app is in front.",
+  "@onboardingAndroidAccessDisclosureApp": {
+    "description": "Disclosure line: CopyPaste Access reads which app is in the foreground."
+  },
+  "onboardingAndroidAccessDisclosureLabels": "The label of a button you tap, to spot Copy.",
+  "@onboardingAndroidAccessDisclosureLabels": {
+    "description": "Disclosure line: CopyPaste Access reads the label of a button the user taps, only to recognize Copy buttons."
+  },
+  "onboardingAndroidAccessDisclosureNotices": "“Copied” notices from Android and from apps.",
+  "@onboardingAndroidAccessDisclosureNotices": {
+    "description": "Disclosure line: CopyPaste Access reads 'copied' notices that Android and apps show."
+  },
+  "onboardingAndroidAccessDisclosureNothingElse": "Nothing else on screen, and it keeps nothing.",
+  "@onboardingAndroidAccessDisclosureNothingElse": {
+    "description": "Disclosure line: CopyPaste Access reads nothing else on screen and keeps nothing."
+  },
+  "onboardingAndroidAccessDisclosureDevice": "Clips stay on this device, except through your own sync.",
+  "@onboardingAndroidAccessDisclosureDevice": {
+    "description": "Disclosure line: captured clips stay on this device; they leave it only through the sync the user set up."
+  },
+  "onboardingAndroidAccessDownloadFailed": "Couldn't open the CopyPaste Access download.",
+  "@onboardingAndroidAccessDownloadFailed": {
+    "description": "Error when the CopyPaste Access download cannot be opened."
+  },
+  "onboardingAndroidAccessSettingsFailed": "Couldn't open settings.",
+  "@onboardingAndroidAccessSettingsFailed": {
+    "description": "Error when Android's App info or Accessibility settings cannot be opened for CopyPaste Access."
   },
   "settingsBackgroundSyncTitle": "Background sync",
   "@settingsBackgroundSyncTitle": {

@@ -29,6 +29,15 @@ internal enum class RuntimeLogEvent(val code: Int) {
 internal object NativeRuntimeCapture {
     @JvmStatic external fun fileSourceRetained(reference: String): Boolean
     @JvmStatic external fun openHost(explicit: Boolean): Long
+    // Implicit capture that names each copy's source app; exclusions skip only that app.
+    @JvmStatic external fun openAttributedHost(): Long
+    @JvmStatic external fun beginAttributed(
+        host: Long,
+        packageName: String,
+        name: String,
+        icon: ByteArray,
+        cancellation: Runnable,
+    ): Long
     // Short metadata revocation; drain is worker-only.
     @JvmStatic external fun revokeHost(host: Long): Boolean
     @JvmStatic external fun drainHost(host: Long): Boolean
