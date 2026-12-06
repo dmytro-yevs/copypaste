@@ -1,0 +1,101 @@
+name: Bug report
+description: Something in CopyPaste does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please do not paste real clipboard content, passwords, tokens, pairing codes or personal data here; describe them or use made-up examples instead.
+
+        Security vulnerabilities do not belong in a public issue. Report them privately as described in [SECURITY.md](https://github.com/dmytro-yevs/copypaste/security/policy).
+  - type: input
+    id: version
+    attributes:
+      label: CopyPaste version
+      description: Shown in **Settings → About**.
+      placeholder: "0.1.7"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - macOS
+        - Windows
+        - Linux
+        - Android
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and device
+      description: For Linux, include the distribution, desktop and session (X11 or Wayland).
+      placeholder: "macOS 15.4 on a MacBook Air M2 / Ubuntu 24.04 GNOME on Wayland / Android 15 on a Pixel 8"
+    validations:
+      required: true
+  - type: dropdown
+    id: channel
+    attributes:
+      label: How did you install it?
+      options:
+        - Homebrew
+        - Install script (curl)
+        - DMG from GitHub Releases
+        - Windows installer from GitHub Releases
+        - AppImage
+        - deb package
+        - rpm package
+        - APK from GitHub Releases
+        - Built from source
+    validations:
+      required: true
+  - type: checkboxes
+    id: modules
+    attributes:
+      label: Installed modules
+      description: Select every module that is installed, even if it seems unrelated.
+      options:
+        - label: OCR
+        - label: Semantic Search
+        - label: SMS Codes
+        - label: Supabase Sync
+        - label: Snippets
+        - label: AI Tools
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use synthetic data, such as "copy the text `hello` in TextEdit".
+      placeholder: |
+        1. Copy the text `hello` in TextEdit.
+        2. Open Quick Paste.
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened instead
+      description: Include any error message shown on screen. Screenshots help; crop or blur anything private.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: |
+        In CopyPaste, open **Settings → Diagnostics**, choose **Export** and attach the file here. Diagnostics never contain clipboard content, but skim the file before you attach it.
+        On macOS, Windows and Linux, the output of `copypaste doctor` (`copypaste-cli doctor` on Linux and Windows) also helps.
+  - type: textarea
+    id: sync
+    attributes:
+      label: Sync setup
+      description: Only for sync problems. Which devices and platforms are involved, and do they sync over the local network, a relay or Supabase Sync? Do not include relay tokens, Supabase keys or passphrases.

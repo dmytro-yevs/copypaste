@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest a new capability or a change to an existing one.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the task or situation, not only the solution you have in mind.
+      placeholder: "When I copy a meeting link on my laptop, I want to ..."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would help
+      description: How you would like CopyPaste to behave.
+    validations:
+      required: true
+  - type: checkboxes
+    id: platforms
+    attributes:
+      label: Platforms
+      description: Where you need it.
+      options:
+        - label: macOS
+        - label: Windows
+        - label: Linux
+        - label: Android
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Workarounds or other tools
+      description: What you do today, or how another app solves this.

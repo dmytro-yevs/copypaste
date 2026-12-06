@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark light">
+  <title>CopyPaste: encrypted clipboard history for all your devices</title>
+  <meta name="description" content="CopyPaste keeps an encrypted, searchable clipboard history and syncs it between macOS, Windows, Linux and Android. Free and open source, with no account required.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="CopyPaste">
+  <meta property="og:description" content="Encrypted clipboard history for all your devices.">
+  <meta property="og:url" content="https://dmytro-yevs.github.io/copypaste/">
+  <meta property="og:image" content="https://dmytro-yevs.github.io/copypaste/media/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="media/logo.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="wrap bar-inner">
+      <a class="brand" href="./">
+        <img src="media/logo.png" width="32" height="32" alt="">
+        <span>CopyPaste</span>
+      </a>
+      <nav aria-label="Sections">
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#download">Download</a>
+        <a href="https://github.com/dmytro-yevs/copypaste">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero wrap">
+      <h1>Your clipboard,<br>on every device.</h1>
+      <p class="lead">An encrypted, searchable clipboard history that syncs between your Mac, Windows PC, Linux desktop and Android phone. No account, no server required.</p>
+      <div class="actions">
+        <a class="button primary" href="#download">Download</a>
+        <a class="button" href="https://github.com/dmytro-yevs/copypaste">Source on GitHub</a>
+      </div>
+      <p class="platforms">macOS · Windows · Linux · Android · Free and open source</p>
+      <video class="demo" src="media/demo.mp4" poster="media/demo-poster.jpg" width="1280" height="720" autoplay muted loop playsinline controls preload="metadata" aria-label="CopyPaste keeps text, images and files in its History, syncs a clip from a Mac to an Android phone, and installs optional modules such as OCR"></video>
+    </section>
+
+    <section id="features" class="wrap section">
+      <h2>What CopyPaste does</h2>
+      <div class="grid">
+        <article class="card">
+          <h3>History that remembers</h3>
+          <p>Text, links, code, colors, images and files, with the app they came from. Search and filter by date, type, app, device and tag. Pin and tag what matters.</p>
+        </article>
+        <article class="card">
+          <h3>Quick Paste</h3>
+          <p>One shortcut opens a searchable picker over any app. Paste as is, as plain text, or through a transform. On macOS, Windows and Linux.</p>
+        </article>
+        <article class="card">
+          <h3>Sync your way</h3>
+          <p>Devices on one network sync directly. Across networks, use a small relay you host or your own Supabase project. Every route is end-to-end encrypted.</p>
+        </article>
+        <article class="card">
+          <h3>Secrets stay hidden</h3>
+          <p>Passwords, tokens and card numbers are kept but masked until you unlock them with Touch ID, Windows Hello or the Android screen lock.</p>
+        </article>
+        <article class="card">
+          <h3>Paste Queue and transforms</h3>
+          <p>Collect several copies and paste them back in order. More than 60 text transforms, from JSON formatting to clean links, chained into pipelines.</p>
+        </article>
+        <article class="card">
+          <h3>Content rules</h3>
+          <p>Skip, tag, transform, mark secret or auto-delete copies that match text, type, source app or size. Exclude apps entirely.</p>
+        </article>
+        <article class="card">
+          <h3>Files travel too</h3>
+          <p>Copy a file on one device and download it on another, automatically or on demand, with resumable transfers.</p>
+        </article>
+        <article class="card">
+          <h3>Made for Android</h3>
+          <p>A clipboard panel in the CopyPaste keyboard, Quick Settings tiles, a home-screen widget, and Transform in any app's selection menu.</p>
+        </article>
+      </div>
+
+      <div class="showcase">
+        <figure>
+          <img src="media/quick-paste.png" width="640" height="1095" loading="lazy" alt="Quick Paste lists recent clips, each with a number shortcut">
+          <figcaption>Quick Paste on macOS</figcaption>
+        </figure>
+        <figure>
+          <img src="media/android-history.png" width="540" height="1200" loading="lazy" alt="History on Android showing clips copied on a MacBook">
+          <figcaption>The same history on Android</figcaption>
+        </figure>
+        <figure>
+          <img src="media/secrets.png" width="800" height="857" loading="lazy" alt="A copied token is masked in History and labelled Credentials">
+          <figcaption>A copied token, masked</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="modules" class="wrap section">
+      <h2>Add only what you need</h2>
+      <p class="section-lead">Optional modules install from the app's settings, are signature-checked before every load, and can be removed at any time.</p>
+      <ul class="modules">
+        <li><strong>OCR</strong> Reads text from images on the device.</li>
+        <li><strong>Semantic Search</strong> Finds clips by meaning with a local model.</li>
+        <li><strong>Snippets</strong> Reusable text and templates, synced end-to-end encrypted.</li>
+        <li><strong>AI Tools</strong> Lets MCP clients search your history, with your approval.</li>
+        <li><strong>Supabase Sync</strong> Encrypted cloud sync through your own Supabase project.</li>
+        <li><strong>SMS Codes</strong> Copies verification codes from new SMS on Android.</li>
+      </ul>
+    </section>
+
+    <section id="privacy" class="wrap section">
+      <h2>Private by design</h2>
+      <div class="grid two">
+        <article class="card">
+          <h3>Encrypted on disk</h3>
+          <p>History lives in a SQLCipher database, each clip encrypted with XChaCha20-Poly1305, and the keys stay in the operating system's keystore.</p>
+        </article>
+        <article class="card">
+          <h3>Encrypted in transit</h3>
+          <p>Devices talk over a Noise session keyed by their pairing. A relay forwards only opaque frames, and Supabase stores only ciphertext.</p>
+        </article>
+        <article class="card">
+          <h3>Local intelligence</h3>
+          <p>OCR and semantic search run on the device. Models, queries and clip text never leave it.</p>
+        </article>
+        <article class="card">
+          <h3>No tracking</h3>
+          <p>No account, no telemetry and no crash uploads. This page sets no cookies and loads nothing from other sites.</p>
+        </article>
+      </div>
+      <p class="section-lead"><a href="https://github.com/dmytro-yevs/copypaste/blob/main/SECURITY.md">Read the security policy</a>, including exactly what a Supabase project operator can see.</p>
+    </section>
+
+    <section id="download" class="wrap section">
+      <h2>Download</h2>
+      <p class="section-lead">All downloads come from <a href="https://github.com/dmytro-yevs/copypaste/releases/latest">GitHub Releases</a>, each with a SHA-256 checksum and a signature. CopyPaste updates itself after you install it.</p>
+      <div class="grid four">
+        <article class="card download">
+          <h3>macOS</h3>
+          <p>Apple silicon, macOS 14 or later.</p>
+          <pre><code>brew tap dmytro-yevs/copypaste
+brew install --cask copypaste</code></pre>
+          <a class="button primary" href="https://github.com/dmytro-yevs/copypaste/releases/latest">Download DMG</a>
+          <p class="note">Not notarized by Apple. Homebrew and the install script handle the first launch for you.</p>
+        </article>
+        <article class="card download">
+          <h3>Windows</h3>
+          <p>Windows 10 or 11, x64.</p>
+          <a class="button primary" href="https://github.com/dmytro-yevs/copypaste/releases/latest">Download installer</a>
+          <p class="note">If SmartScreen warns about the installer, choose More info, then Run anyway.</p>
+        </article>
+        <article class="card download">
+          <h3>Linux</h3>
+          <p>x86_64 with glibc 2.39 or later, such as Ubuntu 24.04 or Fedora 40.</p>
+          <a class="button primary" href="https://github.com/dmytro-yevs/copypaste/releases/latest">AppImage, deb or rpm</a>
+        </article>
+        <article class="card download">
+          <h3>Android</h3>
+          <p>Android 7.0 or later. Most phones need the arm64 APK.</p>
+          <a class="button primary" href="https://github.com/dmytro-yevs/copypaste/releases/latest">Download APK</a>
+          <p class="note">Not on Google Play. <a href="https://github.com/dmytro-yevs/copypaste#android">Install notes</a></p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap footer">
+    <p>CopyPaste is free and open source under the MIT or Apache 2.0 license.</p>
+    <p><a href="https://github.com/dmytro-yevs/copypaste">GitHub</a> · <a href="https://github.com/dmytro-yevs/copypaste/issues">Report a problem</a> · <a href="https://github.com/dmytro-yevs/copypaste/blob/main/SECURITY.md">Security</a></p>
+  </footer>
+</body>
+</html>
