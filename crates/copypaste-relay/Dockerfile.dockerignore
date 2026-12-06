@@ -1,0 +1,7 @@
+# Only the Cargo workspace is needed to build the relay.
+*
+!Cargo.toml
+!Cargo.lock
+!crates/
+!examples/
+**/target/
