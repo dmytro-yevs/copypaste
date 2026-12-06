@@ -77,6 +77,10 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         if !source.group_sync_allowed() {
             return Err(SyncError::Source("this device was removed from the group"));
         }
+        // The roster would go up under a key the space has replaced.
+        if self.key_outdated() {
+            return Ok(());
+        }
         let Some(snapshot) = source.group_snapshot()? else {
             return Ok(());
         };

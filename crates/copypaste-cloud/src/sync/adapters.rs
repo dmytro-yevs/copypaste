@@ -63,6 +63,12 @@ impl RestApi for crate::rest::SupabaseRest {
             .await
             .map_err(classify_rest)
     }
+    async fn newest_space_epoch(&self, token: &str) -> Result<Option<u64>, TransportFault> {
+        match crate::rest::SupabaseRest::newest_space_epoch(self, token).await {
+            Err(crate::rest::RestError::Rejected { status: 404 }) => Ok(None),
+            result => result.map_err(classify_rest),
+        }
+    }
     async fn insert_space_envelopes(
         &self,
         token: &str,

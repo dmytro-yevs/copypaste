@@ -65,6 +65,28 @@ impl SupabaseRest {
             })
             .collect())
     }
+    /// The highest epoch any envelope of the account names. Anyone who can
+    /// write the account's rows can name any epoch, so this only ever stops
+    /// uploads; it never makes a device trust a key.
+    pub async fn newest_space_epoch(&self, token: &str) -> Result<Option<u64>, RestError> {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Newest {
+            epoch: u64,
+        }
+        let url = self.config.endpoint(&format!("/rest/v1/{SPACE_TABLE}"));
+        let query = [
+            ("select", "epoch".to_owned()),
+            ("order", "epoch.desc".to_owned()),
+            ("limit", "1".to_owned()),
+        ];
+        let body = self.fetch_capped(token, &url, &query, 256).await?;
+        let rows: Vec<Newest> = serde_json::from_slice(&body).map_err(|_| RestError::Malformed)?;
+        if rows.len() > 1 {
+            return Err(RestError::Malformed);
+        }
+        Ok(rows.first().map(|row| row.epoch))
+    }
     /// Who already has an envelope for `epoch`.
     pub async fn fetch_space_index(
         &self,

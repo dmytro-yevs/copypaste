@@ -201,6 +201,13 @@ pub trait CloudSource: Send + Sync {
         Ok(None)
     }
 
+    /// Offers again every local version from `floor_ms` on when the floor is
+    /// past it. Rows written under a key the space has since replaced are
+    /// refused by members that hold the new one; they go up again under it.
+    fn lower_upload_floor(&self, _floor_ms: i64) -> Result<(), SyncError> {
+        Ok(())
+    }
+
     /// Schedule a local LWW winner for upload after an incoming cloud row was
     /// declined. The default is for sources that cannot preserve a local
     /// version independently of their watermark.

@@ -233,6 +233,11 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             ));
         }
         let cursor = self.load_cursor(source)?;
+        // Behind the space, rows still come down but none go up under the
+        // older key; see `key_outdated`.
+        if self.key_outdated() {
+            return Ok(self.pull_from(source, cursor).await?.0);
+        }
         let pushed = self.push(source).await?;
         let (pulled, republish) = self.pull_from(source, cursor).await?;
         Ok(if republish {
