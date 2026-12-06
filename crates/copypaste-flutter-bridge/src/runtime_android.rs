@@ -8,10 +8,14 @@
 #![cfg(target_os = "android")]
 
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use jni::{
-    objects::{GlobalRef, JByteArray, JClass, JLongArray, JObject, JObjectArray, JString, JValue},
+    objects::{
+        GlobalRef, JByteArray, JClass, JIntArray, JLongArray, JObject, JObjectArray, JString,
+        JValue,
+    },
     sys::{jboolean, jint, jlong, JNI_FALSE, JNI_TRUE},
     JNIEnv, JavaVM,
 };
@@ -34,6 +38,8 @@ pub(crate) static INFERENCE_HOST_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 /// The home-screen widget provider, told when what it shows changed.
 static WIDGET_PROVIDER_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 static RUNTIME: OnceLock<Arc<copypaste_runtime::Runtime>> = OnceLock::new();
+/// Copies the Android host refused for their size, reported by `status`.
+static REJECTED_TOO_LARGE: AtomicU64 = AtomicU64::new(0);
 
 /// Initializes the context required by `android-native-keyring-store`.
 ///
@@ -447,13 +453,18 @@ pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_abandon(
     }
 }
 
+/// Every form of one copy the Android host read: parallel arrays of content
+/// types and bytes, where only the first `lengths[i]` bytes are data. The
+/// runtime picks the primary and the extras exactly as for desktop copies.
 #[allow(non_snake_case)]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_ingestText(
+pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_ingestRepresentations(
     mut env: JNIEnv,
     _class: JClass,
     token: jlong,
-    text: JObject,
+    types: JObjectArray,
+    payloads: JObjectArray,
+    lengths: JIntArray,
 ) -> jint {
     // Mirrors NativeRuntimeCapture.INGEST_* in Kotlin.
     const REFUSED: jint = 0;
@@ -471,15 +482,86 @@ pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_ingestText(
     ) else {
         return REFUSED;
     };
-    let Ok(text) = env.get_string((&text).into()) else {
+    let forms = representations(&mut env, &types, &payloads, &lengths);
+    drop(read);
+    let Some(forms) = forms else {
+        if env.exception_check().unwrap_or(false) {
+            let _ = env.exception_clear();
+        }
         return REFUSED;
     };
-    let text = text.to_string_lossy().into_owned();
-    drop(read);
-    match runtime.capture_text_operation(token as u64, &text) {
+    match runtime.capture_representations_operation(token as u64, forms) {
         Ok(privacy) if privacy.secret => SAVED_SECRET,
         Ok(_) => SAVED,
         Err(_) => REFUSED,
+    }
+}
+
+/// The forms Kotlin read: text, HTML and image types only, each within the
+/// inline content limit, and no more than a primary and its extras.
+fn representations(
+    env: &mut JNIEnv,
+    types: &JObjectArray,
+    payloads: &JObjectArray,
+    lengths: &JIntArray,
+) -> Option<Vec<copypaste_core::Representation>> {
+    use copypaste_ipc::content_type::{HTML, TEXT};
+    let count = env.get_array_length(types).ok()?;
+    if count <= 0
+        || usize::try_from(count).ok()? > copypaste_ipc::MAX_REPRESENTATIONS + 1
+        || env.get_array_length(payloads).ok()? != count
+        || env.get_array_length(lengths).ok()? != count
+    {
+        return None;
+    }
+    let mut sizes = vec![0; usize::try_from(count).ok()?];
+    env.get_int_array_region(lengths, 0, &mut sizes).ok()?;
+    (0..count)
+        .zip(sizes)
+        .map(|(index, length)| {
+            let content_type = JString::from(env.get_object_array_element(types, index).ok()?);
+            let name = env
+                .get_string(&content_type)
+                .ok()?
+                .to_string_lossy()
+                .into_owned();
+            let _ = env.delete_local_ref(content_type);
+            if name != TEXT
+                && name != HTML
+                && !copypaste_core::representations::IMAGE_TYPES.contains(&name.as_str())
+            {
+                return None;
+            }
+            let bytes = JByteArray::from(env.get_object_array_element(payloads, index).ok()?);
+            let length = usize::try_from(length)
+                .ok()
+                .filter(|length| *length > 0 && *length <= copypaste_ipc::MAX_CONTENT_BYTES)?;
+            if length > usize::try_from(env.get_array_length(&bytes).ok()?).ok()? {
+                return None;
+            }
+            let mut payload = vec![0u8; length];
+            // JNI represents byte arrays as signed bytes; the representation is identical.
+            let signed = unsafe {
+                std::slice::from_raw_parts_mut(payload.as_mut_ptr().cast::<i8>(), payload.len())
+            };
+            env.get_byte_array_region(&bytes, 0, signed).ok()?;
+            let _ = env.delete_local_ref(bytes);
+            Some(copypaste_core::Representation::new(&name, payload))
+        })
+        .collect()
+}
+
+/// Counts a copy Kotlin refused for its size and tells status subscribers,
+/// which read the grown counter and say the copy was not saved.
+#[allow(non_snake_case)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_noteRejectedTooLarge(
+    _env: JNIEnv,
+    _class: JClass,
+) {
+    REJECTED_TOO_LARGE.fetch_add(1, Ordering::Relaxed);
+    if let Some(runtime) = RUNTIME.get() {
+        runtime.note_capture_state_changed();
     }
 }
 
@@ -1041,6 +1123,10 @@ impl copypaste_runtime::ClipboardWriter for AndroidClipboard {
         call_forms(&mut env, text, html, image, options)
             .then_some(())
             .ok_or(copypaste_core::ClipboardWriteError::Failed)
+    }
+
+    fn rejected_too_large_count(&self) -> u64 {
+        REJECTED_TOO_LARGE.load(Ordering::Relaxed)
     }
 
     fn write_received(
