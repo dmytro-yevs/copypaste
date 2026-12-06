@@ -648,6 +648,10 @@ impl Store {
         drop(conn);
         if changed > 0 {
             self.request_space_reclaim();
+            // A pre-upgrade copy would bring the cleared clips back.
+            if let Some(parent) = self.path.as_deref().and_then(|path| path.parent()) {
+                crate::upgrade_backups::remove_all(&parent.join(crate::upgrade_backups::DIR_NAME));
+            }
         }
         Ok(changed as u64)
     }
@@ -975,6 +979,21 @@ mod tests {
         assert_eq!(fts_dump(&s), "");
 
         assert_eq!(s.delete_all().unwrap(), 0);
+    }
+
+    #[test]
+    fn clearing_history_removes_pre_upgrade_copies() {
+        let dir = tempfile::tempdir().unwrap();
+        let s = Store::open(&dir.path().join("history.db"), &KEY).unwrap();
+        let copies = dir.path().join(crate::upgrade_backups::DIR_NAME);
+        std::fs::create_dir_all(&copies).unwrap();
+        let copy = copies.join(format!("{:013}-v1.copypaste-backup", crate::now_ms()));
+        std::fs::write(&copy, b"x").unwrap();
+        s.insert(item("cleared", T0)).unwrap();
+
+        assert_eq!(s.delete_all().unwrap(), 1);
+
+        assert!(!copy.exists(), "a pre-upgrade copy would restore the clip");
     }
 
     /// The UI defers `delete_all` behind an undo window, so a clip captured
