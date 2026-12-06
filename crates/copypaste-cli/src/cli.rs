@@ -299,6 +299,7 @@ pub(crate) enum ConfigAction {
         #[arg(long)]
         poll_interval_ms: Option<u64>,
         /// How many items to keep before evicting the oldest unpinned ones.
+        /// 0 keeps every item.
         #[arg(long)]
         history_limit: Option<u32>,
         /// Maximum bytes held by unpinned items. Minimum: 50 MiB.

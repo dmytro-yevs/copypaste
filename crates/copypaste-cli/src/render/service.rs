@@ -32,7 +32,13 @@ pub fn config_text(applied: &ConfigApplied) -> String {
     let mut lines = vec![
         setting("private mode", yes_no(config.private_mode)),
         setting("poll interval", format!("{} ms", config.poll_interval_ms)),
-        setting("history limit", format!("{} items", config.history_limit)),
+        setting(
+            "history limit",
+            match config.history_limit {
+                0 => "none".to_string(),
+                items => format!("{items} items"),
+            },
+        ),
         setting(
             "storage quota",
             format!("{} bytes", config.storage_quota_bytes),

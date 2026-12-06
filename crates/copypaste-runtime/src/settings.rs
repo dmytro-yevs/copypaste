@@ -14,6 +14,8 @@ use copypaste_core::Store;
 use copypaste_ipc::{ConfigData, ConfigError, ConfigPatch, SettingsHealth};
 
 const KEY_SETTINGS: &str = "settings";
+/// [`copypaste_core::settings_record::RECORD_VERSION`] of the stored record.
+const KEY_SETTINGS_VERSION: &str = "settings_version";
 
 #[derive(Debug)]
 pub struct Settings {
@@ -91,8 +93,15 @@ impl Settings {
     /// the defaults, which are the open value for every privacy field.
     pub fn load(store: &Store) -> Self {
         let (config, health) = match store.state(KEY_SETTINGS) {
-            Ok(Some(raw)) => copypaste_core::settings_record::read(&raw),
-            Ok(None) => (ConfigData::default(), SettingsHealth::default()),
+            Ok(Some(raw)) => {
+                let (mut config, health) = copypaste_core::settings_record::read(&raw);
+                upgrade(store, &mut config, &health);
+                (config, health)
+            }
+            Ok(None) => {
+                record_version(store);
+                (ConfigData::default(), SettingsHealth::default())
+            }
             Err(error) => {
                 tracing::warn!(?error, "settings could not be read; failing closed");
                 (
@@ -245,6 +254,41 @@ impl Settings {
         })?;
         effects(&applied);
         Ok(applied)
+    }
+}
+
+/// Bring a record from an older build up to date once. A degraded record is
+/// upgraded in memory only, so its notice and its retry survive.
+fn upgrade(store: &Store, config: &mut ConfigData, health: &SettingsHealth) {
+    use copypaste_core::settings_record::{upgrade, RECORD_VERSION};
+    let from = match store.state(KEY_SETTINGS_VERSION) {
+        Ok(Some(version)) => version.parse().unwrap_or(1),
+        Ok(None) => 1,
+        Err(_) => return,
+    };
+    if from >= RECORD_VERSION {
+        return;
+    }
+    let changed = upgrade(config, from);
+    if health.is_degraded() {
+        return;
+    }
+    if changed {
+        let persisted = serde_json::to_string(&*config)
+            .ok()
+            .is_some_and(|encoded| store.set_state(KEY_SETTINGS, &encoded).is_ok());
+        if !persisted {
+            tracing::warn!("upgraded settings could not be saved; retrying at the next start");
+            return;
+        }
+    }
+    record_version(store);
+}
+
+fn record_version(store: &Store) {
+    let version = copypaste_core::settings_record::RECORD_VERSION.to_string();
+    if let Err(error) = store.set_state(KEY_SETTINGS_VERSION, &version) {
+        tracing::warn!(?error, "the settings version could not be saved");
     }
 }
 
@@ -467,6 +511,45 @@ mod tests {
         let stored: ConfigData =
             serde_json::from_str(&settings.store.state(KEY_SETTINGS).unwrap().unwrap()).unwrap();
         assert_eq!(stored, current);
+    }
+
+    /// Nobody loses history to the cap earlier builds hid: the upgrade lifts
+    /// it once, and a limit the user chose, before or after, stays.
+    #[test]
+    fn an_upgrade_lifts_the_hidden_item_cap_once_and_keeps_chosen_limits() {
+        let legacy = copypaste_ipc::LEGACY_DEFAULT_HISTORY_LIMIT;
+        let record = |history_limit| {
+            serde_json::to_string(&ConfigData {
+                history_limit,
+                ..ConfigData::default()
+            })
+            .unwrap()
+        };
+        let directory = tempfile::tempdir().unwrap();
+        let store = open(&directory);
+        store.set_state(KEY_SETTINGS, &record(legacy)).unwrap();
+
+        let upgraded = Settings::load(&store);
+        assert_eq!(
+            upgraded.get().history_limit,
+            copypaste_ipc::NO_HISTORY_LIMIT
+        );
+        let stored: ConfigData =
+            serde_json::from_str(&store.state(KEY_SETTINGS).unwrap().unwrap()).unwrap();
+        assert_eq!(stored.history_limit, copypaste_ipc::NO_HISTORY_LIMIT);
+
+        upgraded
+            .apply(&ConfigPatch {
+                history_limit: Some(legacy),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(Settings::load(&store).get().history_limit, legacy);
+
+        let chosen = tempfile::tempdir().unwrap();
+        let store = open(&chosen);
+        store.set_state(KEY_SETTINGS, &record(500)).unwrap();
+        assert_eq!(Settings::load(&store).get().history_limit, 500);
     }
 
     #[test]

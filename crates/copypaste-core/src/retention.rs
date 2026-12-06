@@ -21,8 +21,10 @@ pub fn policy_tightened(
     before: &copypaste_ipc::ConfigData,
     after: &copypaste_ipc::ConfigData,
 ) -> bool {
+    let unlimited = copypaste_ipc::NO_HISTORY_LIMIT;
     after.storage_quota_bytes < before.storage_quota_bytes
-        || after.history_limit < before.history_limit
+        || (after.history_limit != unlimited
+            && (before.history_limit == unlimited || after.history_limit < before.history_limit))
         || (after.retention_days > 0
             && (before.retention_days == 0 || after.retention_days < before.retention_days))
 }
@@ -69,9 +71,11 @@ fn enforce_retention_report_unlocked(store: &Store, settings: &copypaste_ipc::Co
     sweeps::record();
 
     let mut removed = 0;
-    match store.evict_over_cap(u64::from(settings.history_limit)) {
-        Ok(count) => removed += count,
-        Err(e) => warn!(error = ?e, "history cap eviction failed"),
+    if settings.history_limit != copypaste_ipc::NO_HISTORY_LIMIT {
+        match store.evict_over_cap(u64::from(settings.history_limit)) {
+            Ok(count) => removed += count,
+            Err(e) => warn!(error = ?e, "history cap eviction failed"),
+        }
     }
     match store.evict_over_byte_cap(settings.storage_quota_bytes) {
         Ok(count) => removed += count,
@@ -250,6 +254,7 @@ mod tests {
     fn a_tighter_policy_is_the_only_settings_change_that_needs_a_sweep() {
         let before = copypaste_ipc::ConfigData {
             retention_days: 3,
+            history_limit: 100,
             ..settings()
         };
 
@@ -260,6 +265,11 @@ mod tests {
         after = before.clone();
         after.history_limit -= 1;
         assert!(policy_tightened(&before, &after));
+
+        after = before.clone();
+        after.history_limit = copypaste_ipc::NO_HISTORY_LIMIT;
+        assert!(!policy_tightened(&before, &after));
+        assert!(policy_tightened(&after, &before));
 
         after = before.clone();
         after.storage_quota_bytes -= 1;
@@ -298,6 +308,19 @@ mod tests {
         assert!(store.get(&newest.id).unwrap().is_some());
         assert!(store.get(&removed.id).unwrap().is_none());
         assert_eq!(enforce_retention_report(&store, &settings), 0);
+    }
+
+    /// The defaults keep forever: with no item limit and no retention period,
+    /// only the storage quota may evict.
+    #[test]
+    fn the_default_policy_keeps_every_item_under_the_quota() {
+        let store = store();
+        for n in 0..25 {
+            store.insert(item(&format!("item-{n}"), T0 + n)).unwrap();
+        }
+
+        assert_eq!(enforce_retention_report(&store, &settings()), 0);
+        assert_eq!(store.count().unwrap(), 25);
     }
 
     #[test]

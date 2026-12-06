@@ -256,8 +256,8 @@ fn payloads(c: &mut Criterion) {
     }
 }
 
-/// The calls an accepted capture makes after the write, at the depth
-/// `ConfigData::history_limit` actually allows.
+/// The calls an accepted capture makes after the write, at the depth earlier
+/// builds capped history at.
 ///
 /// All three sweeps are measured with nothing to delete, because that is what
 /// they do on almost every capture and on all 10 000 items of an import. The

@@ -45,6 +45,13 @@ pub const MIN_DECODED_IMAGE_MB: u32 = 1;
 pub const POLL_INTERVAL_MIN_MS: u64 = 100;
 /// Slowest supported clipboard polling interval.
 pub const POLL_INTERVAL_MAX_MS: u64 = 5_000;
+/// A history limit of zero keeps every item; only the storage quota and the
+/// retention period evict.
+pub const NO_HISTORY_LIMIT: u32 = 0;
+/// The item cap earlier builds applied without showing it anywhere. A stored
+/// record holding exactly this value never chose it and is migrated to
+/// [`NO_HISTORY_LIMIT`].
+pub const LEGACY_DEFAULT_HISTORY_LIMIT: u32 = 10_000;
 
 const fn default_privacy_gate() -> bool {
     true
@@ -246,7 +253,7 @@ pub struct ConfigData {
     /// How often the clipboard is polled, in milliseconds. **Live.**
     pub poll_interval_ms: u64,
     /// How many live items are kept before the oldest unpinned ones are
-    /// evicted. **Live.**
+    /// evicted; [`NO_HISTORY_LIMIT`] keeps every item. **Live.**
     pub history_limit: u32,
     /// Maximum bytes held by unpinned live ciphertext. **Live.**
     #[serde(default = "default_storage_quota_bytes")]
@@ -348,7 +355,7 @@ impl Default for ConfigData {
             skip_secret: true,
             skip_transient: true,
             poll_interval_ms: 500,
-            history_limit: 10_000,
+            history_limit: NO_HISTORY_LIMIT,
             storage_quota_bytes: DEFAULT_STORAGE_QUOTA_BYTES,
             retention_days: 0,
             dedup_window_secs: 60,
@@ -518,7 +525,11 @@ impl ConfigPatch {
             next.poll_interval_ms = range("poll_interval_ms", v, POLL_INTERVAL_MS)?;
         }
         if let Some(v) = self.history_limit {
-            next.history_limit = range("history_limit", v, HISTORY_LIMIT)?;
+            next.history_limit = if v == NO_HISTORY_LIMIT {
+                v
+            } else {
+                range("history_limit", v, HISTORY_LIMIT)?
+            };
         }
         if let Some(v) = self.storage_quota_bytes {
             next.storage_quota_bytes = range("storage_quota_bytes", v, STORAGE_QUOTA_BYTES)?;

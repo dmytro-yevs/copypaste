@@ -32,7 +32,7 @@ use copypaste_modules::{ModuleCaller, ModuleError};
 
 /// Ceiling on one `reorder_pinned` request. The frame cap bounds the bytes;
 /// this bounds the work one write transaction may hold. It is above any
-/// plausible pinned section, because the history cap itself is 10 000 items.
+/// plausible pinned section.
 pub const MAX_REORDER_IDS: usize = 10_000;
 
 /// Where a host runs one request.

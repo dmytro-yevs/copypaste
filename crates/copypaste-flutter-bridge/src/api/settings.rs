@@ -20,6 +20,8 @@ pub struct RuntimeSettingsData {
     pub skip_secret: bool,
     pub skip_transient: bool,
     pub retention_days: u32,
+    /// Zero keeps every item.
+    pub history_limit: u32,
     pub storage_quota_bytes: u64,
     pub excluded_app_ids: Vec<String>,
     pub lan_visibility: bool,
@@ -158,6 +160,7 @@ pub struct RuntimeSettingsPatch {
     pub skip_secret: Option<bool>,
     pub skip_transient: Option<bool>,
     pub retention_days: Option<u32>,
+    pub history_limit: Option<u32>,
     pub storage_quota_bytes: Option<u64>,
     pub excluded_app_ids: Option<Vec<String>>,
     pub lan_visibility: Option<bool>,
@@ -191,6 +194,7 @@ pub async fn update_runtime_settings(
     let response = client::request(Method::SetConfig {
         patch: copypaste_ipc::ConfigPatch {
             retention_days: patch.retention_days,
+            history_limit: patch.history_limit,
             storage_quota_bytes: patch.storage_quota_bytes,
             max_file_size_bytes: patch.max_file_size_bytes,
             skip_secret: patch.skip_secret,
@@ -234,6 +238,7 @@ fn runtime_settings(applied: copypaste_ipc::ConfigApplied) -> RuntimeSettingsDat
         skip_secret: config.skip_secret,
         skip_transient: config.skip_transient,
         retention_days: config.retention_days,
+        history_limit: config.history_limit,
         storage_quota_bytes: config.storage_quota_bytes,
         excluded_app_ids: config.excluded_app_bundle_ids,
         lan_visibility: config.lan_visibility,

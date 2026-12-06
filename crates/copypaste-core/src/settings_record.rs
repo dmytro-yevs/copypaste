@@ -131,6 +131,23 @@ pub fn read(raw: &str) -> (ConfigData, SettingsHealth) {
     )
 }
 
+/// What a stored record means. Raised when a stored value has to be read
+/// differently after an upgrade; records from before versioning are `1`.
+pub const RECORD_VERSION: u32 = 2;
+
+/// Reinterpret a record written under `from`. Answers whether it changed.
+///
+/// Version 1 builds enforced a 10,000-item cap that no screen showed, so a
+/// stored value equal to it was never the user's choice. Moving it to no limit
+/// keeps more history, never less.
+pub fn upgrade(config: &mut ConfigData, from: u32) -> bool {
+    if from < 2 && config.history_limit == copypaste_ipc::LEGACY_DEFAULT_HISTORY_LIMIT {
+        config.history_limit = copypaste_ipc::NO_HISTORY_LIMIT;
+        return true;
+    }
+    false
+}
+
 /// Decode one field by handing `serde` the single-key object it already knows.
 ///
 /// [`ConfigPatch`] is that decoder: same field names, same types, every field
