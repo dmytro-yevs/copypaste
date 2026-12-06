@@ -5539,6 +5539,7 @@ class AppLocalizationsEs extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'No guardar',
       'mark_secret': 'Marcar como secreto',
+      'hide_from_integrations': 'Ocultar a las integraciones',
       'delete_after': 'Eliminar después de',
       'add_tags': 'Añadir etiquetas',
       'transform': 'Transformar',
@@ -5742,6 +5743,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get rulesTraceSecret => 'Se guarda como secreto';
 
   @override
+  String get rulesTraceHidden => 'Se oculta a las integraciones';
+
+  @override
   String rulesTraceExpires(String duration) {
     return 'Se elimina después de $duration';
   }
@@ -5758,6 +5762,9 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get rulesTraceOutput => 'Texto transformado';
+
+  @override
+  String get rulesTraceMatches => 'Texto coincidente';
 
   @override
   String get rulesPreviewTitle => 'Aplicar a recortes existentes';
@@ -5800,6 +5807,17 @@ class AppLocalizationsEs extends AppLocalizations {
       locale: localeName,
       other: '$count se marcarían como secretos',
       one: '1 se marcaría como secreto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count se ocultarían a las integraciones',
+      one: '1 se ocultaría a las integraciones',
     );
     return '$_temp0';
   }
@@ -5961,6 +5979,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get historyActionKeep => 'Conservar';
 
   @override
+  String get historyActionHideFromIntegrations => 'Ocultar a las integraciones';
+
+  @override
+  String get historyActionShowToIntegrations => 'Mostrar a las integraciones';
+
+  @override
   String get historyNewClip => 'Nuevo recorte';
 
   @override
@@ -5987,6 +6011,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'No se pudo conservar este recorte.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'No se pudo cambiar lo que ven las integraciones.';
 
   @override
   String get historyExplainFailed => 'No se pudo cargar la explicación.';

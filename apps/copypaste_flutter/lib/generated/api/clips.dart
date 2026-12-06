@@ -31,6 +31,16 @@ Future<List<ClipAnnotationEntry>> clipAnnotations({
   required List<String> ids,
 }) => RustLib.instance.api.crateApiClipsClipAnnotations(ids: ids);
 
+/// Hides a clip from modules that read history, or shows it to them again,
+/// and answers its annotations after the change.
+Future<ClipAnnotationState> setClipHiddenFromIntegrations({
+  required String id,
+  required bool hidden,
+}) => RustLib.instance.api.crateApiClipsSetClipHiddenFromIntegrations(
+  id: id,
+  hidden: hidden,
+);
+
 /// One clip as a History row: a bounded preview, never the full body.
 Future<Clip> clipPreview({required String id}) =>
     RustLib.instance.api.crateApiClipsClipPreview(id: id);
@@ -230,6 +240,9 @@ class ClipAnnotationEntry {
 /// Rule, expiry and provenance state of one clip.
 class ClipAnnotationState {
   final PlatformInt64? expiresAtMs;
+
+  /// Hidden by the user or a content rule from modules that read history.
+  final bool hiddenFromIntegrations;
   final bool ruleSecret;
   final ClipProvenance? provenance;
   final List<String> ruleTagIds;
@@ -237,6 +250,7 @@ class ClipAnnotationState {
 
   const ClipAnnotationState({
     this.expiresAtMs,
+    required this.hiddenFromIntegrations,
     required this.ruleSecret,
     this.provenance,
     required this.ruleTagIds,
@@ -246,6 +260,7 @@ class ClipAnnotationState {
   @override
   int get hashCode =>
       expiresAtMs.hashCode ^
+      hiddenFromIntegrations.hashCode ^
       ruleSecret.hashCode ^
       provenance.hashCode ^
       ruleTagIds.hashCode ^
@@ -257,6 +272,7 @@ class ClipAnnotationState {
       other is ClipAnnotationState &&
           runtimeType == other.runtimeType &&
           expiresAtMs == other.expiresAtMs &&
+          hiddenFromIntegrations == other.hiddenFromIntegrations &&
           ruleSecret == other.ruleSecret &&
           provenance == other.provenance &&
           ruleTagIds == other.ruleTagIds &&

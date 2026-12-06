@@ -5180,6 +5180,7 @@ class AppLocalizationsJa extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': '保存しない',
       'mark_secret': 'シークレットにする',
+      'hide_from_integrations': '連携から隠す',
       'delete_after': '次の時間後に削除',
       'add_tags': 'タグを追加',
       'transform': '変換',
@@ -5368,6 +5369,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get rulesTraceSecret => 'シークレットとして保存';
 
   @override
+  String get rulesTraceHidden => '連携から非表示';
+
+  @override
   String rulesTraceExpires(String duration) {
     return '$duration後に削除';
   }
@@ -5384,6 +5388,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get rulesTraceOutput => '変換後のテキスト';
+
+  @override
+  String get rulesTraceMatches => '一致したテキスト';
 
   @override
   String get rulesPreviewTitle => '既存のクリップに適用';
@@ -5422,6 +5429,16 @@ class AppLocalizationsJa extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count 件がシークレットになります',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件が連携から非表示になります',
     );
     return '$_temp0';
   }
@@ -5572,6 +5589,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get historyActionKeep => '保持';
 
   @override
+  String get historyActionHideFromIntegrations => '連携から隠す';
+
+  @override
+  String get historyActionShowToIntegrations => '連携に表示';
+
+  @override
   String get historyNewClip => '新規クリップ';
 
   @override
@@ -5596,6 +5619,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'このクリップを保持できませんでした。';
+
+  @override
+  String get historyIntegrationsFailed => '連携から見える内容を変更できませんでした。';
 
   @override
   String get historyExplainFailed => '説明を読み込めませんでした。';

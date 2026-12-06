@@ -8,7 +8,7 @@ import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `device_scope`, `operation_progress`, `rule_op`, `rule_response`, `rule_trace`, `rule_view`, `trace_result`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<RuleListView> contentRules() =>
     RustLib.instance.api.crateApiRulesContentRules();
@@ -274,10 +274,31 @@ class RuleListView {
           conflicts == other.conflicts;
 }
 
+/// A matched part of the tested text, in UTF-16 code units: Dart string
+/// indices.
+class RuleMatchRangeView {
+  final int start;
+  final int end;
+
+  const RuleMatchRangeView({required this.start, required this.end});
+
+  @override
+  int get hashCode => start.hashCode ^ end.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is RuleMatchRangeView &&
+          runtimeType == other.runtimeType &&
+          start == other.start &&
+          end == other.end;
+}
+
 class RulePreviewCountsView {
   final int matched;
   final int deleted;
   final int secret;
+  final int hiddenFromIntegrations;
   final int expiring;
   final int tagged;
 
@@ -285,6 +306,7 @@ class RulePreviewCountsView {
     required this.matched,
     required this.deleted,
     required this.secret,
+    required this.hiddenFromIntegrations,
     required this.expiring,
     required this.tagged,
   });
@@ -294,6 +316,7 @@ class RulePreviewCountsView {
       matched.hashCode ^
       deleted.hashCode ^
       secret.hashCode ^
+      hiddenFromIntegrations.hashCode ^
       expiring.hashCode ^
       tagged.hashCode;
 
@@ -305,6 +328,7 @@ class RulePreviewCountsView {
           matched == other.matched &&
           deleted == other.deleted &&
           secret == other.secret &&
+          hiddenFromIntegrations == other.hiddenFromIntegrations &&
           expiring == other.expiring &&
           tagged == other.tagged;
 }
@@ -452,14 +476,22 @@ class RuleTraceConditionView {
   final RuleTraceResult result;
   final String? unknownReason;
 
+  /// Only a sample test reports where a text condition matched.
+  final List<RuleMatchRangeView> matches;
+
   const RuleTraceConditionView({
     required this.index,
     required this.result,
     this.unknownReason,
+    required this.matches,
   });
 
   @override
-  int get hashCode => index.hashCode ^ result.hashCode ^ unknownReason.hashCode;
+  int get hashCode =>
+      index.hashCode ^
+      result.hashCode ^
+      unknownReason.hashCode ^
+      matches.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -468,7 +500,8 @@ class RuleTraceConditionView {
           runtimeType == other.runtimeType &&
           index == other.index &&
           result == other.result &&
-          unknownReason == other.unknownReason;
+          unknownReason == other.unknownReason &&
+          matches == other.matches;
 }
 
 enum RuleTraceResult { matched, notMatched, unknown, skipped, error }
@@ -516,6 +549,7 @@ class RuleTraceView {
   final List<RuleTraceStepView> steps;
   final bool skipped;
   final bool secret;
+  final bool hiddenFromIntegrations;
   final BigInt? expiresAfterMs;
   final List<String> tagIds;
   final List<String> transformIds;
@@ -524,6 +558,7 @@ class RuleTraceView {
     required this.steps,
     required this.skipped,
     required this.secret,
+    required this.hiddenFromIntegrations,
     this.expiresAfterMs,
     required this.tagIds,
     required this.transformIds,
@@ -534,6 +569,7 @@ class RuleTraceView {
       steps.hashCode ^
       skipped.hashCode ^
       secret.hashCode ^
+      hiddenFromIntegrations.hashCode ^
       expiresAfterMs.hashCode ^
       tagIds.hashCode ^
       transformIds.hashCode;
@@ -546,6 +582,7 @@ class RuleTraceView {
           steps == other.steps &&
           skipped == other.skipped &&
           secret == other.secret &&
+          hiddenFromIntegrations == other.hiddenFromIntegrations &&
           expiresAfterMs == other.expiresAfterMs &&
           tagIds == other.tagIds &&
           transformIds == other.transformIds;

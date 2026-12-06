@@ -5045,6 +5045,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': '不保存',
       'mark_secret': '标记为机密',
+      'hide_from_integrations': '对集成隐藏',
       'delete_after': '在此时间后删除',
       'add_tags': '添加标签',
       'transform': '转换',
@@ -5230,6 +5231,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get rulesTraceSecret => '保存为机密';
 
   @override
+  String get rulesTraceHidden => '对集成隐藏';
+
+  @override
   String rulesTraceExpires(String duration) {
     return '$duration后删除';
   }
@@ -5246,6 +5250,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get rulesTraceOutput => '转换后的文本';
+
+  @override
+  String get rulesTraceMatches => '匹配的文本';
 
   @override
   String get rulesPreviewTitle => '应用到现有剪贴项';
@@ -5284,6 +5291,16 @@ class AppLocalizationsZh extends AppLocalizations {
       count,
       locale: localeName,
       other: '将有 $count 个标记为机密',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '将有 $count 个对集成隐藏',
     );
     return '$_temp0';
   }
@@ -5434,6 +5451,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyActionKeep => '保留';
 
   @override
+  String get historyActionHideFromIntegrations => '对集成隐藏';
+
+  @override
+  String get historyActionShowToIntegrations => '向集成显示';
+
+  @override
   String get historyNewClip => '新建剪贴项';
 
   @override
@@ -5457,6 +5480,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get historyKeepFailed => '无法保留此剪贴项。';
+
+  @override
+  String get historyIntegrationsFailed => '无法更改集成可见的内容。';
 
   @override
   String get historyExplainFailed => '无法加载说明。';

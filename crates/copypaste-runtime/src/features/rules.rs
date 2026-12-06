@@ -27,8 +27,9 @@ use copypaste_core::storage::rules::{
 };
 use copypaste_core::StoreError;
 use copypaste_ipc::rules::{
-    PrivacyDefaults, RuleConflict, RuleDeviceScope, RuleDraft, RuleError, RuleList, RuleOp,
-    RuleOrigin, RuleRow, RuleSample, RuleStats, RuleTrace, TraceCondition, TraceResult, TraceStep,
+    MatchRange, PrivacyDefaults, RuleConflict, RuleDeviceScope, RuleDraft, RuleError, RuleList,
+    RuleOp, RuleOrigin, RuleRow, RuleSample, RuleStats, RuleTrace, TraceCondition, TraceResult,
+    TraceStep, MAX_TRACE_MATCH_RANGES,
 };
 use copypaste_ipc::{ErrorCode, LibraryKinds, Response, ResponseData};
 
@@ -348,23 +349,26 @@ impl Runtime {
             Ok(set) => set,
             Err(refusal) => return refusal.response(id),
         };
-        let evaluation = match sample {
-            RuleSample::Text { text } => set.compiled.evaluate_traced(
-                &EvaluationInput::text(text, now_ms()),
-                EvaluationContext::Capture,
-            ),
+        let clip: (RuleSubject, Option<SubjectText>);
+        let input = match sample {
+            RuleSample::Text { text } => EvaluationInput::text(text, now_ms()),
             RuleSample::Clip { id: clip_id } => {
-                let (subject, text) = match self.rule_subject_with_text(clip_id) {
+                clip = match self.rule_subject_with_text(clip_id) {
                     Ok(Some(found)) => found,
                     Ok(None) => return Response::err(id, ErrorCode::NotFound, MSG_NOT_FOUND),
                     Err(error) => return storage_error(id, "rule_test", &error),
                 };
-                let input = self.subject_input(&subject, text.as_ref().map(|t| t.as_str()));
-                set.compiled
-                    .evaluate_traced(&input, EvaluationContext::Capture)
+                self.subject_input(&clip.0, clip.1.as_ref().map(|t| t.as_str()))
             }
         };
-        let mut trace = set.wire_trace(&evaluation.trace.unwrap_or_default());
+        let evaluation = set
+            .compiled
+            .evaluate_traced(&input, EvaluationContext::Capture);
+        let core_trace = evaluation.trace.unwrap_or_default();
+        let mut trace = set.wire_trace(&core_trace);
+        if let Some(text) = input.text {
+            attach_matches(&mut trace, &core_trace, text);
+        }
         let outcome = evaluation.outcome;
         trace.skipped = outcome.dont_save.is_some();
         trace.secret = outcome.secret;
@@ -618,6 +622,7 @@ impl RuleSet {
                                 index: u32::try_from(condition.index).unwrap_or(u32::MAX),
                                 result,
                                 unknown_reason: unknown_reason.map(str::to_owned),
+                                matches: Vec::new(),
                             }
                         })
                         .collect(),
@@ -648,6 +653,61 @@ const fn condition_result(result: ConditionResult) -> (TraceResult, Option<&'sta
         ConditionResult::NotMatched => (TraceResult::NotMatched, None),
         ConditionResult::Unknown => (TraceResult::Unknown, Some("attribute_unknown")),
         ConditionResult::Indeterminate => (TraceResult::Error, Some("not_evaluable")),
+    }
+}
+
+/// Copies the byte ranges `trace` found in `text` onto the matching
+/// conditions of `wire` as UTF-16 ranges, converting every offset in one
+/// pass over the text.
+fn attach_matches(wire: &mut RuleTrace, trace: &core_trace::RuleTrace, text: &str) {
+    let found: Vec<(usize, usize, (usize, usize))> = trace
+        .rules
+        .iter()
+        .enumerate()
+        .flat_map(|(step, entry)| {
+            entry
+                .conditions
+                .iter()
+                .enumerate()
+                .flat_map(move |(position, condition)| {
+                    condition
+                        .matches
+                        .iter()
+                        .map(move |&range| (step, position, range))
+                })
+        })
+        .take(MAX_TRACE_MATCH_RANGES)
+        .collect();
+    let mut bounds: Vec<usize> = found
+        .iter()
+        .flat_map(|&(_, _, (start, end))| [start, end])
+        .collect();
+    bounds.sort_unstable();
+    bounds.dedup();
+    let mut units = Vec::with_capacity(bounds.len());
+    let (mut byte, mut unit) = (0, 0_usize);
+    for &bound in &bounds {
+        let Some(between) = text.get(byte..bound) else {
+            break;
+        };
+        unit += between.encode_utf16().count();
+        byte = bound;
+        units.push(u32::try_from(unit).unwrap_or(u32::MAX));
+    }
+    let utf16 = |offset: usize| {
+        bounds
+            .binary_search(&offset)
+            .ok()
+            .and_then(|index| units.get(index).copied())
+    };
+    for (step, position, (start, end)) in found {
+        let condition = wire
+            .steps
+            .get_mut(step)
+            .and_then(|step| step.conditions.get_mut(position));
+        if let (Some(condition), Some(start), Some(end)) = (condition, utf16(start), utf16(end)) {
+            condition.matches.push(MatchRange { start, end });
+        }
     }
 }
 

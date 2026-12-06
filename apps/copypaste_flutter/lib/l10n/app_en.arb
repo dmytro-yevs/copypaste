@@ -6790,7 +6790,7 @@
   "@rulesRemoveAction": {
     "description": "Button that removes an action."
   },
-  "rulesActionType": "{type, select, dont_save{Don't save} mark_secret{Mark as secret} delete_after{Delete after} add_tags{Add tags} transform{Transform} other{Unknown action}}",
+  "rulesActionType": "{type, select, dont_save{Don't save} mark_secret{Mark as secret} hide_from_integrations{Hide from integrations} delete_after{Delete after} add_tags{Add tags} transform{Transform} other{Unknown action}}",
   "@rulesActionType": {
     "description": "Name of a rule action.",
     "placeholders": {
@@ -6986,6 +6986,10 @@
   "@rulesTraceSecret": {
     "description": "Trace result: the copy is saved as secret."
   },
+  "rulesTraceHidden": "Hidden from integrations",
+  "@rulesTraceHidden": {
+    "description": "Rule test result line: modules that read history, such as connected AI tools, will not see the clip."
+  },
   "rulesTraceExpires": "Deleted after {duration}",
   "@rulesTraceExpires": {
     "description": "Trace result: the copy is deleted after a duration.",
@@ -7016,6 +7020,10 @@
   "rulesTraceOutput": "Transformed text",
   "@rulesTraceOutput": {
     "description": "Heading of the sample text after the rules' transforms."
+  },
+  "rulesTraceMatches": "Matched text",
+  "@rulesTraceMatches": {
+    "description": "Rule test heading over the tested sample, with the parts that text conditions matched highlighted."
   },
   "rulesPreviewTitle": "Apply to existing clips",
   "@rulesPreviewTitle": {
@@ -7055,6 +7063,15 @@
   "rulesPreviewSecret": "{count, plural, =1{1 would be marked secret} other{{count} would be marked secret}}",
   "@rulesPreviewSecret": {
     "description": "Preview effect: clips that applying would mark secret.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "rulesPreviewHidden": "{count, plural, =1{1 would be hidden from integrations} other{{count} would be hidden from integrations}}",
+  "@rulesPreviewHidden": {
+    "description": "Preview effect: clips that applying would hide from modules that read history, such as connected AI tools.",
     "placeholders": {
       "count": {
         "type": "int"
@@ -7243,6 +7260,14 @@
   "@historyActionKeep": {
     "description": "History clip action that cancels the automatic deletion of an expiring clip."
   },
+  "historyActionHideFromIntegrations": "Hide from integrations",
+  "@historyActionHideFromIntegrations": {
+    "description": "History clip action that hides the clip from modules that read history, such as connected AI tools."
+  },
+  "historyActionShowToIntegrations": "Show to integrations",
+  "@historyActionShowToIntegrations": {
+    "description": "History clip action that lets modules that read history, such as connected AI tools, see a hidden clip again."
+  },
   "historyNewClip": "New clip",
   "@historyNewClip": {
     "description": "Button and tooltip that opens the editor for a new clip the user types."
@@ -7271,6 +7296,10 @@
   "historyKeepFailed": "Couldn't keep this clip.",
   "@historyKeepFailed": {
     "description": "Error toast when an expiring clip could not be kept."
+  },
+  "historyIntegrationsFailed": "Couldn't change what integrations see.",
+  "@historyIntegrationsFailed": {
+    "description": "Error toast when hiding a clip from integrations, or showing it to them again, failed."
   },
   "historyExplainFailed": "Couldn't load the explanation.",
   "@historyExplainFailed": {

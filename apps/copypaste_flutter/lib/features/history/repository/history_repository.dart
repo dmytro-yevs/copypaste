@@ -144,6 +144,13 @@ abstract interface class HistoryAnnotationsRepository {
   /// Clears any expiry and returns the clip's updated annotations.
   Future<HistoryClipAnnotations> keep(String clipId);
 
+  /// Hides the clip from modules that read history, or shows it to them
+  /// again, and returns its updated annotations.
+  Future<HistoryClipAnnotations> setHiddenFromIntegrations(
+    String clipId, {
+    required bool hidden,
+  });
+
   Future<RuleTrace> ruleTrace(String clipId);
 
   /// Names of the tags and transforms a trace refers to.

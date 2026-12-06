@@ -5426,6 +5426,7 @@ class AppLocalizationsTr extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Kaydetme',
       'mark_secret': 'Gizli olarak işaretle',
+      'hide_from_integrations': 'Entegrasyonlardan gizle',
       'delete_after': 'Şu süre sonra sil',
       'add_tags': 'Etiket ekle',
       'transform': 'Dönüştür',
@@ -5622,6 +5623,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get rulesTraceSecret => 'Gizli olarak kaydedilir';
 
   @override
+  String get rulesTraceHidden => 'Entegrasyonlardan gizlenir';
+
+  @override
   String rulesTraceExpires(String duration) {
     return '$duration sonra silinir';
   }
@@ -5638,6 +5642,9 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get rulesTraceOutput => 'Dönüştürülmüş metin';
+
+  @override
+  String get rulesTraceMatches => 'Eşleşen metin';
 
   @override
   String get rulesPreviewTitle => 'Mevcut öğelere uygula';
@@ -5676,6 +5683,16 @@ class AppLocalizationsTr extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count öğe gizli olarak işaretlenir',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count öğe entegrasyonlardan gizlenir',
     );
     return '$_temp0';
   }
@@ -5831,6 +5848,12 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historyActionKeep => 'Sakla';
 
   @override
+  String get historyActionHideFromIntegrations => 'Entegrasyonlardan gizle';
+
+  @override
+  String get historyActionShowToIntegrations => 'Entegrasyonlara göster';
+
+  @override
   String get historyNewClip => 'Yeni öğe';
 
   @override
@@ -5857,6 +5880,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'Bu öğe saklanamadı.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Entegrasyonların gördükleri değiştirilemedi.';
 
   @override
   String get historyExplainFailed => 'Açıklama yüklenemedi.';

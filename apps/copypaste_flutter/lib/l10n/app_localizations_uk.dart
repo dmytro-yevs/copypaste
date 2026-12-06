@@ -5533,6 +5533,7 @@ class AppLocalizationsUk extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Не зберігати',
       'mark_secret': 'Позначити як секрет',
+      'hide_from_integrations': 'Приховати від інтеграцій',
       'delete_after': 'Видалити через',
       'add_tags': 'Додати теги',
       'transform': 'Перетворити',
@@ -5739,6 +5740,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get rulesTraceSecret => 'Зберігається як секрет';
 
   @override
+  String get rulesTraceHidden => 'Приховується від інтеграцій';
+
+  @override
   String rulesTraceExpires(String duration) {
     return 'Видаляється через $duration';
   }
@@ -5755,6 +5759,9 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get rulesTraceOutput => 'Перетворений текст';
+
+  @override
+  String get rulesTraceMatches => 'Збіги в тексті';
 
   @override
   String get rulesPreviewTitle => 'Застосувати до наявних кліпів';
@@ -5803,6 +5810,19 @@ class AppLocalizationsUk extends AppLocalizations {
       many: '$count буде позначено як секрет',
       few: '$count буде позначено як секрет',
       one: '$count буде позначено як секрет',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count буде приховано від інтеграцій',
+      many: '$count буде приховано від інтеграцій',
+      few: '$count буде приховано від інтеграцій',
+      one: '$count буде приховано від інтеграцій',
     );
     return '$_temp0';
   }
@@ -5974,6 +5994,12 @@ class AppLocalizationsUk extends AppLocalizations {
   String get historyActionKeep => 'Залишити';
 
   @override
+  String get historyActionHideFromIntegrations => 'Приховати від інтеграцій';
+
+  @override
+  String get historyActionShowToIntegrations => 'Показувати інтеграціям';
+
+  @override
   String get historyNewClip => 'Новий кліп';
 
   @override
@@ -6002,6 +6028,10 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'Не вдалося залишити цей кліп.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Не вдалося змінити, що бачать інтеграції.';
 
   @override
   String get historyExplainFailed => 'Не вдалося завантажити пояснення.';

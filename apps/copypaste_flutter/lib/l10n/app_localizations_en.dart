@@ -5394,6 +5394,7 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Don\'t save',
       'mark_secret': 'Mark as secret',
+      'hide_from_integrations': 'Hide from integrations',
       'delete_after': 'Delete after',
       'add_tags': 'Add tags',
       'transform': 'Transform',
@@ -5594,6 +5595,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get rulesTraceSecret => 'Saved as secret';
 
   @override
+  String get rulesTraceHidden => 'Hidden from integrations';
+
+  @override
   String rulesTraceExpires(String duration) {
     return 'Deleted after $duration';
   }
@@ -5610,6 +5614,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get rulesTraceOutput => 'Transformed text';
+
+  @override
+  String get rulesTraceMatches => 'Matched text';
 
   @override
   String get rulesPreviewTitle => 'Apply to existing clips';
@@ -5651,6 +5658,17 @@ class AppLocalizationsEn extends AppLocalizations {
       locale: localeName,
       other: '$count would be marked secret',
       one: '1 would be marked secret',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count would be hidden from integrations',
+      one: '1 would be hidden from integrations',
     );
     return '$_temp0';
   }
@@ -5810,6 +5828,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyActionKeep => 'Keep';
 
   @override
+  String get historyActionHideFromIntegrations => 'Hide from integrations';
+
+  @override
+  String get historyActionShowToIntegrations => 'Show to integrations';
+
+  @override
   String get historyNewClip => 'New clip';
 
   @override
@@ -5836,6 +5860,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'Couldn\'t keep this clip.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Couldn\'t change what integrations see.';
 
   @override
   String get historyExplainFailed => 'Couldn\'t load the explanation.';

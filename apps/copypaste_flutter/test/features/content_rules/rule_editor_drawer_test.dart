@@ -95,6 +95,55 @@ void main() {
     expect(_saveEnabled(tester), isTrue);
   });
 
+  testWidgets('highlights where the tested sample matched', (tester) async {
+    final repository = FakeContentRuleRepository()
+      ..trace = const RuleTrace(
+        steps: [
+          RuleTraceStep(
+            ruleId: 'r1',
+            ruleName: 'Tickets',
+            result: RuleTraceResult.matched,
+            conditions: [
+              RuleTraceCondition(
+                index: 0,
+                result: RuleTraceResult.matched,
+                matches: [RuleMatchRange(4, 10)],
+              ),
+            ],
+          ),
+        ],
+      );
+    await _open(
+      tester,
+      '{"match":"all","conditions":[{"type":"content_text",'
+      '"op":"contains","value":"inv-42"}],"actions":[{"type":"mark_secret"}]}',
+      repository: repository,
+    );
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey('rule-editor-sample')),
+        matching: find.byType(EditableText),
+      ),
+      'pay inv-42 today',
+    );
+    await tester.pump();
+    final run = find.byKey(const ValueKey('rule-editor-test'));
+    await tester.ensureVisible(run);
+    await tester.tap(run);
+    await tester.pumpAndSettle();
+
+    final matches = tester.widget<Text>(
+      find.byKey(const ValueKey('rule-trace-matches')),
+    );
+    final highlighted = [
+      for (final span
+          in (matches.textSpan! as TextSpan).children!.cast<TextSpan>())
+        if (span.style?.backgroundColor != null) span.text,
+    ];
+    expect(highlighted, ['inv-42']);
+  });
+
   testWidgets('offers no action beside "Don\'t save" and says why', (
     tester,
   ) async {

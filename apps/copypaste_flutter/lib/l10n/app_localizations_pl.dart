@@ -5543,6 +5543,7 @@ class AppLocalizationsPl extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Nie zapisuj',
       'mark_secret': 'Oznacz jako tajne',
+      'hide_from_integrations': 'Ukryj przed integracjami',
       'delete_after': 'Usuń po',
       'add_tags': 'Dodaj tagi',
       'transform': 'Przekształć',
@@ -5746,6 +5747,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get rulesTraceSecret => 'Zapisany jako tajny';
 
   @override
+  String get rulesTraceHidden => 'Ukryty przed integracjami';
+
+  @override
   String rulesTraceExpires(String duration) {
     return 'Usunięty po $duration';
   }
@@ -5762,6 +5766,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get rulesTraceOutput => 'Przekształcony tekst';
+
+  @override
+  String get rulesTraceMatches => 'Dopasowany tekst';
 
   @override
   String get rulesPreviewTitle => 'Zastosuj do istniejących wpisów';
@@ -5809,6 +5816,19 @@ class AppLocalizationsPl extends AppLocalizations {
       many: '$count zostałoby oznaczonych jako tajne',
       few: '$count zostałyby oznaczone jako tajne',
       one: '$count zostałby oznaczony jako tajny',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count zostałoby ukryte przed integracjami',
+      many: '$count zostałoby ukrytych przed integracjami',
+      few: '$count zostałyby ukryte przed integracjami',
+      one: '$count zostałby ukryty przed integracjami',
     );
     return '$_temp0';
   }
@@ -5982,6 +6002,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get historyActionKeep => 'Zachowaj';
 
   @override
+  String get historyActionHideFromIntegrations => 'Ukryj przed integracjami';
+
+  @override
+  String get historyActionShowToIntegrations => 'Pokaż integracjom';
+
+  @override
   String get historyNewClip => 'Nowy wpis';
 
   @override
@@ -6010,6 +6036,10 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'Nie można zachować tego wpisu.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Nie można zmienić tego, co widzą integracje.';
 
   @override
   String get historyExplainFailed => 'Nie można wczytać wyjaśnienia.';

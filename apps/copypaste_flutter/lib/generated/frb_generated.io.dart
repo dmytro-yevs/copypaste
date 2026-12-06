@@ -465,6 +465,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<RuleErrorView> dco_decode_list_rule_error_view(dynamic raw);
 
   @protected
+  List<RuleMatchRangeView> dco_decode_list_rule_match_range_view(dynamic raw);
+
+  @protected
   List<RulePreviewItemView> dco_decode_list_rule_preview_item_view(dynamic raw);
 
   @protected
@@ -765,6 +768,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuleListView dco_decode_rule_list_view(dynamic raw);
+
+  @protected
+  RuleMatchRangeView dco_decode_rule_match_range_view(dynamic raw);
 
   @protected
   RulePreviewCountsView dco_decode_rule_preview_counts_view(dynamic raw);
@@ -1499,6 +1505,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<RuleMatchRangeView> sse_decode_list_rule_match_range_view(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<RulePreviewItemView> sse_decode_list_rule_preview_item_view(
     SseDeserializer deserializer,
   );
@@ -1891,6 +1902,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuleListView sse_decode_rule_list_view(SseDeserializer deserializer);
+
+  @protected
+  RuleMatchRangeView sse_decode_rule_match_range_view(
+    SseDeserializer deserializer,
+  );
 
   @protected
   RulePreviewCountsView sse_decode_rule_preview_counts_view(
@@ -2847,6 +2863,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_rule_match_range_view(
+    List<RuleMatchRangeView> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_rule_preview_item_view(
     List<RulePreviewItemView> self,
     SseSerializer serializer,
@@ -3331,6 +3353,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_rule_list_view(RuleListView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_rule_match_range_view(
+    RuleMatchRangeView self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_rule_preview_counts_view(
