@@ -168,6 +168,10 @@ class AppLocalizationsUk extends AppLocalizations {
       'Зашифрована резервна копія CopyPaste';
 
   @override
+  String get settingsPortableBackupFileType =>
+      'Переносна резервна копія CopyPaste';
+
+  @override
   String get settingsRuntimeNotificationImage => 'Зображення';
 
   @override
@@ -1651,6 +1655,131 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsRestoreFailed => 'Не вдалося відновити резервну копію.';
 
   @override
+  String get settingsPortableBackupTitle => 'Переносна резервна копія';
+
+  @override
+  String get settingsPortableBackupDescription =>
+      'Захищена паролем; відновлюється на будь-якому пристрої.';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      'переносна пароль перенести переїзд новий пристрій відновити розклад portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => 'Відновити переносну копію';
+
+  @override
+  String get settingsPortableRestoreDescription =>
+      'Додати кліпи з переносної копії на цей пристрій.';
+
+  @override
+  String get settingsPortableBackupDialogTitle => 'Задайте пароль для копії';
+
+  @override
+  String get settingsPortableBackupDialogMessage =>
+      'Він потрібен для відновлення. Його не можна відновити.';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => 'Введіть пароль копії';
+
+  @override
+  String get settingsPassphraseField => 'Пароль';
+
+  @override
+  String get settingsPassphraseRepeatField => 'Повторіть пароль';
+
+  @override
+  String get settingsPassphraseMismatch => 'Паролі не збігаються.';
+
+  @override
+  String get settingsPortableBackupFailed =>
+      'Не вдалося створити переносну копію.';
+
+  @override
+  String get settingsPortableRestoreFailed =>
+      'Не вдалося відновити переносну копію.';
+
+  @override
+  String get settingsPortableWrongPassphrase =>
+      'Цей пароль не відкриває копію.';
+
+  @override
+  String get settingsPortableDamaged => 'Файл копії пошкоджено.';
+
+  @override
+  String get settingsPortableNotBackup => 'Це не переносна копія CopyPaste.';
+
+  @override
+  String get settingsPortableNewer =>
+      'Створено новішим CopyPaste. Оновіть, щоб відновити.';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Додано $countString елемента',
+      many: 'Додано $countString елементів',
+      few: 'Додано $countString елементи',
+      one: 'Додано $countString елемент',
+      zero: 'Нічого нового',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => 'Заплановані копії';
+
+  @override
+  String get settingsBackupScheduleDescription =>
+      'Переносні копії в обрану теку.';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return 'Остання копія: $date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => 'Копій ще немає';
+
+  @override
+  String get settingsBackupScheduleFailed =>
+      'Остання копія не вдалася. Перевірте теку.';
+
+  @override
+  String get settingsBackupIntervalOff => 'Вимкнено';
+
+  @override
+  String get settingsBackupIntervalDaily => 'Щодня';
+
+  @override
+  String get settingsBackupIntervalWeekly => 'Щотижня';
+
+  @override
+  String get settingsBackupFolderTitle => 'Тека копій';
+
+  @override
+  String get settingsBackupKeepTitle => 'Скільки копій зберігати';
+
+  @override
+  String get settingsBackupKeepDescription =>
+      'Старіші заплановані копії видаляються.';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => 'Увімкнути заплановані копії';
+
+  @override
+  String get settingsBackupScheduleDialogMessage =>
+      'Копії використовують цей пароль. Він потрібен для відновлення.';
+
+  @override
+  String get settingsBackupScheduleAction => 'Увімкнути';
+
+  @override
   String get settingsSyncSwitchTitle => 'Синхронізація';
 
   @override
@@ -1813,6 +1942,39 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => 'Ніколи';
+
+  @override
+  String get settingsAppLockTitle => 'Блокування застосунку';
+
+  @override
+  String get settingsAppLockDescription =>
+      'Коли CopyPaste просить відбиток пальця або пароль під час відкриття.';
+
+  @override
+  String get settingsAppLockKeywords =>
+      'застосунок блокування пароль відбиток біометрія відкрити захист app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => 'Вимкнено';
+
+  @override
+  String get settingsAppLockImmediately => 'Щоразу';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Через $count хвилини',
+      many: 'Через $count хвилин',
+      few: 'Через $count хвилини',
+      one: 'Через $count хвилину',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => 'Через 1 годину';
 
   @override
   String get settingsSkipTransientTitle => 'Пропускати тимчасові дані';
@@ -4077,6 +4239,24 @@ class AppLocalizationsUk extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': 'розблокувати CopyPaste',
+      'other': 'Розблокувати CopyPaste',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste заблоковано';
+
+  @override
+  String get appLockMessage => 'Розблокуйте, щоб побачити історію.';
+
+  @override
+  String get appLockUnlock => 'Розблокувати';
 
   @override
   String get commonOn => 'Увімкнено';

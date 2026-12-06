@@ -121,8 +121,10 @@ class FakeSettingsRepository implements SettingsRepository {
           change.maxFileSizeBytes ?? currentSettings.maxFileSizeBytes,
       skipSecret: change.skipSecret ?? currentSettings.skipSecret,
       secretUnlock: change.secretUnlock ?? currentSettings.secretUnlock,
+      appLock: change.appLock ?? currentSettings.appLock,
       skipTransient: change.skipTransient ?? currentSettings.skipTransient,
       retentionDays: change.retentionDays ?? currentSettings.retentionDays,
+      historyLimit: change.historyLimit ?? currentSettings.historyLimit,
       storageQuotaBytes:
           change.storageQuotaBytes ?? currentSettings.storageQuotaBytes,
       excludedAppIds: change.excludedAppIds ?? currentSettings.excludedAppIds,
@@ -158,6 +160,15 @@ class FakeSettingsFilePicker implements SettingsFilePicker {
 
   @override
   Future<String?> chooseRestorePath() async => restorePath;
+
+  String? portableBackupPath = '/tmp/history.copypaste-history';
+  String? portableRestorePath = '/tmp/restore.copypaste-history';
+
+  @override
+  Future<String?> choosePortableBackupPath() async => portableBackupPath;
+
+  @override
+  Future<String?> choosePortableRestorePath() async => portableRestorePath;
 
   @override
   Future<String?> chooseTextExportPath() async => exportPath;

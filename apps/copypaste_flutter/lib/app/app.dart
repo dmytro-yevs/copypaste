@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../features/app_lock/controller/app_lock_controller.dart';
+import '../features/app_lock/view/app_lock_gate.dart';
 import '../features/modules/controller/module_prompt_controller.dart';
 import '../features/modules/controller/modules_controller.dart';
 import '../features/modules/view/module_prompt_presenter.dart';
@@ -58,6 +60,7 @@ class CopyPasteApp extends StatelessWidget {
     this.modulePrompts,
     this.appUpdateController,
     this.desktopWindow,
+    this.appLock,
     this.runtimeStarting = false,
     this.runtimeFailureMessage,
     this.onRetryRuntime,
@@ -85,6 +88,9 @@ class CopyPasteApp extends StatelessWidget {
   final ModulePromptController? modulePrompts;
   final AppUpdateController? appUpdateController;
   final DesktopWindowController? desktopWindow;
+
+  /// Hides history until the device owner verifies; null without a runtime.
+  final AppLockController? appLock;
 
   /// Whether the runtime is coming up, so its destinations are loading.
   final bool runtimeStarting;
@@ -130,7 +136,13 @@ class CopyPasteApp extends StatelessWidget {
               ),
               child: Shortcuts(
                 shortcuts: desktopTextEditingShortcuts,
-                child: child ?? const SizedBox.shrink(),
+                child: switch (appLock) {
+                  final lock? => AppLockGate(
+                    controller: lock,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                  null => child ?? const SizedBox.shrink(),
+                },
               ),
             ),
           );

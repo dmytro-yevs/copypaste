@@ -52,6 +52,10 @@ abstract interface class SettingsFilePicker {
 
   Future<String?> chooseRestorePath();
 
+  Future<String?> choosePortableBackupPath();
+
+  Future<String?> choosePortableRestorePath();
+
   /// A folder for saved files: a path, or an Android tree URI.
   Future<String?> chooseFolder();
 

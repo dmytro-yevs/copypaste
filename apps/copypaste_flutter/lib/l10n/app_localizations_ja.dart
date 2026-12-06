@@ -157,6 +157,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsRuntimeEncryptedBackupFileType => 'CopyPaste 暗号化バックアップ';
 
   @override
+  String get settingsPortableBackupFileType => 'CopyPaste ポータブルバックアップ';
+
+  @override
   String get settingsRuntimeNotificationImage => '画像';
 
   @override
@@ -1530,6 +1533,119 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsRestoreFailed => 'バックアップを復元できませんでした。';
 
   @override
+  String get settingsPortableBackupTitle => 'ポータブルバックアップ';
+
+  @override
+  String get settingsPortableBackupDescription => 'パスフレーズで保護され、どのデバイスでも復元できます。';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      'ポータブル パスフレーズ 移行 転送 新しいデバイス 復元 スケジュール portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => 'ポータブルバックアップを復元';
+
+  @override
+  String get settingsPortableRestoreDescription =>
+      'ポータブルバックアップのクリップをこのデバイスに追加します。';
+
+  @override
+  String get settingsPortableBackupDialogTitle => 'バックアップのパスフレーズを設定';
+
+  @override
+  String get settingsPortableBackupDialogMessage => '復元に必要です。忘れると回復できません。';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => 'バックアップのパスフレーズを入力';
+
+  @override
+  String get settingsPassphraseField => 'パスフレーズ';
+
+  @override
+  String get settingsPassphraseRepeatField => 'パスフレーズを再入力';
+
+  @override
+  String get settingsPassphraseMismatch => 'パスフレーズが一致しません。';
+
+  @override
+  String get settingsPortableBackupFailed => 'ポータブルバックアップを作成できませんでした。';
+
+  @override
+  String get settingsPortableRestoreFailed => 'ポータブルバックアップを復元できませんでした。';
+
+  @override
+  String get settingsPortableWrongPassphrase => 'このパスフレーズではバックアップを開けません。';
+
+  @override
+  String get settingsPortableDamaged => 'バックアップファイルが破損しています。';
+
+  @override
+  String get settingsPortableNotBackup => 'CopyPaste のポータブルバックアップではありません。';
+
+  @override
+  String get settingsPortableNewer => '新しい CopyPaste で作成されています。復元するには更新してください。';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 件を追加しました',
+      zero: '追加する新しい項目はありません',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => '定期バックアップ';
+
+  @override
+  String get settingsBackupScheduleDescription => '選んだフォルダーにポータブルバックアップを保存します。';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return '前回のバックアップ：$date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => 'まだバックアップはありません';
+
+  @override
+  String get settingsBackupScheduleFailed => '前回のバックアップに失敗しました。フォルダーを確認してください。';
+
+  @override
+  String get settingsBackupIntervalOff => 'オフ';
+
+  @override
+  String get settingsBackupIntervalDaily => '毎日';
+
+  @override
+  String get settingsBackupIntervalWeekly => '毎週';
+
+  @override
+  String get settingsBackupFolderTitle => 'バックアップフォルダー';
+
+  @override
+  String get settingsBackupKeepTitle => '保持するコピー数';
+
+  @override
+  String get settingsBackupKeepDescription => '古い定期コピーは削除されます。';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => '定期バックアップをオン';
+
+  @override
+  String get settingsBackupScheduleDialogMessage =>
+      'コピーにはこのパスフレーズを使います。復元に必要です。';
+
+  @override
+  String get settingsBackupScheduleAction => 'オンにする';
+
+  @override
   String get settingsSyncSwitchTitle => '同期';
 
   @override
@@ -1680,6 +1796,36 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => 'しない';
+
+  @override
+  String get settingsAppLockTitle => 'アプリのロック';
+
+  @override
+  String get settingsAppLockDescription =>
+      'CopyPaste を開くときに指紋またはパスワードを求めるタイミング。';
+
+  @override
+  String get settingsAppLockKeywords =>
+      'アプリ ロック パスワード 指紋 生体認証 開く 保護 app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => 'オフ';
+
+  @override
+  String get settingsAppLockImmediately => '毎回';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count分後',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => '1時間後';
 
   @override
   String get settingsSkipTransientTitle => '一時的なクリップボードをスキップ';
@@ -3799,6 +3945,24 @@ class AppLocalizationsJa extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': 'CopyPaste のロック解除',
+      'other': 'CopyPaste のロックを解除',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste はロックされています';
+
+  @override
+  String get appLockMessage => 'ロックを解除すると履歴が表示されます。';
+
+  @override
+  String get appLockUnlock => 'ロックを解除';
 
   @override
   String get commonOn => 'オン';

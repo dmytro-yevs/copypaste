@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -9,12 +11,16 @@ import '../../../../app/theme/app_toast.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../shared/format_bytes.dart';
+import '../../../../shared/system_date_time.dart';
 import '../../../transfers/file_operations_button_progress.dart';
 import '../../controller/settings_controller.dart';
 import '../../controller/settings_navigation_state.dart';
 import '../../controller/storage_maintenance_controller.dart';
+import '../../models/backup_schedule.dart';
+import '../../models/save_folder_label.dart';
 import '../../models/settings_models.dart';
 import '../../models/settings_outcomes.dart';
+import '../passphrase_fields.dart';
 import '../settings_search_target.dart';
 import '../settings_section.dart';
 import '../storage_maintenance_group.dart';
@@ -37,6 +43,8 @@ class DataSettingsSection extends BuiltInSettingsSection {
   static const _upgradeBackups = 'result-upgrade-backups';
   static const _confirmDelete = 'result-confirm-delete';
   static const _historyFiles = 'result-history-files';
+  static const _portableBackup = 'result-portable-backup';
+  static const _backupSchedule = 'result-backup-schedule';
 
   /// The settings screen, which reports finished transfers.
   final BuildContext screen;
@@ -87,6 +95,18 @@ class DataSettingsSection extends BuiltInSettingsSection {
         description: l10n.settingsHistoryFilesSearchDescription,
         keywords: l10n.settingsHistoryFilesKeywords,
       ),
+      target(
+        _portableBackup,
+        label: l10n.settingsPortableBackupTitle,
+        description: l10n.settingsPortableBackupDescription,
+        keywords: l10n.settingsPortableBackupKeywords,
+      ),
+      target(
+        _backupSchedule,
+        label: l10n.settingsBackupScheduleTitle,
+        description: l10n.settingsBackupScheduleDescription,
+        keywords: l10n.settingsPortableBackupKeywords,
+      ),
     ];
   }
 
@@ -119,8 +139,173 @@ class DataSettingsSection extends BuiltInSettingsSection {
         const Gap(AppSpacing.xxxl),
       ],
       SettingsGroup(children: [_historyFilesRows(context, scope)]),
+      const Gap(AppSpacing.xxxl),
+      SettingsGroup(
+        children: [
+          _portableRows(context, scope),
+          const Divider(),
+          _scheduleRows(context, scope),
+        ],
+      ),
     ],
   );
+
+  Widget _portableRows(BuildContext context, SettingsSectionScope scope) {
+    final l10n = context.l10n;
+    final highlighted = scope.isHighlighted(_portableBackup);
+    return Column(
+      key: keys[_portableBackup],
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingRow(
+          highlighted: highlighted,
+          title: l10n.settingsPortableBackupTitle,
+          description: l10n.settingsPortableBackupDescription,
+          trailing: _transferAction(
+            operation: SettingsOperation.portableBackup,
+            kind: DataTransferKind.portableBackup,
+            icon: LucideIcons.lockKeyhole,
+            label: l10n.settingsCreateBackupAction,
+            name: l10n.settingsPortableBackupTitle,
+            onPressed: _createPortableBackup,
+          ),
+        ),
+        const Divider(),
+        SettingRow(
+          highlighted: highlighted,
+          title: l10n.settingsPortableRestoreTitle,
+          description: l10n.settingsPortableRestoreDescription,
+          trailing: _transferAction(
+            operation: SettingsOperation.portableRestore,
+            kind: DataTransferKind.portableRestore,
+            icon: LucideIcons.archiveRestore,
+            label: l10n.settingsRestoreAction,
+            name: l10n.settingsPortableRestoreTitle,
+            onPressed: _restorePortableBackup,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _scheduleRows(BuildContext context, SettingsSectionScope scope) {
+    final l10n = context.l10n;
+    final schedule = controller.backupSchedule ?? const BackupSchedule();
+    final highlighted = scope.isHighlighted(_backupSchedule);
+    final canChange = controller.canStart(SettingsOperation.backupSchedule);
+    final keepChoices = {...BackupSchedule.keepChoices, schedule.keep}.toList()
+      ..sort();
+    return Column(
+      key: keys[_backupSchedule],
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SettingRow(
+          highlighted: highlighted,
+          title: l10n.settingsBackupScheduleTitle,
+          description: _scheduleStatus(context, schedule),
+          trailing: Select<BackupInterval>(
+            key: const ValueKey('settings-backup-schedule'),
+            value: schedule.interval,
+            onChanged: canChange
+                ? (next) {
+                    if (next != null) unawaited(_changeInterval(next));
+                  }
+                : null,
+            popup: SelectPopup<BackupInterval>.noVirtualization(
+              items: SelectItemList(
+                children: [
+                  for (final interval in BackupInterval.values)
+                    SelectItemButton<BackupInterval>(
+                      value: interval,
+                      child: Text(_intervalLabel(l10n, interval)),
+                    ),
+                ],
+              ),
+            ).call,
+            itemBuilder: (context, interval) =>
+                Text(_intervalLabel(l10n, interval)),
+          ),
+        ),
+        if (schedule.running) ...[
+          const Divider(),
+          SettingRow(
+            highlighted: highlighted,
+            title: l10n.settingsBackupFolderTitle,
+            description: saveFolderLabel(schedule.folder),
+            trailing: Button.secondary(
+              key: const ValueKey('settings-backup-folder-choose'),
+              style: AppTheme.actionButtonStyle(const ButtonStyle.secondary()),
+              onPressed: canChange ? () => unawaited(_changeFolder()) : null,
+              leading: settingsActionIcon(
+                controller,
+                SettingsOperation.backupSchedule,
+                LucideIcons.folderOpen,
+              ),
+              child: Text(l10n.settingsSaveFolderChooseAction),
+            ),
+          ),
+          const Divider(),
+          SettingRow(
+            highlighted: highlighted,
+            title: l10n.settingsBackupKeepTitle,
+            description: l10n.settingsBackupKeepDescription,
+            trailing: Select<int>(
+              key: const ValueKey('settings-backup-keep'),
+              value: schedule.keep,
+              onChanged: canChange
+                  ? (next) {
+                      if (next != null) {
+                        unawaited(
+                          controller.setBackupSchedule(
+                            interval: schedule.interval,
+                            keep: next,
+                          ),
+                        );
+                      }
+                    }
+                  : null,
+              popup: SelectPopup<int>.noVirtualization(
+                items: SelectItemList(
+                  children: [
+                    for (final keep in keepChoices)
+                      SelectItemButton<int>(
+                        value: keep,
+                        child: Text(_count(l10n, keep)),
+                      ),
+                  ],
+                ),
+              ).call,
+              itemBuilder: (context, keep) => Text(_count(l10n, keep)),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  static String _count(AppLocalizations l10n, int value) =>
+      NumberFormat.decimalPattern(l10n.localeName).format(value);
+
+  static String _intervalLabel(
+    AppLocalizations l10n,
+    BackupInterval interval,
+  ) => switch (interval) {
+    BackupInterval.off => l10n.settingsBackupIntervalOff,
+    BackupInterval.daily => l10n.settingsBackupIntervalDaily,
+    BackupInterval.weekly => l10n.settingsBackupIntervalWeekly,
+  };
+
+  static String _scheduleStatus(BuildContext context, BackupSchedule schedule) {
+    final l10n = context.l10n;
+    if (!schedule.running) return l10n.settingsBackupScheduleDescription;
+    if (schedule.lastFailed) return l10n.settingsBackupScheduleFailed;
+    return switch (schedule.lastBackupAt) {
+      final at? => l10n.settingsBackupScheduleLast(
+        formatSystemDate(context, at),
+      ),
+      null => l10n.settingsBackupScheduleNoneYet,
+    };
+  }
 
   Widget _historyFilesRows(BuildContext context, SettingsSectionScope scope) {
     final l10n = context.l10n;
@@ -284,6 +469,153 @@ class DataSettingsSection extends BuiltInSettingsSection {
       tone: result.skippedUndecryptable == 0
           ? AppToastTone.success
           : AppToastTone.information,
+    );
+  }
+
+  Future<void> _createPortableBackup() async {
+    final l10n = screen.l10n;
+    final passphrase = TextEditingController();
+    final repeat = TextEditingController();
+    BackupResult? result;
+    try {
+      await AppOverlays.showActionDialog(
+        screen,
+        icon: LucideIcons.lockKeyhole,
+        title: Text(l10n.settingsPortableBackupDialogTitle),
+        content: PassphraseFields(
+          passphrase: passphrase,
+          repeat: repeat,
+          message: l10n.settingsPortableBackupDialogMessage,
+        ),
+        actionLabel: l10n.settingsCreateBackupAction,
+        destructive: false,
+        changes: Listenable.merge([controller, passphrase, repeat]),
+        canConfirm: () =>
+            controller.canStart(SettingsOperation.portableBackup) &&
+            PassphraseFields.valid(passphrase, repeat),
+        onConfirm: () async {
+          result = await controller.createPortableBackup(passphrase.text);
+          if (result != null) return true;
+          // A cancelled chooser leaves the dialog open and idle.
+          return controller.errorFor(SettingsOperation.portableBackup) == null
+              ? null
+              : false;
+        },
+        failureMessage: () =>
+            controller.errorFor(SettingsOperation.portableBackup) ??
+            l10n.settingsPortableBackupFailed,
+      );
+    } finally {
+      passphrase.dispose();
+      repeat.dispose();
+    }
+    final done = result;
+    if (done == null || !screen.mounted) return;
+    AppToast.show(
+      screen,
+      title: l10n.settingsBackupDoneTitle,
+      message: formatBytes(done.sizeBytes),
+      tone: AppToastTone.success,
+    );
+  }
+
+  /// The file first, then its passphrase: a wrong one can be retried
+  /// without choosing the file again.
+  Future<void> _restorePortableBackup() async {
+    final path = await controller.choosePortableRestorePath();
+    if (path == null || !screen.mounted) return;
+    final l10n = screen.l10n;
+    final passphrase = TextEditingController();
+    int? added;
+    try {
+      await AppOverlays.showActionDialog(
+        screen,
+        icon: LucideIcons.archiveRestore,
+        title: Text(l10n.settingsPortableRestoreDialogTitle),
+        content: PassphraseFields(
+          passphrase: passphrase,
+          message: l10n.settingsPortableRestoreDescription,
+        ),
+        actionLabel: l10n.settingsRestoreAction,
+        destructive: false,
+        changes: Listenable.merge([controller, passphrase]),
+        canConfirm: () =>
+            controller.canStart(SettingsOperation.portableRestore) &&
+            PassphraseFields.valid(passphrase, null),
+        onConfirm: () async {
+          added = await controller.restorePortableBackup(path, passphrase.text);
+          return added != null;
+        },
+        failureMessage: () =>
+            controller.errorFor(SettingsOperation.portableRestore) ??
+            l10n.settingsPortableRestoreFailed,
+      );
+    } finally {
+      passphrase.dispose();
+    }
+    final count = added;
+    if (count == null || !screen.mounted) return;
+    AppToast.show(
+      screen,
+      title: l10n.settingsRestoreDoneTitle,
+      message: l10n.settingsPortableRestoreDone(count),
+      tone: AppToastTone.success,
+    );
+  }
+
+  Future<void> _changeInterval(BackupInterval next) async {
+    final schedule = controller.backupSchedule ?? const BackupSchedule();
+    if (next == BackupInterval.off ||
+        (schedule.hasKey && schedule.folder.isNotEmpty)) {
+      await controller.setBackupSchedule(interval: next);
+      return;
+    }
+    var folder = schedule.folder;
+    if (folder.isEmpty) {
+      folder = await controller.chooseBackupFolder() ?? '';
+      if (folder.isEmpty || !screen.mounted) return;
+    }
+    final l10n = screen.l10n;
+    final passphrase = TextEditingController();
+    final repeat = TextEditingController();
+    try {
+      await AppOverlays.showActionDialog(
+        screen,
+        icon: LucideIcons.calendarClock,
+        title: Text(l10n.settingsBackupScheduleDialogTitle),
+        content: PassphraseFields(
+          passphrase: passphrase,
+          repeat: repeat,
+          message: l10n.settingsBackupScheduleDialogMessage,
+        ),
+        actionLabel: l10n.settingsBackupScheduleAction,
+        destructive: false,
+        changes: Listenable.merge([controller, passphrase, repeat]),
+        canConfirm: () =>
+            controller.canStart(SettingsOperation.backupSchedule) &&
+            PassphraseFields.valid(passphrase, repeat),
+        onConfirm: () => controller.setBackupSchedule(
+          interval: next,
+          folder: folder,
+          passphrase: passphrase.text,
+        ),
+        failureMessage: () =>
+            controller.errorFor(SettingsOperation.backupSchedule) ??
+            l10n.settingsRuntimeChangeFailed,
+      );
+    } finally {
+      passphrase.dispose();
+      repeat.dispose();
+    }
+  }
+
+  Future<void> _changeFolder() async {
+    final schedule = controller.backupSchedule;
+    final folder = await controller.chooseBackupFolder();
+    if (schedule == null || folder == null || folder.isEmpty) return;
+    await controller.setBackupSchedule(
+      interval: schedule.interval,
+      folder: folder,
     );
   }
 

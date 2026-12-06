@@ -388,6 +388,12 @@ abstract class AppLocalizations {
   /// **'CopyPaste encrypted backup'**
   String get settingsRuntimeEncryptedBackupFileType;
 
+  /// File type name for a passphrase-protected backup any device can restore.
+  ///
+  /// In en, this message translates to:
+  /// **'CopyPaste portable backup'**
+  String get settingsPortableBackupFileType;
+
   /// Noun. Text of the system notification shown after an image is copied, when its dimensions are unknown.
   ///
   /// In en, this message translates to:
@@ -2788,6 +2794,198 @@ abstract class AppLocalizations {
   /// **'Couldn\'t restore the backup.'**
   String get settingsRestoreFailed;
 
+  /// Settings row title for a passphrase-protected backup any device can restore.
+  ///
+  /// In en, this message translates to:
+  /// **'Portable backup'**
+  String get settingsPortableBackupTitle;
+
+  /// Description of the portable backup row.
+  ///
+  /// In en, this message translates to:
+  /// **'Protected by a passphrase; restores on any device.'**
+  String get settingsPortableBackupDescription;
+
+  /// Space-separated search keywords that find the portable backup rows. Translate each word and keep the English words too.
+  ///
+  /// In en, this message translates to:
+  /// **'portable passphrase move transfer new device restore schedule'**
+  String get settingsPortableBackupKeywords;
+
+  /// Settings row title for restoring a portable backup.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore portable backup'**
+  String get settingsPortableRestoreTitle;
+
+  /// Description of the portable restore row. Nothing on the device is removed.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a portable backup\'s clips to this device.'**
+  String get settingsPortableRestoreDescription;
+
+  /// Title of the dialog that asks for the passphrase a portable backup is sealed with.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a backup passphrase'**
+  String get settingsPortableBackupDialogTitle;
+
+  /// Body of the portable backup passphrase dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'You need it to restore. It can\'t be recovered.'**
+  String get settingsPortableBackupDialogMessage;
+
+  /// Title of the dialog that asks for a portable backup's passphrase before restoring.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the backup passphrase'**
+  String get settingsPortableRestoreDialogTitle;
+
+  /// Placeholder of a passphrase field.
+  ///
+  /// In en, this message translates to:
+  /// **'Passphrase'**
+  String get settingsPassphraseField;
+
+  /// Placeholder of the field that repeats a new passphrase.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat passphrase'**
+  String get settingsPassphraseRepeatField;
+
+  /// Hint under a repeated passphrase that differs.
+  ///
+  /// In en, this message translates to:
+  /// **'The passphrases don\'t match.'**
+  String get settingsPassphraseMismatch;
+
+  /// Error when a portable backup fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t create the portable backup.'**
+  String get settingsPortableBackupFailed;
+
+  /// Error when a portable restore fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t restore the portable backup.'**
+  String get settingsPortableRestoreFailed;
+
+  /// Error when the entered passphrase is not the backup's.
+  ///
+  /// In en, this message translates to:
+  /// **'The passphrase doesn\'t open this backup.'**
+  String get settingsPortableWrongPassphrase;
+
+  /// Error when a portable backup file is damaged.
+  ///
+  /// In en, this message translates to:
+  /// **'The backup file is damaged.'**
+  String get settingsPortableDamaged;
+
+  /// Error when the chosen file is not a portable backup.
+  ///
+  /// In en, this message translates to:
+  /// **'This isn\'t a portable CopyPaste backup.'**
+  String get settingsPortableNotBackup;
+
+  /// Error when a portable backup comes from a newer app version.
+  ///
+  /// In en, this message translates to:
+  /// **'Made by a newer CopyPaste. Update to restore it.'**
+  String get settingsPortableNewer;
+
+  /// Toast after a portable restore: how many clips and organization records were added.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Nothing new to add} =1{Added 1 item} other{Added {count} items}}'**
+  String settingsPortableRestoreDone(int count);
+
+  /// Settings row title for automatic portable backups to a folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled backups'**
+  String get settingsBackupScheduleTitle;
+
+  /// Description of the scheduled backups row while they are off.
+  ///
+  /// In en, this message translates to:
+  /// **'Portable backups to a folder you choose.'**
+  String get settingsBackupScheduleDescription;
+
+  /// Scheduled backups row description with the time of the last copy.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup: {date}'**
+  String settingsBackupScheduleLast(String date);
+
+  /// Scheduled backups row description before the first copy.
+  ///
+  /// In en, this message translates to:
+  /// **'No backup yet'**
+  String get settingsBackupScheduleNoneYet;
+
+  /// Scheduled backups row description after a copy failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last backup failed. Check the folder.'**
+  String get settingsBackupScheduleFailed;
+
+  /// Scheduled backups option that turns them off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsBackupIntervalOff;
+
+  /// Scheduled backups option: once a day.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get settingsBackupIntervalDaily;
+
+  /// Scheduled backups option: once a week.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly'**
+  String get settingsBackupIntervalWeekly;
+
+  /// Settings row title for the folder scheduled backups go to.
+  ///
+  /// In en, this message translates to:
+  /// **'Backup folder'**
+  String get settingsBackupFolderTitle;
+
+  /// Settings row title for how many scheduled copies stay in the folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies to keep'**
+  String get settingsBackupKeepTitle;
+
+  /// Description of the copies-to-keep row.
+  ///
+  /// In en, this message translates to:
+  /// **'Older scheduled copies are deleted.'**
+  String get settingsBackupKeepDescription;
+
+  /// Title of the dialog that sets the passphrase scheduled backups use.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on scheduled backups'**
+  String get settingsBackupScheduleDialogTitle;
+
+  /// Body of the scheduled backups passphrase dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Copies use this passphrase. You need it to restore.'**
+  String get settingsBackupScheduleDialogMessage;
+
+  /// Button that turns scheduled backups on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get settingsBackupScheduleAction;
+
   /// Settings row title for the master synchronization switch. Noun, short for synchronization.
   ///
   /// In en, this message translates to:
@@ -3045,6 +3243,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Never'**
   String get settingsSecretUnlockNever;
+
+  /// Settings row title for asking the device owner before CopyPaste opens.
+  ///
+  /// In en, this message translates to:
+  /// **'App lock'**
+  String get settingsAppLockTitle;
+
+  /// Description of the app lock setting.
+  ///
+  /// In en, this message translates to:
+  /// **'When opening CopyPaste asks for your fingerprint or password.'**
+  String get settingsAppLockDescription;
+
+  /// Space-separated search keywords that find the app lock setting. Translate each word and keep the English words too.
+  ///
+  /// In en, this message translates to:
+  /// **'app lock password fingerprint touch id windows hello biometrics open protect'**
+  String get settingsAppLockKeywords;
+
+  /// App lock option: CopyPaste never asks.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get settingsAppLockOff;
+
+  /// App lock option: CopyPaste asks every time it opens again.
+  ///
+  /// In en, this message translates to:
+  /// **'Every time'**
+  String get settingsAppLockImmediately;
+
+  /// App lock option: CopyPaste asks after this many minutes without use.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{After 1 minute} other{After {count} minutes}}'**
+  String settingsAppLockAfterMinutes(int count);
+
+  /// App lock option: CopyPaste asks after an hour without use.
+  ///
+  /// In en, this message translates to:
+  /// **'After 1 hour'**
+  String get settingsAppLockAfterOneHour;
 
   /// Settings row title for not capturing clipboard content that the source app marked as temporary.
   ///
@@ -6764,6 +7004,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{platform, select, macos{copy a secret clip} other{Copy a secret clip}}'**
   String deviceAuthReasonCopySecret(String platform);
+
+  /// Reason shown in the operating system's identity prompt for opening the locked app. The macos form is a lowercase clause that macOS inserts into its own sentence "<App> is trying to <reason>." in the system language; the other form is a standalone phrase.
+  ///
+  /// In en, this message translates to:
+  /// **'{platform, select, macos{unlock CopyPaste} other{Unlock CopyPaste}}'**
+  String deviceAuthReasonUnlockApp(String platform);
+
+  /// Title of the screen shown while the app lock holds.
+  ///
+  /// In en, this message translates to:
+  /// **'CopyPaste is locked'**
+  String get appLockTitle;
+
+  /// Message on the app lock screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock to see your clipboard history.'**
+  String get appLockMessage;
+
+  /// Button on the app lock screen that asks the device owner to verify.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get appLockUnlock;
 
   /// State word shown beside a switch that is turned on. Adjective; keep it as short as possible.
   ///

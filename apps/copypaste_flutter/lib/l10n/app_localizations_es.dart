@@ -169,6 +169,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'Copia de seguridad cifrada de CopyPaste';
 
   @override
+  String get settingsPortableBackupFileType =>
+      'Copia de seguridad portátil de CopyPaste';
+
+  @override
   String get settingsRuntimeNotificationImage => 'Imagen';
 
   @override
@@ -1648,6 +1652,132 @@ class AppLocalizationsEs extends AppLocalizations {
       'No se pudo restaurar la copia de seguridad.';
 
   @override
+  String get settingsPortableBackupTitle => 'Copia de seguridad portátil';
+
+  @override
+  String get settingsPortableBackupDescription =>
+      'Protegida con frase de contraseña; se restaura en cualquier dispositivo.';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      'portátil frase contraseña mover transferir nuevo dispositivo restaurar programar portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => 'Restaurar copia portátil';
+
+  @override
+  String get settingsPortableRestoreDescription =>
+      'Añade a este dispositivo los recortes de una copia portátil.';
+
+  @override
+  String get settingsPortableBackupDialogTitle =>
+      'Elige una frase de contraseña';
+
+  @override
+  String get settingsPortableBackupDialogMessage =>
+      'La necesitarás para restaurar. No se puede recuperar.';
+
+  @override
+  String get settingsPortableRestoreDialogTitle =>
+      'Introduce la frase de contraseña';
+
+  @override
+  String get settingsPassphraseField => 'Frase de contraseña';
+
+  @override
+  String get settingsPassphraseRepeatField => 'Repite la frase';
+
+  @override
+  String get settingsPassphraseMismatch => 'Las frases no coinciden.';
+
+  @override
+  String get settingsPortableBackupFailed =>
+      'No se pudo crear la copia portátil.';
+
+  @override
+  String get settingsPortableRestoreFailed =>
+      'No se pudo restaurar la copia portátil.';
+
+  @override
+  String get settingsPortableWrongPassphrase => 'La frase no abre esta copia.';
+
+  @override
+  String get settingsPortableDamaged => 'El archivo de copia está dañado.';
+
+  @override
+  String get settingsPortableNotBackup =>
+      'No es una copia portátil de CopyPaste.';
+
+  @override
+  String get settingsPortableNewer =>
+      'Creada con un CopyPaste más nuevo. Actualiza para restaurarla.';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Se añadieron $countString elementos',
+      many: 'Se añadieron $countString elementos',
+      one: 'Se añadió $countString elemento',
+      zero: 'No hay nada nuevo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => 'Copias programadas';
+
+  @override
+  String get settingsBackupScheduleDescription =>
+      'Copias portátiles en la carpeta que elijas.';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return 'Última copia: $date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => 'Aún no hay copias';
+
+  @override
+  String get settingsBackupScheduleFailed =>
+      'Falló la última copia. Revisa la carpeta.';
+
+  @override
+  String get settingsBackupIntervalOff => 'Desactivado';
+
+  @override
+  String get settingsBackupIntervalDaily => 'Diaria';
+
+  @override
+  String get settingsBackupIntervalWeekly => 'Semanal';
+
+  @override
+  String get settingsBackupFolderTitle => 'Carpeta de copias';
+
+  @override
+  String get settingsBackupKeepTitle => 'Copias que se conservan';
+
+  @override
+  String get settingsBackupKeepDescription =>
+      'Las copias programadas más antiguas se eliminan.';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => 'Activar copias programadas';
+
+  @override
+  String get settingsBackupScheduleDialogMessage =>
+      'Las copias usan esta frase. La necesitarás para restaurar.';
+
+  @override
+  String get settingsBackupScheduleAction => 'Activar';
+
+  @override
   String get settingsSyncSwitchTitle => 'Sincronización';
 
   @override
@@ -1809,6 +1939,37 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => 'Nunca';
+
+  @override
+  String get settingsAppLockTitle => 'Bloqueo de la app';
+
+  @override
+  String get settingsAppLockDescription =>
+      'Cuándo CopyPaste pide tu huella o contraseña al abrirse.';
+
+  @override
+  String get settingsAppLockKeywords =>
+      'app bloqueo contraseña huella biometría abrir proteger app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => 'Desactivado';
+
+  @override
+  String get settingsAppLockImmediately => 'Siempre';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Tras $count minutos',
+      one: 'Tras 1 minuto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => 'Tras 1 hora';
 
   @override
   String get settingsSkipTransientTitle => 'Omitir portapapeles temporal';
@@ -4082,6 +4243,24 @@ class AppLocalizationsEs extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': 'desbloquear CopyPaste',
+      'other': 'Desbloquear CopyPaste',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste está bloqueado';
+
+  @override
+  String get appLockMessage => 'Desbloquea para ver tu historial.';
+
+  @override
+  String get appLockUnlock => 'Desbloquear';
 
   @override
   String get commonOn => 'Activado';

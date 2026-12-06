@@ -15,7 +15,7 @@ enum DeviceAuthAvailability {
 enum DeviceAuthResult { success, cancelled, unavailable, lockedOut }
 
 /// Why the identity prompt is shown; see [deviceAuthReason].
-enum DeviceAuthPurpose { unlockSecrets, copySecret }
+enum DeviceAuthPurpose { unlockSecrets, copySecret, unlockApp }
 
 /// Verifies the device owner with Touch ID or the account password on macOS,
 /// Windows Hello on Windows, and biometrics or the screen lock on Android.
@@ -39,6 +39,7 @@ String deviceAuthReason(
   return switch (purpose) {
     DeviceAuthPurpose.unlockSecrets => l10n.deviceAuthReasonUnlockSecrets(form),
     DeviceAuthPurpose.copySecret => l10n.deviceAuthReasonCopySecret(form),
+    DeviceAuthPurpose.unlockApp => l10n.deviceAuthReasonUnlockApp(form),
   };
 }
 

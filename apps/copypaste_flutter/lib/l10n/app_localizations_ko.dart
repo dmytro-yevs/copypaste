@@ -158,6 +158,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRuntimeEncryptedBackupFileType => 'CopyPaste 암호화된 백업';
 
   @override
+  String get settingsPortableBackupFileType => 'CopyPaste 휴대용 백업';
+
+  @override
   String get settingsRuntimeNotificationImage => '이미지';
 
   @override
@@ -1525,6 +1528,118 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRestoreFailed => '백업을 복원할 수 없습니다.';
 
   @override
+  String get settingsPortableBackupTitle => '휴대용 백업';
+
+  @override
+  String get settingsPortableBackupDescription => '암호 문구로 보호되며 어느 기기에서나 복원됩니다.';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      '휴대용 암호문구 이동 전송 새기기 복원 예약 portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => '휴대용 백업 복원';
+
+  @override
+  String get settingsPortableRestoreDescription => '휴대용 백업의 클립을 이 기기에 추가합니다.';
+
+  @override
+  String get settingsPortableBackupDialogTitle => '백업 암호 문구 설정';
+
+  @override
+  String get settingsPortableBackupDialogMessage => '복원할 때 필요합니다. 복구할 수 없습니다.';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => '백업 암호 문구 입력';
+
+  @override
+  String get settingsPassphraseField => '암호 문구';
+
+  @override
+  String get settingsPassphraseRepeatField => '암호 문구 다시 입력';
+
+  @override
+  String get settingsPassphraseMismatch => '암호 문구가 일치하지 않습니다.';
+
+  @override
+  String get settingsPortableBackupFailed => '휴대용 백업을 만들 수 없습니다.';
+
+  @override
+  String get settingsPortableRestoreFailed => '휴대용 백업을 복원할 수 없습니다.';
+
+  @override
+  String get settingsPortableWrongPassphrase => '이 암호 문구로 백업을 열 수 없습니다.';
+
+  @override
+  String get settingsPortableDamaged => '백업 파일이 손상되었습니다.';
+
+  @override
+  String get settingsPortableNotBackup => 'CopyPaste 휴대용 백업이 아닙니다.';
+
+  @override
+  String get settingsPortableNewer => '최신 CopyPaste로 만들어졌습니다. 복원하려면 업데이트하세요.';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString개 항목을 추가했습니다',
+      zero: '추가할 새 항목이 없습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => '예약 백업';
+
+  @override
+  String get settingsBackupScheduleDescription => '선택한 폴더에 휴대용 백업을 저장합니다.';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return '마지막 백업: $date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => '아직 백업이 없습니다';
+
+  @override
+  String get settingsBackupScheduleFailed => '마지막 백업에 실패했습니다. 폴더를 확인하세요.';
+
+  @override
+  String get settingsBackupIntervalOff => '끔';
+
+  @override
+  String get settingsBackupIntervalDaily => '매일';
+
+  @override
+  String get settingsBackupIntervalWeekly => '매주';
+
+  @override
+  String get settingsBackupFolderTitle => '백업 폴더';
+
+  @override
+  String get settingsBackupKeepTitle => '보관할 사본 수';
+
+  @override
+  String get settingsBackupKeepDescription => '오래된 예약 사본은 삭제됩니다.';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => '예약 백업 켜기';
+
+  @override
+  String get settingsBackupScheduleDialogMessage =>
+      '사본은 이 암호 문구를 사용합니다. 복원할 때 필요합니다.';
+
+  @override
+  String get settingsBackupScheduleAction => '켜기';
+
+  @override
   String get settingsSyncSwitchTitle => '동기화';
 
   @override
@@ -1675,6 +1790,36 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => '안 함';
+
+  @override
+  String get settingsAppLockTitle => '앱 잠금';
+
+  @override
+  String get settingsAppLockDescription =>
+      'CopyPaste를 열 때 지문이나 암호를 요청하는 시점입니다.';
+
+  @override
+  String get settingsAppLockKeywords =>
+      '앱 잠금 암호 지문 생체 인증 열기 보호 app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => '끔';
+
+  @override
+  String get settingsAppLockImmediately => '매번';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count분 후',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => '1시간 후';
 
   @override
   String get settingsSkipTransientTitle => '임시 클립보드 건너뛰기';
@@ -3779,6 +3924,24 @@ class AppLocalizationsKo extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': 'CopyPaste 잠금 해제',
+      'other': 'CopyPaste 잠금 해제',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste가 잠겨 있습니다';
+
+  @override
+  String get appLockMessage => '잠금을 해제하면 기록을 볼 수 있습니다.';
+
+  @override
+  String get appLockUnlock => '잠금 해제';
 
   @override
   String get commonOn => '켜짐';

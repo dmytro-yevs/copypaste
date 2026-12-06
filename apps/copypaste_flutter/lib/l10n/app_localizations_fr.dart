@@ -168,6 +168,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sauvegarde chiffrée CopyPaste';
 
   @override
+  String get settingsPortableBackupFileType => 'Sauvegarde portable CopyPaste';
+
+  @override
   String get settingsRuntimeNotificationImage => 'Image';
 
   @override
@@ -1652,6 +1655,136 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsRestoreFailed => 'Impossible de restaurer la sauvegarde.';
 
   @override
+  String get settingsPortableBackupTitle => 'Sauvegarde portable';
+
+  @override
+  String get settingsPortableBackupDescription =>
+      'Protégée par une phrase secrète ; restaurable sur tout appareil.';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      'portable phrase secrète déplacer transférer nouvel appareil restaurer planifier portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle =>
+      'Restaurer une sauvegarde portable';
+
+  @override
+  String get settingsPortableRestoreDescription =>
+      'Ajouter à cet appareil les éléments d’une sauvegarde portable.';
+
+  @override
+  String get settingsPortableBackupDialogTitle => 'Choisir une phrase secrète';
+
+  @override
+  String get settingsPortableBackupDialogMessage =>
+      'Elle est nécessaire pour restaurer et ne peut pas être récupérée.';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => 'Saisir la phrase secrète';
+
+  @override
+  String get settingsPassphraseField => 'Phrase secrète';
+
+  @override
+  String get settingsPassphraseRepeatField => 'Répéter la phrase secrète';
+
+  @override
+  String get settingsPassphraseMismatch =>
+      'Les phrases secrètes ne correspondent pas.';
+
+  @override
+  String get settingsPortableBackupFailed =>
+      'Impossible de créer la sauvegarde portable.';
+
+  @override
+  String get settingsPortableRestoreFailed =>
+      'Impossible de restaurer la sauvegarde portable.';
+
+  @override
+  String get settingsPortableWrongPassphrase =>
+      'La phrase secrète n’ouvre pas cette sauvegarde.';
+
+  @override
+  String get settingsPortableDamaged =>
+      'Le fichier de sauvegarde est endommagé.';
+
+  @override
+  String get settingsPortableNotBackup =>
+      'Ce n’est pas une sauvegarde portable CopyPaste.';
+
+  @override
+  String get settingsPortableNewer =>
+      'Créée par un CopyPaste plus récent. Mettez à jour pour la restaurer.';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString éléments ajoutés',
+      many: '$countString éléments ajoutés',
+      one: '$countString élément ajouté',
+      zero: 'Rien de nouveau à ajouter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => 'Sauvegardes planifiées';
+
+  @override
+  String get settingsBackupScheduleDescription =>
+      'Sauvegardes portables dans le dossier de votre choix.';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return 'Dernière sauvegarde : $date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet =>
+      'Aucune sauvegarde pour l’instant';
+
+  @override
+  String get settingsBackupScheduleFailed =>
+      'Échec de la dernière sauvegarde. Vérifiez le dossier.';
+
+  @override
+  String get settingsBackupIntervalOff => 'Désactivé';
+
+  @override
+  String get settingsBackupIntervalDaily => 'Quotidienne';
+
+  @override
+  String get settingsBackupIntervalWeekly => 'Hebdomadaire';
+
+  @override
+  String get settingsBackupFolderTitle => 'Dossier des sauvegardes';
+
+  @override
+  String get settingsBackupKeepTitle => 'Copies conservées';
+
+  @override
+  String get settingsBackupKeepDescription =>
+      'Les copies planifiées plus anciennes sont supprimées.';
+
+  @override
+  String get settingsBackupScheduleDialogTitle =>
+      'Activer les sauvegardes planifiées';
+
+  @override
+  String get settingsBackupScheduleDialogMessage =>
+      'Les copies utilisent cette phrase secrète, nécessaire pour restaurer.';
+
+  @override
+  String get settingsBackupScheduleAction => 'Activer';
+
+  @override
   String get settingsSyncSwitchTitle => 'Synchronisation';
 
   @override
@@ -1810,6 +1943,37 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => 'Jamais';
+
+  @override
+  String get settingsAppLockTitle => 'Verrouillage de l’app';
+
+  @override
+  String get settingsAppLockDescription =>
+      'Quand CopyPaste demande votre empreinte ou mot de passe à l’ouverture.';
+
+  @override
+  String get settingsAppLockKeywords =>
+      'app verrouillage mot de passe empreinte biométrie ouvrir protéger app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => 'Désactivé';
+
+  @override
+  String get settingsAppLockImmediately => 'À chaque fois';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Après $count minutes',
+      one: 'Après 1 minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => 'Après 1 heure';
 
   @override
   String get settingsSkipTransientTitle =>
@@ -4091,6 +4255,24 @@ class AppLocalizationsFr extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': 'déverrouiller CopyPaste',
+      'other': 'Déverrouiller CopyPaste',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste est verrouillé';
+
+  @override
+  String get appLockMessage => 'Déverrouillez pour voir votre historique.';
+
+  @override
+  String get appLockUnlock => 'Déverrouiller';
 
   @override
   String get commonOn => 'Activé';

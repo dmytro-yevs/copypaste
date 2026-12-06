@@ -149,6 +149,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsRuntimeEncryptedBackupFileType => 'CopyPaste 加密备份';
 
   @override
+  String get settingsPortableBackupFileType => 'CopyPaste 便携备份';
+
+  @override
   String get settingsRuntimeNotificationImage => '图片';
 
   @override
@@ -1482,6 +1485,117 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsRestoreFailed => '无法恢复备份。';
 
   @override
+  String get settingsPortableBackupTitle => '便携备份';
+
+  @override
+  String get settingsPortableBackupDescription => '受密码短语保护；可在任何设备上恢复。';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      '便携 密码短语 迁移 转移 新设备 恢复 计划 portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => '恢复便携备份';
+
+  @override
+  String get settingsPortableRestoreDescription => '将便携备份中的剪贴项添加到此设备。';
+
+  @override
+  String get settingsPortableBackupDialogTitle => '设置备份密码短语';
+
+  @override
+  String get settingsPortableBackupDialogMessage => '恢复时需要它，且无法找回。';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => '输入备份密码短语';
+
+  @override
+  String get settingsPassphraseField => '密码短语';
+
+  @override
+  String get settingsPassphraseRepeatField => '再次输入密码短语';
+
+  @override
+  String get settingsPassphraseMismatch => '两次输入的密码短语不一致。';
+
+  @override
+  String get settingsPortableBackupFailed => '无法创建便携备份。';
+
+  @override
+  String get settingsPortableRestoreFailed => '无法恢复便携备份。';
+
+  @override
+  String get settingsPortableWrongPassphrase => '此密码短语无法打开该备份。';
+
+  @override
+  String get settingsPortableDamaged => '备份文件已损坏。';
+
+  @override
+  String get settingsPortableNotBackup => '这不是 CopyPaste 便携备份。';
+
+  @override
+  String get settingsPortableNewer => '由更新版 CopyPaste 创建。请更新后恢复。';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已添加 $countString 项',
+      zero: '没有可添加的新内容',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => '定期备份';
+
+  @override
+  String get settingsBackupScheduleDescription => '将便携备份保存到你选择的文件夹。';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return '上次备份：$date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => '尚无备份';
+
+  @override
+  String get settingsBackupScheduleFailed => '上次备份失败。请检查文件夹。';
+
+  @override
+  String get settingsBackupIntervalOff => '关闭';
+
+  @override
+  String get settingsBackupIntervalDaily => '每天';
+
+  @override
+  String get settingsBackupIntervalWeekly => '每周';
+
+  @override
+  String get settingsBackupFolderTitle => '备份文件夹';
+
+  @override
+  String get settingsBackupKeepTitle => '保留的副本数';
+
+  @override
+  String get settingsBackupKeepDescription => '较旧的定期副本会被删除。';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => '开启定期备份';
+
+  @override
+  String get settingsBackupScheduleDialogMessage => '副本使用此密码短语，恢复时需要它。';
+
+  @override
+  String get settingsBackupScheduleAction => '开启';
+
+  @override
   String get settingsSyncSwitchTitle => '同步';
 
   @override
@@ -1626,6 +1740,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => '从不';
+
+  @override
+  String get settingsAppLockTitle => '应用锁';
+
+  @override
+  String get settingsAppLockDescription => '打开 CopyPaste 时何时要求指纹或密码。';
+
+  @override
+  String get settingsAppLockKeywords =>
+      '应用 锁 密码 指纹 生物识别 打开 保护 app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => '关闭';
+
+  @override
+  String get settingsAppLockImmediately => '每次';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 分钟后',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => '1 小时后';
 
   @override
   String get settingsSkipTransientTitle => '跳过临时剪贴板内容';
@@ -3684,6 +3827,24 @@ class AppLocalizationsZh extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': '解锁 CopyPaste',
+      'other': '解锁 CopyPaste',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste 已锁定';
+
+  @override
+  String get appLockMessage => '解锁后即可查看历史记录。';
+
+  @override
+  String get appLockUnlock => '解锁';
 
   @override
   String get commonOn => '已开启';
