@@ -2995,11 +2995,19 @@ class AppLocalizationsIt extends AppLocalizations {
   String get historyUnavailableTitle => 'Cronologia non disponibile';
 
   @override
-  String get historyEmptyTitle => 'Nessun elemento trovato';
+  String get historyEmptyTitle => 'Ancora nessun elemento';
 
   @override
-  String get historyEmptyMessage =>
-      'Gli elementi acquisiti e i risultati della cronologia vengono visualizzati qui.';
+  String get historyEmptyMessage => 'Copia qualsiasi cosa e apparirà qui.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return 'Copia qualcosa, poi premi $shortcut per incollarlo.';
+  }
+
+  @override
+  String get historyEmptyAndroid =>
+      'Copia qualcosa o condividilo con CopyPaste.';
 
   @override
   String historySearchNoMatchesTitle(String query) {

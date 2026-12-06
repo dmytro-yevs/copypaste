@@ -4905,17 +4905,29 @@ abstract class AppLocalizations {
   /// **'History is unavailable'**
   String get historyUnavailableTitle;
 
-  /// Empty-state title when History has no clips or no clips match the search and filters.
+  /// Title of the empty History when nothing filters it: nothing was captured yet.
   ///
   /// In en, this message translates to:
-  /// **'No clips found'**
+  /// **'No clips yet'**
   String get historyEmptyTitle;
 
-  /// Empty-state message when History has no clips or no clips match the search and filters.
+  /// Message of the empty History on a desktop whose Quick Paste shortcut is off.
   ///
   /// In en, this message translates to:
-  /// **'Captured clips and matching history appear here.'**
+  /// **'Copy anything and it shows up here.'**
   String get historyEmptyMessage;
+
+  /// Message of the empty History on a desktop: copying fills it, and the Quick Paste shortcut pastes from it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy anything, then press {shortcut} to paste it.'**
+  String historyEmptyQuickPaste(String shortcut);
+
+  /// Message of the empty History on Android: copying or sharing to the app fills it.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy anything, or share it to CopyPaste.'**
+  String get historyEmptyAndroid;
 
   /// Title of the History empty state when the search text finds no clips. {query} is the search text as typed, shortened when long.
   ///

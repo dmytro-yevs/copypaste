@@ -2784,10 +2784,18 @@ class AppLocalizationsJa extends AppLocalizations {
   String get historyUnavailableTitle => '履歴を利用できません';
 
   @override
-  String get historyEmptyTitle => 'クリップが見つかりません';
+  String get historyEmptyTitle => 'まだクリップはありません';
 
   @override
-  String get historyEmptyMessage => '記録したクリップや検索に一致する履歴がここに表示されます。';
+  String get historyEmptyMessage => 'コピーした内容がここに表示されます。';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return '何かをコピーし、$shortcut を押して貼り付けます。';
+  }
+
+  @override
+  String get historyEmptyAndroid => '何かをコピーするか、CopyPaste に共有します。';
 
   @override
   String historySearchNoMatchesTitle(String query) {

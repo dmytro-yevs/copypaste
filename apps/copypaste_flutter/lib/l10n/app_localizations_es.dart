@@ -2996,11 +2996,18 @@ class AppLocalizationsEs extends AppLocalizations {
   String get historyUnavailableTitle => 'El historial no está disponible';
 
   @override
-  String get historyEmptyTitle => 'No se encontraron recortes';
+  String get historyEmptyTitle => 'Aún no hay recortes';
 
   @override
-  String get historyEmptyMessage =>
-      'Aquí aparecen los recortes capturados y el historial que coincide.';
+  String get historyEmptyMessage => 'Copia cualquier cosa y aparecerá aquí.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return 'Copia algo y pulsa $shortcut para pegarlo.';
+  }
+
+  @override
+  String get historyEmptyAndroid => 'Copia algo o compártelo con CopyPaste.';
 
   @override
   String historySearchNoMatchesTitle(String query) {

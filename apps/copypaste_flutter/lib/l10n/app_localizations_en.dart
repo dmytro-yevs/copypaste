@@ -2903,11 +2903,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get historyUnavailableTitle => 'History is unavailable';
 
   @override
-  String get historyEmptyTitle => 'No clips found';
+  String get historyEmptyTitle => 'No clips yet';
 
   @override
-  String get historyEmptyMessage =>
-      'Captured clips and matching history appear here.';
+  String get historyEmptyMessage => 'Copy anything and it shows up here.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return 'Copy anything, then press $shortcut to paste it.';
+  }
+
+  @override
+  String get historyEmptyAndroid => 'Copy anything, or share it to CopyPaste.';
 
   @override
   String historySearchNoMatchesTitle(String query) {

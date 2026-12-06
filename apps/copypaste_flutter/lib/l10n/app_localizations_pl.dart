@@ -2999,11 +2999,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String get historyUnavailableTitle => 'Historia jest niedostępna';
 
   @override
-  String get historyEmptyTitle => 'Nie znaleziono wpisów';
+  String get historyEmptyTitle => 'Brak wpisów';
 
   @override
-  String get historyEmptyMessage =>
-      'Tutaj pojawią się przechwycone wpisy i pasująca historia.';
+  String get historyEmptyMessage => 'Skopiuj cokolwiek, a pojawi się tutaj.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return 'Skopiuj coś, a potem naciśnij $shortcut, aby wkleić.';
+  }
+
+  @override
+  String get historyEmptyAndroid =>
+      'Skopiuj coś lub udostępnij to w CopyPaste.';
 
   @override
   String historySearchNoMatchesTitle(String query) {

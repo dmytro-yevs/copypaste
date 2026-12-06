@@ -14,6 +14,7 @@ import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/shared/adaptive_breakpoints.dart';
 import 'package:copypaste_flutter/shared/failure_toasts.dart';
 import 'package:copypaste_flutter/shared/state_view.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -35,6 +36,7 @@ class HistoryScreen extends StatefulWidget {
     this.onDrawerVisibilityChanged,
     this.findRequests,
     this.onOpenTransforms,
+    this.quickPasteShortcut,
   });
 
   final HistoryController controller;
@@ -43,6 +45,10 @@ class HistoryScreen extends StatefulWidget {
 
   /// Shows Settings at the text transforms; History's More menu offers it.
   final VoidCallback? onOpenTransforms;
+
+  /// The Quick Paste shortcut as the tray shows it, null while it is off;
+  /// an empty History teaches it.
+  final ValueListenable<String?>? quickPasteShortcut;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -347,6 +353,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       searchController: _searchController,
       findRequests: widget.findRequests,
       onOpenTransforms: widget.onOpenTransforms,
+      quickPasteShortcut: widget.quickPasteShortcut,
       showKindLabel: wide,
       onSelected: (clip) => _select(context, clip, wide: wide),
       onDragSelection: _selectionGesture.begin,

@@ -2771,10 +2771,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyUnavailableTitle => '기록을 사용할 수 없음';
 
   @override
-  String get historyEmptyTitle => '클립을 찾을 수 없음';
+  String get historyEmptyTitle => '아직 클립이 없습니다';
 
   @override
-  String get historyEmptyMessage => '수집된 클립과 일치하는 기록이 여기에 표시됩니다.';
+  String get historyEmptyMessage => '복사한 내용이 여기에 표시됩니다.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return '무언가를 복사한 다음 $shortcut을(를) 눌러 붙여넣으세요.';
+  }
+
+  @override
+  String get historyEmptyAndroid => '무언가를 복사하거나 CopyPaste로 공유하세요.';
 
   @override
   String historySearchNoMatchesTitle(String query) {

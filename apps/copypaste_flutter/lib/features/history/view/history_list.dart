@@ -13,6 +13,7 @@ import 'package:copypaste_flutter/features/history/controller/history_window_ind
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/shared/state_view.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -33,6 +34,7 @@ class HistoryList extends StatefulWidget {
     required this.searchController,
     this.findRequests,
     this.onOpenTransforms,
+    this.quickPasteShortcut,
     required this.showKindLabel,
     required this.onSelected,
     required this.onDragSelection,
@@ -43,6 +45,7 @@ class HistoryList extends StatefulWidget {
   final TextEditingController searchController;
   final ValueNotifier<bool>? findRequests;
   final VoidCallback? onOpenTransforms;
+  final ValueListenable<String?>? quickPasteShortcut;
   final bool showKindLabel;
   final ValueChanged<HistoryClip> onSelected;
   final void Function(String, Offset, ScrollableState) onDragSelection;
@@ -382,9 +385,26 @@ class HistoryListState extends State<HistoryList> {
         onAction: _resetFilters,
       );
     }
+    final shortcut = widget.quickPasteShortcut;
+    if (shortcut == null) return _startState(context, null);
+    return ValueListenableBuilder<String?>(
+      valueListenable: shortcut,
+      builder: (context, shortcut, _) => _startState(context, shortcut),
+    );
+  }
+
+  /// An empty History says how to fill it: the Quick Paste key on
+  /// desktops, sharing on Android.
+  Widget _startState(BuildContext context, String? shortcut) {
+    final l10n = context.l10n;
     return StateView.empty(
-      title: context.l10n.historyEmptyTitle,
-      message: context.l10n.historyEmptyMessage,
+      key: const ValueKey<String>('history-empty'),
+      title: l10n.historyEmptyTitle,
+      message: Theme.of(context).platform == TargetPlatform.android
+          ? l10n.historyEmptyAndroid
+          : shortcut == null
+          ? l10n.historyEmptyMessage
+          : l10n.historyEmptyQuickPaste(shortcut),
     );
   }
 

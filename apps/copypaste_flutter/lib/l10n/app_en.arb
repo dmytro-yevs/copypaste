@@ -3522,13 +3522,27 @@
   "@historyUnavailableTitle": {
     "description": "Error title shown instead of the History list when it cannot be loaded."
   },
-  "historyEmptyTitle": "No clips found",
+  "historyEmptyTitle": "No clips yet",
   "@historyEmptyTitle": {
-    "description": "Empty-state title when History has no clips or no clips match the search and filters."
+    "description": "Title of the empty History when nothing filters it: nothing was captured yet."
   },
-  "historyEmptyMessage": "Captured clips and matching history appear here.",
+  "historyEmptyMessage": "Copy anything and it shows up here.",
   "@historyEmptyMessage": {
-    "description": "Empty-state message when History has no clips or no clips match the search and filters."
+    "description": "Message of the empty History on a desktop whose Quick Paste shortcut is off."
+  },
+  "historyEmptyQuickPaste": "Copy anything, then press {shortcut} to paste it.",
+  "@historyEmptyQuickPaste": {
+    "description": "Message of the empty History on a desktop: copying fills it, and the Quick Paste shortcut pastes from it.",
+    "placeholders": {
+      "shortcut": {
+        "type": "String",
+        "example": "⌥⌘V"
+      }
+    }
+  },
+  "historyEmptyAndroid": "Copy anything, or share it to CopyPaste.",
+  "@historyEmptyAndroid": {
+    "description": "Message of the empty History on Android: copying or sharing to the app fills it."
   },
   "historySearchNoMatchesTitle": "No clips match “{query}”",
   "@historySearchNoMatchesTitle": {

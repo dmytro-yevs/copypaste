@@ -2706,10 +2706,18 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historyUnavailableTitle => '历史记录不可用';
 
   @override
-  String get historyEmptyTitle => '未找到剪贴项';
+  String get historyEmptyTitle => '还没有剪贴项';
 
   @override
-  String get historyEmptyMessage => '捕获的剪贴项和匹配的历史记录将显示在这里。';
+  String get historyEmptyMessage => '复制任何内容，它都会显示在这里。';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return '复制任意内容，然后按 $shortcut 粘贴。';
+  }
+
+  @override
+  String get historyEmptyAndroid => '复制任意内容，或分享到 CopyPaste。';
 
   @override
   String historySearchNoMatchesTitle(String query) {

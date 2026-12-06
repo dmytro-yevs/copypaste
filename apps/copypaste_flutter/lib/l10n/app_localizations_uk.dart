@@ -2997,11 +2997,19 @@ class AppLocalizationsUk extends AppLocalizations {
   String get historyUnavailableTitle => 'Історія недоступна';
 
   @override
-  String get historyEmptyTitle => 'Кліпів не знайдено';
+  String get historyEmptyTitle => 'Кліпів поки немає';
 
   @override
-  String get historyEmptyMessage =>
-      'Тут з’являтимуться записані кліпи й відповідні результати з історії.';
+  String get historyEmptyMessage => 'Скопіюйте будь-що, і воно з’явиться тут.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return 'Скопіюйте щось, а потім натисніть $shortcut, щоб вставити.';
+  }
+
+  @override
+  String get historyEmptyAndroid =>
+      'Скопіюйте щось або поділіться цим із CopyPaste.';
 
   @override
   String historySearchNoMatchesTitle(String query) {

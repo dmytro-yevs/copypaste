@@ -2284,7 +2284,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2 clips were skipped'), findsOneWidget);
-    expect(find.text('No clips found'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
     controller.dispose();
   });
 
@@ -2989,6 +2989,39 @@ void main() {
     );
   });
 
+  testWidgets(
+    'an empty History teaches the Quick Paste shortcut while it is on',
+    (tester) async {
+      final controller = HistoryController(_ScreenRepository());
+      addTearDown(controller.dispose);
+      final shortcut = ValueNotifier<String?>('⌥⌘V');
+      addTearDown(shortcut.dispose);
+      await tester.pumpWidget(
+        ShadcnApp(
+          theme: AppTheme.light,
+          builder: AppTheme.builder,
+          home: Scaffold(
+            child: HistoryScreen(
+              controller: controller,
+              quickPasteShortcut: shortcut,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Finder hint() => find.descendant(
+        of: find.byKey(const ValueKey('history-empty')),
+        matching: find.textContaining('⌥⌘V'),
+      );
+      expect(hint(), findsOneWidget);
+      shortcut.value = null;
+      await tester.pump();
+      expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
+      expect(hint(), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
   testWidgets('an empty result names its cause and offers the way out', (
     tester,
   ) async {
@@ -3004,7 +3037,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No clips found'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
     expect(find.text('Clear search'), findsNothing);
     expect(find.text('Reset filters'), findsNothing);
 
@@ -3017,7 +3050,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.window.query.search, isEmpty);
     expect(find.text('invoice'), findsNothing);
-    expect(find.text('No clips found'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
 
     await controller.window.updateQuery(
       const HistoryQuery(kind: HistoryClipKind.image),
@@ -3027,7 +3060,7 @@ void main() {
     await tester.tap(find.text('Reset filters'));
     await tester.pumpAndSettle();
     expect(controller.window.hasActiveFilters, isFalse);
-    expect(find.text('No clips found'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

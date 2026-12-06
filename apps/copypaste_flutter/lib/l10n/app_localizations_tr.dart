@@ -2933,11 +2933,19 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historyUnavailableTitle => 'Geçmiş kullanılamıyor';
 
   @override
-  String get historyEmptyTitle => 'Öğe bulunamadı';
+  String get historyEmptyTitle => 'Henüz öğe yok';
 
   @override
-  String get historyEmptyMessage =>
-      'Yakalanan öğeler ve eşleşen geçmiş burada görünür.';
+  String get historyEmptyMessage => 'Kopyaladığınız her şey burada görünür.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return 'Bir şey kopyalayın, yapıştırmak için $shortcut tuşlarına basın.';
+  }
+
+  @override
+  String get historyEmptyAndroid =>
+      'Bir şey kopyalayın veya CopyPaste ile paylaşın.';
 
   @override
   String historySearchNoMatchesTitle(String query) {
