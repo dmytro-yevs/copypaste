@@ -6,7 +6,8 @@
 //! |---|---|
 //! | `v` | discovery record version, currently `1` |
 //! | `n` | device display name, UTF-8 |
-//! | `av`/`pv`/`pf`/`dc`/`os`/`ov`/`m` | bounded self-reported device profile |
+//! | `av`/`pv`/`pf`/`dc`/`os` | bounded self-reported device profile |
+//! | `g` | SHA-256 of the device group exchange key, once in a group |
 //! | `p0`…`pN` | one advertised `pairing_id` per key |
 //!
 //! # What the advertisement discloses about the token
@@ -17,7 +18,7 @@
 //! token truncated to 128 bits. That is one-way, so the id is not a credential
 //! and possession of it authenticates nothing — but it is not independent of the
 //! token either, and two consequences follow and are accepted (security review
-//! F-7, and `SECURITY.md` says the same):
+//! F-7, and `SECURITY.md` says the same, as it does for `g`):
 //!
 //! * Someone holding a candidate pairing code can compute its id and confirm
 //!   offline which device on the LAN it belongs to, without touching the
@@ -155,14 +156,11 @@ fn add_profile_properties(txt: &mut HashMap<String, String>, profile: &DevicePro
         TXT_KEY_DEVICE_CLASS.to_string(),
         profile.device_class.wire_name().to_string(),
     );
-    for (key, value) in [
-        (TXT_KEY_OS_NAME, profile.os_name.as_ref()),
-        (TXT_KEY_OS_VERSION, profile.os_version.as_ref()),
-        (TXT_KEY_MODEL, profile.model.as_ref()),
-    ] {
-        if let Some(value) = value {
-            txt.insert(key.to_string(), value.clone());
-        }
+    // The OS version and model would fingerprint the device on every network
+    // it joins; paired devices exchange them after authentication. Older
+    // peers still advertise them, so the parser keeps reading them.
+    if let Some(value) = &profile.os_name {
+        txt.insert(TXT_KEY_OS_NAME.to_string(), value.clone());
     }
 }
 
@@ -567,9 +565,7 @@ mod tests {
             .map(|p| p.key().to_string())
             .collect();
         keys.sort();
-        let allowed = [
-            "av", "dc", "m", "n", "os", "ov", "p0", "p1", "pf", "pv", "v",
-        ];
+        let allowed = ["av", "dc", "n", "os", "p0", "p1", "pf", "pv", "v"];
         assert!(keys.iter().all(|key| allowed.contains(&key.as_str())));
         for required in ["av", "dc", "n", "p0", "p1", "pf", "pv", "v"] {
             assert!(keys.iter().any(|key| key == required), "missing {required}");
