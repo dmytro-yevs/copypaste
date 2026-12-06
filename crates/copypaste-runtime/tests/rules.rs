@@ -4,7 +4,9 @@
 use copypaste_core::sync::{apply_remote_version, open_version_bytes, RemoteVersion};
 use copypaste_core::{ClipboardPayload, ClipboardWriteError};
 use copypaste_ipc::clips::ClipOp;
-use copypaste_ipc::rules::{RuleDeviceScope, RuleDraft, RuleOp, RuleRow, RuleSample, TraceResult};
+use copypaste_ipc::rules::{
+    MatchRange, RuleDeviceScope, RuleDraft, RuleOp, RuleRow, RuleSample, TraceResult,
+};
 use copypaste_ipc::{content_type, ErrorCode, HistoryTagMutation, Method, Response, ResponseData};
 use copypaste_runtime::{ClipboardWriter, Runtime, WriteOptions};
 
@@ -183,7 +185,7 @@ fn testing_a_sample_reports_each_condition_and_stores_nothing() {
         definition_json: Some(definition.into()),
         rule_id: None,
         sample: RuleSample::Text {
-            text: "pay inv-42 today".into(),
+            text: "pay 😀 inv-42 today".into(),
         },
         full_set: false,
     }) else {
@@ -193,6 +195,12 @@ fn testing_a_sample_reports_each_condition_and_stores_nothing() {
     assert_eq!(step.result, TraceResult::Matched);
     let results: Vec<_> = step.conditions.iter().map(|c| c.result).collect();
     assert_eq!(results, [TraceResult::Matched, TraceResult::Unknown]);
+    // UTF-16 units: the emoji before the match counts two.
+    assert_eq!(
+        step.conditions[0].matches,
+        [MatchRange { start: 7, end: 13 }]
+    );
+    assert!(step.conditions[1].matches.is_empty());
     assert_eq!(step.actions, ["add_tags"]);
     assert_eq!(trace.tag_ids, ["invoices"]);
     assert_eq!(device.runtime.store().count().unwrap(), 0);
