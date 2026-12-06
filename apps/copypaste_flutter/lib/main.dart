@@ -85,6 +85,7 @@ import 'features/transforms/repository/transform_recents_store.dart';
 import 'features/transforms/repository/transform_repository.dart';
 import 'features/tray/controller/tray_menu_controller.dart';
 import 'platform/security/device_authenticator.dart';
+import 'platform/security/screenshot_protection.dart';
 import 'features/settings/controller/quick_paste_settings_controller.dart';
 import 'features/settings/controller/settings_navigation_state.dart';
 import 'features/settings/controller/settings_controller.dart';
@@ -592,6 +593,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
           fileDownloader: const FileSelectorHistoryFileDownloader(),
           filePicker: const SystemHistoryFilePicker(),
           confirmSingleDelete: widget.devicePreferences?.confirmSingleDelete,
+          captureProtection: const MethodChannelScreenshotProtection(),
           moduleActions: HistoryModuleActions(
             modules: _modulesController!,
             services: _moduleServices,

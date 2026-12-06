@@ -29,6 +29,9 @@ pub const MSG_REORDER_TOO_MANY: &str =
     "too many items in one reorder; a pinned list is never this long";
 pub const MSG_IMAGE_PREVIEW: &str = "an image preview is unavailable for this item";
 pub const MSG_DEVICE_NAME: &str = "device name must contain visible text";
+pub const MSG_SECRET_LOCKED: &str =
+    "this clip is secret and secrets are locked; unlock them in CopyPaste first";
+pub const MSG_APP_SETTING: &str = "only the CopyPaste app can change this setting";
 /// Refused rather than restarted from the top: a load-more that silently began
 /// again would repeat the whole history, and a client cannot tell that from a
 /// list that really does.
@@ -134,6 +137,8 @@ mod tests {
     /// the module header for the one set that is pinned elsewhere.
     const ALL_MESSAGES: &[&str] = &[
         MSG_NOT_FOUND,
+        MSG_SECRET_LOCKED,
+        MSG_APP_SETTING,
         MSG_EMPTY_CONTENT,
         MSG_STORAGE,
         MSG_DECRYPT,

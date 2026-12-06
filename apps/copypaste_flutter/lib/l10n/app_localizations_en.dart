@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4482,6 +4483,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'The module catalog signature is invalid.';
 
   @override
+  String get modulesCatalogOutdated => 'The module catalog is out of date.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Couldn\'t connect to the module marketplace.';
 
@@ -6496,8 +6500,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'too_many_values': 'Choose up to 64 values.',
       'invalid_value': 'This value is not valid.',
       'pattern_too_long': 'Patterns can be up to 2,000 characters.',
-      'unsupported_look_around':
-          'Look-ahead and look-behind are not supported. Use two conditions with “All conditions match” instead.',
+      'unsupported_look_around': 'Look-ahead and look-behind are not supported. Use two conditions with “All conditions match” instead.',
       'unsupported_backreference': 'Backreferences are not supported.',
       'pattern_too_large':
           'This pattern is too complex. Simplify its repetitions.',
@@ -6941,6 +6944,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get modulesPromptNotificationBody => 'Open CopyPaste to answer.';
+
+  @override
+  String get clientApprovalTitle => 'Allow this request from another app?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return 'Import $file into History.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll => 'Delete every unpinned clip.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return 'Save a backup of History as $file.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return 'Replace History with the backup $file.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Send $count clips to your paired devices.',
+      one: 'Send 1 clip to your paired devices.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint =>
+      'Allow only if you started this, e.g. in a terminal.';
+
+  @override
+  String get clientApprovalAllow => 'Allow';
+
+  @override
+  String get clientApprovalDeny => 'Don\'t allow';
 
   @override
   String get modulesUnknownDevice => 'Unknown device';

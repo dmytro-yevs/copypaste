@@ -122,6 +122,31 @@ void main() {
     expect(repository.currentSettings.secretUnlock, SecretUnlock.never);
     expect(authenticator.prompts, 2);
   });
+
+  test('a text export asks the owner first while secrets are locked', () async {
+    final repository = FakeSettingsRepository();
+    final authenticator = _Authenticator(DeviceAuthResult.cancelled);
+    final settings = SettingsController(
+      repository: repository,
+      filePicker: FakeSettingsFilePicker(),
+      notifications: FakeCaptureNotificationPort(),
+      screenshotProtection: FakeScreenshotProtection(),
+      secretAccess: SecretAccess(
+        authenticator: authenticator,
+        repository: _LockedSecrets(),
+      ),
+      captureRefreshInterval: Duration.zero,
+    );
+    addTearDown(settings.dispose);
+    await settings.initialize();
+
+    expect(await settings.exportTextHistory(), isNull);
+    expect(repository.exportCalls, 0);
+
+    authenticator.result = DeviceAuthResult.success;
+    expect((await settings.exportTextHistory())?.exported, 4);
+    expect(repository.exportCalls, 1);
+  });
 }
 
 class _Authenticator implements DeviceAuthenticator {

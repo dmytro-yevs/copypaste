@@ -611,6 +611,20 @@ class ReleaseSafetyTest(unittest.TestCase):
         self.assertLess(search_list, launch)
         self.assertNotIn("--force", script)
 
+    def test_macos_updates_keep_the_daemon_the_keychain_helper_trusts(self):
+        build = (ROOT / "scripts/release/build-macos-flutter.sh").read_text(encoding="utf-8")
+        daemon = build.index('"$SOURCE_APP/Contents/MacOS/copypaste-daemon"\n')
+        manifest = build.index("keychain_trust.py\" manifest")
+        sealed = build.index('--entitlements "$APP_ROOT/macos/Runner/Release.entitlements"')
+        self.assertLess(daemon, manifest)
+        self.assertLess(manifest, sealed)
+        self.assertNotIn("copypaste-daemon", (ROOT / "packaging/macos/selfsign.sh").read_text(
+            encoding="utf-8").split("sign_bundle() (")[1].split("\n)\n")[0])
+        updater = (ROOT / "apps/copypaste_flutter/macos/Runner/MacosBundleUpdater.swift").read_text(
+            encoding="utf-8")
+        self.assertLess(updater.index("Contents/Resources/selfsign.sh"),
+                        updater.index("try validate(staged"))
+
     def test_release_workflow_builds_only_release_artifacts(self):
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
         self.assertIn("flutter build macos --release", (ROOT / "scripts/release/build-macos-flutter.sh").read_text(encoding="utf-8"))

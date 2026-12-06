@@ -18,8 +18,9 @@ enum Expected {
 }
 
 fn expected(method: &Method) -> Expected {
-    // A connection that is not the verified app may never run these.
-    if method.privileged() {
+    // A connection that is not the verified app may never run these, and
+    // with no app open nobody can approve the rest.
+    if method.privileged() || method.policy().app_confirms {
         return Expected::Error(ErrorCode::Forbidden);
     }
     match method {

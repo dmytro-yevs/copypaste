@@ -34,7 +34,7 @@ use copypaste_ipc::paste_queue::{PasteQueueOp, QueueRestart, QueueSource};
 use copypaste_ipc::rules::{RuleOp, RuleSample};
 use copypaste_ipc::storage::StorageOp;
 use copypaste_ipc::transforms::TransformOp;
-use copypaste_ipc::{ConfigPatch, ExportData, HistoryTagMutation, Method, Response};
+use copypaste_ipc::{ConfigPatch, ErrorCode, ExportData, HistoryTagMutation, Method, Response};
 use error::CliError;
 use std::io::{IsTerminal, Read, Write};
 use std::path::Path;
@@ -45,6 +45,9 @@ pub(crate) const SYNC_SETTINGS: &str = "Settings → Modules → Supabase Sync";
 #[cfg_attr(windows, tokio::main(flavor = "multi_thread", worker_threads = 1))]
 #[cfg_attr(not(windows), tokio::main(flavor = "current_thread"))]
 async fn main() {
+    // `COPYPASTE_SOCKET` points the CLI at an app's daemon or an isolated
+    // instance.
+    copypaste_ipc::paths::honour_environment();
     let cli = parse_cli();
     let code = match run(cli).await {
         Ok(()) => error::EXIT_OK,
@@ -317,6 +320,12 @@ async fn run(cli: Cli) -> Result<(), CliError> {
         },
     };
 
+    // The daemon asks the user in the app before it runs these for any
+    // client but the app, and waits for the answer.
+    let needs_approval = method.policy().app_confirms;
+    if needs_approval {
+        eprintln!("approve this in the CopyPaste app to continue");
+    }
     let response = match client::request(method).await {
         Ok(response) => response,
         Err(error) => {
@@ -326,6 +335,12 @@ async fn run(cli: Cli) -> Result<(), CliError> {
             return Err(error);
         }
     };
+    if needs_approval && !cli.json && response.error_code == Some(ErrorCode::Forbidden) {
+        return Err(CliError::local(
+            "this was not approved in the CopyPaste app. Run the command again and \
+             choose Allow in the app, which must be open.",
+        ));
+    }
     if matches!(&cli.command, Command::Doctor) {
         let status = client::expect_status(client::into_data(response)?)?;
         out(&doctor::render(&status, cli.json));
@@ -729,6 +744,7 @@ mod tests {
             }],
             skipped_non_text: 0,
             skipped_undecryptable: 0,
+            skipped_secret: 0,
         }
     }
 

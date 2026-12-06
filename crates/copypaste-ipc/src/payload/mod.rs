@@ -274,7 +274,7 @@ pub struct ExportItem {
 
 /// What an export contains, and everything it left out.
 ///
-/// The three skip counts are always present, including when they are zero. A
+/// The skip counts are always present, including when they are zero. A
 /// count that only appears when it is non-zero is one nobody knows to look for,
 /// and a silent export that dropped items is worse than one that says so.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -283,6 +283,9 @@ pub struct ExportData {
     /// Items whose `content_type` is not text.
     pub skipped_non_text: u32,
     pub skipped_undecryptable: u32,
+    /// Secret items left out for a client while secrets are locked.
+    #[serde(default)]
+    pub skipped_secret: u32,
 }
 
 /// One interim frame of [`crate::Method::ExportStream`]: the next exported

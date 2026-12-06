@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4614,6 +4615,9 @@ class AppLocalizationsUk extends AppLocalizations {
       'Підпис каталогу модулів недійсний.';
 
   @override
+  String get modulesCatalogOutdated => 'Каталог модулів застарів.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Не вдалося під’єднатися до каталогу модулів.';
 
@@ -6685,8 +6689,7 @@ class AppLocalizationsUk extends AppLocalizations {
       'too_many_values': 'Виберіть до 64 значень.',
       'invalid_value': 'Це значення недійсне.',
       'pattern_too_long': 'Шаблони можуть мати до 2000 символів.',
-      'unsupported_look_around':
-          'Перегляд уперед і назад не підтримується. Натомість використайте дві умови з «Виконуються всі умови».',
+      'unsupported_look_around': 'Перегляд уперед і назад не підтримується. Натомість використайте дві умови з «Виконуються всі умови».',
       'unsupported_backreference': 'Зворотні посилання не підтримуються.',
       'pattern_too_large':
           'Цей шаблон надто складний. Спростіть його повторення.',
@@ -7164,6 +7167,50 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get modulesPromptNotificationBody =>
       'Відкрийте CopyPaste, щоб відповісти.';
+
+  @override
+  String get clientApprovalTitle => 'Дозволити цей запит від іншої програми?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return 'Імпортувати $file в історію.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll => 'Видалити всі незакріплені кліпи.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return 'Зберегти резервну копію історії як $file.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return 'Замінити історію резервною копією $file.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Надіслати $count кліпа на сполучені пристрої.',
+      many: 'Надіслати $count кліпів на сполучені пристрої.',
+      few: 'Надіслати $count кліпи на сполучені пристрої.',
+      one: 'Надіслати 1 кліп на сполучені пристрої.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint =>
+      'Дозволяйте, лише якщо запустили це самі, наприклад у терміналі.';
+
+  @override
+  String get clientApprovalAllow => 'Дозволити';
+
+  @override
+  String get clientApprovalDeny => 'Не дозволяти';
 
   @override
   String get modulesUnknownDevice => 'Невідомий пристрій';

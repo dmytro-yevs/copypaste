@@ -24,7 +24,10 @@ you already use, not an AI model of its own.
    `module connect copypaste.ai-tools mcp`.
 3. Restart the AI tool or open a new session.
 4. The first time the tool connects, CopyPaste asks: **Allow once**,
-   **Always allow** or **Deny**.
+   **Always allow** or **Deny**. The name in the prompt is the one the tool
+   reports about itself, and CopyPaste cannot verify it: **Always allow**
+   trusts any program that connects under that name, and the prompt and
+   **Connected tools** say so.
 
 New connections can only read. **Allow changes** in **Connected tools** also
 lets the tool copy to the clipboard, pin clips and save snippets. **Revoke**

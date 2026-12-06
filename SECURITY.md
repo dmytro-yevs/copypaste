@@ -32,6 +32,61 @@ encrypts content before upload. In Copy file storage mode, files of up to 64 MiB
 are also uploaded as encrypted objects with opaque names; any signed-in device
 of the account deletes them about 25 hours after upload.
 
+## Threat model
+
+CopyPaste protects your history from:
+
+- other user accounts on the same device: the history database is encrypted
+  with a key held in the platform keystore, and the local daemon endpoint is
+  reachable only from your account;
+- the network: paired devices talk end to end, and pairing needs both devices
+  to confirm the same code;
+- the operator of the sync server: see the next section;
+- anyone holding a copy of your files, or a locked or switched-off device,
+  without access to your account's keystore.
+
+It does not protect against code that already runs under your account on an
+unlocked desktop (macOS, Windows or Linux). Such code can read the system
+clipboard and the screen, use your keystore, and talk to the CopyPaste daemon
+the way the command-line tool does. CopyPaste narrows what it gets this way:
+
+- While secrets are locked, the daemon gives secret clips only to the
+  CopyPaste app, which verifies you itself. Any other program, the
+  command-line tool included, is refused, and its text exports leave secret
+  clips out. While secrets are unlocked ("Once per session" or a timed
+  unlock), or a clip is revealed, any local program can read it. With
+  "Verify every time", other programs never get a secret clip.
+- Only the app can pair devices, sign in to sync or change its server,
+  unlock secrets, save or download to a path it names, or change the settings that
+  decide what is protected. Clearing history, backup, restore, sending clips
+  and importing a file from another program wait until you allow them in the
+  app.
+- The app talks only to the daemon process it started.
+
+How the daemon recognises the app limits these rules. On macOS it checks the
+app's code signature, on Windows the app's signer and location, and on Linux
+only its location. Code running as you can defeat each of these, so the rules
+guard against mistakes and casual misuse, not against malware.
+
+On macOS there is no Apple Developer ID. The installer re-signs the app and
+its keychain helper on your Mac with a certificate created there, so
+Accessibility and the keychain entry that holds your history key keep working
+across updates. The helper gives the history key only to a daemon whose code
+is listed in a manifest that each release signs and ships inside the app; the
+daemon keeps the signature the release gave it. The app, the daemon and the
+command-line tool run with the hardened runtime, which makes macOS ignore
+`DYLD_*` injection variables and refuse debuggers. With no Team ID, library
+validation is off for the app and the daemon, which load Flutter, plugin and
+module libraries. The signing keychain's password is stored in a file your
+account can read, so updates can sign without asking you. Any program running
+as you can therefore sign code that the daemon accepts as the CopyPaste app
+and that likely inherits its Accessibility permission, but not code that
+receives the history key. A daemon from an older release still receives the
+key when run from that release's app.
+
+Modules run inside the daemon with its rights. AI tools connected through
+AI Tools report their own names, which CopyPaste cannot verify.
+
 ## What the Supabase project can see
 
 Supabase Sync encrypts each clip together with its content type, file name,

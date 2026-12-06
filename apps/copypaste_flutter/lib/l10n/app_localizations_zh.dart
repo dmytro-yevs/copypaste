@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4152,6 +4153,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modulesCatalogSignatureInvalid => '模块目录签名无效。';
 
   @override
+  String get modulesCatalogOutdated => '模块目录已过期。';
+
+  @override
   String get modulesMarketplaceConnectFailed => '无法连接模块市场。';
 
   @override
@@ -6459,6 +6463,46 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get modulesPromptNotificationBody => '打开 CopyPaste 以回复。';
+
+  @override
+  String get clientApprovalTitle => '允许来自其他应用的此请求吗？';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return '将 $file 导入历史记录。';
+  }
+
+  @override
+  String get clientApprovalDeleteAll => '删除所有未置顶的剪贴项。';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return '将历史记录备份保存为 $file。';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return '用备份 $file 替换历史记录。';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '将 $count 个剪贴项发送到已配对设备。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint => '仅当这是你自己发起的操作（例如在终端中）时才允许。';
+
+  @override
+  String get clientApprovalAllow => '允许';
+
+  @override
+  String get clientApprovalDeny => '不允许';
 
   @override
   String get modulesUnknownDevice => '未知设备';

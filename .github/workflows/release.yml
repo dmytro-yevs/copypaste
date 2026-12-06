@@ -262,6 +262,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          KEYCHAIN_TRUST_SIGNING_KEY: ${{ secrets.KEYCHAIN_TRUST_SIGNING_KEY }}
           WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
           WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
           WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
@@ -465,6 +466,8 @@ jobs:
       - name: Preserve Keychain identity across application updates
         run: python3 -m unittest scripts.release.tests.test_macos_keychain_helper -v
       - name: Build production macOS artifacts
+        env:
+          KEYCHAIN_TRUST_SIGNING_KEY: ${{ secrets.KEYCHAIN_TRUST_SIGNING_KEY }}
         run: |
           chmod +x packaging/macos/selfsign.sh scripts/release/*.sh
           scripts/release/build-macos-flutter.sh "${{ needs.preflight.outputs.version }}" "${{ needs.preflight.outputs.build_number }}"

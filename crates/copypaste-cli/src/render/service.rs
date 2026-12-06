@@ -15,13 +15,18 @@ use super::relative_time;
 /// What an export left behind, for stderr.
 ///
 pub fn export_summary(export: &ExportData) -> String {
-    let lines = vec![format!(
+    let mut lines = vec![format!(
         "exported {} items; skipped {} non-text, {} unreadable",
         export.items.len(),
         export.skipped_non_text,
         export.skipped_undecryptable,
     )];
-    let mut lines = lines;
+    if export.skipped_secret > 0 {
+        lines.push(format!(
+            "left out {} secret items while secrets are locked; unlock them in CopyPaste to include them",
+            export.skipped_secret
+        ));
+    }
     lines.push(String::new());
     lines.join("\n")
 }

@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4622,6 +4623,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Podpis katalogu modułów jest nieprawidłowy.';
 
   @override
+  String get modulesCatalogOutdated => 'Katalog modułów jest nieaktualny.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Nie można połączyć się z katalogiem modułów.';
 
@@ -6691,8 +6695,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'too_many_values': 'Wybierz maksymalnie 64 wartości.',
       'invalid_value': 'Ta wartość jest nieprawidłowa.',
       'pattern_too_long': 'Wzorce mogą mieć do 2000 znaków.',
-      'unsupported_look_around':
-          'Asercje w przód i w tył nie są obsługiwane. Zamiast tego użyj dwóch warunków z opcją „Wszystkie warunki spełnione”.',
+      'unsupported_look_around': 'Asercje w przód i w tył nie są obsługiwane. Zamiast tego użyj dwóch warunków z opcją „Wszystkie warunki spełnione”.',
       'unsupported_backreference': 'Odwołania wsteczne nie są obsługiwane.',
       'pattern_too_large':
           'Ten wzorzec jest zbyt złożony. Uprość jego powtórzenia.',
@@ -7171,6 +7174,50 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get modulesPromptNotificationBody =>
       'Otwórz CopyPaste, aby odpowiedzieć.';
+
+  @override
+  String get clientApprovalTitle => 'Zezwolić na to żądanie innej aplikacji?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return 'Zaimportuj $file do historii.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll => 'Usuń wszystkie nieprzypięte wpisy.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return 'Zapisz kopię zapasową historii jako $file.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return 'Zastąp historię kopią zapasową $file.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wyślij $count wpisu do sparowanych urządzeń.',
+      many: 'Wyślij $count wpisów do sparowanych urządzeń.',
+      few: 'Wyślij $count wpisy do sparowanych urządzeń.',
+      one: 'Wyślij 1 wpis do sparowanych urządzeń.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint =>
+      'Zezwól tylko, jeśli to Twoje polecenie, np. z terminala.';
+
+  @override
+  String get clientApprovalAllow => 'Zezwól';
+
+  @override
+  String get clientApprovalDeny => 'Nie zezwalaj';
 
   @override
   String get modulesUnknownDevice => 'Nieznane urządzenie';

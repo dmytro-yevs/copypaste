@@ -17,6 +17,13 @@ use std::{
 /// Called with the number of pending prompts after every change.
 pub type PromptListener = Arc<dyn Fn(u32) + Send + Sync>;
 
+/// Where the app finds an approval another local client asks for. No module
+/// id starts with `@`, so no module can pose as one.
+const CLIENT_APPROVAL_SOURCE: &str = "@client";
+const CLIENT_APPROVAL_SECS: u32 = 120;
+/// No module instance reaches this owner.
+const HOST_OWNER: u64 = u64::MAX;
+
 #[derive(Default)]
 pub(crate) struct Prompts {
     state: Mutex<State>,
@@ -105,6 +112,26 @@ impl Prompts {
         Ok(PromptAnswer {
             choice: choice.or_else(|| received.try_recv().ok().flatten()),
         })
+    }
+
+    /// Asks the user in the app to approve `action`, a stable name the app
+    /// words itself, with its one `detail`. Blocks until answered,
+    /// dismissed or expired; only "allow" approves.
+    pub(crate) fn approve_client(&self, action: &str, detail: &str) -> bool {
+        static ACCEPTING: AtomicBool = AtomicBool::new(true);
+        let choice = |id: &str| copypaste_module_sdk::PromptChoice {
+            id: id.into(),
+            title: id.into(),
+            destructive: false,
+        };
+        let request = PromptRequest {
+            title: action.into(),
+            body: detail.into(),
+            choices: vec![choice("deny"), choice("allow")],
+            timeout_secs: CLIENT_APPROVAL_SECS,
+        };
+        self.ask(CLIENT_APPROVAL_SOURCE, HOST_OWNER, &ACCEPTING, request)
+            .is_ok_and(|answer| answer.choice.as_deref() == Some("allow"))
     }
 
     pub(crate) fn list(&self) -> Vec<ModulePrompt> {
@@ -270,5 +297,28 @@ mod tests {
             None
         );
         assert_eq!(last.load(Ordering::SeqCst), 0);
+    }
+
+    #[test]
+    fn a_client_request_runs_only_after_the_user_allows_it() {
+        let prompts = Arc::new(Prompts::default());
+        let approve = || {
+            let prompts = Arc::clone(&prompts);
+            std::thread::spawn(move || prompts.approve_client("backup", "history.db"))
+        };
+        for (choice, approved) in [(Some("allow"), true), (Some("deny"), false), (None, false)] {
+            let waiting = approve();
+            let pending = wait_for(&prompts, 1);
+            assert_eq!(pending[0].module_id, CLIENT_APPROVAL_SOURCE);
+            assert_eq!(
+                (pending[0].title.as_str(), pending[0].body.as_str()),
+                ("backup", "history.db")
+            );
+            prompts
+                .answer(&pending[0].prompt_id, choice.map(str::to_owned))
+                .unwrap();
+            assert_eq!(waiting.join().unwrap(), approved, "{choice:?}");
+        }
+        assert!(!copypaste_module_sdk::valid_id(CLIENT_APPROVAL_SOURCE));
     }
 }

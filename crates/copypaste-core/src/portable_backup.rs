@@ -26,6 +26,7 @@ use zeroize::Zeroizing;
 use crate::history_error::HistoryError;
 use crate::storage::origin_or;
 use crate::sync::{apply_remote_p2p_versions, P2pPin, RemoteVersion};
+use crate::transfer::SecretRows;
 use crate::{Keyring, Store, StoredItem};
 
 /// Argon2id at 64 MiB and three passes: a backup leaves the device and can be
@@ -137,7 +138,16 @@ pub fn backup_to_folder(
     if !folder.starts_with("content://") {
         let path = Path::new(folder).join(name);
         let location = path.to_string_lossy().into_owned();
-        backup_to_path(store, keyring, here, settings, key, &location, |_| true)?;
+        backup_to_path(
+            store,
+            keyring,
+            here,
+            settings,
+            key,
+            SecretRows::Include,
+            &location,
+            |_| true,
+        )?;
         return Ok(location);
     }
     let staged = tempfile::Builder::new()
@@ -150,6 +160,7 @@ pub fn backup_to_folder(
         here,
         settings,
         key,
+        SecretRows::Include,
         io::BufWriter::new(staged.as_file()),
         |_| true,
     )?;
@@ -195,12 +206,14 @@ fn clean_path(raw: &str) -> Result<PathBuf, HistoryError> {
 /// Write a backup to `destination`, which must not exist, and return its size.
 /// The file appears only once complete; `on_progress` returning `false`
 /// abandons it.
+#[allow(clippy::too_many_arguments)]
 pub fn backup_to_path(
     store: &Store,
     keyring: &Keyring,
     here: &str,
     settings: &ConfigData,
     key: &SealKey,
+    secrets: SecretRows,
     destination: &str,
     on_progress: impl FnMut(TransferProgress) -> bool,
 ) -> Result<u64, HistoryError> {
@@ -222,6 +235,7 @@ pub fn backup_to_path(
         here,
         settings,
         key,
+        secrets,
         io::BufWriter::new(file),
         on_progress,
     )?;
@@ -238,13 +252,16 @@ fn write_error(error: io::Error) -> HistoryError {
     HistoryError::Backup
 }
 
-/// Seal every live record into `out`; returns how many were written.
+/// Seal every live record into `out`, secret clips only with
+/// [`SecretRows::Include`]; returns how many were written.
+#[allow(clippy::too_many_arguments)]
 pub fn write(
     store: &Store,
     keyring: &Keyring,
     here: &str,
     settings: &ConfigData,
     key: &SealKey,
+    secrets: SecretRows,
     out: impl Write,
     mut on_progress: impl FnMut(TransferProgress) -> bool,
 ) -> Result<u64, HistoryError> {
@@ -285,6 +302,9 @@ pub fn write(
             else {
                 continue;
             };
+            if secrets == SecretRows::Omit && row.clipboard_privacy().secret {
+                continue;
+            }
             if write_record(store, keyring, here, row, &mut sealed)?.is_continue() {
                 progress.processed += 1;
             }
@@ -592,6 +612,7 @@ mod tests {
                 ..ConfigData::default()
             },
             key,
+            SecretRows::Include,
             &mut out,
             |_| true,
         )

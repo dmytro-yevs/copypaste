@@ -7617,6 +7617,12 @@ abstract class AppLocalizations {
   /// **'The module catalog signature is invalid.'**
   String get modulesCatalogSignatureInvalid;
 
+  /// Error shown when the module marketplace list is older than one already seen or past its signed expiry.
+  ///
+  /// In en, this message translates to:
+  /// **'The module catalog is out of date.'**
+  String get modulesCatalogOutdated;
+
   /// Error shown when the module marketplace cannot be reached.
   ///
   /// In en, this message translates to:
@@ -10993,6 +10999,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Open CopyPaste to answer.'**
   String get modulesPromptNotificationBody;
+
+  /// Title of the question CopyPaste asks when another program on this device, such as the command-line tool, wants to do something only the app may approve.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow this request from another app?'**
+  String get clientApprovalTitle;
+
+  /// Second line of that question: another program wants to import a file into History. {file} is the file name.
+  ///
+  /// In en, this message translates to:
+  /// **'Import {file} into History.'**
+  String clientApprovalImportFile(String file);
+
+  /// Second line of that question: another program wants to delete all unpinned clips.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete every unpinned clip.'**
+  String get clientApprovalDeleteAll;
+
+  /// Second line of that question: another program wants to save an encrypted backup. {file} is the backup file name.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a backup of History as {file}.'**
+  String clientApprovalBackup(String file);
+
+  /// Second line of that question: another program wants to replace History with a backup. {file} is the backup file name.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace History with the backup {file}.'**
+  String clientApprovalRestore(String file);
+
+  /// Second line of that question: another program wants to send clips to paired devices. {count} is the number of clips.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Send 1 clip to your paired devices.} other{Send {count} clips to your paired devices.}}'**
+  String clientApprovalSendClips(int count);
+
+  /// Last line of that question, telling the user to allow only a request they started themselves.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow only if you started this, e.g. in a terminal.'**
+  String get clientApprovalHint;
+
+  /// Button that approves the request of another program.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get clientApprovalAllow;
+
+  /// Button that refuses the request of another program.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t allow'**
+  String get clientApprovalDeny;
 
   /// Shown instead of a device name that is no longer known.
   ///

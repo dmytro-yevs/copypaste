@@ -33,6 +33,7 @@ pub mod p2p_contract;
 pub mod peer_store;
 mod peer_sync;
 mod portable_backup;
+mod secret_access;
 pub mod settings;
 mod space;
 

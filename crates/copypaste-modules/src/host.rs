@@ -466,6 +466,13 @@ impl ModuleHost {
         self.manager()?.has_sms_handler()
     }
 
+    /// Blocks until the user answers in the app; a host without modules
+    /// cannot ask, so it refuses.
+    pub fn approve_client_request(&self, action: &str, detail: &str) -> bool {
+        self.manager()
+            .is_ok_and(|manager| manager.approve_client_request(action, detail))
+    }
+
     pub fn dispatch_sms(
         &self,
         text: &str,

@@ -60,6 +60,11 @@ class MainFlutterWindow: NSWindow {
           result(FlutterError(code: "invalid_arguments", message: nil, details: nil)); return
         }
         result(MacosScreenshotProtection.shared.setBlocked(enabled))
+      case "setTemporaryBlockScreenshots":
+        guard let args = call.arguments as? [String: Any], let enabled = args["enabled"] as? Bool else {
+          result(FlutterError(code: "invalid_arguments", message: nil, details: nil)); return
+        }
+        result(MacosScreenshotProtection.shared.setTemporarilyBlocked(enabled))
       default: result(FlutterMethodNotImplemented)
       }
     }

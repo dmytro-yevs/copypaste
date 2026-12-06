@@ -26,7 +26,7 @@ pub mod paste_queue;
 pub mod paths;
 pub mod payload;
 mod policy;
-pub use policy::MethodPolicy;
+pub use policy::{ClientApproval, MethodPolicy};
 pub mod redact;
 mod response;
 pub mod rules;
@@ -773,6 +773,46 @@ mod tests {
         assert!(!connect.privileged());
         assert!(connect.needs_caller_identity());
         assert!(!modules(ModuleOperation::List).needs_caller_identity());
+    }
+
+    /// Another local client cannot pair this device or reach a path with the
+    /// app's file access, and erasing or replacing history waits for the user.
+    #[test]
+    fn local_clients_need_the_app_to_pair_touch_files_or_erase_history() {
+        for app_only in [
+            Method::PairCreateInvite,
+            Method::PairJoin {
+                code: "c".into(),
+                addr: "a".into(),
+            },
+            Method::PairConfirm { accept: true },
+            Method::SaveFile {
+                id: "i".into(),
+                dest_path: "/d".into(),
+                download_token: None,
+            },
+            Method::StartFileDownload {
+                id: "i".into(),
+                dest_path: "/d".into(),
+                token: "t".into(),
+            },
+        ] {
+            assert!(app_only.privileged(), "{app_only:?}");
+        }
+        let approved = Method::Backup {
+            dest_path: "/Users/someone/backup.db".into(),
+        };
+        assert!(approved.policy().app_confirms && !approved.privileged());
+        assert_eq!(
+            approved.client_approval(),
+            Some((ClientApproval::Backup, "backup.db".into()))
+        );
+        assert!(Method::DeleteAll { through: None }.policy().app_confirms);
+        let list = Method::List {
+            limit: 1,
+            cursor: None,
+        };
+        assert!(!list.policy().app_confirms && list.client_approval().is_none());
     }
 
     /// Absent means healthy, and it has to stay distinguishable from a health

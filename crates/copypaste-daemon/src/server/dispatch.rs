@@ -18,6 +18,7 @@ use tracing::{debug, error};
 
 use super::listener::WireLease;
 use super::messages::{MSG_FORBIDDEN, MSG_INTERNAL, MSG_MALFORMED, MSG_NOT_READY};
+use super::peer_identity::PeerIdentity;
 use crate::AppState;
 use copypaste_runtime::Route;
 
@@ -221,15 +222,19 @@ impl std::ops::Deref for AdmittedResponse {
     }
 }
 
+/// `peer` is lent to `work`, which may settle it, and handed back with the
+/// reply; a panicked worker loses it, and the peer is then not the app.
 async fn blocking_work<F>(
     pool: Arc<Semaphore>,
     units: u32,
     wire_lease: Option<WireLease>,
+    peer: &mut PeerIdentity,
     work: F,
 ) -> Result<AdmittedResponse, tokio::task::JoinError>
 where
-    F: FnOnce() -> Response + Send + 'static,
+    F: FnOnce(&mut PeerIdentity) -> Response + Send + 'static,
 {
+    let mut lent = peer.lend();
     let lease = if units == 0 {
         None
     } else {
@@ -241,12 +246,18 @@ where
     };
     // The closure owns the lease even if the awaiting connection is cancelled.
     // It returns the lease with the response, retaining it through the write.
-    tokio::task::spawn_blocking(move || AdmittedResponse {
-        response: work(),
-        _lease: lease,
-        _wire_lease: wire_lease,
+    let (admitted, lent) = tokio::task::spawn_blocking(move || {
+        let response = work(&mut lent);
+        let admitted = AdmittedResponse {
+            response,
+            _lease: lease,
+            _wire_lease: wire_lease,
+        };
+        (admitted, lent)
     })
-    .await
+    .await?;
+    peer.take_back(lent);
+    Ok(admitted)
 }
 
 /// Route one request to the shared runtime.
@@ -258,14 +269,14 @@ where
 pub(super) async fn dispatch_request(
     state: &Arc<AppState>,
     request: Request,
-    caller: CallerIdentity,
+    peer: &mut PeerIdentity,
     wire_lease: Option<WireLease>,
 ) -> AdmittedResponse {
     let id = request.id;
     let method = request.method;
     let admission = match state.runtime.route(&method).await {
         Route::Reactor => {
-            let caller = if caller.is_app {
+            let caller = if peer.settled_caller().is_app {
                 copypaste_modules::ModuleCaller::App
             } else {
                 copypaste_modules::ModuleCaller::Client
@@ -282,9 +293,11 @@ pub(super) async fn dispatch_request(
     let units = policy.blocking_weight;
     let pool = payload_pool(policy.interactive);
     let state = Arc::clone(state);
-    match blocking_work(pool, units, wire_lease, move || {
+    match blocking_work(pool, units, wire_lease, peer, move |peer| {
         let _admission = admission;
-        dispatch_store(&state, id, method)
+        state
+            .runtime
+            .request_blocking_as(id, method, &mut || peer.settle_blocking())
     })
     .await
     {
@@ -306,6 +319,7 @@ pub(super) async fn dispatch_request(
 pub(super) async fn dispatch_stream(
     state: &Arc<AppState>,
     request: Request,
+    peer: &mut PeerIdentity,
     wire_lease: Option<WireLease>,
     frames: tokio::sync::mpsc::Sender<Response>,
 ) -> AdmittedResponse {
@@ -313,9 +327,11 @@ pub(super) async fn dispatch_stream(
     let method = request.method;
     let units = method.policy().blocking_weight;
     let state = Arc::clone(state);
-    match blocking_work(payload_pool(false), units, wire_lease, move || {
+    match blocking_work(payload_pool(false), units, wire_lease, peer, move |peer| {
         let mut emit = |frame| frames.blocking_send(frame).is_ok();
-        state.runtime.request_stream(id, method, &mut emit)
+        state
+            .runtime
+            .request_stream_as(id, method, &mut emit, &mut || peer.settle_blocking())
     })
     .await
     {
@@ -331,7 +347,7 @@ pub(super) async fn dispatch_stream(
     }
 }
 
-/// The blocking half of [`dispatch_request`].
+/// The blocking half of [`dispatch_request`], on behalf of the app.
 pub(crate) fn dispatch_store(state: &AppState, id: u64, method: Method) -> Response {
     state.request_blocking(id, method)
 }
@@ -629,12 +645,8 @@ mod tests {
                 bounds: None,
             },
         };
-        let mut preview = Box::pin(dispatch_request(
-            &state,
-            request,
-            CallerIdentity::default(),
-            None,
-        ));
+        let (mut first, mut second) = (PeerIdentity::unknown(), PeerIdentity::unknown());
+        let mut preview = Box::pin(dispatch_request(&state, request, &mut first, None));
         assert!(
             tokio::time::timeout(Duration::from_millis(50), &mut preview)
                 .await
@@ -647,7 +659,7 @@ mod tests {
         };
         let response = tokio::time::timeout(
             Duration::from_secs(2),
-            dispatch_request(&state, status, CallerIdentity::default(), None),
+            dispatch_request(&state, status, &mut second, None),
         )
         .await
         .expect("queued preview must not block status");

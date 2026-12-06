@@ -317,6 +317,42 @@ async fn one_unlock_holds_until_a_lock_or_a_new_unlock_choice() {
     assert!(locked(runtime.request(7, Method::GetSpoilerState).await));
 }
 
+/// Another local client gets a secret clip only while the unlock is open and
+/// cannot relax it; the app, which verifies the owner itself, always may.
+#[tokio::test]
+async fn a_client_gets_a_secret_only_while_secrets_are_unlocked() {
+    let (runtime, _dir) = fixture();
+    seed_text(&runtime, "plain", "plain body");
+    seed_text(&runtime, "private", "private body");
+    let secret = Method::SetSecret {
+        id: "private".into(),
+        secret: true,
+    };
+    assert!(runtime.request(1, secret).await.ok);
+    let as_client = |id, method| runtime.request_blocking_as(id, method, &mut || false);
+    let get = |id: &str| Method::Get { id: id.into() };
+
+    assert!(as_client(2, get("plain")).ok);
+    let refused = as_client(3, get("private"));
+    assert_eq!(refused.error_code, Some(ErrorCode::SecretLocked));
+    let Some(ResponseData::Export(exported)) = as_client(4, Method::Export { limit: 0 }).data
+    else {
+        panic!("expected an export")
+    };
+    assert_eq!((exported.items.len(), exported.skipped_secret), (1, 1));
+    let relax = Method::SetConfig {
+        patch: copypaste_ipc::ConfigPatch {
+            secret_unlock: Some(copypaste_ipc::SecretUnlock::Never),
+            ..Default::default()
+        },
+    };
+    assert_eq!(as_client(5, relax).error_code, Some(ErrorCode::Forbidden));
+    assert!(runtime.request_blocking(6, get("private")).ok);
+
+    assert!(runtime.request(7, Method::UnlockSecrets).await.ok);
+    assert!(as_client(8, get("private")).ok);
+}
+
 #[tokio::test]
 async fn spoiler_visibility_is_shared_locally_and_reset_by_a_secret_choice() {
     let (runtime, _dir) = fixture();

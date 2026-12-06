@@ -50,6 +50,9 @@ class HistorySpoilerController extends ChangeNotifier {
 
   bool isRevealed(String id) => _state.revealedIds.contains(id);
 
+  /// Whether any secret clip is revealed.
+  bool get hasRevealed => _state.revealedIds.isNotEmpty;
+
   /// Revealing or using a secret clip that is not revealed asks first.
   bool get locked => _state.locked;
 

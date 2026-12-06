@@ -3,10 +3,32 @@
 //! One resolver per path, in one place; duplicating the socket path across
 //! files and its own module doc admitted it.
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const SOCKET_ENV: &str = "COPYPASTE_SOCKET";
 const DATA_DIR_ENV: &str = "COPYPASTE_DATA_DIR";
+
+static ENVIRONMENT_HONOURED: AtomicBool = AtomicBool::new(false);
+
+/// Lets `COPYPASTE_SOCKET` and `COPYPASTE_DATA_DIR` relocate this process's
+/// endpoint and storage; debug builds always honour them. A release binary
+/// opts in only where that is the point: the daemon takes its endpoint from
+/// the app that starts it, and the CLI is pointed at an app's daemon or an
+/// isolated instance. The app never opts in, so its environment cannot
+/// redirect where it keeps history.
+pub fn honour_environment() {
+    ENVIRONMENT_HONOURED.store(true, Ordering::Relaxed);
+}
+
+fn environment(name: &str) -> Option<OsString> {
+    if cfg!(debug_assertions) || ENVIRONMENT_HONOURED.load(Ordering::Relaxed) {
+        std::env::var_os(name)
+    } else {
+        None
+    }
+}
 
 /// Where the daemon socket lives.
 ///
@@ -18,12 +40,13 @@ pub fn socket_path() -> PathBuf {
 
 /// Resolve the daemon socket while optionally relocating its default directory.
 ///
-/// `COPYPASTE_SOCKET` is the canonical explicit override and therefore wins
+/// `COPYPASTE_SOCKET`, where honoured (see [`honour_environment`]), is the
+/// canonical explicit override and therefore wins
 /// over `data_dir`. Its value is an OS string and is used verbatim, including
 /// an empty value; validation remains the operating system's so resolving a
 /// not-yet-created socket never needs to touch the filesystem.
 pub fn socket_path_for_data_dir(relocated_data_dir: Option<&Path>) -> PathBuf {
-    std::env::var_os(SOCKET_ENV).map_or_else(
+    environment(SOCKET_ENV).map_or_else(
         || {
             relocated_data_dir
                 .map(Path::to_path_buf)
@@ -112,7 +135,7 @@ pub fn database_path() -> PathBuf {
 /// inherited process tree. It is independent of `COPYPASTE_SOCKET`: a pipe is
 /// an endpoint, not the identity of the database, key, peer store, or logs.
 pub fn data_dir() -> PathBuf {
-    std::env::var_os(DATA_DIR_ENV).map_or_else(
+    environment(DATA_DIR_ENV).map_or_else(
         || {
             directories::ProjectDirs::from("com", "copypaste", "CopyPaste")
                 .map(|d| d.data_dir().to_path_buf())

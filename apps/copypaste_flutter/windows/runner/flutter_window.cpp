@@ -282,6 +282,10 @@ bool FlutterWindow::OnCreate() {
             const auto* enabled = BoolArgument(call, "enabled");
             if (enabled == nullptr) result->Error("invalid_arguments");
             else result->Success(flutter::EncodableValue(ScreenshotProtection::SetBlocked(*enabled)));
+          } else if (call.method_name() == "setTemporaryBlockScreenshots") {
+            const auto* enabled = BoolArgument(call, "enabled");
+            if (enabled == nullptr) result->Error("invalid_arguments");
+            else result->Success(flutter::EncodableValue(ScreenshotProtection::SetTemporarilyBlocked(*enabled)));
           } else {
             result->NotImplemented();
           }

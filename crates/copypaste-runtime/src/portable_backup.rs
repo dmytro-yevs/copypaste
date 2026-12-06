@@ -12,9 +12,10 @@ use std::time::Instant;
 use copypaste_core::history_error::HistoryError;
 use copypaste_core::portable_backup;
 use copypaste_core::portable_backup::SealKey;
+use copypaste_core::transfer::SecretRows;
 use copypaste_ipc::{
     AppLockAction, BackupData, BackupSchedule, BackupScheduleChange, BackupScheduleState,
-    ErrorCode, Response, ResponseData, TransferProgress,
+    ErrorCode, Method, Response, ResponseData, TransferProgress,
 };
 use serde::{Deserialize, Serialize};
 
@@ -45,6 +46,7 @@ impl Runtime {
         id: u64,
         dest_path: &str,
         passphrase: &str,
+        secrets: SecretRows,
         on_progress: impl FnMut(TransferProgress) -> bool,
     ) -> Response {
         let result = portable_backup::seal_key(passphrase).and_then(|key| {
@@ -54,6 +56,7 @@ impl Runtime {
                 self.meta.device_id(),
                 &self.settings.config(),
                 &key,
+                secrets,
                 dest_path,
                 on_progress,
             )
@@ -64,12 +67,14 @@ impl Runtime {
         }
     }
 
-    /// Merge a portable backup, then take on the settings it carried.
+    /// Merge a portable backup, then take on the settings it carried; for a
+    /// client other than the app, only those it could set itself.
     pub(crate) fn portable_restore(
         &self,
         id: u64,
         src_path: &str,
         passphrase: &str,
+        is_app: &mut dyn FnMut() -> bool,
         on_progress: impl FnMut(TransferProgress) -> bool,
     ) -> Response {
         let started = copypaste_core::now_ms();
@@ -86,7 +91,9 @@ impl Runtime {
             Err(error) => return error.response(id),
         };
         if let Some(patch) = &restored.settings {
-            let applied = self.set_config(id, patch);
+            let applied = self
+                .client_gate(id, &Method::SetConfig { patch: patch.clone() }, is_app)
+                .unwrap_or_else(|| self.set_config(id, patch));
             if !applied.ok {
                 tracing::warn!("the settings a portable backup carried were not applied");
             }

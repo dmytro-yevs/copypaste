@@ -69,8 +69,7 @@ pub(crate) async fn request_at(
 
 #[cfg(not(target_os = "android"))]
 async fn request_once(method: Method) -> Result<Response, RuntimeError> {
-    let path = crate::runtime::socket_path()?;
-    request_once_at(&path, method).await
+    exchange(connect_runtime().await?, method).await
 }
 
 #[cfg(not(target_os = "android"))]
@@ -78,6 +77,24 @@ async fn request_once_at(path: &std::path::Path, method: Method) -> Result<Respo
     let stream = transport::connect(path)
         .await
         .map_err(|_| RuntimeError::daemon_unreachable())?;
+    exchange(stream, method).await
+}
+
+/// This app's runtime. When the app started the daemon, only that process
+/// may answer, so another program of this account cannot stand in for it
+/// and receive what the app sends, cloud credentials included.
+#[cfg(not(target_os = "android"))]
+async fn connect_runtime() -> Result<transport::Stream, RuntimeError> {
+    let (path, daemon) = crate::runtime::endpoint()?;
+    match daemon {
+        Some(pid) => transport::connect_served_by(&path, pid).await,
+        None => transport::connect(&path).await,
+    }
+    .map_err(|_| RuntimeError::daemon_unreachable())
+}
+
+#[cfg(not(target_os = "android"))]
+async fn exchange(stream: transport::Stream, method: Method) -> Result<Response, RuntimeError> {
     let mut framed = line_framed(stream);
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     let request = Request {
@@ -125,10 +142,7 @@ pub(crate) async fn stream(
     method: Method,
     mut on_frame: impl FnMut(ResponseData) -> Result<(), RuntimeError>,
 ) -> Result<Response, RuntimeError> {
-    let stream = transport::connect(&crate::runtime::socket_path()?)
-        .await
-        .map_err(|_| RuntimeError::daemon_unreachable())?;
-    let mut framed = line_framed(stream);
+    let mut framed = line_framed(connect_runtime().await?);
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     let request = Request {
         id,
@@ -190,10 +204,7 @@ pub(crate) async fn watch(
     watch_id: u64,
     sink: StreamSink<RuntimeEvent>,
 ) -> Result<(), RuntimeError> {
-    let stream = transport::connect(&crate::runtime::socket_path()?)
-        .await
-        .map_err(|_| RuntimeError::daemon_unreachable())?;
-    let mut framed = line_framed(stream);
+    let mut framed = line_framed(connect_runtime().await?);
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     let request = Request {
         id,

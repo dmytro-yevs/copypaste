@@ -12,6 +12,7 @@ import '../../../../app/theme/app_toast.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../shared/error_text.dart';
+import '../../../../shared/dialogs/question_dialog.dart';
 import '../../../../shared/format_bytes.dart';
 import '../../../../shared/system_date_time.dart';
 import '../../../applications/controller/application_directory.dart';
@@ -461,9 +462,8 @@ class DataSettingsSection extends BuiltInSettingsSection {
   }) {
     final percent = fraction == null
         ? null
-        : NumberFormat.percentPattern(
-            context.l10n.localeName,
-          ).format((fraction * 100).floor() / 100);
+        : NumberFormat.percentPattern(context.l10n.localeName)
+              .format((fraction * 100).floor() / 100);
     final button = Button.secondary(
       style: AppTheme.actionButtonStyle(const ButtonStyle.secondary()),
       onPressed: controller.canStart(operation) ? onPressed : null,
@@ -573,7 +573,10 @@ class DataSettingsSection extends BuiltInSettingsSection {
   }
 
   Future<void> _exportTextHistory() async {
-    final result = await controller.exportTextHistory();
+    final result = await controller.exportTextHistory(
+      confirmInApp: () async =>
+          screen.mounted && await confirmOwnerInApp(screen),
+    );
     if (!screen.mounted || result == null) return;
     final l10n = screen.l10n;
     AppToast.show(

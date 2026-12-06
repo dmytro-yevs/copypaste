@@ -5485,6 +5485,10 @@
   "@modulesCatalogSignatureInvalid": {
     "description": "Error shown when the downloaded module marketplace list fails its signature check."
   },
+  "modulesCatalogOutdated": "The module catalog is out of date.",
+  "@modulesCatalogOutdated": {
+    "description": "Error shown when the module marketplace list is older than one already seen or past its signed expiry."
+  },
   "modulesMarketplaceConnectFailed": "Couldn't connect to the module marketplace.",
   "@modulesMarketplaceConnectFailed": {
     "description": "Error shown when the module marketplace cannot be reached."
@@ -8473,6 +8477,62 @@
   "modulesPromptNotificationBody": "Open CopyPaste to answer.",
   "@modulesPromptNotificationBody": {
     "description": "System notification text for a module question that arrives while the app is hidden."
+  },
+  "clientApprovalTitle": "Allow this request from another app?",
+  "@clientApprovalTitle": {
+    "description": "Title of the question CopyPaste asks when another program on this device, such as the command-line tool, wants to do something only the app may approve."
+  },
+  "clientApprovalImportFile": "Import {file} into History.",
+  "@clientApprovalImportFile": {
+    "description": "Second line of that question: another program wants to import a file into History. {file} is the file name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "clientApprovalDeleteAll": "Delete every unpinned clip.",
+  "@clientApprovalDeleteAll": {
+    "description": "Second line of that question: another program wants to delete all unpinned clips."
+  },
+  "clientApprovalBackup": "Save a backup of History as {file}.",
+  "@clientApprovalBackup": {
+    "description": "Second line of that question: another program wants to save an encrypted backup. {file} is the backup file name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "clientApprovalRestore": "Replace History with the backup {file}.",
+  "@clientApprovalRestore": {
+    "description": "Second line of that question: another program wants to replace History with a backup. {file} is the backup file name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "clientApprovalSendClips": "{count, plural, =1{Send 1 clip to your paired devices.} other{Send {count} clips to your paired devices.}}",
+  "@clientApprovalSendClips": {
+    "description": "Second line of that question: another program wants to send clips to paired devices. {count} is the number of clips.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clientApprovalHint": "Allow only if you started this, e.g. in a terminal.",
+  "@clientApprovalHint": {
+    "description": "Last line of that question, telling the user to allow only a request they started themselves."
+  },
+  "clientApprovalAllow": "Allow",
+  "@clientApprovalAllow": {
+    "description": "Button that approves the request of another program."
+  },
+  "clientApprovalDeny": "Don't allow",
+  "@clientApprovalDeny": {
+    "description": "Button that refuses the request of another program."
   },
   "modulesUnknownDevice": "Unknown device",
   "@modulesUnknownDevice": {

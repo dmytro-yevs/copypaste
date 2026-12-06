@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -4626,6 +4627,9 @@ class AppLocalizationsFr extends AppLocalizations {
       'La signature du catalogue de modules n’est pas valide.';
 
   @override
+  String get modulesCatalogOutdated => 'Le catalogue de modules est obsolète.';
+
+  @override
   String get modulesMarketplaceConnectFailed =>
       'Impossible de se connecter au catalogue de modules.';
 
@@ -6701,8 +6705,7 @@ class AppLocalizationsFr extends AppLocalizations {
       'invalid_value': 'Cette valeur n’est pas valide.',
       'pattern_too_long':
           'Les motifs peuvent comporter jusqu’à 2 000 caractères.',
-      'unsupported_look_around':
-          'Les assertions avant et arrière ne sont pas prises en charge. Utilisez plutôt deux conditions avec « Toutes les conditions sont remplies ».',
+      'unsupported_look_around': 'Les assertions avant et arrière ne sont pas prises en charge. Utilisez plutôt deux conditions avec « Toutes les conditions sont remplies ».',
       'unsupported_backreference':
           'Les références arrière ne sont pas prises en charge.',
       'pattern_too_large':
@@ -7153,6 +7156,49 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get modulesPromptNotificationBody => 'Ouvrez CopyPaste pour répondre.';
+
+  @override
+  String get clientApprovalTitle => 'Autoriser cette demande d’une autre app ?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return 'Importer $file dans l’historique.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll =>
+      'Supprimer tous les éléments non épinglés.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return 'Enregistrer une sauvegarde de l’historique sous $file.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return 'Remplacer l’historique par la sauvegarde $file.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Envoyer $count éléments à vos appareils associés.',
+      one: 'Envoyer 1 élément à vos appareils associés.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint =>
+      'N’autorisez que si vous l’avez lancé, par exemple dans un terminal.';
+
+  @override
+  String get clientApprovalAllow => 'Autoriser';
+
+  @override
+  String get clientApprovalDeny => 'Ne pas autoriser';
 
   @override
   String get modulesUnknownDevice => 'Appareil inconnu';

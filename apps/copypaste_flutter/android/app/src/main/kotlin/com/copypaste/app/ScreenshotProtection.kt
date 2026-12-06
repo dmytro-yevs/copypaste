@@ -8,13 +8,19 @@ import android.view.Window
 import android.view.WindowManager
 import java.util.WeakHashMap
 
-/** One persisted device policy applies to all Flutter and native activities. */
+/**
+ * One persisted device policy, or a revealed secret, blocks capture in all
+ * Flutter and native activities.
+ */
 internal object ScreenshotProtection : Application.ActivityLifecycleCallbacks {
     private const val preferenceKey = "blockScreenshots"
     private var preferences: SharedPreferences? = null
     private val activities = WeakHashMap<Activity, Unit>()
     var blocked: Boolean = false
         private set
+
+    // Set while the app shows a revealed secret; never saved.
+    private var temporarilyBlocked = false
 
     fun install(application: Application) {
         if (preferences != null) return
@@ -33,8 +39,17 @@ internal object ScreenshotProtection : Application.ActivityLifecycleCallbacks {
         return false
     }
 
+    /**
+     * Updates only [window] now: clearing every activity would also drop the
+     * flag quick access sets for its own secrets. Others follow on resume.
+     */
+    fun setTemporarilyBlocked(value: Boolean, window: Window) {
+        temporarilyBlocked = value
+        apply(window)
+    }
+
     fun apply(window: Window) {
-        if (blocked) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        if (blocked || temporarilyBlocked) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
     }
 

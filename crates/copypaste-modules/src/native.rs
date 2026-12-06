@@ -2,13 +2,14 @@
 use crate::{
     bridge::{HostAccess, HostBridge, HostShared},
     endpoints::Endpoints,
+    verified_code::VerifiedCode,
     ModuleError,
 };
 use copypaste_module_sdk::{
     native::{
         NativeApi, NativeBuffer, NativeHostApi, NativeHostApiV2, NativeReply, MAX_HOST_BYTES,
     },
-    HostError, ModuleDelivery, ModuleEnvironment, ModuleInvocation, ModuleOutput,
+    HostError, ModuleDelivery, ModuleEnvironment, ModuleFile, ModuleInvocation, ModuleOutput,
     ModuleUnloadPolicy, MAX_DELIVERY_BYTES, MAX_INVOCATION_BYTES, MODULE_API_VERSION,
 };
 use libloading::Library;
@@ -82,7 +83,7 @@ impl ModuleInstance {
         }
         self.set_preferences(spec.preferences.clone());
         if module.is_none() {
-            let manifest = spec.verifier.installed(spec.package_dir, true)?;
+            let (manifest, entrypoint) = spec.verifier.installed_for_loading(spec.package_dir)?;
             std::fs::create_dir_all(spec.data_dir)?;
             if let (Some(storage), Some(services)) = (&manifest.storage, self.shared.services()) {
                 services.configure_storage(&self.id, storage);
@@ -116,7 +117,8 @@ impl ModuleInstance {
                 })
             });
             *module = Some(NativeModule::load(
-                &spec.package_dir.join(&manifest.entrypoint),
+                spec.package_dir,
+                &entrypoint,
                 &environment,
                 manifest.unload_policy,
                 !manifest.endpoints.is_empty(),
@@ -209,7 +211,7 @@ pub(crate) struct NativeModule {
     api: NativeApi,
     deliver: Option<DeliverFn>,
     context: *mut c_void,
-    _library: Arc<Library>,
+    _library: Arc<LoadedLibrary>,
     _host: Option<Box<HostBridge>>,
 }
 
@@ -218,7 +220,8 @@ unsafe impl Send for NativeModule {}
 
 impl NativeModule {
     fn load(
-        path: &Path,
+        directory: &Path,
+        entrypoint: &ModuleFile,
         environment: &ModuleEnvironment,
         policy: ModuleUnloadPolicy,
         endpoints: bool,
@@ -227,7 +230,8 @@ impl NativeModule {
         // SAFETY: only authenticated first-party code reaches this boundary. Its ABI must
         // implement the SDK ownership contract; native code is trusted, not sandboxed.
         unsafe {
-            let library = load_library(path, policy)?;
+            let loaded = load_library(directory, entrypoint, policy)?;
+            let library = &loaded.library;
             let entry: libloading::Symbol<unsafe extern "C" fn() -> *const NativeApi> = library
                 .get(b"copypaste_module_v1\0")
                 .map_err(|_| ModuleError::Load)?;
@@ -299,7 +303,7 @@ impl NativeModule {
                 api,
                 deliver,
                 context,
-                _library: library,
+                _library: loaded,
                 _host: host,
             })
         }
@@ -376,7 +380,14 @@ impl NativeModule {
 
 // Rust statics are not dropped on manager teardown. Process-scoped code remains
 // mapped until OS process exit, keeping third-party native callbacks valid.
-static PROCESS_LIBRARIES: OnceLock<Mutex<BTreeMap<PathBuf, Arc<Library>>>> = OnceLock::new();
+static PROCESS_LIBRARIES: OnceLock<Mutex<BTreeMap<PathBuf, Arc<LoadedLibrary>>>> = OnceLock::new();
+
+/// Fields drop in order: the library before what its loader name refers to.
+struct LoadedLibrary {
+    library: Library,
+    #[cfg(any(target_os = "linux", target_os = "android"))]
+    _descriptor: descriptor::Descriptor,
+}
 
 pub(crate) fn pinned_under(directory: &Path) -> bool {
     PROCESS_LIBRARIES.get().is_some_and(|libraries| {
@@ -389,14 +400,25 @@ pub(crate) fn pinned_under(directory: &Path) -> bool {
 }
 
 unsafe fn load_library(
-    path: &Path,
+    directory: &Path,
+    entrypoint: &ModuleFile,
     policy: ModuleUnloadPolicy,
-) -> Result<Arc<Library>, ModuleError> {
-    unsafe fn open(path: &Path) -> Result<Arc<Library>, ModuleError> {
+) -> Result<Arc<LoadedLibrary>, ModuleError> {
+    unsafe fn open(
+        directory: &Path,
+        entrypoint: &ModuleFile,
+    ) -> Result<Arc<LoadedLibrary>, ModuleError> {
+        #[cfg(any(target_os = "linux", target_os = "android"))]
+        descriptor::close_unloaded();
+        #[cfg(target_vendor = "apple")]
+        if let Some(library) = resident_copy::find(directory, entrypoint) {
+            return Ok(Arc::new(LoadedLibrary { library }));
+        }
+        let code = VerifiedCode::open(directory, entrypoint)?;
         #[cfg(target_os = "windows")]
         let library: Library = unsafe {
             libloading::os::windows::Library::load_with_flags(
-                path,
+                code.path(),
                 libloading::os::windows::LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR
                     | libloading::os::windows::LOAD_LIBRARY_SEARCH_DEFAULT_DIRS,
             )
@@ -404,22 +426,120 @@ unsafe fn load_library(
         .map_err(|_| ModuleError::Load)?
         .into();
         #[cfg(not(target_os = "windows"))]
-        let library = unsafe { Library::new(path) }.map_err(|_| ModuleError::Load)?;
-        Ok(Arc::new(library))
+        let library = unsafe { Library::new(code.path()) }.map_err(|_| ModuleError::Load)?;
+        #[cfg(target_vendor = "apple")]
+        resident_copy::record(directory, entrypoint, code.path());
+        // Windows closes its handle and Apple removes its copy here, after mapping.
+        Ok(Arc::new(LoadedLibrary {
+            library,
+            #[cfg(any(target_os = "linux", target_os = "android"))]
+            _descriptor: descriptor::Descriptor(Some(code.into_descriptor())),
+        }))
     }
     if policy == ModuleUnloadPolicy::Instance {
-        return unsafe { open(path) };
+        return unsafe { open(directory, entrypoint) };
     }
+    let path = directory.join(&entrypoint.path);
     let mut libraries = PROCESS_LIBRARIES
         .get_or_init(|| Mutex::new(BTreeMap::new()))
         .lock()
         .map_err(|_| ModuleError::State)?;
-    if let Some(library) = libraries.get(path) {
+    if let Some(library) = libraries.get(&path) {
         return Ok(Arc::clone(library));
     }
-    let library = unsafe { open(path) }?;
-    libraries.insert(path.into(), Arc::clone(&library));
+    let library = unsafe { open(directory, entrypoint) }?;
+    libraries.insert(path, Arc::clone(&library));
     Ok(library)
+}
+
+/// dyld never unmaps a library with thread-local variables and finds a loaded
+/// one by the path it was opened with, even after that file is gone. Reopening
+/// the same verified bytes through their first private path reuses the image
+/// instead of mapping another copy on every instance load.
+#[cfg(target_vendor = "apple")]
+mod resident_copy {
+    use copypaste_module_sdk::ModuleFile;
+    use std::{
+        collections::BTreeMap,
+        path::{Path, PathBuf},
+        sync::Mutex,
+    };
+
+    static COPIES: Mutex<BTreeMap<(PathBuf, String), PathBuf>> = Mutex::new(BTreeMap::new());
+
+    fn key(directory: &Path, entrypoint: &ModuleFile) -> (PathBuf, String) {
+        (
+            directory.join(&entrypoint.path),
+            entrypoint.sha256.to_lowercase(),
+        )
+    }
+
+    pub(super) fn find(directory: &Path, entrypoint: &ModuleFile) -> Option<libloading::Library> {
+        const RTLD_NOLOAD: std::ffi::c_int = 0x10;
+        let copies = COPIES.lock().unwrap_or_else(|error| error.into_inner());
+        let path = copies.get(&key(directory, entrypoint))?;
+        // SAFETY: RTLD_NOLOAD never maps or initializes code. It only returns
+        // the image loaded earlier from these verified bytes.
+        unsafe {
+            libloading::os::unix::Library::open(
+                Some(path.as_path()),
+                libloading::os::unix::RTLD_LAZY | libloading::os::unix::RTLD_LOCAL | RTLD_NOLOAD,
+            )
+        }
+        .ok()
+        .map(Into::into)
+    }
+
+    pub(super) fn record(directory: &Path, entrypoint: &ModuleFile, copy: &Path) {
+        COPIES
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .insert(key(directory, entrypoint), copy.into());
+    }
+}
+
+/// glibc returns an already loaded library whose recorded name matches, and a
+/// library with pending thread-local destructors stays loaded after
+/// `dlclose`. Keeping the descriptor open while its library is loaded stops a
+/// reused descriptor number from resolving to another module's code.
+#[cfg(any(target_os = "linux", target_os = "android"))]
+mod descriptor {
+    use std::{fs::File, os::fd::AsRawFd, sync::Mutex};
+
+    static RESIDENT: Mutex<Vec<File>> = Mutex::new(Vec::new());
+
+    pub(super) struct Descriptor(pub(super) Option<File>);
+
+    impl Drop for Descriptor {
+        fn drop(&mut self) {
+            if let Some(file) = self.0.take().filter(loaded) {
+                RESIDENT
+                    .lock()
+                    .unwrap_or_else(|error| error.into_inner())
+                    .push(file);
+            }
+        }
+    }
+
+    pub(super) fn close_unloaded() {
+        RESIDENT
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .retain(loaded);
+    }
+
+    fn loaded(file: &File) -> bool {
+        const RTLD_NOLOAD: std::ffi::c_int = 4;
+        // SAFETY: RTLD_NOLOAD never maps or initializes code. It only takes a
+        // reference to an already loaded library, which the drop returns.
+        unsafe {
+            libloading::os::unix::Library::open(
+                Some(format!("/proc/self/fd/{}", file.as_raw_fd())),
+                libloading::os::unix::RTLD_LAZY | RTLD_NOLOAD,
+            )
+        }
+        .is_ok()
+    }
 }
 
 impl Drop for NativeModule {

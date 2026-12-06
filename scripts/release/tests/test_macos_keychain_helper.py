@@ -3,6 +3,7 @@ import hashlib
 import os
 from pathlib import Path
 import plistlib
+import runpy
 import shutil
 import subprocess
 import sys
@@ -10,17 +11,23 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[3]
+TRUST = runpy.run_path(str(ROOT / "scripts/release/keychain_trust.py"))
+DAEMON_IDENTIFIER = "com.copypaste.copypaste-daemon"
 
 
 @unittest.skipUnless(sys.platform == "darwin", "requires native macOS code signing and Keychain")
 class MacosKeychainUpdateTest(unittest.TestCase):
-    def run_command(self, *args, **kwargs):
+    def run_command(self, *args, environment=None, **kwargs):
         try:
-            return subprocess.run(args, check=True, capture_output=True, text=True,
-                                  timeout=30, env=self.environment, **kwargs)
+            return subprocess.run(args, check=True, capture_output=True, text=True, timeout=30,
+                                  env=environment or self.environment, **kwargs)
         except subprocess.CalledProcessError as error:
             self.fail(f"Native fixture command {Path(args[0]).name} failed ({error.returncode}):\n"
                       f"{error.stdout}\n{error.stderr}")
+
+    def call(self, parent, helper, mode):
+        return subprocess.run([str(parent), str(helper), mode], env=self.environment,
+                              capture_output=True, timeout=10)
 
     def test_updated_daemon_reuses_one_key_and_one_helper_grant(self):
         import pwd
@@ -40,6 +47,7 @@ class MacosKeychainUpdateTest(unittest.TestCase):
             app = root / "CopyPaste.app"
             binaries = app / "Contents/MacOS"
             binaries.mkdir(parents=True)
+            daemon = binaries / "copypaste-daemon"
             (app / "Contents/Info.plist").write_bytes(plistlib.dumps({
                 "CFBundleExecutable": "CopyPaste", "CFBundleIdentifier": "com.copypaste.app",
                 "CFBundlePackageType": "APPL", "CFBundleVersion": "1",
@@ -54,6 +62,10 @@ class MacosKeychainUpdateTest(unittest.TestCase):
                 "/usr/bin/env", f"TMPDIR={root}",
                 "/bin/bash", str(signing_script), str(app),
             ]
+            # A disposable manifest key stands in for the release key.
+            trust_key, trust_public = root / "trust.pem", root / "trust.pub"
+            TRUST["new_key"](trust_key, trust_public)
+            trust_point = TRUST["initializer"](TRUST["public_point"](trust_public))
             keychain = root / "device-secret.keychain-db"
             self.environment["COPYPASTE_KEYCHAIN_TEST_PATH"] = str(keychain)
             self.run_command("security", "create-keychain", "-p", "disposable-fixture", str(keychain))
@@ -61,16 +73,39 @@ class MacosKeychainUpdateTest(unittest.TestCase):
                 self.run_command("security", "unlock-keychain", "-p", "disposable-fixture", str(keychain))
                 def compile_helper(optimization):
                     self.run_command("xcrun", "clang", optimization, "-Wno-deprecated-declarations",
-                                     "-DCOPYPASTE_KEYCHAIN_TESTING", "-framework", "Security",
-                                     "-framework", "CoreFoundation", str(ROOT / "packaging/macos/keychain-access.c"),
+                                     "-DCOPYPASTE_KEYCHAIN_TESTING",
+                                     f"-DCOPYPASTE_KEYCHAIN_TRUST_KEY={trust_point}",
+                                     "-framework", "Security", "-framework", "CoreFoundation",
+                                     str(ROOT / "packaging/macos/keychain-access.c"),
                                      "-o", str(binaries / "copypaste-keychain"))
 
-                def compile_parent(version):
+                def compile_parent(version, output=daemon):
                     self.run_command("xcrun", "clang", f"-DFIXTURE_VERSION={version}",
                                      str(ROOT / "packaging/macos/tests/keychain-parent.c"),
-                                     "-o", str(binaries / "copypaste-daemon"))
-                    (binaries / "CopyPaste").write_bytes((binaries / "copypaste-daemon").read_bytes())
-                    (binaries / "CopyPaste").chmod(0o755)
+                                     "-o", str(output))
+                    if output == daemon:
+                        (binaries / "CopyPaste").write_bytes(daemon.read_bytes())
+                        (binaries / "CopyPaste").chmod(0o755)
+
+                runner = ROOT / "apps/copypaste_flutter/macos/Runner"
+                release_signing = ((binaries / "copypaste-keychain", None),
+                                   (daemon, runner / "Daemon.entitlements"),
+                                   (app, runner / "Release.entitlements"))
+
+                def sign_release(version):
+                    # As build-macos-flutter.sh does: the manifest lists the daemon as
+                    # signed here and is sealed into the bundle.
+                    for path, entitlements in release_signing:
+                        if path == app:
+                            TRUST["write_manifest"](daemon, version, trust_key, trust_public,
+                                                    app / "Contents/Resources")
+                        extra = ["--entitlements", str(entitlements)] if entitlements else []
+                        self.run_command("codesign", "--force", "--sign", "-", "--options",
+                                         "runtime", *extra, str(path))
+
+                def cdhash(path):
+                    details = self.run_command("codesign", "-dvvv", str(path)).stderr
+                    return details.split("CDHash=")[1].splitlines()[0]
 
                 def install(version):
                     temporary_home = root / f"temporary-home-{version}"
@@ -82,6 +117,24 @@ class MacosKeychainUpdateTest(unittest.TestCase):
                     self.assertEqual(list((support / "signing").glob(".certificate.*")), [])
                     assert_preferences_unchanged()
 
+                def sign_locally(path, identifier):
+                    # The local identity, used as the installer uses it, for v1 fixtures.
+                    signing = support / "signing"
+                    signing_keychain = next(signing.glob("copypaste-signing.keychain*"))
+                    self.run_command("security", "unlock-keychain", "-p",
+                                     (signing / "keychain-password").read_text(),
+                                     str(signing_keychain))
+                    signing_home = root / "fixture-signing-home"
+                    (signing_home / "Library/Preferences").mkdir(parents=True, exist_ok=True)
+                    environment = dict(self.environment, HOME=str(signing_home))
+                    self.run_command("security", "list-keychains", "-d", "user", "-s",
+                                     str(signing_keychain), environment=environment)
+                    self.run_command("codesign", "--force", "--sign",
+                                     (signing / "certificate-sha1").read_text().strip(),
+                                     "--keychain", str(signing_keychain), "--identifier", identifier,
+                                     "--options", "runtime", "--timestamp=none", str(path),
+                                     environment=environment)
+
                 compile_parent(1)
                 compile_helper("-Os")
                 # The production path resolver must ignore Homebrew's fake HOME.
@@ -92,38 +145,81 @@ class MacosKeychainUpdateTest(unittest.TestCase):
                                                  "home-directory").stdout.strip(),
                                  pwd.getpwuid(os.getuid()).pw_dir)
                 self.environment["COPYPASTE_KEYCHAIN_TEST_SUPPORT_DIR"] = str(support)
+                sign_release("1.0.0")
+                released_daemon = cdhash(daemon)
                 self.run_command("xattr", "-w", "com.apple.quarantine", "0081;00000000;CopyPasteFixture;",
                                  str(binaries / "copypaste-keychain"))
                 install(1)
-                helper = support / "signing/copypaste-keychain-v1"
+                # The daemon keeps the cdhash the manifest lists; everything runs
+                # with hardened runtime and exactly the release entitlements.
+                self.assertEqual(cdhash(daemon), released_daemon)
+                for path, entitlements in release_signing:
+                    details = self.run_command("codesign", "-dvvv", str(path)).stderr
+                    self.assertRegex(details, r"flags=0x[0-9a-f]+\([^)]*runtime", path.name)
+                    embedded = self.run_command("codesign", "-d", "--entitlements", "-", "--xml",
+                                                str(path)).stdout
+                    embedded = plistlib.loads(embedded.encode()) if embedded.strip() else {}
+                    expected = plistlib.loads(entitlements.read_bytes()) if entitlements else {}
+                    self.assertEqual(embedded, expected, path.name)
+                    for injection in ("com.apple.security.cs.allow-dyld-environment-variables",
+                                      "com.apple.security.get-task-allow"):
+                        self.assertNotIn(injection, embedded, path.name)
+                helper = support / "signing/copypaste-keychain-v2"
                 digest = hashlib.sha256(helper.read_bytes()).hexdigest()
                 first_identity = (support / "signing/certificate-sha1").read_text()
-                first_daemon = self.run_command("codesign", "-dvvv", str(binaries / "copypaste-daemon")).stderr
-                self.assertNotIn("Signature=adhoc", first_daemon)
-                self.run_command(str(binaries / "copypaste-daemon"), str(helper), "create")
-                self.run_command(str(binaries / "copypaste-daemon"), str(helper), "load")
-                # A genuinely different helper build must NOT replace the granted one.
+                self.assertNotIn("Signature=adhoc",
+                                 self.run_command("codesign", "-dvvv", str(helper)).stderr)
+                self.run_command(str(daemon), str(helper), "create")
+                self.run_command(str(daemon), str(helper), "load")
+                # A genuinely different helper build must NOT replace the installed one,
+                # and the next release's daemon gets the same key.
                 compile_parent(2)
                 compile_helper("-O0")
+                sign_release("1.0.1")
+                self.assertNotEqual(cdhash(daemon), released_daemon)
                 install(2)
                 self.assertEqual(digest, hashlib.sha256(helper.read_bytes()).hexdigest())
                 self.assertEqual(first_identity, (support / "signing/certificate-sha1").read_text())
-                second_daemon = self.run_command("codesign", "-dvvv", str(binaries / "copypaste-daemon")).stderr
-                self.assertNotEqual(first_daemon.split("CDHash=")[1].splitlines()[0],
-                                    second_daemon.split("CDHash=")[1].splitlines()[0])
-                self.run_command(str(binaries / "copypaste-daemon"), str(helper), "load")
+                self.run_command(str(daemon), str(helper), "load")
                 # Add must fail instead of overwriting an existing device key.
-                duplicate = subprocess.run([str(binaries / "copypaste-daemon"), str(helper), "create"],
-                                           env=self.environment, capture_output=True, timeout=10)
-                self.assertEqual(duplicate.returncode, 2)
-                self.run_command(str(binaries / "copypaste-daemon"), str(helper), "load")
+                self.assertEqual(self.call(daemon, helper, "create").returncode, 2)
+                # A daemon the manifest does not list gets nothing, even from the
+                # same bundle: here the same program signed again without runtime.
+                listed = root / "listed-daemon"
+                shutil.copy2(daemon, listed)
+                self.run_command("codesign", "--force", "--sign", "-", "--identifier",
+                                 DAEMON_IDENTIFIER, str(daemon))
+                for mode in ("load", "delete"):
+                    rejected = self.call(daemon, helper, mode)
+                    self.assertEqual(rejected.returncode, 5, mode)
+                    self.assertEqual(rejected.stdout, b"")
+                # A new file, not a rewrite: macOS caches a binary's signature by file.
+                restored = binaries / ".restored-daemon"
+                shutil.copy2(listed, restored)
+                os.replace(restored, daemon)
+                self.run_command(str(daemon), str(helper), "load")
                 # Erase removes the key once; afterwards there is nothing to load or erase.
-                self.run_command(str(binaries / "copypaste-daemon"), str(helper), "delete")
+                self.run_command(str(daemon), str(helper), "delete")
                 for mode in ("delete", "load"):
-                    absent = subprocess.run([str(binaries / "copypaste-daemon"), str(helper), mode],
-                                            env=self.environment, capture_output=True, timeout=10)
-                    self.assertEqual(absent.returncode, 3, mode)
-                self.run_command(str(binaries / "copypaste-daemon"), str(helper), "create")
+                    self.assertEqual(self.call(daemon, helper, mode).returncode, 3, mode)
+                # A key that protocol v1 still holds moves to v2 on first use,
+                # without a dialog: the disposable Keychain refuses any.
+                legacy = support / "signing/copypaste-keychain-v1"
+                self.run_command("xcrun", "clang", "-Os", "-Wno-deprecated-declarations",
+                                 "-DCOPYPASTE_KEYCHAIN_TESTING", "-framework", "Security",
+                                 "-framework", "CoreFoundation",
+                                 str(ROOT / "packaging/macos/tests/keychain-access-v1.c"),
+                                 "-o", str(legacy))
+                sign_locally(legacy, "com.copypaste.copypaste-keychain")
+                legacy_parent = root / "legacy/copypaste-daemon"
+                legacy_parent.parent.mkdir()
+                compile_parent(0, legacy_parent)
+                sign_locally(legacy_parent, DAEMON_IDENTIFIER)
+                self.run_command(str(legacy_parent), str(legacy), "create")
+                self.run_command(str(daemon), str(helper), "load")
+                self.assertEqual(self.call(legacy_parent, legacy, "load").returncode, 3)
+                self.run_command(str(daemon), str(helper), "load")
+                assert_preferences_unchanged()
                 # The former auto mode must not report success after losing the
                 # signing identity. Keep both the identity and helper intact.
                 signing_keychain = next((support / "signing").glob("*.keychain*"))
@@ -144,8 +240,8 @@ class MacosKeychainUpdateTest(unittest.TestCase):
                     original_file.replace(password_file)
                     self.environment.pop("COPYPASTE_SIGN_MODE", None)
                 # A failed codesign must leave the user's search list untouched.
-                daemon_binary = binaries / "copypaste-daemon"
-                daemon_binary.chmod(0o000)
+                main_binary = binaries / "CopyPaste"
+                main_binary.chmod(0o000)
                 failed_signing = subprocess.run(install_command, env=self.environment, cwd=root,
                                                capture_output=True, timeout=30)
                 self.assertEqual(failed_signing.returncode, 1,
@@ -153,15 +249,7 @@ class MacosKeychainUpdateTest(unittest.TestCase):
                 self.assertIn(b"codesign rejected the certificate", failed_signing.stderr)
                 self.assertEqual(list((support / "signing").glob(".signing-home.*")), [])
                 assert_preferences_unchanged()
-                daemon_binary.chmod(0o755)
-                # Same executable/id, wrong signer: reject before Keychain access.
-                self.run_command("codesign", "--force", "--sign", "-", "--identifier",
-                                 "com.copypaste.copypaste-daemon", str(binaries / "copypaste-daemon"))
-                for mode in ("load", "delete"):
-                    rejected = subprocess.run([str(binaries / "copypaste-daemon"), str(helper), mode],
-                                              env=self.environment, capture_output=True, timeout=10)
-                    self.assertEqual(rejected.returncode, 5, mode)
-                    self.assertEqual(rejected.stdout, b"")
+                main_binary.chmod(0o755)
                 # An invalid retained helper must stop installation, not rotate it.
                 helper.write_bytes(b"invalid retained helper")
                 stopped = subprocess.run(install_command, env=self.environment, cwd=root,

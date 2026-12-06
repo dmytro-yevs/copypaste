@@ -69,9 +69,11 @@ cp "$src" "$CLI"
 # A stable --identifier so the signature is not derived from the filename
 # plus a build hash. Under ad-hoc the cdhash still moves every build; the
 # identifier not moving is what keeps anything keyed on it deterministic.
+# Hardened runtime as in the app bundle.
 codesign --force --sign - \
     --identifier "com.copypaste.copypaste-cli" \
     --timestamp=none \
+    --options runtime \
     "$CLI"
 codesign --verify --strict "$CLI"
 echo "    signed copypaste-cli"
