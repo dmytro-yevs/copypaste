@@ -1,0 +1,57 @@
+# CopyPaste relay with automatic HTTPS. install.sh writes the .env file this
+# reads; see README.md to run it by hand.
+name: copypaste-relay
+
+services:
+  relay:
+    image: ghcr.io/dmytro-yevs/copypaste-relay:${RELAY_IMAGE_TAG:-latest}
+    container_name: copypaste-relay
+    restart: unless-stopped
+    environment:
+      COPYPASTE_RELAY_TOKEN: ${RELAY_TOKEN:?set RELAY_TOKEN in .env}
+    # Only the observer that helps devices connect directly is published.
+    # WebSocket traffic reaches the relay through Caddy.
+    ports:
+      - "3478:3478/udp"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    pids_limit: 64
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/copypaste-relay", "--health-check"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      start_interval: 2s
+      retries: 3
+
+  caddy:
+    image: caddy:2
+    container_name: copypaste-relay-caddy
+    restart: unless-stopped
+    depends_on:
+      relay:
+        condition: service_healthy
+    environment:
+      RELAY_DOMAIN: ${RELAY_DOMAIN:?set RELAY_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    tmpfs:
+      - /tmp
+    read_only: true
+    # Docker lets containers bind ports below 1024 without a capability.
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+
+volumes:
+  # Certificates and the ACME account. Keep them: Let's Encrypt limits how
+  # often the same name can get a new certificate.
+  caddy-data:
+  caddy-config:
