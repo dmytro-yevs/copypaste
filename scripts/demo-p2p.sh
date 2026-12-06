@@ -6,6 +6,11 @@
 # Nothing here reaches into a database or a key: everything happens through the
 # CLI, over the daemon socket, exactly as a user would drive it.
 #
+# Pairing decides which devices receive a history, so only the CopyPaste app
+# may start or confirm it. This script shows the command line being refused;
+# to see two devices sync, open CopyPaste on both, choose Devices, then Add
+# device, and compare the code on both screens. `copypaste sync` then works.
+#
 # Discovery is expected to be unavailable in a container. That is the point of
 # the explicit `--addr`: mDNS saves typing an address and nothing else, so the
 # demo passes with multicast filtered, which is also the state of a locked-down
@@ -55,15 +60,6 @@ contents() {
         | cut -d'"' -f4
 }
 
-# Total items a sync run moved, in either direction. Read out of `--json` so
-# it does not depend on table column positions.
-moved() {
-    "$@" sync --json \
-        | tr -d ' ' \
-        | grep -oE '"(sent|received)":[0-9]+' \
-        | awk -F: '{ total += $2 } END { print total + 0 }'
-}
-
 has_item() {
     local needle="$1"
     shift
@@ -104,105 +100,18 @@ a add "AKIAIOSFODNN7EXAMPLE"
 has_item "AKIAIOSFODNN7EXAMPLE" a || fail "the text was not stored on A"
 ok "stored without classification"
 
-step "Pair: A mints a code, both devices confirm the same SAS"
-PAIR_OUT=$(a pair create)
-CODE=$(printf '%s\n' "$PAIR_OUT" | awk '/^code /{print $2}')
-PAIRING_ID=$(printf '%s\n' "$PAIR_OUT" | awk '/^pairing id /{print $3}')
-[[ -n "$CODE" ]] || fail "no pairing code was printed"
-[[ -n "$PAIRING_ID" ]] || fail "no pairing id was printed"
-[[ "$CODE" != "$PAIRING_ID" ]] || fail "the code and the pairing id must not be the same value"
-ok "code minted (not echoed here — it is a secret)"
-
-JOIN_OUT=$(b pair join "$CODE" --addr "127.0.0.1:$A_PORT") || fail "pairing failed"
-A_PROGRESS=$(a pair progress) || fail "A did not enter the pairing ceremony"
-B_SAS=$(printf '%s\n' "$JOIN_OUT" | awk '/^sas /{print $2}')
-A_SAS=$(printf '%s\n' "$A_PROGRESS" | awk '/^sas /{print $2}')
-[[ -n "$A_SAS" && "$A_SAS" == "$B_SAS" ]] || fail "the devices did not derive the same SAS"
-a pair confirm >/dev/null || fail "A could not confirm the pairing"
-b pair confirm >/dev/null || fail "B could not confirm the pairing"
-ok "both devices confirmed the handshake-bound SAS"
-
-step "Both devices list the pairing"
-for _ in $(seq 1 50); do
-    a peers | grep -q "$PAIRING_ID" && b peers | grep -q "$PAIRING_ID" && break
-    sleep 0.1
-done
-a peers | grep -q "$PAIRING_ID" || fail "A does not list the pairing"
-b peers | grep -q "$PAIRING_ID" || fail "B does not list the pairing"
-ok "pairing id $PAIRING_ID on both sides"
-
-step "The first sync carries the pre-pairing items"
-b sync >/dev/null || fail "the first sync failed"
-for item in "alpha one" "alpha two" "bravo one"; do
-    has_item "$item" a || fail "A is missing '$item'"
-    has_item "$item" b || fail "B is missing '$item'"
-done
-ok "alpha one, alpha two, bravo one — on both devices"
-
-step "New items on both sides converge without anyone asking"
-# The daemon now syncs paired devices on a cadence, and a local capture pulls
-# that cadence to its floor — so by the time an explicit `sync` runs, the items
-# may already be across and it reports having moved nothing. Asserting on the
-# counts of one explicit run would therefore be asserting that automatic sync
-# does NOT work. What matters is convergence, so that is what is measured.
-a add "alpha three"
-b add "bravo two"
-
-converged() {
-    has_item "alpha three" b && has_item "bravo two" a
-}
-for _ in $(seq 1 50); do
-    converged && break
-    b sync >/dev/null 2>&1 || true
-    sleep 0.2
-done
-converged || fail "the two devices did not converge"
-ok "each device has the other's new item"
-
-step "Both devices hold the union of the items"
-for item in "alpha one" "alpha two" "alpha three" "bravo one" "bravo two"; do
-    has_item "$item" a || fail "A is missing '$item'"
-    has_item "$item" b || fail "B is missing '$item'"
-done
-ok "all five items on both devices"
-
-step "Credential-shaped text syncs and is searchable on the peer"
-has_item "AKIAIOSFODNN7EXAMPLE" a || fail "the text vanished from A"
-has_item "AKIAIOSFODNN7EXAMPLE" b || fail "the text was withheld from the peer"
-b search "AKIAIOSFODNN7EXAMPLE" --json | grep -q "AKIAIOSFODNN7EXAMPLE" \
-    || fail "the peer did not index the text"
-ok "text present and searchable on both devices"
-
-step "Syncing again transfers nothing"
-b sync
-TRANSFERRED=$(moved b)
-[[ "$TRANSFERRED" == "0" ]] || fail "a repeated sync moved $TRANSFERRED items; it must be a no-op"
-ok "idempotent: 0 sent, 0 received"
-
-step "A wrong pairing code cannot pair"
-BEFORE=$(b peers | grep -c "$PAIRING_ID" || true)
-WRONG="AAAA-BBBB-CCCC-DDDD-EEEE-FFFF-GGGG-HHHH-JJJJ-KKKK-MMMM-NNNN-PPPP"
-if b pair join "$WRONG" --addr "127.0.0.1:$A_PORT" 2>/dev/null; then
-    fail "a wrong code was accepted"
+step "Pairing is the CopyPaste app's alone"
+if a pair create >/dev/null 2>"$A_DIR/pair.err"; then
+    fail "the command line started a pairing"
 fi
-AFTER=$(b peers | grep -c "$PAIRING_ID" || true)
-[[ "$BEFORE" == "$AFTER" ]] || fail "a failed pairing changed the peer list"
-ok "handshake refused, and nothing was persisted"
-
-step "A malformed code is refused before any connection is made"
-if b pair join "not-a-code" --addr "127.0.0.1:$A_PORT" 2>/dev/null; then
-    fail "a malformed code was accepted"
+grep -q "only the CopyPaste app" "$A_DIR/pair.err" || fail "the refusal did not name the app"
+if b pair join "000000" --addr "127.0.0.1:$A_PORT" 2>/dev/null; then
+    fail "the command line joined a pairing"
 fi
-ok "refused"
-
-step "Unpair"
-b unpair "$PAIRING_ID" || fail "unpair failed"
-if b peers | grep -q "$PAIRING_ID"; then
-    fail "the peer survived unpair"
-fi
-ok "B forgot the pairing"
+[[ "$(a peers --json | tr -d ' \n')" == "[]" ]] || fail "a refused pairing left a device behind"
+ok "refused: in CopyPaste choose Devices, then Add device, on both computers"
 
 step "Done"
 a status
 b status
-printf '\n\033[1;32mPeer-sync demo passed.\033[0m\n'
+printf '\n\033[1;32mPeer-sync demo passed: pair the devices in CopyPaste to sync them.\033[0m\n'
