@@ -159,6 +159,39 @@ jobs:
           if-no-files-found: error
           path: ${{ runner.temp }}/rust-lcov.info
 
+  # The cloud client against the real GoTrue, PostgREST and Realtime services
+  # of a disposable local Supabase stack; the Rust job above covers only SQL.
+  supabase-contract:
+    if: needs.changes.outputs.native == 'true'
+    needs: changes
+    name: Supabase stack contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.96"
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install the pinned Supabase CLI
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/supabase.tar.gz"
+          curl --fail --location --output "$archive" \
+            https://github.com/supabase/cli/releases/download/v3.5.0/supabase_linux_amd64.tar.gz
+          printf '%s  %s\n' bde26c74b368a8f564e931fd2094c1549405ed62e047e42238eb8e38a9fa869c "$archive" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/supabase-cli"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/supabase-cli" supabase
+          echo "$RUNNER_TEMP/supabase-cli" >> "$GITHUB_PATH"
+      - name: Real Supabase contract
+        env:
+          RUSTUP_TOOLCHAIN: "1.96"
+        run: ./supabase/tests/real-supabase.sh
+
   macos-core:
     if: needs.changes.outputs.native == 'true'
     needs: changes
@@ -647,7 +680,7 @@ jobs:
 
   required:
     name: CI required
-    needs: [changes, compositor-runtime-metadata, compositor-runtime-producer, rust-and-supabase, macos-core, windows-core, flutter-foundation, linux-native-fixtures, linux-mutter-bridges, linux-pr-release-candidate, linux-package-fixtures, updater-signer]
+    needs: [changes, compositor-runtime-metadata, compositor-runtime-producer, rust-and-supabase, supabase-contract, macos-core, windows-core, flutter-foundation, linux-native-fixtures, linux-mutter-bridges, linux-pr-release-candidate, linux-package-fixtures, updater-signer]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
