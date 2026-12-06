@@ -32,13 +32,14 @@
 
 ### Capture and History
 
-- Captures text, images, files and screenshots, and keeps the source app and device of each clip.
+- Captures text, images, files and screenshots, and keeps the source app and device of each clip. A copy keeps all its formats, such as HTML and RTF beside plain text, and pastes and syncs with them.
 - Recognizes links, e-mail addresses, phone numbers, colors, code, JSON and paths, with previews for images, code, colors and files.
 - Full-text search with filters for date, type, source app, device and tag. History is grouped by day.
 - Pin clips, reorder pins and tag them. Select many clips to pin, tag, delete, share or queue them at once.
 - Edit a clip before you paste it, or add a clip by hand.
-- Retention by age (7 days to forever), a storage quota and a maximum file size. Pinned clips are always kept.
-- Encrypted backups, an automatic backup before every data upgrade, and export of text history.
+- Retention by age (7 days to forever), an optional item limit, a storage quota and a maximum file size. Pinned clips are always kept. [LIMITS.md](LIMITS.md) lists every limit.
+- Encrypted backups, portable backups any of your devices can restore, on request or on a schedule, an automatic backup before every data upgrade, and export of text history.
+- Import history from Maccy, Alfred, Ditto, CopyQ, EcoPaste or a CopyPaste export; [IMPORT.md](crates/copypaste-core/src/transfer/IMPORT.md) says what carries over.
 
 ### Paste
 
@@ -67,14 +68,14 @@
 
 - A clipboard panel in the CopyPaste keyboard, Quick Settings tiles, a home-screen widget and pinned shortcuts.
 - **Transform** and **Add to Paste Queue** in the text selection menu of any app, and **Share to CopyPaste**.
-- Android 10 and later restrict background clipboard access. Onboarding explains the options: a one-time setup with Shizuku or `adb`, the "display over other apps" permission, or the CopyPaste keyboard.
+- Android 10 and later restrict background clipboard access. Onboarding explains the options: a one-time setup with Shizuku or `adb`, the optional CopyPaste Access app, the "display over other apps" permission, or the CopyPaste keyboard.
 
 ### General
 
 - 12 languages: English, Chinese, French, German, Italian, Japanese, Korean, Polish, Portuguese, Spanish, Turkish and Ukrainian.
 - Light, dark or system theme with accent colors.
 - Starts at login, keeps capturing while the window is closed, and checks the signature of every update before installing it.
-- A command-line client on desktop: `copypaste list`, `search`, `copy`, `pin`, `send`, `watch`, `export`, `backup`, `doctor` and more, with `--json` output for scripts.
+- A command-line client on desktop: `copypaste-cli list`, `search`, `copy`, `pin`, `send`, `watch`, `export`, `import`, `backup`, `doctor` and more, with `--json` output for scripts. Actions that touch files or your whole history ask you in the app first.
 
 ## Modules
 
@@ -158,6 +159,8 @@ Download the APK for your device from the [latest release][releases] and open it
 - **CopyPaste SMS**, the companion app that only the SMS Codes module needs, cannot be installed from a browser, messenger or file manager in some countries, because Play Protect blocks apps that read SMS when they come from those sources.
 - **CopyPaste Access** (`CopyPaste-v<version>-android-access.apk`, optional, same release and signing key) is one more background capture method next to ADB/Shizuku and polling: its accessibility service notices copies, so CopyPaste saves them with their source app and skips an excluded app instead of pausing capture. It reads only the app in front, the label of a tapped control and "copied" notices, and keeps nothing. On Android 13 and later, Android may block turning it on for an app installed from a file: open **Settings → Apps → CopyPaste Access → ⋮ → Allow restricted settings**, then turn it on in **Settings → Accessibility**. Where Play Protect blocks accessibility apps from a browser, messenger or file manager, or Advanced Protection turns them off, use ADB, Shizuku or polling capture.
 
+[packaging/android/INSTALL.md](packaging/android/INSTALL.md) walks through each of these step by step, and [PLATFORM_POLICIES.md](packaging/PLATFORM_POLICIES.md) lists the platform rules CopyPaste prepares for.
+
 ### Verify a download
 
 ```bash
@@ -168,13 +171,13 @@ On Linux use `sha256sum -c` with the same file. On Windows, compare the output o
 
 ### Command-line client
 
-The desktop apps include the `copypaste` command-line client. On macOS, install it on your `PATH` with Homebrew:
+Every desktop app includes the `copypaste-cli` command-line client, with shell completions and a man page, and puts it on your `PATH`: the Homebrew cask links it, the Linux packages install it into `/usr/bin`, and the Windows installer adds its folder to your user `PATH`. For an app installed from the DMG, the formula installs the same client:
 
 ```bash
 brew install copypaste-cli
 ```
 
-The formula also contains the background daemon for use without the app (`brew services start copypaste-cli`). Run either the app or that service, not both. On Linux the client is `copypaste-cli`; on Windows, `copypaste-cli.exe` is in the installation folder.
+The client talks to the daemon the app runs, so it works while CopyPaste is running.
 
 ## Quick start
 

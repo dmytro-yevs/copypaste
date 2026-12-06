@@ -10,11 +10,11 @@ Sizes are binary: 1 KB is 1,024 bytes.
 | Retention | Keep forever (default), or 1 day to 10 years | Settings → Clipboard → Retention |
 | Item limit | No limit (default), or 10 to 1,000,000 clips | Settings → Clipboard → Item limit |
 | Storage quota | 10 GB (default), at least 50 MB | Settings → Clipboard → Storage quota |
-| Text and image copies | Up to 4 MB each | Lower with `copypaste config set` |
+| Text and image copies | Up to 4 MB each | Lower with `copypaste-cli config set` |
 | File copies | 64 MB (default), 1 MB to 20 GB | Settings → Clipboard → Maximum file size |
 | Files in one clip | 64 | Error when more are copied |
 | Editable clip | 256 KB; larger clips open read-only | Clip editor |
-| Identical copies merged | Within 60 seconds (default), up to 1 day | `copypaste config set --dedup-window-secs` |
+| Identical copies merged | Within 60 seconds (default), up to 1 day | `copypaste-cli config set --dedup-window-secs` |
 
 While history is kept forever, only the storage quota and an item limit you set
 remove clips. The Retention row says which ones apply. Pinned clips never count
@@ -68,5 +68,5 @@ The cloud is a relay, not an archive: a device that stays offline longer than
 
 | Limit | Value |
 |---|---|
-| `copypaste watch` and app windows watching at once | 8 |
+| `copypaste-cli watch` and app windows watching at once | 8 |
 | Portable backup passphrase | Piped on standard input; a terminal is refused so it is never shown |

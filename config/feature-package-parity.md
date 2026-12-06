@@ -235,7 +235,7 @@ Restore accepts only a backup whose schema matches the current one exactly. Ther
 
 ### 4.2 Privileged operations
 
-Un-hiding a clip from integrations (`ClipOp::SetHiddenFromIntegrations { hidden: false }`) is accepted only from the CopyPaste app (WP-F10), so another local client cannot widen what an integration module may see. This is not a boundary against a process that runs as the same OS user: such a process can already run `copypaste get`, read the clipboard or drive the UI. Any other IPC peer gets `ErrorCode::Forbidden`. Verification runs on the first privileged request of a connection and is then kept for that connection:
+Un-hiding a clip from integrations (`ClipOp::SetHiddenFromIntegrations { hidden: false }`) is accepted only from the CopyPaste app (WP-F10), so another local client cannot widen what an integration module may see. This is not a boundary against a process that runs as the same OS user: such a process can already run `copypaste-cli get`, read the clipboard or drive the UI. Any other IPC peer gets `ErrorCode::Forbidden`. Verification runs on the first privileged request of a connection and is then kept for that connection:
 
 - macOS: audit token → `SecCodeCopyGuestWithAttributes` → `SecCodeCheckValidity`. The requirement is the daemon's own designated requirement with the identifier `com.copypaste.app`. Release builds are re-signed locally with a self-signed certificate, so the check cannot use an Apple team id.
 - Windows: the pipe client process image must be `CopyPaste.exe` next to the daemon, signed by the same Authenticode subject as the daemon (`WinVerifyTrust`, cache only).

@@ -9,10 +9,11 @@ the same computer, and a text history file written by CopyPaste's own export.
   many clips the history holds and when they were copied before anything is
   imported, then imports with progress and a Cancel button. On Android, Import
   opens the system file picker for a CopyPaste text export.
-- **CLI:** `copypaste import --from <source> [--path <file>]`, where `<source>`
+- **CLI:** `copypaste-cli import --from <source> [--path <file>]`, where `<source>`
   is `maccy`, `alfred`, `ditto`, `copyq` or `ecopaste`. `--path` names the store
-  when it is not in its usual place. `copypaste import [file]` still reads a
-  CopyPaste export. Add `--json` for the result as JSON.
+  when it is not in its usual place; the import starts once you approve it in
+  the app. `copypaste-cli import [file]` still reads a CopyPaste export. Add
+  `--json` for the result as JSON.
 
 ## Supported clipboard managers
 

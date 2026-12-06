@@ -26,7 +26,7 @@ and <https://wayland.app/protocols/wlr-data-control-unstable-v1> (checked
 ## When capture cannot run
 
 The daemon reports the cause as a code in `reason` of the `clipboard_capture`
-capability on `status` (also shown by `copypaste doctor`). Setup and
+capability on `status` (also shown by `copypaste-cli doctor`). Setup and
 Settings → Clipboard → Clipboard access show one line with the fix.
 
 | Code | Cause | What the user is told to do |
