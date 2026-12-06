@@ -5683,12 +5683,33 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'linhas',
-      'bytes': 'bytes',
-      'other': 'caracteres',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count linhas',
+      many: '$count linhas',
+      one: '$count linha',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bytes',
+      many: '$count bytes',
+      one: '$count byte',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count caracteres',
+      many: '$count caracteres',
+      one: '$count caractere',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -6015,7 +6036,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Verificando os últimos $count clipes…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Verificando os últimos $count clipes…',
+      many: 'Verificando os últimos $count clipes…',
+      one: 'Verificando o último clipe…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6079,7 +6107,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Somente os últimos $count clipes foram verificados.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Somente os últimos $count clipes foram verificados.',
+      many: 'Somente os últimos $count clipes foram verificados.',
+      one: 'Somente o último clipe foi verificado.',
+    );
+    return '$_temp0';
   }
 
   @override

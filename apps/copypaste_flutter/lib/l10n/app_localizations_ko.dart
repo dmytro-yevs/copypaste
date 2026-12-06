@@ -5278,12 +5278,27 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': '줄',
-      'bytes': '바이트',
-      'other': '자',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count줄',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count바이트',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count자',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count$_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5589,7 +5604,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return '최근 클립 $count개를 확인하는 중…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '최근 클립 $count개를 확인하는 중…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5647,7 +5667,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return '최근 클립 $count개만 확인했습니다.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '최근 클립 $count개만 확인했습니다.',
+    );
+    return '$_temp0';
   }
 
   @override

@@ -5298,12 +5298,27 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': '行',
-      'bytes': 'バイト',
-      'other': '文字',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 行',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count バイト',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 文字',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5611,7 +5626,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return '最新の $count 件のクリップを確認しています…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '最新の $count 件のクリップを確認しています…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5669,7 +5689,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return '確認したのは最新の $count 件のクリップだけです。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '確認したのは最新の $count 件のクリップだけです。',
+    );
+    return '$_temp0';
   }
 
   @override

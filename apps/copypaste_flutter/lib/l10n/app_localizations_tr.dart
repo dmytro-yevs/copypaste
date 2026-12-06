@@ -5564,12 +5564,30 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'satır',
-      'bytes': 'bayt',
-      'other': 'karakter',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count satır',
+      one: '$count satır',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bayt',
+      one: '$count bayt',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count karakter',
+      one: '$count karakter',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5887,7 +5905,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Son $count öğe denetleniyor…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Son $count öğe denetleniyor…',
+      one: 'Son $count öğe denetleniyor…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5945,7 +5969,13 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Yalnızca son $count öğe denetlendi.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Yalnızca son $count öğe denetlendi.',
+      one: 'Yalnızca son $count öğe denetlendi.',
+    );
+    return '$_temp0';
   }
 
   @override

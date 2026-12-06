@@ -5694,12 +5694,33 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'righe',
-      'bytes': 'byte',
-      'other': 'caratteri',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count righe',
+      many: '$count righe',
+      one: '$count riga',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count byte',
+      many: '$count byte',
+      one: '$count byte',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count caratteri',
+      many: '$count caratteri',
+      one: '$count carattere',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -6027,7 +6048,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Controllo degli ultimi $count elementi…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Controllo degli ultimi $count elementi…',
+      many: 'Controllo degli ultimi $count elementi…',
+      one: 'Controllo dell\'ultimo elemento…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6091,7 +6119,14 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Sono stati controllati solo gli ultimi $count elementi.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sono stati controllati solo gli ultimi $count elementi.',
+      many: 'Sono stati controllati solo gli ultimi $count elementi.',
+      one: 'È stato controllato solo l\'ultimo elemento.',
+    );
+    return '$_temp0';
   }
 
   @override

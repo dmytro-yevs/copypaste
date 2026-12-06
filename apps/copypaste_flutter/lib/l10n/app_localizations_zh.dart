@@ -5151,12 +5151,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': '行',
-      'bytes': '字节',
-      'other': '个字符',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 行',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 字节',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 个字符',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5460,7 +5475,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return '正在检查最近的 $count 个剪贴项…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '正在检查最近的 $count 个剪贴项…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5518,7 +5538,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return '仅检查了最近的 $count 个剪贴项。';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '仅检查了最近的 $count 个剪贴项。',
+    );
+    return '$_temp0';
   }
 
   @override

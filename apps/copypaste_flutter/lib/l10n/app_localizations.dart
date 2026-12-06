@@ -9264,7 +9264,7 @@ abstract class AppLocalizations {
   /// A size with its unit in a rule summary.
   ///
   /// In en, this message translates to:
-  /// **'{count} {unit, select, lines{lines} bytes{bytes} other{characters}}'**
+  /// **'{unit, select, lines{{count, plural, =1{1 line} other{{count} lines}}} bytes{{count, plural, =1{1 byte} other{{count} bytes}}} other{{count, plural, =1{1 character} other{{count} characters}}}}'**
   String rulesSizeValue(int count, String unit);
 
   /// A content type a condition can match.
@@ -9612,7 +9612,7 @@ abstract class AppLocalizations {
   /// Shown while the preview checks recent clips.
   ///
   /// In en, this message translates to:
-  /// **'Checking the latest {count} clips…'**
+  /// **'{count, plural, =1{Checking the latest clip…} other{Checking the latest {count} clips…}}'**
   String rulesPreviewRunning(int count);
 
   /// Preview result when no recent clip matches.
@@ -9654,7 +9654,7 @@ abstract class AppLocalizations {
   /// Preview note: older clips past the limit were not checked.
   ///
   /// In en, this message translates to:
-  /// **'Only the latest {count} clips were checked.'**
+  /// **'{count, plural, =1{Only the latest clip was checked.} other{Only the latest {count} clips were checked.}}'**
   String rulesPreviewTruncated(int count);
 
   /// Preview list note: more matching clips than the list shows.

@@ -5685,12 +5685,36 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'wierszy',
-      'bytes': 'bajtów',
-      'other': 'znaków',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wiersza',
+      many: '$count wierszy',
+      few: '$count wiersze',
+      one: '$count wiersz',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bajta',
+      many: '$count bajtów',
+      few: '$count bajty',
+      one: '$count bajt',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count znaku',
+      many: '$count znaków',
+      few: '$count znaki',
+      one: '$count znak',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -6016,7 +6040,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Sprawdzanie ostatnich $count wpisów…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sprawdzanie ostatnich $count wpisu…',
+      many: 'Sprawdzanie ostatnich $count wpisów…',
+      few: 'Sprawdzanie ostatnich $count wpisów…',
+      one: 'Sprawdzanie ostatniego wpisu…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6089,7 +6121,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Sprawdzono tylko ostatnie $count wpisów.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sprawdzono tylko ostatnie $count wpisu.',
+      many: 'Sprawdzono tylko ostatnie $count wpisów.',
+      few: 'Sprawdzono tylko ostatnie $count wpisy.',
+      one: 'Sprawdzono tylko ostatni wpis.',
+    );
+    return '$_temp0';
   }
 
   @override

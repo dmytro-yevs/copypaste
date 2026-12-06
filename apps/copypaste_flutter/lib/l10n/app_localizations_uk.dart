@@ -5673,12 +5673,36 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'рядків',
-      'bytes': 'байтів',
-      'other': 'символів',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count рядка',
+      many: '$count рядків',
+      few: '$count рядки',
+      one: '$count рядок',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count байта',
+      many: '$count байтів',
+      few: '$count байти',
+      one: '$count байт',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count символу',
+      many: '$count символів',
+      few: '$count символи',
+      one: '$count символ',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -6007,7 +6031,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Перевірка останніх $count кліпів…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Перевірка останніх $count кліпу…',
+      many: 'Перевірка останніх $count кліпів…',
+      few: 'Перевірка останніх $count кліпів…',
+      one: 'Перевірка останнього $count кліпу…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -6081,7 +6113,15 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Перевірено лише останні $count кліпів.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Перевірено лише останні $count кліпу.',
+      many: 'Перевірено лише останні $count кліпів.',
+      few: 'Перевірено лише останні $count кліпи.',
+      one: 'Перевірено лише останній $count кліп.',
+    );
+    return '$_temp0';
   }
 
   @override
