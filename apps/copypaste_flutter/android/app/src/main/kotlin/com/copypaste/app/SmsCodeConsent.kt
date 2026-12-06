@@ -117,7 +117,7 @@ internal object SmsCodeConsent {
     fun trusted(context: Context, consent: Intent): Boolean {
         val target = consent.resolveActivity(context.packageManager) ?: return false
         val uriGrants = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
-        return target.packageName == playServicesPackage && consent.flags and uriGrants == 0
+        return target.packageName == playServicesPackage && (consent.flags and uriGrants) == 0
     }
 
     /** Hands the allowed message to the enabled SMS modules, like a companion message. */
