@@ -13,6 +13,7 @@ import 'api/diagnostics.dart';
 import 'api/error.dart';
 import 'api/files.dart';
 import 'api/history.dart';
+import 'api/history_import.dart';
 import 'api/modules.dart';
 import 'api/pairing.dart';
 import 'api/paste_queue.dart';
@@ -22,10 +23,13 @@ import 'api/settings.dart';
 import 'api/space.dart';
 import 'api/storage.dart';
 import 'api/transforms.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
+
 import 'frb_generated.dart';
+
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -43,6 +47,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   RustStreamSink<BackupUpdate> dco_decode_StreamSink_backup_update_Sse(
     dynamic raw,
   );
+
+  @protected
+  RustStreamSink<HistoryImportUpdate>
+  dco_decode_StreamSink_history_import_update_Sse(dynamic raw);
 
   @protected
   RustStreamSink<RuntimeEvent> dco_decode_StreamSink_runtime_event_Sse(
@@ -145,6 +153,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FileProgress dco_decode_box_autoadd_file_progress(dynamic raw);
+
+  @protected
+  HistoryImportSummary dco_decode_box_autoadd_history_import_summary(
+    dynamic raw,
+  );
 
   @protected
   PlatformInt64 dco_decode_box_autoadd_i_64(dynamic raw);
@@ -374,6 +387,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HistoryFacets dco_decode_history_facets(dynamic raw);
 
   @protected
+  HistoryImportPreview dco_decode_history_import_preview(dynamic raw);
+
+  @protected
+  HistoryImportSource dco_decode_history_import_source(dynamic raw);
+
+  @protected
+  HistoryImportSummary dco_decode_history_import_summary(dynamic raw);
+
+  @protected
+  HistoryImportUpdate dco_decode_history_import_update(dynamic raw);
+
+  @protected
   HistorySourceAppFacet dco_decode_history_source_app_facet(dynamic raw);
 
   @protected
@@ -429,6 +454,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HistoryDeviceFacet> dco_decode_list_history_device_facet(dynamic raw);
+
+  @protected
+  List<HistoryImportSource> dco_decode_list_history_import_source(dynamic raw);
 
   @protected
   List<HistorySourceAppFacet> dco_decode_list_history_source_app_facet(
@@ -623,6 +651,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FileProgress? dco_decode_opt_box_autoadd_file_progress(dynamic raw);
+
+  @protected
+  HistoryImportSummary? dco_decode_opt_box_autoadd_history_import_summary(
+    dynamic raw,
+  );
 
   @protected
   PlatformInt64? dco_decode_opt_box_autoadd_i_64(dynamic raw);
@@ -963,6 +996,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  RustStreamSink<HistoryImportUpdate>
+  sse_decode_StreamSink_history_import_update_Sse(SseDeserializer deserializer);
+
+  @protected
   RustStreamSink<RuntimeEvent> sse_decode_StreamSink_runtime_event_Sse(
     SseDeserializer deserializer,
   );
@@ -1103,6 +1140,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FileProgress sse_decode_box_autoadd_file_progress(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  HistoryImportSummary sse_decode_box_autoadd_history_import_summary(
     SseDeserializer deserializer,
   );
 
@@ -1376,6 +1418,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   HistoryFacets sse_decode_history_facets(SseDeserializer deserializer);
 
   @protected
+  HistoryImportPreview sse_decode_history_import_preview(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  HistoryImportSource sse_decode_history_import_source(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  HistoryImportSummary sse_decode_history_import_summary(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  HistoryImportUpdate sse_decode_history_import_update(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   HistorySourceAppFacet sse_decode_history_source_app_facet(
     SseDeserializer deserializer,
   );
@@ -1453,6 +1515,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<HistoryDeviceFacet> sse_decode_list_history_device_facet(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<HistoryImportSource> sse_decode_list_history_import_source(
     SseDeserializer deserializer,
   );
 
@@ -1709,6 +1776,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   FileProgress? sse_decode_opt_box_autoadd_file_progress(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  HistoryImportSummary? sse_decode_opt_box_autoadd_history_import_summary(
     SseDeserializer deserializer,
   );
 
@@ -2163,6 +2235,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_history_import_update_Sse(
+    RustStreamSink<HistoryImportUpdate> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_runtime_event_Sse(
     RustStreamSink<RuntimeEvent> self,
     SseSerializer serializer,
@@ -2330,6 +2408,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_box_autoadd_file_progress(
     FileProgress self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_history_import_summary(
+    HistoryImportSummary self,
     SseSerializer serializer,
   );
 
@@ -2697,6 +2781,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_history_facets(HistoryFacets self, SseSerializer serializer);
 
   @protected
+  void sse_encode_history_import_preview(
+    HistoryImportPreview self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_history_import_source(
+    HistoryImportSource self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_history_import_summary(
+    HistoryImportSummary self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_history_import_update(
+    HistoryImportUpdate self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_history_source_app_facet(
     HistorySourceAppFacet self,
     SseSerializer serializer,
@@ -2786,6 +2894,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_history_device_facet(
     List<HistoryDeviceFacet> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_history_import_source(
+    List<HistoryImportSource> self,
     SseSerializer serializer,
   );
 
@@ -3101,6 +3215,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_opt_box_autoadd_file_progress(
     FileProgress? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_history_import_summary(
+    HistoryImportSummary? self,
     SseSerializer serializer,
   );
 

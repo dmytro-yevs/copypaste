@@ -20,6 +20,7 @@ pub mod error;
 pub mod files;
 pub mod handler;
 pub mod history;
+pub mod history_import;
 pub mod modules;
 pub mod pairing;
 pub mod paste_queue;

@@ -6,7 +6,7 @@
 import '../frb_generated.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `ceremony_not_found`, `daemon_exited_early`, `daemon_spawn_failed`, `daemon_start_failed`, `daemon_unreachable`, `data_erase_failed`, `export_write_failed`, `from_daemon`, `internal`, `not_initialized`, `runtime_attachment_unsupported`, `runtime_conflict`, `runtime_endpoint_invalid`, `timeout`, `unsafe_data_directory`, `watch_not_found`
+// These functions are ignored because they are not marked as `pub`: `cancelled`, `ceremony_not_found`, `daemon_exited_early`, `daemon_spawn_failed`, `daemon_start_failed`, `daemon_unreachable`, `data_erase_failed`, `export_write_failed`, `from_daemon`, `internal`, `not_initialized`, `runtime_attachment_unsupported`, `runtime_conflict`, `runtime_endpoint_invalid`, `timeout`, `unreadable_export`, `unsafe_data_directory`, `watch_not_found`
 // These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `fmt`, `fmt`
 
 class RuntimeError implements FrbException {
