@@ -51,6 +51,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get commonClear => 'Leeren';
 
   @override
+  String get commonUndo => 'Rückgängig';
+
+  @override
   String get commonPin => 'Anheften';
 
   @override
@@ -424,7 +427,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Angeheftete Einträge bleiben im Verlauf.';
+      'Angeheftete Einträge bleiben. Gilt auch für gekoppelte Geräte.';
 
   @override
   String get quickPasteClearHistoryFailed =>
@@ -3242,6 +3245,21 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => 'Diesen Eintrag löschen?';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Einträge gelöscht',
+      one: 'Eintrag gelöscht',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Wird auch auf gekoppelten Geräten gelöscht.';
 
   @override
   String get historyBulkTagTooltip => 'Ausgewählte angeheftete Einträge taggen';

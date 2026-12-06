@@ -51,6 +51,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get commonClear => '지우기';
 
   @override
+  String get commonUndo => '실행 취소';
+
+  @override
   String get commonPin => '고정';
 
   @override
@@ -383,7 +386,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickPasteClearHistoryTitle => '기록을 지우시겠습니까?';
 
   @override
-  String get quickPasteClearHistoryMessage => '고정된 클립은 기록에 유지됩니다.';
+  String get quickPasteClearHistoryMessage =>
+      '고정된 클립은 유지됩니다. 페어링된 기기에서도 지워집니다.';
 
   @override
   String get quickPasteClearHistoryFailed => '기록을 삭제할 수 없습니다.';
@@ -3021,6 +3025,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => '이 클립을 삭제하시겠습니까?';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '클립 $count개를 삭제함',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices => '페어링된 기기에서도 삭제됩니다.';
 
   @override
   String get historyBulkTagTooltip => '선택한 고정 클립에 태그 지정';

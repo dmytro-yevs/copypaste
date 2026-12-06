@@ -51,6 +51,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get commonClear => 'Очистити';
 
   @override
+  String get commonUndo => 'Скасувати';
+
+  @override
   String get commonPin => 'Закріпити';
 
   @override
@@ -417,7 +420,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Закріплені кліпи залишаться в історії.';
+      'Закріплені кліпи залишаться. На сполучених пристроях історію теж буде очищено.';
 
   @override
   String get quickPasteClearHistoryFailed => 'Не вдалося видалити історію.';
@@ -3258,6 +3261,23 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => 'Видалити цей кліп?';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Видалено $count кліпу',
+      many: 'Видалено $count кліпів',
+      few: 'Видалено $count кліпи',
+      one: 'Видалено $count кліп',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Також видаляється на сполучених пристроях.';
 
   @override
   String get historyBulkTagTooltip =>

@@ -51,6 +51,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonClear => 'Clear';
 
   @override
+  String get commonUndo => 'Undo';
+
+  @override
   String get commonPin => 'Pin';
 
   @override
@@ -414,7 +417,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Pinned clips will stay in your history.';
+      'Pinned clips stay. Also cleared on your paired devices.';
 
   @override
   String get quickPasteClearHistoryFailed => 'Couldn\'t delete history.';
@@ -3160,6 +3163,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => 'Delete this clip?';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clips deleted',
+      one: 'Clip deleted',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Also deleted on your paired devices.';
 
   @override
   String get historyBulkTagTooltip => 'Tag selected pinned clips';

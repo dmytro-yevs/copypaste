@@ -51,6 +51,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get commonClear => 'Effacer';
 
   @override
+  String get commonUndo => 'Annuler';
+
+  @override
   String get commonPin => 'Épingler';
 
   @override
@@ -426,7 +429,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Les éléments épinglés resteront dans votre historique.';
+      'Les éléments épinglés restent. Effacé aussi sur vos appareils associés.';
 
   @override
   String get quickPasteClearHistoryFailed =>
@@ -3256,6 +3259,21 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => 'Supprimer cet élément ?';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count éléments supprimés',
+      one: 'Élément supprimé',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Également supprimé sur vos appareils associés.';
 
   @override
   String get historyBulkTagTooltip =>

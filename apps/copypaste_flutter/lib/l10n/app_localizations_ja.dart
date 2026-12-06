@@ -51,6 +51,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get commonClear => 'クリア';
 
   @override
+  String get commonUndo => '元に戻す';
+
+  @override
   String get commonPin => 'ピン留め';
 
   @override
@@ -385,7 +388,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get quickPasteClearHistoryTitle => '履歴を消去しますか？';
 
   @override
-  String get quickPasteClearHistoryMessage => 'ピン留めしたクリップは履歴に残ります。';
+  String get quickPasteClearHistoryMessage =>
+      'ピン留めしたクリップは残ります。ペアリングしたデバイスでも消去されます。';
 
   @override
   String get quickPasteClearHistoryFailed => '履歴を削除できませんでした。';
@@ -3035,6 +3039,19 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => 'このクリップを削除しますか？';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件のクリップを削除しました',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices => 'ペアリングしたデバイスからも削除されます。';
 
   @override
   String get historyBulkTagTooltip => '選択したピン留めクリップにタグを付ける';

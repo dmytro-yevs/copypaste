@@ -51,6 +51,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonClear => 'Borrar';
 
   @override
+  String get commonUndo => 'Deshacer';
+
+  @override
   String get commonPin => 'Fijar';
 
   @override
@@ -425,7 +428,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Los recortes fijados se mantendrán en el historial.';
+      'Los recortes fijados se mantienen. También se borra en los dispositivos vinculados.';
 
   @override
   String get quickPasteClearHistoryFailed =>
@@ -3256,6 +3259,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => '¿Eliminar este recorte?';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count recortes eliminados',
+      one: 'Recorte eliminado',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'También se elimina en tus dispositivos vinculados.';
 
   @override
   String get historyBulkTagTooltip =>

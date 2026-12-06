@@ -117,8 +117,13 @@ class HistoryMutationController {
     return id == null ? false : deleteClip(id);
   }
 
-  Future<bool> deleteClip(String id) async {
+  /// [undoable] hides the clip and deletes it once the view's Undo offer
+  /// ends, where a view makes one.
+  Future<bool> deleteClip(String id, {bool undoable = false}) async {
     if (_locked) return false;
+    if (undoable && _history.deletions.available) {
+      return await _history.deletions.delete([id]) != null;
+    }
     if (!_deleteMutations.add(id)) {
       return false;
     }
@@ -163,6 +168,7 @@ class HistoryMutationController {
     _isDeletingAll = true;
     _scope.notify();
     try {
+      await _history.deletions.flush();
       await _scope.repository.deleteAll();
       if (window.hasEvictedPages || window.canLoadMore) {
         final selected = selection.selectedClip;

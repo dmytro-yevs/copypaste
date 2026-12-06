@@ -202,6 +202,12 @@ abstract class AppLocalizations {
   /// **'Clear'**
   String get commonClear;
 
+  /// Action that reverses a change just made, such as a delete.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get commonUndo;
+
   /// Verb. Keeps a clipboard item at the top of the history so it is never removed automatically.
   ///
   /// In en, this message translates to:
@@ -802,10 +808,10 @@ abstract class AppLocalizations {
   /// **'Clear history?'**
   String get quickPasteClearHistoryTitle;
 
-  /// Body of the Quick Paste dialog that confirms clearing the clipboard history.
+  /// Message of the Clear history confirmation: pinned clips are kept, and the paired devices clear their copies through sync.
   ///
   /// In en, this message translates to:
-  /// **'Pinned clips will stay in your history.'**
+  /// **'Pinned clips stay. Also cleared on your paired devices.'**
   String get quickPasteClearHistoryMessage;
 
   /// Error shown when clearing the clipboard history from Quick Paste fails.
@@ -5354,6 +5360,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete this clip?'**
   String get historyDeleteClipTitle;
+
+  /// Toast after clips were deleted from History; it offers Undo for a few seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Clip deleted} other{{count} clips deleted}}'**
+  String historyDeletedToast(int count);
+
+  /// Line in the confirmation for deleting clips: deletes reach the paired devices through sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Also deleted on your paired devices.'**
+  String get historyDeletePairedDevices;
 
   /// Tooltip of the selection toolbar button that opens the tags dialog for the selected clips. Only pinned clips can have tags.
   ///

@@ -440,6 +440,21 @@ class HistoryGroupCounts {
     return _days[DateTime(local.year, local.month, local.day)];
   }
 
+  /// The counts less [clips], which the list no longer shows.
+  HistoryGroupCounts without(Iterable<HistoryClip> clips) {
+    var pinned = this.pinned;
+    final days = Map.of(_days);
+    for (final clip in clips) {
+      if (clip.pinned) {
+        pinned--;
+        continue;
+      }
+      final day = historyCalendarDay(clip.createdAt);
+      if (days[day] case final count? when count > 0) days[day] = count - 1;
+    }
+    return HistoryGroupCounts(pinned: pinned < 0 ? 0 : pinned, days: days);
+  }
+
   @override
   bool operator ==(Object other) =>
       other is HistoryGroupCounts &&

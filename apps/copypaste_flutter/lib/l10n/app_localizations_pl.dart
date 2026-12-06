@@ -51,6 +51,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get commonClear => 'Wyczyść';
 
   @override
+  String get commonUndo => 'Cofnij';
+
+  @override
   String get commonPin => 'Przypnij';
 
   @override
@@ -422,7 +425,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Przypięte wpisy pozostaną w historii.';
+      'Przypięte wpisy zostaną. Historia zniknie też na sparowanych urządzeniach.';
 
   @override
   String get quickPasteClearHistoryFailed => 'Nie można usunąć historii.';
@@ -3261,6 +3264,23 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => 'Usunąć ten wpis?';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Usunięto $count wpisu',
+      many: 'Usunięto $count wpisów',
+      few: 'Usunięto $count wpisy',
+      one: 'Usunięto wpis',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Zostanie też usunięte na sparowanych urządzeniach.';
 
   @override
   String get historyBulkTagTooltip =>

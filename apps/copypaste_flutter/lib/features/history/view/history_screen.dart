@@ -1,11 +1,13 @@
 import 'dart:async';
 
+import 'package:copypaste_flutter/app/theme/app_motion.dart';
 import 'package:copypaste_flutter/app/theme/app_overlays.dart';
 import 'package:copypaste_flutter/app/theme/app_theme.dart';
 import 'package:copypaste_flutter/app/theme/app_toast.dart';
 import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/history/controller/history_controller.dart';
 import 'package:copypaste_flutter/features/history/controller/history_errors.dart';
+import 'package:copypaste_flutter/features/history/controller/history_pending_deletes.dart';
 import 'package:copypaste_flutter/features/history/controller/history_window_controller.dart';
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
@@ -74,7 +76,28 @@ class _HistoryScreenState extends State<HistoryScreen> {
     widget.controller.window.beforeWindowChange = _captureMutationAnchor;
     widget.controller.window.afterWindowChange = _restoreMutationAnchor;
     widget.controller.secrets.confirmUnlock = _confirmUnlock;
+    widget.controller.deletions.presenter = _offerUndo;
     unawaited(widget.controller.initialize());
+  }
+
+  /// The toast closes when the delete happens, also when the window hides
+  /// first and deletes at once.
+  Duration _offerUndo(HistoryDeleteBatch batch) {
+    final l10n = context.l10n;
+    final toast = AppToast.show(
+      context,
+      title: l10n.historyDeletedToast(batch.ids.length),
+      actionLabel: l10n.commonUndo,
+      onAction: batch.undo,
+    );
+    unawaited(
+      batch.settled.then((_) {
+        if (toast.isShowing) toast.close();
+      }),
+    );
+    return MediaQuery.maybeAccessibleNavigationOf(context) == true
+        ? AppMotion.toastActionHoldAccessible
+        : AppMotion.toastHold;
   }
 
   Future<bool> _confirmUnlock() async {
@@ -101,6 +124,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     widget.controller.window.afterWindowChange = null;
     if (widget.controller.secrets.confirmUnlock == _confirmUnlock) {
       widget.controller.secrets.confirmUnlock = null;
+    }
+    if (widget.controller.deletions.presenter == _offerUndo) {
+      widget.controller.deletions.presenter = null;
     }
     _selectionGesture.dispose();
     _selectionFocus.dispose();

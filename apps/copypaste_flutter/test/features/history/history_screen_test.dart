@@ -10,6 +10,7 @@ import 'package:copypaste_flutter/app/theme/app_motion.dart';
 import 'package:copypaste_flutter/app/navigation/navigation.dart';
 import 'package:copypaste_flutter/app/shell/app_shell.dart';
 import 'package:copypaste_flutter/app/theme/app_theme.dart';
+import 'package:copypaste_flutter/app/theme/app_toast.dart';
 import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/devices/device_label.dart';
 import 'package:copypaste_flutter/features/devices/devices_gateway.dart';
@@ -502,6 +503,11 @@ void main() {
         await _pumpHoverActions(tester);
         await tester.tap(find.widgetWithText(Button, 'Delete'));
         await _pumpHoverActions(tester);
+        // The clips are hidden at once and deleted when Undo is no longer
+        // offered.
+        expect(repository.deletedIds, isEmpty);
+        await tester.pump(const Duration(seconds: 10));
+        await _pumpHoverActions(tester);
         expect(repository.deletedIds.toSet(), {'bulk-one', 'bulk-two'});
         expect(controller.window.items.single.id, 'bulk-keep');
         expect(controller.bulk.isBulkSelecting, isFalse);
@@ -910,6 +916,8 @@ void main() {
         kind: PointerDeviceKind.mouse,
       );
       await _pumpHoverActions(tester);
+      await tester.pump(const Duration(seconds: 10));
+      await _pumpHoverActions(tester);
       expect(repository.deletedIds, ['actions']);
       expect(controller.window.items, isEmpty);
       expect(controller.selection.selectedId, isNull);
@@ -1110,10 +1118,10 @@ void main() {
         kind: PointerDeviceKind.mouse,
       );
       await _pumpHoverActions(tester);
-      expect(repository.deletedIds, ['menu']);
       expect(controller.window.items, isEmpty);
-      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(seconds: 10));
       await _pumpHoverActions(tester);
+      expect(repository.deletedIds, ['menu']);
       expect(tester.takeException(), isNull);
     },
     variant: TargetPlatformVariant({
@@ -3141,13 +3149,27 @@ void main() {
     await press(LogicalKeyboardKey.pageUp);
     expect(controller.selection.selectedId, 'clip-0');
 
-    // Delete removes the row and selects the one that took its place.
+    // Delete hides the row, selects the one that took its place and offers
+    // Undo; the clip is deleted only once that offer ends.
     await press(LogicalKeyboardKey.delete);
     expect(controller.window.clipById('clip-0'), isNull);
     expect(controller.selection.selectedId, 'clip-1');
+    expect(repository.deletedIds, isEmpty);
+    await tester.tap(
+      find.descendant(of: find.byType(AppToast), matching: find.byType(Button)),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.window.clipById('clip-0'), isNotNull);
+    expect(repository.deletedIds, isEmpty);
+
+    await tester.tap(find.text('Clip 1'));
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.delete);
+    expect(controller.selection.selectedId, 'clip-2');
     await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
-    expect(repository.deletedIds, ['clip-0']);
+    expect(repository.deletedIds, ['clip-1']);
+    expect(find.byType(AppToast), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

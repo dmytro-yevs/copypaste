@@ -51,6 +51,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commonClear => 'Limpar';
 
   @override
+  String get commonUndo => 'Desfazer';
+
+  @override
   String get commonPin => 'Fixar';
 
   @override
@@ -425,7 +428,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Os clipes fixados continuarão no histórico.';
+      'Os clipes fixados continuam. Também é limpo nos dispositivos pareados.';
 
   @override
   String get quickPasteClearHistoryFailed =>
@@ -3253,6 +3256,21 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => 'Excluir este clipe?';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count clipes excluídos',
+      one: 'Clipe excluído',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Também é excluído nos dispositivos pareados.';
 
   @override
   String get historyBulkTagTooltip => 'Etiquetar clipes fixados selecionados';

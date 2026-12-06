@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:copypaste_flutter/features/history/repository/history_file_importer.dart';
 import 'package:copypaste_flutter/features/devices/devices_gateway.dart';
 import 'package:copypaste_flutter/features/history/controller/history_controller.dart';
+import 'package:copypaste_flutter/features/history/controller/history_pending_deletes.dart';
 import 'package:copypaste_flutter/features/history/controller/history_window_controller.dart';
 import 'package:copypaste_flutter/features/history/controller/history_transfer_controller.dart';
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
@@ -23,6 +24,65 @@ void main() {
       response.complete('done');
       expect(await action, 'done');
       expect(controller.canSuspend, isTrue);
+    });
+
+    test('an undoable delete hides the clip until its offer ends', () async {
+      final page = HistoryClipPage(
+        items: [_clip('one'), _clip('two'), _clip('three')],
+      );
+      final repository = _HistoryRepository()
+        ..pages.addAll([
+          for (var pass = 0; pass < 8; pass++) Future.value(page),
+        ]);
+      final controller = HistoryController(repository);
+      addTearDown(controller.dispose);
+      await controller.initialize();
+      final offers = <HistoryDeleteBatch>[];
+      controller.deletions.presenter = (batch) {
+        offers.add(batch);
+        return const Duration(hours: 1);
+      };
+      Iterable<String> ids() => controller.window.items.map((clip) => clip.id);
+
+      expect(
+        await controller.mutations.deleteClip('two', undoable: true),
+        isTrue,
+      );
+      expect(ids(), ['one', 'three']);
+      expect(repository.deleteCalls, 0);
+      // The store still holds the clip, so a refresh must not bring it back.
+      await controller.refresh.run();
+      expect(ids(), ['one', 'three']);
+
+      offers.single.undo();
+      await controller.refresh.inFlight;
+      expect(ids(), ['one', 'two', 'three']);
+      expect(repository.deleteCalls, 0);
+
+      // A window that hides deletes what is still hidden, once.
+      expect(
+        await controller.mutations.deleteClip('one', undoable: true),
+        isTrue,
+      );
+      await controller.deletions.flush();
+      expect(repository.deleteCalls, 1);
+      expect(offers.last.pending, isFalse);
+      offers.last.undo();
+      expect(repository.deleteCalls, 1);
+    });
+
+    test('deletes at once while no view offers Undo', () async {
+      final repository = _HistoryRepository()
+        ..pages.add(Future.value(HistoryClipPage(items: [_clip('one')])));
+      final controller = HistoryController(repository);
+      addTearDown(controller.dispose);
+      await controller.initialize();
+
+      expect(
+        await controller.mutations.deleteClip('one', undoable: true),
+        isTrue,
+      );
+      expect(repository.deleteCalls, 1);
     });
 
     test('reuses immutable row snapshots until rows change', () async {

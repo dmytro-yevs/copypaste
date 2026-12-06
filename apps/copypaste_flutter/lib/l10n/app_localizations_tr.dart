@@ -51,6 +51,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get commonClear => 'Temizle';
 
   @override
+  String get commonUndo => 'Geri al';
+
+  @override
   String get commonPin => 'Sabitle';
 
   @override
@@ -417,7 +420,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Sabitlenmiş öğeler geçmişinizde kalır.';
+      'Sabitlenmiş öğeler kalır. Eşlenmiş cihazlarda da temizlenir.';
 
   @override
   String get quickPasteClearHistoryFailed => 'Geçmiş silinemedi.';
@@ -3189,6 +3192,21 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => 'Bu öğe silinsin mi?';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count öğe silindi',
+      one: 'Öğe silindi',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Eşlenmiş cihazlarınızdan da silinir.';
 
   @override
   String get historyBulkTagTooltip => 'Seçilen sabitlenmiş öğeleri etiketle';

@@ -90,6 +90,8 @@ void main() {
       await _frames(tester);
       await tester.tap(find.widgetWithText(Button, 'Delete'));
       await _frames(tester);
+      await tester.pump(const Duration(seconds: 10));
+      await _frames(tester);
       expect(repository.deletedIds.toSet(), {
         'clip-0',
         'clip-2',

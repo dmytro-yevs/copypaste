@@ -51,6 +51,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get commonClear => 'Cancella';
 
   @override
+  String get commonUndo => 'Annulla';
+
+  @override
   String get commonPin => 'Fissa';
 
   @override
@@ -427,7 +430,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Gli elementi fissati resteranno nella cronologia.';
+      'Gli elementi fissati restano. Cancellata anche sui dispositivi abbinati.';
 
   @override
   String get quickPasteClearHistoryFailed =>
@@ -3256,6 +3259,21 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => 'Eliminare questo elemento?';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count elementi eliminati',
+      one: 'Elemento eliminato',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Viene eliminato anche sui dispositivi abbinati.';
 
   @override
   String get historyBulkTagTooltip =>

@@ -51,6 +51,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get commonClear => '清除';
 
   @override
+  String get commonUndo => '撤销';
+
+  @override
   String get commonPin => '置顶';
 
   @override
@@ -363,7 +366,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get quickPasteClearHistoryTitle => '清除历史记录？';
 
   @override
-  String get quickPasteClearHistoryMessage => '已置顶的剪贴项将保留在历史记录中。';
+  String get quickPasteClearHistoryMessage => '已置顶的剪贴项会保留。已配对的设备上也会清除。';
 
   @override
   String get quickPasteClearHistoryFailed => '无法删除历史记录。';
@@ -2955,6 +2958,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get historyDeleteClipTitle => '删除此剪贴项？';
+
+  @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已删除 $count 个剪贴项',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices => '也会从已配对的设备中删除。';
 
   @override
   String get historyBulkTagTooltip => '为所选的已置顶剪贴项添加标签';

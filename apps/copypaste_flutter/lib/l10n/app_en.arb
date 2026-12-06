@@ -56,6 +56,10 @@
   "@commonClear": {
     "description": "Verb. Clears a field, a filter, or a list."
   },
+  "commonUndo": "Undo",
+  "@commonUndo": {
+    "description": "Action that reverses a change just made, such as a delete."
+  },
   "commonPin": "Pin",
   "@commonPin": {
     "description": "Verb. Keeps a clipboard item at the top of the history so it is never removed automatically."
@@ -466,9 +470,9 @@
   "@quickPasteClearHistoryTitle": {
     "description": "Title of the Quick Paste confirmation dialog that deletes all unpinned clipboard items."
   },
-  "quickPasteClearHistoryMessage": "Pinned clips will stay in your history.",
+  "quickPasteClearHistoryMessage": "Pinned clips stay. Also cleared on your paired devices.",
   "@quickPasteClearHistoryMessage": {
-    "description": "Body of the Quick Paste dialog that confirms clearing the clipboard history."
+    "description": "Message of the Clear history confirmation: pinned clips are kept, and the paired devices clear their copies through sync."
   },
   "quickPasteClearHistoryFailed": "Couldn't delete history.",
   "@quickPasteClearHistoryFailed": {
@@ -3861,6 +3865,19 @@
   "historyDeleteClipTitle": "Delete this clip?",
   "@historyDeleteClipTitle": {
     "description": "Title of the confirmation dialog for deleting one clip."
+  },
+  "historyDeletedToast": "{count, plural, =1{Clip deleted} other{{count} clips deleted}}",
+  "@historyDeletedToast": {
+    "description": "Toast after clips were deleted from History; it offers Undo for a few seconds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyDeletePairedDevices": "Also deleted on your paired devices.",
+  "@historyDeletePairedDevices": {
+    "description": "Line in the confirmation for deleting clips: deletes reach the paired devices through sync."
   },
   "historyBulkTagTooltip": "Tag selected pinned clips",
   "@historyBulkTagTooltip": {

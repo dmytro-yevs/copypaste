@@ -445,10 +445,7 @@ class HistoryWindowController {
     _errors.message = null;
     _scope.notify();
     try {
-      final page = await _scope.repository.query(
-        query: _query,
-        limit: _pageRows,
-      );
+      final page = await _scope.query(query: _query, limit: _pageRows);
       if (!isCurrent(epoch)) {
         return;
       }
@@ -491,7 +488,7 @@ class HistoryWindowController {
     _isLoadingMore = true;
     _scope.notify();
     try {
-      final page = await _scope.repository.query(
+      final page = await _scope.query(
         query: _query,
         limit: _pageRows,
         cursor: cursor,
@@ -563,7 +560,7 @@ class HistoryWindowController {
     _isLoadingMore = true;
     _scope.notify();
     try {
-      final page = await _scope.repository.query(
+      final page = await _scope.query(
         query: _query,
         limit: _pageRows,
         cursor: _window.pages[index].inputCursor,
@@ -658,7 +655,7 @@ class HistoryWindowController {
     var changed = false;
     for (final index in resident) {
       final ref = _window.pages[index];
-      final page = await _scope.repository.query(
+      final page = await _scope.query(
         query: _query,
         limit: _pageRows,
         cursor: ref.inputCursor,
@@ -820,11 +817,7 @@ class HistoryWindowController {
     do {
       final incoming = cursor == null && start == 0 && freshFirstPage != null
           ? freshFirstPage
-          : await _scope.repository.query(
-              query: _query,
-              limit: _pageRows,
-              cursor: cursor,
-            );
+          : await _scope.query(query: _query, limit: _pageRows, cursor: cursor);
       freshFirstPage = null;
       final page = HistoryClipPage(
         items: [
@@ -882,7 +875,7 @@ class HistoryWindowController {
     if ((found || (stopped && fallbackPage == rebuilt.pages.length - 1)) &&
         rebuilt.pages.last.nextCursor != null) {
       final input = rebuilt.pages.last.nextCursor;
-      final page = await _scope.repository.query(
+      final page = await _scope.query(
         query: _query,
         limit: _pageRows,
         cursor: input,
@@ -898,7 +891,7 @@ class HistoryWindowController {
         (page) => page.pinnedIds.isNotEmpty,
       );
       if (pinned >= 0 && rebuilt.pages[pinned].items == null) {
-        final page = await _scope.repository.query(
+        final page = await _scope.query(
           query: _query,
           limit: _pageRows,
           cursor: rebuilt.pages[pinned].inputCursor,
