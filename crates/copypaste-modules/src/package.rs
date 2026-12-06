@@ -1,5 +1,5 @@
 use crate::ModuleError;
-use copypaste_module_sdk::{ModuleManifest, ModuleTarget};
+use copypaste_module_sdk::{ModuleFile, ModuleManifest, ModuleTarget};
 use minisign_verify::{PublicKey, Signature};
 use sha2::{Digest, Sha256};
 use std::{
@@ -110,24 +110,7 @@ impl PackageVerifier {
             let path = destination.join(&inventory.path);
             fs::create_dir_all(path.parent().ok_or_else(invalid_archive)?)?;
             let mut target = copypaste_fs::create_private(&path)?;
-            let mut hash = Sha256::new();
-            let mut total = 0u64;
-            let mut buffer = [0u8; 64 * 1024];
-            loop {
-                let count = source.read(&mut buffer)?;
-                if count == 0 {
-                    break;
-                }
-                total += count as u64;
-                if total > inventory.size_bytes {
-                    return Err(invalid_archive());
-                }
-                hash.update(&buffer[..count]);
-                target.write_all(&buffer[..count])?;
-            }
-            if total != inventory.size_bytes
-                || hex::encode(hash.finalize()) != inventory.sha256.to_lowercase()
-            {
+            if !copy_exact(&mut source, &mut target, inventory)? {
                 return Err(ModuleError::Invalid(
                     "A module file failed its integrity check.".into(),
                 ));
@@ -153,32 +136,89 @@ impl PackageVerifier {
         let bytes = read_regular(directory, MANIFEST, MAX_MANIFEST_BYTES)?;
         let signature = read_regular(directory, SIGNATURE, MAX_SIGNATURE_BYTES)?;
         let manifest = self.manifest(&bytes, &signature)?;
-        if !verify_files {
-            return Ok(manifest);
-        }
-        for inventory in &manifest.files {
-            regular_path(directory, &inventory.path)?;
-            let mut source = File::open(directory.join(&inventory.path))?;
-            if source.metadata()?.len() != inventory.size_bytes {
-                return Err(invalid_archive());
-            }
-            let mut hash = Sha256::new();
-            let mut buffer = [0u8; 64 * 1024];
-            loop {
-                let count = source.read(&mut buffer)?;
-                if count == 0 {
-                    break;
-                }
-                hash.update(&buffer[..count]);
-            }
-            if hex::encode(hash.finalize()) != inventory.sha256.to_lowercase() {
-                return Err(ModuleError::Invalid(
-                    "An installed module failed its integrity check.".into(),
-                ));
-            }
+        if verify_files {
+            verify_files_in(directory, &manifest.files)?;
         }
         Ok(manifest)
     }
+
+    /// As `installed` with file verification, except for the entrypoint: the
+    /// loader verifies it through the handle it loads from.
+    pub(crate) fn installed_for_loading(
+        &self,
+        directory: &Path,
+    ) -> Result<(ModuleManifest, ModuleFile), ModuleError> {
+        let manifest = self.installed(directory, false)?;
+        let entrypoint = manifest
+            .files
+            .iter()
+            .find(|file| file.path == manifest.entrypoint)
+            .cloned()
+            .ok_or_else(invalid_archive)?;
+        verify_files_in(
+            directory,
+            manifest
+                .files
+                .iter()
+                .filter(|file| file.path != manifest.entrypoint),
+        )?;
+        Ok((manifest, entrypoint))
+    }
+}
+
+fn verify_files_in<'a>(
+    directory: &Path,
+    files: impl IntoIterator<Item = &'a ModuleFile>,
+) -> Result<(), ModuleError> {
+    for inventory in files {
+        regular_path(directory, &inventory.path)?;
+        let mut source = File::open(directory.join(&inventory.path))?;
+        verify_installed(&mut source, &mut std::io::sink(), inventory)?;
+    }
+    Ok(())
+}
+
+/// Checks an opened installed file against its inventory entry, reading it
+/// only through `source` and writing exactly the checked bytes to `target`.
+pub(crate) fn verify_installed(
+    source: &mut File,
+    target: &mut impl Write,
+    inventory: &ModuleFile,
+) -> Result<(), ModuleError> {
+    if source.metadata()?.len() != inventory.size_bytes {
+        return Err(invalid_archive());
+    }
+    if !copy_exact(source, target, inventory)? {
+        return Err(ModuleError::Invalid(
+            "An installed module failed its integrity check.".into(),
+        ));
+    }
+    Ok(())
+}
+
+/// `false` unless `source` yields exactly the inventoried size and digest.
+fn copy_exact(
+    source: &mut impl Read,
+    target: &mut impl Write,
+    inventory: &ModuleFile,
+) -> std::io::Result<bool> {
+    let mut hash = Sha256::new();
+    let mut total = 0u64;
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let count = source.read(&mut buffer)?;
+        if count == 0 {
+            break;
+        }
+        total += count as u64;
+        if total > inventory.size_bytes {
+            return Ok(false);
+        }
+        hash.update(&buffer[..count]);
+        target.write_all(&buffer[..count])?;
+    }
+    Ok(total == inventory.size_bytes
+        && hex::encode(hash.finalize()) == inventory.sha256.to_lowercase())
 }
 
 fn read_entry<R: Read + std::io::Seek>(
