@@ -68,6 +68,7 @@ class RuntimeModulesRepository implements ModulesRepository {
         id: module['id'] as String,
         title: module['title'] as String,
         description: module['description'] as String,
+        instructions: module['instructions'] as String? ?? '',
         version: module['version'] as String,
         enabled: module['enabled'] as bool,
         sizeBytes: module['size_bytes'] as int,

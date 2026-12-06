@@ -4,7 +4,6 @@
 //! `{{snippet abbr=…}}` placeholders resolve against the library, `| name`
 //! modifiers are the deterministic transforms, and `{{clipboard}}` reads the
 //! user's last copied text from the host only when a placeholder asks.
-//! Without history access, `clipboard index=N` for N ≥ 1 renders empty.
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
@@ -91,7 +90,7 @@ impl Rendering {
             .iter()
             .filter_map(|required| match required {
                 Required::Field { name } => Some(name.clone()),
-                Required::Clipboard { .. } => None,
+                Required::Clipboard => None,
             })
             .collect()
     }
@@ -100,7 +99,7 @@ impl Rendering {
     pub(crate) fn reads_clipboard(&self) -> bool {
         self.warnings
             .iter()
-            .any(|issue| matches!(issue, Issue::EmptyClipboard { .. }))
+            .any(|issue| matches!(issue, Issue::EmptyClipboard))
     }
 }
 
@@ -148,13 +147,10 @@ impl Expansion<'_> {
         let template = templates.parsed(self.revision, self.body);
         let resolver = Resolver::new(library, templates);
         let secret = Cell::new(self.concealed);
-        let clipboard = |index: u8| -> Option<String> {
+        let clipboard = || -> Option<String> {
             let Clipboard::Host(host) = self.clipboard else {
                 return None;
             };
-            if index != 0 {
-                return None;
-            }
             let read: ClipboardText = host::request(host, ModuleHostRequest::ClipboardRead).ok()?;
             if read.secret {
                 secret.set(true);

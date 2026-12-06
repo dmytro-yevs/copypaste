@@ -1,13 +1,67 @@
 # SMS Codes
 
-SMS Codes is an optional Android module that recognizes verification and login
-codes in new incoming messages. It copies only the recognized code into the
-encrypted clipboard history and never imports older messages. The code is kept
-as a secret: masked in History and Quick Paste, left out of search, and marked
-sensitive on the system clipboard.
+SMS Codes copies the one-time code from a new SMS, such as a login,
+verification or payment code, into CopyPaste, so you can paste it right
+away. It runs on Android.
 
-Install it from **Settings → Modules**, complete **Set up SMS access**, and enable
-the module. SMS permissions belong only to **CopyPaste SMS**, a separate Android
-app published with each release and signed with the same key; CopyPaste itself
-requests none. It does not send, delete, or make either app the default SMS app.
-Disable the module or uninstall CopyPaste SMS to stop SMS access.
+## Platforms
+
+- Android 7 or later
+
+It is not available on macOS, Windows or Linux.
+
+## How it works
+
+CopyPaste itself never asks for SMS access. A separate small app,
+**CopyPaste SMS**, published with each CopyPaste release and signed with the
+same key, receives new messages and hands them to this module on your phone.
+The module finds the code and copies only the code.
+
+## Set up
+
+1. Open **Settings → Modules** and install **SMS Codes**.
+2. Open its settings and tap **Set up SMS access**.
+3. Install **CopyPaste SMS** when asked and give it SMS access.
+4. Allow the **SMS notification**. Android needs it to keep SMS Codes working
+   in the background.
+5. Tap **Apply SMS access**, then turn the module on.
+
+## What gets copied
+
+- Codes from messages that arrive after setup. Older messages are never read.
+- A code is copied when the message calls it a code or password (in English,
+  Ukrainian, Russian, Spanish, German, French, Portuguese, Italian, Polish,
+  Turkish, Japanese, Korean and Chinese) and holds exactly one candidate of
+  4 to 10 letters or digits near that word.
+- Promotions, coupons, parcel and delivery codes, phone numbers, dates,
+  amounts and card endings are skipped. A message with two possible codes is
+  skipped rather than guessed.
+- The code is kept as a secret: masked in History and Quick Paste, left out of
+  search, and marked sensitive on the system clipboard.
+
+## Privacy
+
+- Message text is checked on the phone and then discarded. The module stores
+  nothing and makes no network requests; only the code enters your encrypted
+  history.
+- CopyPaste SMS only receives messages. It never sends or deletes them and
+  never becomes your default SMS app.
+- To stop SMS access, turn the module off or uninstall CopyPaste SMS.
+
+## Troubleshooting
+
+- **CopyPaste SMS will not install**: in some countries Play Protect blocks
+  apps that read SMS when they are installed from a browser, messenger or file
+  manager. Install it with `adb install <file>.apk` instead.
+- **Codes are not copied**: check that the module is on, CopyPaste SMS is
+  installed with SMS access, and the SMS notification is allowed. Then check
+  the message: without a code word, or with an advertisement or parcel
+  notice, it is skipped on purpose.
+
+## For developers
+
+This is an independent Cargo workspace:
+`cargo test --manifest-path modules/sms-codes/Cargo.toml --locked`. The
+detector and its tests are in `src/lib.rs`. The module binds to the
+application release (`binds_application` in `config/module-platforms.json`),
+so it is published with every app release.

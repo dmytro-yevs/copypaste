@@ -10779,6 +10779,12 @@ abstract class AppLocalizations {
   /// **'Details'**
   String get modulesDetails;
 
+  /// Module details drawer: heading above the module's setup and usage steps
+  ///
+  /// In en, this message translates to:
+  /// **'How to use'**
+  String get modulesDetailsInstructions;
+
   /// Module details drawer: Features
   ///
   /// In en, this message translates to:

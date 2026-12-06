@@ -36,7 +36,7 @@ REQUIRED_TARGETS = {
 LEGACY_PLATFORMS = {"macos", "windows", "android"}
 SUPPORTED_PLATFORMS = LEGACY_PLATFORMS | {"linux"}
 MAXIMUM_BYTES = 2 * 1024 * 1024 * 1024
-LISTED_STRINGS = ("title", "description")
+LISTED_STRINGS = ("title", "description", "instructions")
 LOCALE = re.compile(r"[a-z]{2,3}(-[A-Za-z0-9]{1,8})*")
 
 
@@ -187,7 +187,8 @@ def listed_localizations(manifest):
             raise ValueError("Invalid module localizations")
         values = {key: strings[key] for key in LISTED_STRINGS if key in strings}
         if (not all(isinstance(value, str) and value.strip() for value in values.values())
-                or len(values.get("title", "")) > 200 or len(values.get("description", "")) > 4000):
+                or len(values.get("title", "")) > 200
+                or max(len(values.get(key, "")) for key in ("description", "instructions")) > 4000):
             raise ValueError("Invalid module localizations")
         if values:
             listed[locale] = values
@@ -217,11 +218,15 @@ def build_catalog(packages, release_tag, previous=None, public_key=PUBLIC_KEY):
             raise ValueError("All release packages must use the same module schema")
         metadata = {key: manifest[key] for key in ("id", "title", "description", "version", "app_versions")}
         metadata["supported_platforms"] = supported_platforms(manifest)
+        if manifest.get("instructions"):
+            metadata["instructions"] = manifest["instructions"]
         localizations = listed_localizations(manifest)
         if localizations:
             metadata["localizations"] = localizations
         if not metadata["title"].strip() or len(metadata["title"]) > 200 or not metadata["description"].strip() or len(metadata["description"]) > 4000:
             raise ValueError("Invalid module description")
+        if not isinstance(metadata.get("instructions", ""), str) or len(metadata.get("instructions", "")) > 4000:
+            raise ValueError("Invalid module instructions")
         if module is None:
             module = {**metadata, "artifacts": []}
         elif metadata != {key: module[key] for key in module if key != "artifacts"}:

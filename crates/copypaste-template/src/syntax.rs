@@ -10,7 +10,11 @@ use crate::dates::{self, DateSpec};
 use crate::fields::FieldSpec;
 use crate::lint::Issue;
 use crate::nested::SnippetRef;
-use crate::MAX_CLIPBOARD_INDEX;
+
+/// `clipboard index=N` up to this N once named the Nth previous history
+/// item. The option is gone; such placeholders insert nothing and
+/// [`Template::without_removed_placeholders`] deletes them.
+const REMOVED_HISTORY_INDEX: u8 = 50;
 
 /// A parsed template body. Parse it once and render it many times.
 #[derive(Debug)]
@@ -41,7 +45,8 @@ pub(crate) struct Parsed {
 #[derive(Debug)]
 pub(crate) enum Directive {
     Date(Box<DateSpec>),
-    Clipboard { index: u8, required: bool },
+    Clipboard { required: bool },
+    RemovedHistory,
     Cursor,
     Field(FieldSpec),
     Snippet(SnippetRef),
@@ -105,6 +110,24 @@ impl Template {
     /// Whether the body holds at least one well-formed placeholder.
     pub fn has_placeholders(&self) -> bool {
         self.placeholders().any(|p| p.parsed.is_ok())
+    }
+
+    /// The body without placeholders of removed options; `None` when it has
+    /// none.
+    pub fn without_removed_placeholders(&self) -> Option<String> {
+        let mut out = String::with_capacity(self.source.len());
+        let mut copied = 0;
+        for placeholder in self.placeholders() {
+            if let Ok(Parsed {
+                directive: Directive::RemovedHistory,
+                ..
+            }) = &placeholder.parsed
+            {
+                out.push_str(&self.source[copied..placeholder.span.start]);
+                copied = placeholder.span.end;
+            }
+        }
+        (copied > 0).then(|| out + &self.source[copied..])
     }
 
     pub(crate) fn segments(&self) -> &[Segment] {
@@ -308,18 +331,22 @@ fn directive(name: &str, params: &mut Params, key: String) -> Result<Directive, 
             Directive::Date(Box::new(dates::parse_spec(name, params, key)?))
         }
         "clipboard" => {
-            let index = match params.take("index") {
-                None => 0,
-                Some(value) => value
-                    .parse::<u8>()
-                    .ok()
-                    .filter(|index| *index <= MAX_CLIPBOARD_INDEX)
-                    .ok_or_else(|| Issue::InvalidValue {
-                        key: "index".into(),
-                    })?,
-            };
             let required = params.take_bool("required")?.unwrap_or(false);
-            Directive::Clipboard { index, required }
+            match params.take("index").as_deref() {
+                None | Some("0") => Directive::Clipboard { required },
+                Some(value)
+                    if value
+                        .parse::<u8>()
+                        .is_ok_and(|index| (1..=REMOVED_HISTORY_INDEX).contains(&index)) =>
+                {
+                    Directive::RemovedHistory
+                }
+                Some(_) => {
+                    return Err(Issue::UnknownParameter {
+                        key: "index".into(),
+                    })
+                }
+            }
         }
         "cursor" => Directive::Cursor,
         "field" => Directive::Field(FieldSpec::parse(params)?),
@@ -402,7 +429,7 @@ mod tests {
         );
         assert_eq!(
             issue("{{clipboard index=51}}"),
-            Issue::InvalidValue {
+            Issue::UnknownParameter {
                 key: "index".into()
             }
         );

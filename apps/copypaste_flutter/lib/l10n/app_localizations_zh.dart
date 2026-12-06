@@ -3639,7 +3639,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modulesCloseSmsAccess => '关闭短信访问权限面板';
 
   @override
-  String get modulesSmsReady => '访问权限已就绪。启用 SMS Codes 即可开始复制新验证码。';
+  String get modulesSmsReady => '访问权限已就绪。启用“短信验证码”即可开始复制新验证码。';
 
   @override
   String get modulesSmsAllowAccess => '允许访问，以便从新短信中复制验证码。';
@@ -3648,7 +3648,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modulesSmsNotification => '短信通知';
 
   @override
-  String get modulesSmsNotificationDescription => 'SMS Codes 运行期间必需';
+  String get modulesSmsNotificationDescription => '“短信验证码”运行期间必需';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -3810,7 +3810,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get modulesSmsVerifyFailed => '无法验证短信访问权限。';
 
   @override
-  String get modulesSmsAllowNotifications => '请允许通知，以使 SMS Codes 在后台保持运行。';
+  String get modulesSmsAllowNotifications => '请允许通知，以使“短信验证码”在后台保持运行。';
 
   @override
   String get modulesSmsNotGranted => '未授予短信访问权限。';
@@ -6226,6 +6226,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get modulesDetails => '详情';
+
+  @override
+  String get modulesDetailsInstructions => '使用方法';
 
   @override
   String get modulesDetailsFeatures => '新增功能';

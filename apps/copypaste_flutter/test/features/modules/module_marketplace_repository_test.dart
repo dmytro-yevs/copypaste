@@ -178,8 +178,14 @@ void main() {
 
   test('shows catalog translations with an English fallback', () {
     final body = catalog();
-    ((body['modules'] as List).single as Map)['localizations'] = {
-      'uk': {'title': 'Розпізнавання', 'description': 'Офлайн.'},
+    final entry = (body['modules'] as List).single as Map;
+    entry['instructions'] = 'Open an image.';
+    entry['localizations'] = {
+      'uk': {
+        'title': 'Розпізнавання',
+        'description': 'Офлайн.',
+        'instructions': 'Відкрийте зображення.',
+      },
       'pt': {'title': 'Reconhecimento'},
     };
     final module = const ModuleCatalogParser()
@@ -188,10 +194,14 @@ void main() {
     addTearDown(() => AppStrings.useLocale(const Locale('en')));
     expect(module.title, 'OCR');
     AppStrings.useLocale(const Locale('uk'));
-    expect((module.title, module.description), ('Розпізнавання', 'Офлайн.'));
+    expect(
+      (module.title, module.description, module.instructions),
+      ('Розпізнавання', 'Офлайн.', 'Відкрийте зображення.'),
+    );
     AppStrings.useLocale(const Locale('pt'));
     expect(module.title, 'Reconhecimento');
     expect(module.description, 'Recognize images offline.');
+    expect(module.instructions, 'Open an image.');
 
     ((body['modules'] as List).single as Map)['localizations'] = {
       'uk': {'title': ' '},
