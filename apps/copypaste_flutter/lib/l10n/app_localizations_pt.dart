@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5681,8 +5682,7 @@ class AppLocalizationsPt extends AppLocalizations {
       'too_many_values': 'Escolha até 64 valores.',
       'invalid_value': 'Este valor não é válido.',
       'pattern_too_long': 'Os padrões podem ter até 2.000 caracteres.',
-      'unsupported_look_around':
-          'Lookahead e lookbehind não são compatíveis. Use duas condições com “Todas as condições correspondem”.',
+      'unsupported_look_around': 'Lookahead e lookbehind não são compatíveis. Use duas condições com “Todas as condições correspondem”.',
       'unsupported_backreference':
           'Referências retroativas não são compatíveis.',
       'pattern_too_large':
@@ -6093,6 +6093,48 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get modulesPromptNotificationBody =>
       'Abra o CopyPaste para responder.';
+
+  @override
+  String get clientApprovalTitle => 'Permitir este pedido de outro app?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return 'Importar $file para o histórico.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll => 'Excluir todos os clipes não fixados.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return 'Salvar um backup do histórico como $file.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return 'Substituir o histórico pelo backup $file.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Enviar $count clipes para seus dispositivos pareados.',
+      one: 'Enviar 1 clipe para seus dispositivos pareados.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint =>
+      'Permita só se você iniciou isso, por exemplo em um terminal.';
+
+  @override
+  String get clientApprovalAllow => 'Permitir';
+
+  @override
+  String get clientApprovalDeny => 'Não permitir';
 
   @override
   String get modulesUnknownDevice => 'Dispositivo desconhecido';

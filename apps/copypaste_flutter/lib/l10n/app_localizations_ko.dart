@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5674,6 +5675,46 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get modulesPromptNotificationBody => 'CopyPaste를 열어 응답하세요.';
+
+  @override
+  String get clientApprovalTitle => '다른 앱의 이 요청을 허용할까요?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return '$file을(를) 기록으로 가져옵니다.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll => '고정되지 않은 클립을 모두 삭제합니다.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return '기록 백업을 $file(으)로 저장합니다.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return '기록을 백업 $file(으)로 바꿉니다.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '클립 $count개를 페어링된 기기로 보냅니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint => '터미널 등에서 직접 시작한 경우에만 허용하세요.';
+
+  @override
+  String get clientApprovalAllow => '허용';
+
+  @override
+  String get clientApprovalDeny => '허용 안 함';
 
   @override
   String get modulesUnknownDevice => '알 수 없는 기기';

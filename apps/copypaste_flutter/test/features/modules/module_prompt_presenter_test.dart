@@ -7,6 +7,7 @@ import 'package:copypaste_flutter/features/modules/controller/module_prompt_cont
 import 'package:copypaste_flutter/features/modules/models/module_prompt.dart';
 import 'package:copypaste_flutter/features/modules/repository/modules_repository.dart';
 import 'package:copypaste_flutter/features/modules/view/module_prompt_presenter.dart';
+import 'package:copypaste_flutter/l10n/l10n.dart';
 
 class _Prompts implements ModulePromptsRepository {
   final events = StreamController<void>.broadcast();
@@ -172,5 +173,33 @@ void main() {
     await controller.resolve(controller.current!, 'allow');
     visible.value = false;
     expect(notifier.shown, ['one']);
+  });
+
+  test('a client approval is worded by the app and asked by CopyPaste', () {
+    final strings = lookupAppLocalizations(const Locale('en'));
+    final asked = ModulePrompt(
+      id: 'prompt-1',
+      moduleId: clientApprovalSource,
+      title: 'backup',
+      body: 'history.db',
+      choices: const [
+        ModulePromptChoice(id: 'deny', title: 'deny'),
+        ModulePromptChoice(id: 'allow', title: 'allow'),
+      ],
+      expiresAt: DateTime(2030),
+    );
+    final shown = ModulePrompt.forClientApproval(asked, strings);
+    expect(shown.title, strings.clientApprovalTitle);
+    expect(shown.body, contains(strings.clientApprovalBackup('history.db')));
+    expect(shown.choices.map((choice) => choice.title), [
+      strings.clientApprovalDeny,
+      strings.clientApprovalAllow,
+    ]);
+    final controller = ModulePromptController(
+      repository: _Prompts(),
+      moduleTitle: (_) => null,
+    );
+    addTearDown(controller.dispose);
+    expect(controller.moduleTitle(shown), 'CopyPaste');
   });
 }

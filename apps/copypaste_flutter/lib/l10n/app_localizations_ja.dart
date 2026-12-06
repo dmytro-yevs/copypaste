@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5697,6 +5698,46 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get modulesPromptNotificationBody => 'CopyPaste を開いて回答してください。';
+
+  @override
+  String get clientApprovalTitle => '別のアプリからのこの要求を許可しますか？';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return '$file を履歴に読み込みます。';
+  }
+
+  @override
+  String get clientApprovalDeleteAll => 'ピン留めされていないクリップをすべて削除します。';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return '履歴のバックアップを $file として保存します。';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return '履歴をバックアップ $file で置き換えます。';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 件のクリップをペアリングしたデバイスに送信します。',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint => 'ターミナルなどで自分で開始した場合のみ許可してください。';
+
+  @override
+  String get clientApprovalAllow => '許可';
+
+  @override
+  String get clientApprovalDeny => '許可しない';
 
   @override
   String get modulesUnknownDevice => '不明なデバイス';

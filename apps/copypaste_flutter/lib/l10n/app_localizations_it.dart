@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5689,8 +5690,7 @@ class AppLocalizationsIt extends AppLocalizations {
       'too_many_values': 'Scegli fino a 64 valori.',
       'invalid_value': 'Questo valore non è valido.',
       'pattern_too_long': 'I modelli possono avere fino a 2.000 caratteri.',
-      'unsupported_look_around':
-          'Lookahead e lookbehind non sono supportati. Usa invece due condizioni con «Tutte le condizioni sono soddisfatte».',
+      'unsupported_look_around': 'Lookahead e lookbehind non sono supportati. Usa invece due condizioni con «Tutte le condizioni sono soddisfatte».',
       'unsupported_backreference':
           'I riferimenti all’indietro non sono supportati.',
       'pattern_too_large':
@@ -6101,6 +6101,50 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get modulesPromptNotificationBody => 'Apri CopyPaste per rispondere.';
+
+  @override
+  String get clientApprovalTitle =>
+      'Consentire questa richiesta di un’altra app?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return 'Importa $file nella cronologia.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll =>
+      'Elimina tutti gli elementi non fissati.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return 'Salva un backup della cronologia come $file.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return 'Sostituisci la cronologia con il backup $file.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Invia $count elementi ai dispositivi abbinati.',
+      one: 'Invia 1 elemento ai dispositivi abbinati.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint =>
+      'Consenti solo se l’hai avviato tu, ad esempio da un terminale.';
+
+  @override
+  String get clientApprovalAllow => 'Consenti';
+
+  @override
+  String get clientApprovalDeny => 'Non consentire';
 
   @override
   String get modulesUnknownDevice => 'Dispositivo sconosciuto';

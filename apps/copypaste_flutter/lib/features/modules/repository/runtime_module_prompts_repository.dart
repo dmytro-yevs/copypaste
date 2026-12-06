@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../../../generated/api/modules.dart' as runtime;
+import '../../../l10n/l10n.dart';
 import '../../../shared/runtime_event_service.dart';
 import '../models/module_prompt.dart';
 import 'modules_repository.dart';
@@ -32,8 +33,8 @@ class RuntimeModulePromptsRepository implements ModulePromptsRepository {
   Future<List<ModulePrompt>> pending() => guardModuleRequest(() async {
     final prompts = jsonDecode(await _read()) as List;
     return List.unmodifiable(
-      prompts.cast<Map<String, dynamic>>().map(
-        (prompt) => ModulePrompt(
+      prompts.cast<Map<String, dynamic>>().map((prompt) {
+        final asked = ModulePrompt(
           id: prompt['prompt_id'] as String,
           moduleId: prompt['module_id'] as String,
           title: prompt['title'] as String,
@@ -50,8 +51,11 @@ class RuntimeModulePromptsRepository implements ModulePromptsRepository {
           expiresAt: DateTime.fromMillisecondsSinceEpoch(
             prompt['expires_at_ms'] as int,
           ),
-        ),
-      ),
+        );
+        return asked.moduleId == clientApprovalSource
+            ? ModulePrompt.forClientApproval(asked, AppStrings.current)
+            : asked;
+      }),
     );
   });
 

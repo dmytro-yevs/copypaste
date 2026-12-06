@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5683,8 +5684,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'too_many_values': 'Elige hasta 64 valores.',
       'invalid_value': 'Este valor no es válido.',
       'pattern_too_long': 'Los patrones pueden tener hasta 2000 caracteres.',
-      'unsupported_look_around':
-          'No se admiten búsquedas anticipadas ni retrospectivas. Usa dos condiciones con «Se cumplen todas las condiciones».',
+      'unsupported_look_around': 'No se admiten búsquedas anticipadas ni retrospectivas. Usa dos condiciones con «Se cumplen todas las condiciones».',
       'unsupported_backreference': 'No se admiten referencias inversas.',
       'pattern_too_large':
           'Este patrón es demasiado complejo. Simplifica sus repeticiones.',
@@ -6092,6 +6092,49 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get modulesPromptNotificationBody => 'Abre CopyPaste para responder.';
+
+  @override
+  String get clientApprovalTitle => '¿Permitir esta solicitud de otra app?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return 'Importar $file al historial.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll =>
+      'Eliminar todos los recortes no fijados.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return 'Guardar una copia de seguridad del historial como $file.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return 'Reemplazar el historial con la copia de seguridad $file.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Enviar $count recortes a tus dispositivos vinculados.',
+      one: 'Enviar 1 recorte a tus dispositivos vinculados.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint =>
+      'Permítelo solo si lo iniciaste tú, por ejemplo en una terminal.';
+
+  @override
+  String get clientApprovalAllow => 'Permitir';
+
+  @override
+  String get clientApprovalDeny => 'No permitir';
 
   @override
   String get modulesUnknownDevice => 'Dispositivo desconocido';

@@ -49,8 +49,8 @@ use tracing::{debug, error, info, warn};
 
 use super::dispatch::{dispatch_request, dispatch_stream, gate, is_watch, parse};
 use super::messages::{
-    MSG_BAD_EVENT_FILTER, MSG_ENDPOINTS_FULL, MSG_INTERNAL, MSG_NOT_READY, MSG_TOO_LARGE,
-    MSG_WATCHERS_FULL,
+    MSG_BAD_EVENT_FILTER, MSG_ENDPOINTS_FULL, MSG_INTERNAL, MSG_NOT_APPROVED, MSG_NOT_READY,
+    MSG_TOO_LARGE, MSG_WATCHERS_FULL,
 };
 use crate::AppState;
 
@@ -365,6 +365,16 @@ async fn handle_connection(
             }
             continue;
         }
+        if !caller.is_app
+            && request.method.policy().app_confirms
+            && !approved_in_app(&state, &request.method).await
+        {
+            let refused = Response::err(request.id, ErrorCode::Forbidden, MSG_NOT_APPROVED);
+            if send(&mut writer, &refused).await.is_err() {
+                break;
+            }
+            continue;
+        }
 
         // `watch` turns the connection into a stream, so it is taken here
         // rather than in the dispatcher: from this point the loop above no
@@ -525,6 +535,18 @@ async fn handle_connection(
     // closing so a response the client already consumed cannot keep the pipe
     // alive and hide the EOF promised by the read deadline.
     let _ = tokio::time::timeout(WRITE_TIMEOUT, writer.shutdown()).await;
+}
+
+/// Asks the user in the app whether another client may run `method`, and
+/// waits for the answer. Without a running app nobody answers, so it is no.
+async fn approved_in_app(state: &AppState, method: &Method) -> bool {
+    let Some((action, detail)) = method.client_approval() else {
+        return false;
+    };
+    let modules = Arc::clone(state.runtime.modules());
+    tokio::task::spawn_blocking(move || modules.approve_client_request(action.as_str(), &detail))
+        .await
+        .unwrap_or(false)
 }
 
 fn release_requested(release: &mut watch::Receiver<bool>) -> bool {

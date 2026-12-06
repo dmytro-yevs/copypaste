@@ -1220,6 +1220,12 @@ impl ModuleManager {
     ) -> Result<(), ModuleError> {
         self.shared.prompts.answer(prompt_id, choice)
     }
+
+    /// Asks the user in the app to approve what another local client asked
+    /// for; see `Prompts::approve_client`.
+    pub fn approve_client_request(&self, action: &str, detail: &str) -> bool {
+        self.shared.prompts.approve_client(action, detail)
+    }
 }
 
 fn summary(manifest: ModuleManifest, record: &Record) -> InstalledModule {

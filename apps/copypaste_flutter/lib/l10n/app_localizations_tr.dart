@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5563,8 +5564,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'too_many_values': 'En fazla 64 değer seçin.',
       'invalid_value': 'Bu değer geçerli değil.',
       'pattern_too_long': 'Desenler en fazla 2.000 karakter olabilir.',
-      'unsupported_look_around':
-          'İleriye ve geriye bakma desteklenmez. Bunun yerine “Tüm koşullar eşleşir” ile iki koşul kullanın.',
+      'unsupported_look_around': 'İleriye ve geriye bakma desteklenmez. Bunun yerine “Tüm koşullar eşleşir” ile iki koşul kullanın.',
       'unsupported_backreference': 'Geri başvurular desteklenmez.',
       'pattern_too_large': 'Bu desen çok karmaşık. Tekrarlarını basitleştirin.',
       'invalid_pattern': 'Bu desen geçerli değil.',
@@ -5962,6 +5962,48 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get modulesPromptNotificationBody =>
       'Yanıtlamak için CopyPaste\'i açın.';
+
+  @override
+  String get clientApprovalTitle =>
+      'Başka bir uygulamadan gelen bu isteğe izin verilsin mi?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return '$file geçmişe aktarılır.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll => 'Sabitlenmemiş tüm öğeler silinir.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return 'Geçmişin yedeği $file olarak kaydedilir.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return 'Geçmiş, $file yedeğiyle değiştirilir.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count öğe eşlenen cihazlarınıza gönderilir.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get clientApprovalHint =>
+      'Yalnızca bunu kendiniz başlattıysanız izin verin, örneğin bir terminalde.';
+
+  @override
+  String get clientApprovalAllow => 'İzin ver';
+
+  @override
+  String get clientApprovalDeny => 'İzin verme';
 
   @override
   String get modulesUnknownDevice => 'Bilinmeyen cihaz';

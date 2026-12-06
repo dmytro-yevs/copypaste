@@ -27,7 +27,7 @@ use clap::Parser;
 use cli::{
     config_patch, parse_cli, Cli, CloudAction, Command, ConfigAction, ModuleAction, PairAction,
 };
-use copypaste_ipc::{ConfigPatch, ExportData, Method, Response};
+use copypaste_ipc::{ConfigPatch, ErrorCode, ExportData, Method, Response};
 use error::CliError;
 use std::io::{IsTerminal, Read, Write};
 use std::path::Path;
@@ -201,6 +201,12 @@ async fn run(cli: Cli) -> Result<(), CliError> {
         },
     };
 
+    // The daemon asks the user in the app before it runs these for any
+    // client but the app, and waits for the answer.
+    let needs_approval = method.policy().app_confirms;
+    if needs_approval {
+        eprintln!("approve this in the CopyPaste app to continue");
+    }
     let response = match client::request(method).await {
         Ok(response) => response,
         Err(error) => {
@@ -210,6 +216,12 @@ async fn run(cli: Cli) -> Result<(), CliError> {
             return Err(error);
         }
     };
+    if needs_approval && !cli.json && response.error_code == Some(ErrorCode::Forbidden) {
+        return Err(CliError::local(
+            "this was not approved in the CopyPaste app. Run the command again and \
+             choose Allow in the app, which must be open.",
+        ));
+    }
     if matches!(&cli.command, Command::Doctor) {
         let status = client::expect_status(client::into_data(response)?)?;
         out(&doctor::render(&status, cli.json));
