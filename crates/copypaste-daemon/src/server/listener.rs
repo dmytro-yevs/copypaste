@@ -61,12 +61,16 @@ use crate::AppState;
 /// rationed.
 pub(super) const MAX_CONCURRENT_CONNECTIONS: usize = 64;
 
-/// How many of those may be `watch` subscribers.
+/// How many of those may be the app's `watch` subscribers.
 ///
 /// A watcher is exempt from the read deadline, so it holds its permit for as
 /// long as it likes; without a cap of its own, idle subscribers could take the
-/// whole connection budget. Eight is several app windows and a CLI `watch`.
+/// whole connection budget. Eight is several app windows.
 const MAX_WATCHERS: usize = 8;
+
+/// Every other client's subscribers share their own slots, so idle ones
+/// cannot keep the app from learning about changes.
+const MAX_CLIENT_WATCHERS: usize = 4;
 
 /// How many may be module endpoint streams, which are also exempt from the
 /// read deadline. Each module additionally holds at most eight.
@@ -208,6 +212,7 @@ pub async fn run(listener: Listener, state: Arc<AppState>, mut shutdown: watch::
     let mut connections = tokio::task::JoinSet::new();
     let permits = Arc::new(Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
     let watchers = Arc::new(Semaphore::new(MAX_WATCHERS));
+    let client_watchers = Arc::new(Semaphore::new(MAX_CLIENT_WATCHERS));
     let endpoints = Arc::new(Semaphore::new(MAX_ENDPOINT_STREAMS));
 
     let mut release = state.drain_release_rx();
@@ -233,6 +238,7 @@ pub async fn run(listener: Listener, state: Arc<AppState>, mut shutdown: watch::
                     let state = Arc::clone(&state);
                     let streams = Streams {
                         watchers: Arc::clone(&watchers),
+                        client_watchers: Arc::clone(&client_watchers),
                         endpoints: Arc::clone(&endpoints),
                     };
                     let shutdown = shutdown.clone();
@@ -253,6 +259,7 @@ pub async fn run(listener: Listener, state: Arc<AppState>, mut shutdown: watch::
 /// The separate caps of connections exempt from the read deadline.
 struct Streams {
     watchers: Arc<Semaphore>,
+    client_watchers: Arc<Semaphore>,
     endpoints: Arc<Semaphore>,
 }
 
@@ -395,7 +402,12 @@ async fn handle_connection(
                 _ => None,
             };
             drop(wire_lease);
-            let Ok(_permit) = Arc::clone(&streams.watchers).try_acquire_owned() else {
+            let slots = if caller.is_app {
+                &streams.watchers
+            } else {
+                &streams.client_watchers
+            };
+            let Ok(_permit) = Arc::clone(slots).try_acquire_owned() else {
                 let full = Response::err(id, ErrorCode::Internal, MSG_WATCHERS_FULL);
                 let _ = send(&mut writer, &full).await;
                 break;
@@ -1654,6 +1666,32 @@ mod tests {
             other => panic!("expected an event, got {other:?}"),
         }
 
+        shutdown_tx.send(true).unwrap();
+        state.release_drain_listener();
+        let _ = server.await;
+    }
+
+    /// Other clients' idle subscribers fill only their own slots. The test
+    /// binary is not the app, so it is one of those clients.
+    #[tokio::test]
+    async fn idle_client_watchers_cannot_take_the_apps_slots() {
+        let (state, dir) = test_state("client-watchers");
+        let path = test_socket_path(&dir, "daemon.sock");
+        let listener = bind(&path).expect("bind");
+        let (shutdown_tx, shutdown_rx) = watch::channel(false);
+        let server = tokio::spawn(run(listener, Arc::clone(&state), shutdown_rx));
+
+        let mut held = Vec::new();
+        for id in 0..MAX_CLIENT_WATCHERS as u64 {
+            let mut watcher = Client::new(transport::connect(&path).await.expect("connect"));
+            assert!(watcher.call(request(id, Method::Watch)).await.ok);
+            held.push(watcher);
+        }
+        let mut extra = Client::new(transport::connect(&path).await.expect("connect"));
+        let refused = extra.call(request(99, Method::Watch)).await;
+        assert_eq!(refused.error.as_deref(), Some(MSG_WATCHERS_FULL));
+
+        drop(held);
         shutdown_tx.send(true).unwrap();
         state.release_drain_listener();
         let _ = server.await;
