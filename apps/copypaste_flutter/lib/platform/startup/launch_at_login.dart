@@ -57,6 +57,7 @@ LaunchAtLoginGateway platformLaunchAtLoginGateway({
   'linux' => LinuxLaunchAtLoginGateway(
     MethodChannelLinuxIntegrationPort(channel: channel),
   ),
+  'android' => AndroidLaunchAtLoginGateway(channel: channel),
   _ => StartupChannelLaunchAtLoginGateway(channel: channel),
 };
 
@@ -112,11 +113,11 @@ class LinuxLaunchAtLoginGateway implements LaunchAtLoginGateway {
       throw UnsupportedError('Linux has no startup approval settings.');
 }
 
-/// Windows Run-key registration and Android boot restoration.
+/// Windows Run-key registration.
 ///
-/// `getStatus` returns `enabled`, `disabled` or `requires_approval` (Windows
-/// Task Manager disabled the registered entry); `openSettings` opens the
-/// system startup settings where the platform has them.
+/// `getStatus` returns `enabled`, `disabled` or `requires_approval` (Task
+/// Manager disabled the registered entry); `openSettings` opens the Startup
+/// apps settings.
 class StartupChannelLaunchAtLoginGateway implements LaunchAtLoginGateway {
   StartupChannelLaunchAtLoginGateway({MethodChannel? channel})
     : _channel = channel ?? const MethodChannel('com.copypaste.app/startup');
@@ -144,4 +145,15 @@ class StartupChannelLaunchAtLoginGateway implements LaunchAtLoginGateway {
   @override
   Future<void> openSystemSettings() =>
       _channel.invokeMethod<void>('openSettings');
+}
+
+/// Android boot restoration over the startup channel. Android never reports
+/// [LaunchAtLoginStatus.requiresApproval]: stock Android has no startup
+/// approval screen, and vendor autostart blockers cannot be detected.
+class AndroidLaunchAtLoginGateway extends StartupChannelLaunchAtLoginGateway {
+  AndroidLaunchAtLoginGateway({super.channel});
+
+  @override
+  Future<void> openSystemSettings() async =>
+      throw UnsupportedError('Android has no startup approval settings.');
 }
