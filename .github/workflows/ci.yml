@@ -137,11 +137,15 @@ jobs:
           workspaces: |
             .
             modules/ocr
+      # Every crate's ordinary tests, macOS-only modules included, before the
+      # opt-in passes below drive the real Keychain and pasteboard. The target
+      # matches the daemon pass, which reuses this test binary.
+      - name: Workspace tests
+        run: cargo +1.96 test --workspace --locked --target aarch64-apple-darwin
       # Optional modules share this job's Rust toolchain and dependency cache.
-      - name: Module lifecycle and OCR contracts
+      - name: OCR module contracts
         run: |
           set -euo pipefail
-          cargo +1.96 test -p copypaste-modules --locked
           cargo +1.96 test --manifest-path modules/ocr/Cargo.toml --locked
           cargo +1.96 clippy --manifest-path modules/ocr/Cargo.toml --locked --all-targets -- -D warnings
           ./scripts/ci/test-ocr-dictionary.sh
@@ -233,7 +237,11 @@ jobs:
           workspaces: |
             .
             modules/ocr
-      - name: Clipboard, source application and keystore tests
+      # Every crate's ordinary tests, Windows-only modules included, before the
+      # opt-in passes below drive the real clipboard and shell.
+      - name: Workspace tests
+        run: cargo +1.96 test --workspace --locked
+      - name: Real clipboard, source application and keystore tests
         run: |
           set -euo pipefail
           checked() {
@@ -242,14 +250,13 @@ jobs:
             grep -qE 'test result: ok\. [1-9][0-9]* passed' <<<"$out"
             ! grep -q 'SKIPPED' <<<"$out"
           }
-          checked cargo +1.96 test -p copypaste-daemon --locked clipboard::windows:: -- --include-ignored --test-threads=1 --nocapture
-          checked cargo +1.96 test -p copypaste-source-app --locked -- --include-ignored --test-threads=1 --nocapture
+          checked cargo +1.96 test -p copypaste-daemon --locked clipboard::windows:: -- --ignored --test-threads=1 --nocapture
+          checked cargo +1.96 test -p copypaste-source-app --locked -- --ignored --test-threads=1 --nocapture
           checked cargo +1.96 test -p copypaste-core --locked crypto::keystore:: -- --nocapture
       # Optional modules share this job's Rust toolchain and dependency cache.
-      - name: Module lifecycle and OCR contracts
+      - name: OCR module contracts
         run: |
           set -euo pipefail
-          cargo +1.96 test -p copypaste-modules --locked
           cargo +1.96 test --manifest-path modules/ocr/Cargo.toml --locked
           cargo +1.96 clippy --manifest-path modules/ocr/Cargo.toml --locked --all-targets -- -D warnings
           ./scripts/ci/test-ocr-dictionary.sh
