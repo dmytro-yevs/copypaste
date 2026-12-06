@@ -446,6 +446,8 @@
   "settingsRestoreAction": "恢复",
   "settingsRestoreDialogTitle": "替换本地历史记录？",
   "settingsRestoreDialogMessage": "备份将替换此设备上的历史记录。设置会保留。",
+  "settingsClearHistoryTitle": "清除历史记录",
+  "settingsClearHistoryDescription": "删除所有未置顶的剪贴项。",
   "settingsRestoreFailed": "无法恢复备份。",
   "settingsSyncSwitchTitle": "同步",
   "settingsSyncSwitchDescription": "与已配对设备同步历史记录。",

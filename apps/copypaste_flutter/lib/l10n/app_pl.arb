@@ -446,6 +446,8 @@
   "settingsRestoreAction": "Przywróć",
   "settingsRestoreDialogTitle": "Zastąpić historię lokalną?",
   "settingsRestoreDialogMessage": "Kopia zapasowa zastąpi historię na tym urządzeniu. Ustawienia zostaną zachowane.",
+  "settingsClearHistoryTitle": "Wyczyść historię",
+  "settingsClearHistoryDescription": "Usuń wszystkie nieprzypięte wpisy.",
   "settingsRestoreFailed": "Nie można przywrócić kopii zapasowej.",
   "settingsSyncSwitchTitle": "Synchronizacja",
   "settingsSyncSwitchDescription": "Synchronizuj historię ze sparowanymi urządzeniami.",

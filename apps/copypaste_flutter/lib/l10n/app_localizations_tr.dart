@@ -1611,6 +1611,13 @@ class AppLocalizationsTr extends AppLocalizations {
       'Yedek, bu cihazın geçmişinin yerini alır. Ayarlar korunur.';
 
   @override
+  String get settingsClearHistoryTitle => 'Geçmişi temizle';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Sabitlenmemiş tüm öğeleri siler.';
+
+  @override
   String get settingsRestoreFailed => 'Yedek geri yüklenemedi.';
 
   @override

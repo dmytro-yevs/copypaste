@@ -446,6 +446,8 @@
   "settingsRestoreAction": "Geri yükle",
   "settingsRestoreDialogTitle": "Yerel geçmiş değiştirilsin mi?",
   "settingsRestoreDialogMessage": "Yedek, bu cihazın geçmişinin yerini alır. Ayarlar korunur.",
+  "settingsClearHistoryTitle": "Geçmişi temizle",
+  "settingsClearHistoryDescription": "Sabitlenmemiş tüm öğeleri siler.",
   "settingsRestoreFailed": "Yedek geri yüklenemedi.",
   "settingsSyncSwitchTitle": "Senkronizasyon",
   "settingsSyncSwitchDescription": "Geçmişi eşlenen cihazlarla eşitle.",

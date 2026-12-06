@@ -446,6 +446,8 @@
   "settingsRestoreAction": "복원",
   "settingsRestoreDialogTitle": "로컬 기록을 대체하시겠습니까?",
   "settingsRestoreDialogMessage": "백업이 이 기기의 기록을 대체합니다. 설정은 유지됩니다.",
+  "settingsClearHistoryTitle": "기록 지우기",
+  "settingsClearHistoryDescription": "고정하지 않은 클립을 모두 삭제합니다.",
   "settingsRestoreFailed": "백업을 복원할 수 없습니다.",
   "settingsSyncSwitchTitle": "동기화",
   "settingsSyncSwitchDescription": "페어링된 기기와 기록을 동기화합니다.",

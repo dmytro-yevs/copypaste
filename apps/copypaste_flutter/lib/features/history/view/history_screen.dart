@@ -34,11 +34,15 @@ class HistoryScreen extends StatefulWidget {
     required this.controller,
     this.onDrawerVisibilityChanged,
     this.findRequests,
+    this.onOpenTransforms,
   });
 
   final HistoryController controller;
   final ValueChanged<bool>? onDrawerVisibilityChanged;
   final ValueNotifier<bool>? findRequests;
+
+  /// Shows Settings at the text transforms; History's More menu offers it.
+  final VoidCallback? onOpenTransforms;
 
   @override
   State<HistoryScreen> createState() => _HistoryScreenState();
@@ -342,6 +346,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       scrollController: _scrollController!,
       searchController: _searchController,
       findRequests: widget.findRequests,
+      onOpenTransforms: widget.onOpenTransforms,
       showKindLabel: wide,
       onSelected: (clip) => _select(context, clip, wide: wide),
       onDragSelection: _selectionGesture.begin,

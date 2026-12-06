@@ -446,6 +446,8 @@
   "settingsRestoreAction": "Restaurar",
   "settingsRestoreDialogTitle": "Substituir o histórico local?",
   "settingsRestoreDialogMessage": "O backup substitui o histórico deste dispositivo. As configurações são mantidas.",
+  "settingsClearHistoryTitle": "Limpar histórico",
+  "settingsClearHistoryDescription": "Exclui todos os clipes não fixados.",
   "settingsRestoreFailed": "Não foi possível restaurar o backup.",
   "settingsSyncSwitchTitle": "Sincronização",
   "settingsSyncSwitchDescription": "Sincroniza o histórico com dispositivos pareados.",

@@ -1948,6 +1948,14 @@
   "@settingsRestoreDialogMessage": {
     "description": "Message of the dialog confirming a backup restore."
   },
+  "settingsClearHistoryTitle": "Clear history",
+  "@settingsClearHistoryTitle": {
+    "description": "Settings > Data row that deletes every unpinned clip after a confirmation."
+  },
+  "settingsClearHistoryDescription": "Delete all unpinned clips.",
+  "@settingsClearHistoryDescription": {
+    "description": "Description of the Clear history row in Settings > Data."
+  },
   "settingsRestoreFailed": "Couldn't restore the backup.",
   "@settingsRestoreFailed": {
     "description": "Error shown in the restore dialog when restoring fails."

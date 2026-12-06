@@ -32,6 +32,7 @@ class HistoryList extends StatefulWidget {
     required this.scrollController,
     required this.searchController,
     this.findRequests,
+    this.onOpenTransforms,
     required this.showKindLabel,
     required this.onSelected,
     required this.onDragSelection,
@@ -41,6 +42,7 @@ class HistoryList extends StatefulWidget {
   final ScrollController scrollController;
   final TextEditingController searchController;
   final ValueNotifier<bool>? findRequests;
+  final VoidCallback? onOpenTransforms;
   final bool showKindLabel;
   final ValueChanged<HistoryClip> onSelected;
   final void Function(String, Offset, ScrollableState) onDragSelection;
@@ -395,6 +397,7 @@ class HistoryListState extends State<HistoryList> {
     searchController: searchController,
     findRequests: widget.findRequests,
     onSearchSubmitted: _enter,
+    onOpenTransforms: widget.onOpenTransforms,
   );
 
   Widget _content(BuildContext context) {

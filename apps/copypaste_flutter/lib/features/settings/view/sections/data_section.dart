@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../../../app/device_preferences.dart';
+import '../../../../app/theme/app_icon_frame.dart';
 import '../../../../app/theme/app_overlays.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/app_toast.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../l10n/l10n.dart';
 import '../../../../shared/format_bytes.dart';
+import '../../../history/view/history_delete_dialog.dart';
 import '../../../transfers/file_operations_button_progress.dart';
 import '../../controller/settings_controller.dart';
 import '../../controller/settings_navigation_state.dart';
@@ -29,6 +33,7 @@ class DataSettingsSection extends BuiltInSettingsSection {
     required this.controller,
     this.storage,
     this.devicePreferences,
+    this.onClearHistory,
   });
 
   static const _storageUsage = 'result-storage-usage';
@@ -37,12 +42,16 @@ class DataSettingsSection extends BuiltInSettingsSection {
   static const _upgradeBackups = 'result-upgrade-backups';
   static const _confirmDelete = 'result-confirm-delete';
   static const _historyFiles = 'result-history-files';
+  static const _clearHistory = 'result-clear-history';
 
   /// The settings screen, which reports finished transfers.
   final BuildContext screen;
   final SettingsController controller;
   final StorageMaintenanceController? storage;
   final DevicePreferences? devicePreferences;
+
+  /// Deletes every unpinned clip; the row is offered only with it.
+  final Future<bool> Function()? onClearHistory;
 
   @override
   SettingsSectionId get id => SettingsSectionId.data;
@@ -87,6 +96,12 @@ class DataSettingsSection extends BuiltInSettingsSection {
         description: l10n.settingsHistoryFilesSearchDescription,
         keywords: l10n.settingsHistoryFilesKeywords,
       ),
+      if (onClearHistory != null)
+        target(
+          _clearHistory,
+          label: l10n.settingsClearHistoryTitle,
+          description: l10n.settingsClearHistoryDescription,
+        ),
     ];
   }
 
@@ -118,7 +133,28 @@ class DataSettingsSection extends BuiltInSettingsSection {
         ),
         const Gap(AppSpacing.xxxl),
       ],
-      SettingsGroup(children: [_historyFilesRows(context, scope)]),
+      SettingsGroup(
+        children: [
+          _historyFilesRows(context, scope),
+          if (onClearHistory case final clear?)
+            SettingRow(
+              key: keys[_clearHistory],
+              highlighted: scope.isHighlighted(_clearHistory),
+              title: context.l10n.settingsClearHistoryTitle,
+              description: context.l10n.settingsClearHistoryDescription,
+              trailing: Button.destructive(
+                key: const ValueKey<String>('settings-clear-history'),
+                style: AppTheme.actionButtonStyle(
+                  const ButtonStyle.destructive(),
+                ),
+                onPressed: () =>
+                    unawaited(showHistoryClearDialog(screen, clear: clear)),
+                leading: const AppIconFrame(child: Icon(LucideIcons.trash2)),
+                child: Text(context.l10n.commonClear),
+              ),
+            ),
+        ],
+      ),
     ],
   );
 

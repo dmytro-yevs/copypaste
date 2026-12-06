@@ -446,6 +446,8 @@
   "settingsRestoreAction": "復元",
   "settingsRestoreDialogTitle": "ローカル履歴を置き換えますか？",
   "settingsRestoreDialogMessage": "バックアップでこのデバイスの履歴を置き換えます。設定は保持されます。",
+  "settingsClearHistoryTitle": "履歴を消去",
+  "settingsClearHistoryDescription": "ピン留めしていないクリップをすべて削除します。",
   "settingsRestoreFailed": "バックアップを復元できませんでした。",
   "settingsSyncSwitchTitle": "同期",
   "settingsSyncSwitchDescription": "ペアリングしたデバイスと履歴を同期します。",

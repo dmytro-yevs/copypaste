@@ -1631,6 +1631,13 @@ class AppLocalizationsEs extends AppLocalizations {
       'La copia de seguridad reemplaza el historial de este dispositivo. Los ajustes se conservan.';
 
   @override
+  String get settingsClearHistoryTitle => 'Borrar historial';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Elimina todos los recortes no fijados.';
+
+  @override
   String get settingsRestoreFailed =>
       'No se pudo restaurar la copia de seguridad.';
 

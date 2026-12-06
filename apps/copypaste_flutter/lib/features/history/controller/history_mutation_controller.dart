@@ -6,6 +6,7 @@ import 'history_errors.dart';
 import 'history_media_cache.dart';
 import 'history_scope.dart';
 import 'history_spoiler_controller.dart';
+import 'history_window_controller.dart';
 
 /// Single-clip secret, pin and delete changes, and deleting unpinned history,
 /// with their pending state.
@@ -31,6 +32,13 @@ class HistoryMutationController {
   bool _isDeletingAll = false;
 
   bool get isDeletingAll => _isDeletingAll;
+
+  /// Whether there may be history to clear; a filter can hide what it
+  /// holds, so a filtered list counts as holding some.
+  bool get canDeleteAll =>
+      !_isDeletingAll &&
+      (!_history.window.hasUnfilteredQuery ||
+          _history.window.state != HistoryLoadState.empty);
   bool get hasPending =>
       _secretMutations.isNotEmpty ||
       _pinMutations.isNotEmpty ||

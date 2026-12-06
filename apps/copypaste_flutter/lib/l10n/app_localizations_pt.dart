@@ -1631,6 +1631,13 @@ class AppLocalizationsPt extends AppLocalizations {
       'O backup substitui o histórico deste dispositivo. As configurações são mantidas.';
 
   @override
+  String get settingsClearHistoryTitle => 'Limpar histórico';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Exclui todos os clipes não fixados.';
+
+  @override
   String get settingsRestoreFailed => 'Não foi possível restaurar o backup.';
 
   @override

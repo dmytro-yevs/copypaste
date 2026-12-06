@@ -2579,7 +2579,10 @@ void main() {
             tester
                 .getSize(find.byKey(const ValueKey('history-select-clips')))
                 .width +
-            (AppSpacing.sm * 6) +
+            tester
+                .getSize(find.byKey(const ValueKey('history-toolbar-more')))
+                .width +
+            (AppSpacing.sm * 7) +
             (AppSpacing.lg * 2);
         for (final width in [breakpoint + 1, breakpoint, breakpoint - 1]) {
           await tester.binding.setSurfaceSize(Size(width, 800));
@@ -3100,6 +3103,59 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the More menu clears history after a confirmation', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _ScreenRepository()
+      ..page = HistoryClipPage(
+        items: [
+          for (final (id, pinned) in [('kept', true), ('gone', false)])
+            HistoryClip(
+              id: id,
+              contentType: 'text',
+              preview: id,
+              createdAt: DateTime(2026, 1, 2),
+              pinned: pinned,
+            ),
+        ],
+      );
+    final controller = HistoryController(repository);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('history-toolbar-more')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('history-toolbar-transforms')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('history-toolbar-clear')));
+    await tester.pumpAndSettle();
+    expect(repository.deleteAllCalls, 0);
+    // The confirming action follows Cancel.
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(Button),
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+    expect(repository.deleteAllCalls, 1);
+    expect(controller.window.items.map((clip) => clip.id), ['kept']);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('Home, End, the page keys and Delete act on the selection', (
     tester,
   ) async {
@@ -3547,6 +3603,7 @@ class _ScreenRepository implements HistoryRepository {
   final List<String> copiedIds = [];
   final List<String> plainTextCopiedIds = [];
   final List<String> deletedIds = [];
+  int deleteAllCalls = 0;
   final List<(String, bool)> pinnedUpdates = [];
   bool failPinUpdate = false;
   HistoryImagePreview? availableImagePreview;
@@ -3632,7 +3689,12 @@ class _ScreenRepository implements HistoryRepository {
   }
 
   @override
-  Future<void> deleteAll() async {}
+  Future<void> deleteAll() async {
+    deleteAllCalls++;
+    page = HistoryClipPage(
+      items: page.items.where((clip) => clip.pinned).toList(),
+    );
+  }
 
   @override
   Future<void> reorderPinned(List<String> ids) async {}

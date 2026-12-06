@@ -1634,6 +1634,13 @@ class AppLocalizationsUk extends AppLocalizations {
       'Резервна копія замінить історію на цьому пристрої. Налаштування збережуться.';
 
   @override
+  String get settingsClearHistoryTitle => 'Очистити історію';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Видалити всі незакріплені кліпи.';
+
+  @override
   String get settingsRestoreFailed => 'Не вдалося відновити резервну копію.';
 
   @override

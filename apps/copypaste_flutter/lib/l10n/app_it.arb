@@ -446,6 +446,8 @@
   "settingsRestoreAction": "Ripristina",
   "settingsRestoreDialogTitle": "Sostituire la cronologia locale?",
   "settingsRestoreDialogMessage": "Il backup sostituisce la cronologia di questo dispositivo. Le impostazioni restano.",
+  "settingsClearHistoryTitle": "Cancella cronologia",
+  "settingsClearHistoryDescription": "Elimina tutti gli elementi non fissati.",
   "settingsRestoreFailed": "Impossibile ripristinare il backup.",
   "settingsSyncSwitchTitle": "Sincronizzazione",
   "settingsSyncSwitchDescription": "Sincronizza la cronologia con i dispositivi abbinati.",

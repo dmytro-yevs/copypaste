@@ -1518,6 +1518,12 @@ class AppLocalizationsJa extends AppLocalizations {
       'バックアップでこのデバイスの履歴を置き換えます。設定は保持されます。';
 
   @override
+  String get settingsClearHistoryTitle => '履歴を消去';
+
+  @override
+  String get settingsClearHistoryDescription => 'ピン留めしていないクリップをすべて削除します。';
+
+  @override
   String get settingsRestoreFailed => 'バックアップを復元できませんでした。';
 
   @override

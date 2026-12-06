@@ -1636,6 +1636,13 @@ class AppLocalizationsIt extends AppLocalizations {
       'Il backup sostituisce la cronologia di questo dispositivo. Le impostazioni restano.';
 
   @override
+  String get settingsClearHistoryTitle => 'Cancella cronologia';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Elimina tutti gli elementi non fissati.';
+
+  @override
   String get settingsRestoreFailed => 'Impossibile ripristinare il backup.';
 
   @override

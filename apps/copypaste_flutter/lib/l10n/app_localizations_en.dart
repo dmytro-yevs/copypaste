@@ -1595,6 +1595,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'The backup replaces this device\'s history. Settings are kept.';
 
   @override
+  String get settingsClearHistoryTitle => 'Clear history';
+
+  @override
+  String get settingsClearHistoryDescription => 'Delete all unpinned clips.';
+
+  @override
   String get settingsRestoreFailed => 'Couldn\'t restore the backup.';
 
   @override

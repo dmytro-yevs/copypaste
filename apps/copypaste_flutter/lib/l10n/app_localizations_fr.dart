@@ -1636,6 +1636,13 @@ class AppLocalizationsFr extends AppLocalizations {
       'La sauvegarde remplace l’historique de cet appareil. Les réglages sont conservés.';
 
   @override
+  String get settingsClearHistoryTitle => 'Effacer l’historique';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Supprimer tous les éléments non épinglés.';
+
+  @override
   String get settingsRestoreFailed => 'Impossible de restaurer la sauvegarde.';
 
   @override

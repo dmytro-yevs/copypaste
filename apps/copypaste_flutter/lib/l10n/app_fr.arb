@@ -446,6 +446,8 @@
   "settingsRestoreAction": "Restaurer",
   "settingsRestoreDialogTitle": "Remplacer l’historique local ?",
   "settingsRestoreDialogMessage": "La sauvegarde remplace l’historique de cet appareil. Les réglages sont conservés.",
+  "settingsClearHistoryTitle": "Effacer l’historique",
+  "settingsClearHistoryDescription": "Supprimer tous les éléments non épinglés.",
   "settingsRestoreFailed": "Impossible de restaurer la sauvegarde.",
   "settingsSyncSwitchTitle": "Synchronisation",
   "settingsSyncSwitchDescription": "Synchroniser l’historique avec les appareils associés.",

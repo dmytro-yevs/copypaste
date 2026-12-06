@@ -446,6 +446,8 @@
   "settingsRestoreAction": "Відновити",
   "settingsRestoreDialogTitle": "Замінити локальну історію?",
   "settingsRestoreDialogMessage": "Резервна копія замінить історію на цьому пристрої. Налаштування збережуться.",
+  "settingsClearHistoryTitle": "Очистити історію",
+  "settingsClearHistoryDescription": "Видалити всі незакріплені кліпи.",
   "settingsRestoreFailed": "Не вдалося відновити резервну копію.",
   "settingsSyncSwitchTitle": "Синхронізація",
   "settingsSyncSwitchDescription": "Синхронізувати історію зі сполученими пристроями.",

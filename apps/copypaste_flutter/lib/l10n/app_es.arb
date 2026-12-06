@@ -446,6 +446,8 @@
   "settingsRestoreAction": "Restaurar",
   "settingsRestoreDialogTitle": "¿Reemplazar el historial local?",
   "settingsRestoreDialogMessage": "La copia de seguridad reemplaza el historial de este dispositivo. Los ajustes se conservan.",
+  "settingsClearHistoryTitle": "Borrar historial",
+  "settingsClearHistoryDescription": "Elimina todos los recortes no fijados.",
   "settingsRestoreFailed": "No se pudo restaurar la copia de seguridad.",
   "settingsSyncSwitchTitle": "Sincronización",
   "settingsSyncSwitchDescription": "Sincroniza el historial con los dispositivos vinculados.",

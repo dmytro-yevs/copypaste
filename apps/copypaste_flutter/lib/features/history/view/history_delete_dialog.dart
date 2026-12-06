@@ -57,3 +57,21 @@ Future<void> showHistoryDeleteDialog(
         controller.errors.message ?? strings.historyErrorDeleteClip,
   );
 }
+
+/// Confirms clearing every unpinned clip, then runs [clear]. Shared by
+/// History and Settings, so both say the same about what stays.
+Future<void> showHistoryClearDialog(
+  BuildContext context, {
+  required Future<bool> Function() clear,
+}) async {
+  final strings = context.l10n;
+  await AppOverlays.showActionDialog(
+    context,
+    icon: LucideIcons.trash2,
+    title: Text(strings.quickPasteClearHistoryTitle),
+    content: Text(strings.quickPasteClearHistoryMessage),
+    actionLabel: strings.commonClear,
+    onConfirm: clear,
+    failureMessage: () => AppStrings.current.quickPasteClearHistoryFailed,
+  );
+}

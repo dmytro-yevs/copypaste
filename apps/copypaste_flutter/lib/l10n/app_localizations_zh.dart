@@ -1469,6 +1469,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsRestoreDialogMessage => '备份将替换此设备上的历史记录。设置会保留。';
 
   @override
+  String get settingsClearHistoryTitle => '清除历史记录';
+
+  @override
+  String get settingsClearHistoryDescription => '删除所有未置顶的剪贴项。';
+
+  @override
   String get settingsRestoreFailed => '无法恢复备份。';
 
   @override

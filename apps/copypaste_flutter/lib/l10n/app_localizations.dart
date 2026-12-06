@@ -2794,6 +2794,18 @@ abstract class AppLocalizations {
   /// **'The backup replaces this device\'s history. Settings are kept.'**
   String get settingsRestoreDialogMessage;
 
+  /// Settings > Data row that deletes every unpinned clip after a confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get settingsClearHistoryTitle;
+
+  /// Description of the Clear history row in Settings > Data.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete all unpinned clips.'**
+  String get settingsClearHistoryDescription;
+
   /// Error shown in the restore dialog when restoring fails.
   ///
   /// In en, this message translates to:

@@ -1636,6 +1636,13 @@ class AppLocalizationsPl extends AppLocalizations {
       'Kopia zapasowa zastąpi historię na tym urządzeniu. Ustawienia zostaną zachowane.';
 
   @override
+  String get settingsClearHistoryTitle => 'Wyczyść historię';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Usuń wszystkie nieprzypięte wpisy.';
+
+  @override
   String get settingsRestoreFailed => 'Nie można przywrócić kopii zapasowej.';
 
   @override

@@ -1632,6 +1632,13 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das Backup ersetzt den Verlauf auf diesem Gerät. Einstellungen bleiben erhalten.';
 
   @override
+  String get settingsClearHistoryTitle => 'Verlauf löschen';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Alle nicht angehefteten Einträge löschen.';
+
+  @override
   String get settingsRestoreFailed =>
       'Das Backup konnte nicht wiederhergestellt werden.';
 

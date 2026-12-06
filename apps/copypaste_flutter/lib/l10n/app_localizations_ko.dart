@@ -1513,6 +1513,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRestoreDialogMessage => '백업이 이 기기의 기록을 대체합니다. 설정은 유지됩니다.';
 
   @override
+  String get settingsClearHistoryTitle => '기록 지우기';
+
+  @override
+  String get settingsClearHistoryDescription => '고정하지 않은 클립을 모두 삭제합니다.';
+
+  @override
   String get settingsRestoreFailed => '백업을 복원할 수 없습니다.';
 
   @override

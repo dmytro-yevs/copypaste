@@ -446,6 +446,8 @@
   "settingsRestoreAction": "Wiederherstellen",
   "settingsRestoreDialogTitle": "Lokalen Verlauf ersetzen?",
   "settingsRestoreDialogMessage": "Das Backup ersetzt den Verlauf auf diesem Gerät. Einstellungen bleiben erhalten.",
+  "settingsClearHistoryTitle": "Verlauf löschen",
+  "settingsClearHistoryDescription": "Alle nicht angehefteten Einträge löschen.",
   "settingsRestoreFailed": "Das Backup konnte nicht wiederhergestellt werden.",
   "settingsSyncSwitchTitle": "Sync",
   "settingsSyncSwitchDescription": "Verlauf mit gekoppelten Geräten synchronisieren.",
