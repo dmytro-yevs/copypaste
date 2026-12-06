@@ -3,9 +3,11 @@
 //! The host asks for a decision, ingests the plan's content and metadata with
 //! its effects (the core writes them in the storing transaction), then calls
 //! [`Runtime::finish_capture`]. Transforms run here because the core never
-//! links them. Rules never run for history adds, imports, restores, module
-//! captures or CopyPaste's own clipboard writes, which never come here. Logs
-//! carry rule ids and error codes, never content.
+//! links them. Clips imported from another manager are captures that happened
+//! there, so rules run on them too. Rules never run for history adds, imports
+//! of CopyPaste's own export, restores, module captures or CopyPaste's own
+//! clipboard writes, which never come here. Logs carry rule ids and error
+//! codes, never content.
 
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -136,6 +138,50 @@ impl Runtime {
     /// Evaluates this device's content rules on a capture before it is
     /// stored. A skip is logged here; the caller stores nothing.
     pub fn evaluate_capture(&self, subject: &CaptureSubject<'_>) -> CaptureDecision {
+        self.evaluate_rules(subject, |rule_id, clear_after_secs| {
+            self.record_skip(subject, rule_id);
+            // The skipped copy is still on the clipboard: a pending restore
+            // must not overwrite it, only the rule's own clear may.
+            match clear_after_secs {
+                Some(seconds) => {
+                    self.schedule_clipboard_clear(i64::from(seconds).saturating_mul(1000));
+                }
+                None => self.note_clipboard_changed(),
+            }
+        })
+    }
+
+    /// The rules' decision on a clip imported from another manager. Nothing
+    /// is on the clipboard, so a skip touches neither it nor the skip log.
+    pub(crate) fn evaluate_import(
+        &self,
+        subject: &copypaste_core::transfer::ImportSubject<'_>,
+    ) -> copypaste_core::transfer::RuleDecision {
+        let capture = CaptureSubject {
+            text: subject.text,
+            content_type: subject.content_type,
+            byte_len: subject.byte_len,
+            source_app: subject.app_id,
+            source_app_name: subject.app_name,
+            privacy: subject.privacy,
+            created_at: subject.created_at,
+            formatted: false,
+        };
+        match self.evaluate_rules(&capture, |_, _| {}) {
+            CaptureDecision::Skip => copypaste_core::transfer::RuleDecision::Skip,
+            CaptureDecision::Store(plan) => copypaste_core::transfer::RuleDecision::Store {
+                text: plan.text,
+                secret: plan.secret,
+                effects: plan.effects,
+            },
+        }
+    }
+
+    fn evaluate_rules(
+        &self,
+        subject: &CaptureSubject<'_>,
+        on_skip: impl FnOnce(&str, Option<u32>),
+    ) -> CaptureDecision {
         let rules = match self.store.content_rules() {
             Ok(rules) => rules,
             Err(error) => {
@@ -170,15 +216,7 @@ impl Runtime {
             EvaluationContext::Capture,
         );
         if let Some(skip) = &outcome.dont_save {
-            self.record_skip(subject, &skip.rule_id);
-            // The skipped copy is still on the clipboard: a pending restore
-            // must not overwrite it, only the rule's own clear may.
-            match skip.clear_clipboard_after_secs {
-                Some(seconds) => {
-                    self.schedule_clipboard_clear(i64::from(seconds).saturating_mul(1000));
-                }
-                None => self.note_clipboard_changed(),
-            }
+            on_skip(&skip.rule_id, skip.clear_clipboard_after_secs);
             return CaptureDecision::Skip;
         }
         let mut plan = CapturePlan {

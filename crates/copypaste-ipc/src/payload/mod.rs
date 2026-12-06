@@ -306,6 +306,13 @@ pub struct ImportData {
     /// Items larger than the user's configured per-item size limit.
     #[serde(default)]
     pub skipped_too_large: u32,
+    /// Items a content rule said not to save.
+    #[serde(default)]
+    pub skipped_by_rule: u32,
+    /// Items another manager's store kept in a form that cannot be read: a
+    /// damaged row, an unsupported format or a file that no longer exists.
+    #[serde(default)]
+    pub skipped_unreadable: u32,
     /// Items that landed but whose pinned state could not be written.
     ///
     /// Reported rather than logged: an import that answered success with a pin

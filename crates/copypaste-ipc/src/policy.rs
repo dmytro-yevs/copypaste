@@ -107,7 +107,7 @@ impl MethodPolicy {
             interactive: op.interactive(),
             blocking_weight: op.blocking_weight(),
             long_running: op.is_long_running(),
-            streams_progress: false,
+            streams_progress: op.streams_progress(),
         }
     }
 
@@ -148,6 +148,7 @@ impl Method {
             Self::Transforms { op } => P::feature(op),
             Self::Rules { op } => P::feature(op),
             Self::Storage { op } => P::feature(op),
+            Self::ImportSources { op } => P::feature(op),
 
             // `Status` is how a client, and the next daemon deciding whether
             // this socket is stale, learns the daemon's state (manifest 04

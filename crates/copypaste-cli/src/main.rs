@@ -156,7 +156,19 @@ async fn run(cli: Cli) -> Result<(), CliError> {
             }
         }
         Command::Export { limit, .. } => Method::Export { limit: *limit },
-        Command::Import { file } => Method::Import {
+        Command::Import {
+            from: Some(source),
+            path,
+            ..
+        } => Method::ImportSources {
+            op: copypaste_ipc::import_sources::ImportSourceOp::Run {
+                source: *source,
+                path: path
+                    .as_ref()
+                    .map(|path| path.to_string_lossy().into_owned()),
+            },
+        },
+        Command::Import { file, .. } => Method::Import {
             items: read_export(file.as_deref())?.items,
         },
         Command::Backup {
@@ -575,6 +587,23 @@ mod tests {
             }
             other => panic!("{other:?}"),
         }
+    }
+
+    #[test]
+    fn import_reads_another_manager_only_when_named() {
+        use copypaste_ipc::import_sources::ImportSource;
+        let Command::Import {
+            file: None,
+            from: Some(ImportSource::Copyq),
+            path: Some(path),
+        } = parse(&["copypaste", "import", "--from", "CopyQ", "--path", "tabs"]).command
+        else {
+            panic!("expected an import from CopyQ");
+        };
+        assert_eq!(path, PathBuf::from("tabs"));
+        assert!(Cli::try_parse_from(["copypaste", "import", "--path", "tabs"]).is_err());
+        assert!(Cli::try_parse_from(["copypaste", "import", "x.json", "--from", "maccy"]).is_err());
+        assert!(Cli::try_parse_from(["copypaste", "import", "--from", "clipy"]).is_err());
     }
 
     #[test]

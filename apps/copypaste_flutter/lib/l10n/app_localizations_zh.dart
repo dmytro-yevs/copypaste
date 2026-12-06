@@ -1488,6 +1488,72 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsRestoreFailed => '无法恢复备份。';
 
   @override
+  String get settingsImportHistoryTitle => '导入历史记录';
+
+  @override
+  String get settingsImportHistoryDescription => '从其他剪贴板应用或导出文件添加剪贴项。';
+
+  @override
+  String get settingsImportHistoryAndroidDescription =>
+      '从 CopyPaste 文本导出文件添加剪贴项。';
+
+  @override
+  String get settingsImportAction => '导入';
+
+  @override
+  String get historyImportChooseFile => '选择文件…';
+
+  @override
+  String get historyImportNoSources => '未找到其他剪贴板应用';
+
+  @override
+  String get historyImportReading => '正在读取剪贴项…';
+
+  @override
+  String historyImportClipCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString 个剪贴项',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyImportNothing => '没有可导入的剪贴项';
+
+  @override
+  String historyImportProgress(int processed, int total) {
+    final intl.NumberFormat processedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String processedString = processedNumberFormat.format(processed);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$processedString / $totalString';
+  }
+
+  @override
+  String get historyImportFailed => '无法导入历史记录';
+
+  @override
+  String get historyImportNotFound => '未找到该剪贴板历史记录。';
+
+  @override
+  String get historyImportUnsupported => 'CopyPaste 无法导入此文件。';
+
+  @override
+  String get historyImportPermission => '请允许 CopyPaste 读取其他应用的数据，然后重试。';
+
+  @override
+  String get historyImportFileType => '剪贴板历史记录';
+
+  @override
   String get settingsPortableBackupTitle => '便携备份';
 
   @override
@@ -4028,6 +4094,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsRestoreDoneTitle => '历史记录已恢复';
 
   @override
+  String get historyImportDoneTitle => '历史记录已导入';
+
+  @override
+  String get historyImportCancelledTitle => '导入已停止';
+
+  @override
+  String get historyImportCancelledMessage => '已添加的剪贴项会保留在历史记录中。';
+
+  @override
   String settingsExportedTextClips(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4043,6 +4118,48 @@ class AppLocalizationsZh extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count 个无法读取',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportImportedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '已导入 $countString 个剪贴项',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedDuplicates(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '跳过 $countString 个重复项',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '跳过 $countString 个',
     );
     return '$_temp0';
   }

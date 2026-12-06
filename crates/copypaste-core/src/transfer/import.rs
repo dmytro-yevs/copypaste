@@ -12,7 +12,7 @@ pub const MAX_IMPORT_ITEMS: usize = 10_000;
 /// Imported timestamps beyond this are untrusted metadata, not a future event.
 /// Keeping one would make a version that P2P and cloud correctly refuse become
 /// permanently local-only.
-const MAX_IMPORT_FUTURE_SKEW_MS: i64 = 24 * 60 * 60 * 1000;
+pub(super) const MAX_IMPORT_FUTURE_SKEW_MS: i64 = 24 * 60 * 60 * 1000;
 
 /// Wire counts stay independent of durable duplicate and pin mutations.
 #[derive(Debug)]
@@ -39,6 +39,9 @@ pub enum ImportError {
     Crypto(#[from] CryptoError),
     #[error("the items could not be stored")]
     Storage(#[from] StoreError),
+    /// Another manager's store could not be opened or read further.
+    #[error(transparent)]
+    Source(super::sources::SourceError),
     /// Some accepted rows changed before a later fatal failure.
     ///
     /// Callers must still report the failure, but they also need this progress
@@ -114,6 +117,8 @@ pub fn import_with_current_retention_outcome(
         skipped_duplicate: 0,
         skipped_empty: 0,
         skipped_too_large: 0,
+        skipped_by_rule: 0,
+        skipped_unreadable: 0,
         pins_failed: 0,
     };
     let mut pin: Vec<(String, i64)> = Vec::new();
@@ -913,6 +918,8 @@ mod tests {
                     skipped_duplicate: 0,
                     skipped_empty: 0,
                     skipped_too_large: 0,
+                    skipped_by_rule: 0,
+                    skipped_unreadable: 0,
                     pins_failed: 0,
                 },
                 oldest_inserted_at: 1,

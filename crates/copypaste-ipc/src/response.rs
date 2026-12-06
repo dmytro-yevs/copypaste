@@ -513,6 +513,8 @@ pub enum ResponseData {
     StorageFootprint(crate::storage::StorageFootprint),
     UpgradeBackups(Vec<crate::storage::UpgradeBackupInfo>),
     BackupSchedule(crate::backup::BackupScheduleState),
+    ImportSources(Vec<crate::import_sources::DetectedImportSource>),
+    ImportPreview(crate::import_sources::ImportPreview),
     Empty {},
 }
 

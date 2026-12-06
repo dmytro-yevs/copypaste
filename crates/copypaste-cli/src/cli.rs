@@ -8,6 +8,7 @@
 #[cfg(any(windows, test))]
 use clap::error::ErrorKind;
 use clap::{Parser, Subcommand};
+use copypaste_ipc::import_sources::ImportSource;
 use copypaste_ipc::{ConfigPatch, DEFAULT_LIST_PAGE, DEFAULT_SEARCH_PAGE};
 use std::path::PathBuf;
 
@@ -227,10 +228,20 @@ pub(crate) enum Command {
         limit: u32,
     },
 
-    /// Read a file written by `copypaste export` back into history.
+    /// Read a file written by `copypaste export` back into history, or import
+    /// the history another clipboard manager keeps on this device.
     Import {
         /// The file to read. Read from stdin when omitted.
+        #[arg(conflicts_with = "from")]
         file: Option<PathBuf>,
+        /// The clipboard manager to import from: maccy, alfred, ditto, copyq
+        /// or ecopaste. Its store is read, never changed.
+        #[arg(long, value_parser = parse_import_source)]
+        from: Option<ImportSource>,
+        /// That manager's store, when it is not in its usual place: a database
+        /// file, or for CopyQ a tab file or its folder.
+        #[arg(long, requires = "from")]
+        path: Option<PathBuf>,
     },
 
     /// Copy the encrypted database to a file.
@@ -453,6 +464,13 @@ pub(crate) enum PairAction {
     Cancel,
 }
 
+fn parse_import_source(value: &str) -> Result<ImportSource, String> {
+    ImportSource::from_id(&value.to_ascii_lowercase()).ok_or_else(|| {
+        let known: Vec<_> = ImportSource::ALL.iter().map(|source| source.id()).collect();
+        format!("expected one of: {}", known.join(", "))
+    })
+}
+
 /// Turn the `config set` flags into a patch. Absent flags are absent fields, so
 /// setting one setting leaves the rest alone.
 pub(crate) fn config_patch(action: &ConfigAction) -> ConfigPatch {
@@ -512,6 +530,7 @@ pub(crate) fn config_patch(action: &ConfigAction) -> ConfigPatch {
         port_mapping: None,
         log_level: None,
         secret_unlock: None,
+        app_lock: None,
     }
 }
 
@@ -698,6 +717,7 @@ mod tests {
                 port_mapping: None,
                 log_level: None,
                 secret_unlock: None,
+                app_lock: None,
             }
         );
     }

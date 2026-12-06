@@ -84,6 +84,7 @@ fn wire_name(method: &Method) -> &'static str {
         Method::Transforms { .. } => "transforms",
         Method::Rules { .. } => "rules",
         Method::Storage { .. } => "storage",
+        Method::ImportSources { .. } => "import_sources",
         Method::Shutdown => "shutdown",
     }
 }
@@ -185,6 +186,7 @@ fn catalog() -> Vec<Value> {
         json!({"method":"transforms","params":{"op":{"op":"run","source":{"kind":"clip","id":"item"},"steps_or_pipeline":{"kind":"pipeline","id":"p"},"action":"copy","bypass_default":false}}}),
         json!({"method":"rules","params":{"op":{"op":"apply","preview_token":"t","request_id":"r"}}}),
         json!({"method":"storage","params":{"op":{"op":"footprint"}}}),
+        json!({"method":"import_sources","params":{"op":{"op":"run","source":"maccy","path":null}}}),
         json!({"method":"shutdown"}),
     ]
 }
@@ -203,7 +205,7 @@ fn every_ipc_method_has_one_executable_wire_contract() {
     }
     assert_eq!(
         names.len(),
-        80,
+        81,
         "a Method has no wire fixture, or this count was not bumped with it"
     );
 }
@@ -307,6 +309,7 @@ fn caller(method: &Method) -> Caller {
         Method::Transforms { .. } => Anyone,
         Method::Rules { .. } => Anyone,
         Method::Storage { .. } => PerOperation,
+        Method::ImportSources { .. } => Anyone,
         Method::Shutdown => Anyone,
     }
 }
@@ -329,7 +332,7 @@ fn every_method_has_its_reviewed_privilege() {
             "{method:?}"
         );
     }
-    assert_eq!(names.len(), 80, "every Method has a sample above");
+    assert_eq!(names.len(), 81, "every Method has a sample above");
 }
 
 #[test]
@@ -424,7 +427,7 @@ fn per_operation_privilege_is_reviewed() {
 /// serde round trip, and the gates the daemon delegates to answer per op.
 #[test]
 fn every_feature_operation_round_trips_and_answers_its_gates() {
-    use copypaste_ipc::{clips, paste_queue, rules, storage, transforms};
+    use copypaste_ipc::{clips, import_sources, paste_queue, rules, storage, transforms};
     let text = || "text".to_string();
     let id = || "id".to_string();
     let clip_ops = vec![
@@ -514,6 +517,20 @@ fn every_feature_operation_round_trips_and_answers_its_gates() {
                 storage::StorageOp::UpgradeBackups,
             ]
             .map(|op| Method::Storage { op }),
+        )
+        .chain(
+            [
+                import_sources::ImportSourceOp::Detect,
+                import_sources::ImportSourceOp::Preview {
+                    source: None,
+                    path: Some("store".into()),
+                },
+                import_sources::ImportSourceOp::Run {
+                    source: import_sources::ImportSource::Copyq,
+                    path: None,
+                },
+            ]
+            .map(|op| Method::ImportSources { op }),
         )
         .collect();
     assert_eq!(

@@ -9,6 +9,7 @@ mod clips;
 mod cloud_files;
 mod delivery;
 mod file_storage;
+mod import_sources;
 mod module_services;
 mod paste_queue;
 mod rules;

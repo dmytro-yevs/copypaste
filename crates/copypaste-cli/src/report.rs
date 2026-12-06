@@ -256,10 +256,27 @@ fn skip_reasons(result: &ImportData) -> String {
         ));
     }
 
+    if result.skipped_by_rule > 0 {
+        reasons.push(format!(
+            "{} {} by a content rule",
+            result.skipped_by_rule,
+            plural(u64::from(result.skipped_by_rule), "item", "items")
+        ));
+    }
+    if result.skipped_unreadable > 0 {
+        reasons.push(format!(
+            "{} unreadable {}",
+            result.skipped_unreadable,
+            plural(u64::from(result.skipped_unreadable), "item", "items")
+        ));
+    }
+
     let classified = result
         .skipped_duplicate
         .saturating_add(result.skipped_empty)
-        .saturating_add(result.skipped_too_large);
+        .saturating_add(result.skipped_too_large)
+        .saturating_add(result.skipped_by_rule)
+        .saturating_add(result.skipped_unreadable);
     let unclassified = result.skipped.saturating_sub(classified);
     if unclassified > 0 {
         reasons.push(format!(
@@ -315,6 +332,8 @@ mod tests {
             skipped_duplicate,
             skipped_empty,
             skipped_too_large,
+            skipped_by_rule: 0,
+            skipped_unreadable: 0,
             pins_failed: 0,
         }
     }
@@ -363,6 +382,8 @@ mod tests {
             skipped_duplicate: 0,
             skipped_empty: 0,
             skipped_too_large: 0,
+            skipped_by_rule: 0,
+            skipped_unreadable: 0,
             pins_failed: 0,
         };
         assert_eq!(

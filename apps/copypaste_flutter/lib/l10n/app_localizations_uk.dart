@@ -1658,6 +1658,79 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsRestoreFailed => 'Не вдалося відновити резервну копію.';
 
   @override
+  String get settingsImportHistoryTitle => 'Імпорт історії';
+
+  @override
+  String get settingsImportHistoryDescription =>
+      'Додати кліпи з іншого менеджера буфера обміну або експорту.';
+
+  @override
+  String get settingsImportHistoryAndroidDescription =>
+      'Додати кліпи з текстового експорту CopyPaste.';
+
+  @override
+  String get settingsImportAction => 'Імпортувати';
+
+  @override
+  String get historyImportChooseFile => 'Вибрати файл…';
+
+  @override
+  String get historyImportNoSources =>
+      'Інших менеджерів буфера обміну не знайдено';
+
+  @override
+  String get historyImportReading => 'Читання кліпів…';
+
+  @override
+  String historyImportClipCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString кліпу',
+      many: '$countString кліпів',
+      few: '$countString кліпи',
+      one: '$countString кліп',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyImportNothing => 'Немає кліпів для імпорту';
+
+  @override
+  String historyImportProgress(int processed, int total) {
+    final intl.NumberFormat processedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String processedString = processedNumberFormat.format(processed);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$processedString з $totalString';
+  }
+
+  @override
+  String get historyImportFailed => 'Не вдалося імпортувати історію';
+
+  @override
+  String get historyImportNotFound => 'Цю історію буфера обміну не знайдено.';
+
+  @override
+  String get historyImportUnsupported =>
+      'CopyPaste не може імпортувати цей файл.';
+
+  @override
+  String get historyImportPermission =>
+      'Дозвольте CopyPaste читати дані інших програм і спробуйте ще раз.';
+
+  @override
+  String get historyImportFileType => 'Історія буфера обміну';
+
+  @override
   String get settingsPortableBackupTitle => 'Переносна резервна копія';
 
   @override
@@ -4449,6 +4522,16 @@ class AppLocalizationsUk extends AppLocalizations {
   String get settingsRestoreDoneTitle => 'Історію відновлено';
 
   @override
+  String get historyImportDoneTitle => 'Історію імпортовано';
+
+  @override
+  String get historyImportCancelledTitle => 'Імпорт зупинено';
+
+  @override
+  String get historyImportCancelledMessage =>
+      'Уже додані кліпи залишаться в історії.';
+
+  @override
   String settingsExportedTextClips(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4467,6 +4550,57 @@ class AppLocalizationsUk extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count не вдалося прочитати',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportImportedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Імпортовано $countString кліпу',
+      many: 'Імпортовано $countString кліпів',
+      few: 'Імпортовано $countString кліпи',
+      one: 'Імпортовано $countString кліп',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedDuplicates(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'пропущено $countString дубліката',
+      many: 'пропущено $countString дублікатів',
+      few: 'пропущено $countString дублікати',
+      one: 'пропущено $countString дублікат',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'пропущено $countString',
+      many: 'пропущено $countString',
+      few: 'пропущено $countString',
+      one: 'пропущено $countString',
     );
     return '$_temp0';
   }

@@ -161,20 +161,71 @@ pub(crate) fn ingest_into_batched(
         privacy,
         ..Default::default()
     });
+    ingest_text_batched(
+        batch,
+        keyring,
+        content,
+        content_type,
+        created_at,
+        (None, None),
+        metadata.as_ref(),
+        None,
+    )
+}
+
+/// [`ingest_into_batched`] with the clip's source app `(id, name)`, metadata
+/// and the effects of the content rules that ran on it.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn ingest_text_batched(
+    batch: &RetentionBatch<'_>,
+    keyring: &Keyring,
+    content: &str,
+    content_type: &str,
+    created_at: i64,
+    app: (Option<&str>, Option<&str>),
+    payload_metadata: Option<&crate::PayloadMetadata>,
+    effects: Option<&CaptureEffects>,
+) -> Result<(Ingested, bool), IngestError> {
     ingest_text(
         batch.store(),
         keyring,
         content,
         content_type,
         created_at,
-        None,
-        None,
-        metadata.as_ref(),
+        app.0,
+        app.1,
+        payload_metadata,
         batch.settings(),
         Sweep::Deferred,
-        None,
+        effects,
         None,
         DuplicatePayload::Omit,
+    )
+}
+
+/// [`ingest_binary_with_rules`] for one item of a retention batch.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn ingest_binary_batched(
+    batch: &RetentionBatch<'_>,
+    keyring: &Keyring,
+    bytes: &[u8],
+    content_type: &str,
+    created_at: i64,
+    app: (Option<&str>, Option<&str>),
+    payload_metadata: Option<&crate::PayloadMetadata>,
+    effects: Option<&CaptureEffects>,
+) -> Result<(Ingested, bool), IngestError> {
+    ingest_binary(
+        batch.store(),
+        keyring,
+        bytes,
+        content_type,
+        created_at,
+        app,
+        payload_metadata,
+        batch.settings(),
+        effects,
+        None,
     )
 }
 
@@ -543,6 +594,35 @@ pub fn ingest_binary_with_rules(
     effects: Option<&CaptureEffects>,
     extras: Option<&[crate::Representation]>,
 ) -> Result<Ingested, IngestError> {
+    let (ingested, _) = ingest_binary(
+        store,
+        keyring,
+        bytes,
+        content_type,
+        created_at,
+        (app_bundle_id, app_name),
+        payload_metadata,
+        settings,
+        effects,
+        extras,
+    )?;
+    enforce_retention(store, settings);
+    Ok(ingested)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn ingest_binary(
+    store: &Store,
+    keyring: &Keyring,
+    bytes: &[u8],
+    content_type: &str,
+    created_at: i64,
+    (app_bundle_id, app_name): (Option<&str>, Option<&str>),
+    payload_metadata: Option<&crate::PayloadMetadata>,
+    settings: &copypaste_ipc::ConfigData,
+    effects: Option<&CaptureEffects>,
+    extras: Option<&[crate::Representation]>,
+) -> Result<(Ingested, bool), IngestError> {
     if bytes.is_empty() {
         return Err(IngestError::Empty);
     }
@@ -576,7 +656,7 @@ pub fn ingest_binary_with_rules(
         payload_metadata,
     };
     // A duplicate is promoted without sealing a second copy of the payload.
-    let (ingested, _) = store.insert_or_bump_late_sealed(
+    let (ingested, changed) = store.insert_or_bump_late_sealed(
         item,
         None,
         || -> Result<_, IngestError> {
@@ -589,10 +669,7 @@ pub fn ingest_binary_with_rules(
         seal_extras.as_ref().map(|seal| seal as _),
         DuplicatePayload::Omit,
     )?;
-
-    enforce_retention(store, settings);
-
-    Ok(ingested.into())
+    Ok((ingested.into(), changed))
 }
 
 /// Seals a capture's extras for whichever row keeps them.

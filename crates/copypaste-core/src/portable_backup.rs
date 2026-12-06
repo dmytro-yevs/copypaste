@@ -8,7 +8,8 @@
 //! sync metadata followed by its plaintext payload, then an empty frame.
 //! Restoring merges each record exactly as a peer's version is merged, so
 //! restoring twice, or onto a device that already has some of it, adds only
-//! what is missing. File bodies are not carried; their offers are.
+//! what is missing. File bodies and a clip's extra formats are not carried;
+//! file offers and each clip's main form are.
 
 use std::io::{self, Read, Write};
 use std::ops::ControlFlow;
@@ -339,6 +340,7 @@ fn write_record(
         pin_order: row.pin_order,
         pin_updated_at: row.pin_updated_at,
         item_id: row.id,
+        representations: Vec::new(),
     };
     let header = serde_json::to_vec(&item).map_err(|_| HistoryError::Backup)?;
     frame(out, &header).map_err(write_error)?;
@@ -509,6 +511,7 @@ impl Batch {
                 origin_device_id: &item.origin_device_id,
                 app_bundle_id: item.source_app_bundle_id.as_deref(),
                 app_name: item.source_app_name.as_deref(),
+                representations: &[],
             });
             pins.push(P2pPin {
                 pinned: item.pinned,

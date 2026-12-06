@@ -1531,6 +1531,74 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRestoreFailed => '백업을 복원할 수 없습니다.';
 
   @override
+  String get settingsImportHistoryTitle => '기록 가져오기';
+
+  @override
+  String get settingsImportHistoryDescription =>
+      '다른 클립보드 앱이나 내보낸 파일에서 클립을 추가합니다.';
+
+  @override
+  String get settingsImportHistoryAndroidDescription =>
+      'CopyPaste 텍스트 내보내기 파일에서 클립을 추가합니다.';
+
+  @override
+  String get settingsImportAction => '가져오기';
+
+  @override
+  String get historyImportChooseFile => '파일 선택…';
+
+  @override
+  String get historyImportNoSources => '다른 클립보드 앱을 찾지 못했습니다';
+
+  @override
+  String get historyImportReading => '클립을 읽는 중…';
+
+  @override
+  String historyImportClipCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '클립 $countString개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyImportNothing => '가져올 클립이 없습니다';
+
+  @override
+  String historyImportProgress(int processed, int total) {
+    final intl.NumberFormat processedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String processedString = processedNumberFormat.format(processed);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$processedString / $totalString';
+  }
+
+  @override
+  String get historyImportFailed => '기록을 가져올 수 없습니다';
+
+  @override
+  String get historyImportNotFound => '해당 클립보드 기록을 찾을 수 없습니다.';
+
+  @override
+  String get historyImportUnsupported => 'CopyPaste에서 이 파일을 가져올 수 없습니다.';
+
+  @override
+  String get historyImportPermission =>
+      'CopyPaste가 다른 앱의 데이터를 읽도록 허용한 다음 다시 시도하세요.';
+
+  @override
+  String get historyImportFileType => '클립보드 기록';
+
+  @override
   String get settingsPortableBackupTitle => '휴대용 백업';
 
   @override
@@ -4125,6 +4193,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRestoreDoneTitle => '기록을 복원했습니다';
 
   @override
+  String get historyImportDoneTitle => '기록을 가져왔습니다';
+
+  @override
+  String get historyImportCancelledTitle => '가져오기를 중지했습니다';
+
+  @override
+  String get historyImportCancelledMessage => '이미 추가된 클립은 기록에 남습니다.';
+
+  @override
   String settingsExportedTextClips(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4140,6 +4217,48 @@ class AppLocalizationsKo extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count개는 읽을 수 없었습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportImportedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '클립 $countString개를 가져왔습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedDuplicates(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '중복 $countString개 건너뜀',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString개 건너뜀',
     );
     return '$_temp0';
   }
