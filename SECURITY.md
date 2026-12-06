@@ -28,7 +28,18 @@ passphrase. Whoever operates or can read the Supabase project still sees:
 - the content type of a deleted clip;
 - device ids and key epochs in the device-group and space-key tables, and the
   sizes and times of encrypted roster rows, key envelopes and file objects;
+- which Argon2id parameter set stretches the sync passphrase, and a check value
+  derived from the key;
 - connection metadata such as IP addresses and request times.
+
+The sync passphrase is what stands between the project and the content: the
+check value, rows of the first key epoch and passphrase envelopes each let a
+guess be tested offline. A new account or a new passphrase is stretched with
+Argon2id at 64 MiB and three passes; accounts from earlier versions keep 19 MiB
+and two passes until their passphrase changes. A new passphrase must not be the
+account password, which the account service receives, or a common or simple
+password. A device whose key is older than the newest epoch in the account
+uploads nothing until it has the current key.
 
 Item ids of images, files and organization records are derived from content or
 from other ids. Equal images or files copied on two devices therefore share an

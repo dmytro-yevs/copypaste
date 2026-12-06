@@ -5,8 +5,16 @@ Install it from **Settings → Modules**, enter your Supabase project URL and
 publishable key, then sign in and set a sync passphrase. Use the same account
 and passphrase on every device.
 
-Your passphrase stays on the device. Disabling the module stops synchronization;
+Your passphrase stays on the device. Choose a long one, such as four or more
+random words, that differs from the account password; a weak or common
+passphrase is refused. A wrong passphrase is reported at sign-in. When you
+remove a device, set a new passphrase and sign other devices out: the removed
+device knows the old passphrase. Disabling the module stops synchronization;
 removing it clears its account data but keeps local clipboard history.
+
+Apply every migration in `supabase/migrations` to your project. Without the
+sync key descriptor table, accounts keep the older, cheaper key stretching and
+a wrong passphrase is not detected.
 
 With **File storage → Keep a copy** in Settings, files you copy (up to 64 MiB)
 are also uploaded encrypted, so your other devices can download them while this
@@ -25,6 +33,9 @@ name, bundle id and icon. Your project can still see:
 - the content type of a deleted clip;
 - device ids and key epochs used to share the sync key between your devices,
   and the sizes and times of encrypted file objects;
+- which key-stretching settings your passphrase uses, and a check value that
+  lets someone test a guess at the passphrase, at a cost of 64 MiB of memory
+  per guess for accounts set up with this version;
 - network details such as IP addresses and request times.
 
 Ids of images, files, tags, pins and notes are derived from their content or
