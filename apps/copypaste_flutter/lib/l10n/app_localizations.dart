@@ -2806,16 +2806,34 @@ abstract class AppLocalizations {
   /// **'local network discovery'**
   String get settingsLanVisibilityKeywords;
 
+  /// Heading of the Sync settings group that lists the ways to sync devices that are on different networks.
+  ///
+  /// In en, this message translates to:
+  /// **'Away from home'**
+  String get settingsAwayTitle;
+
+  /// Line under the 'Away from home' heading: the rows below are alternative ways to sync across networks.
+  ///
+  /// In en, this message translates to:
+  /// **'Ways to sync when devices are on different networks.'**
+  String get settingsAwayDescription;
+
+  /// Space-separated search keywords that find the 'Away from home' group. Translate each word and keep the English words too.
+  ///
+  /// In en, this message translates to:
+  /// **'away internet remote network relay cloud router'**
+  String get settingsAwayKeywords;
+
   /// Title of the setting that holds the sync relay server address.
   ///
   /// In en, this message translates to:
-  /// **'Relay server'**
+  /// **'Your own relay'**
   String get settingsRelayTitle;
 
   /// Explains the relay server setting: devices sync across networks through a self-hosted relay.
   ///
   /// In en, this message translates to:
-  /// **'Sync across networks through your own relay. Empty means off.'**
+  /// **'A small server you run. Paste its address or link.'**
   String get settingsRelayDescription;
 
   /// Space-separated search keywords that find the relay setting. Translate each word and keep the English words too.
@@ -2853,6 +2871,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Can\'t reach the relay.'**
   String get settingsRelayUnreachable;
+
+  /// Button that opens a test connection to the relay address in the field.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get settingsRelayTest;
+
+  /// Tooltip and accessible name of the button that scans a relay QR code with the camera.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get settingsRelayScan;
+
+  /// Shown while the test connection to the relay runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing the relay…'**
+  String get settingsRelayTesting;
+
+  /// Result of a successful test connection to the relay.
+  ///
+  /// In en, this message translates to:
+  /// **'The relay works.'**
+  String get settingsRelayWorks;
+
+  /// Shown when the entered relay address is not a relay address or relay link. Keep 'wss://' as is.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a wss:// address or a relay link.'**
+  String get settingsRelayInvalid;
+
+  /// Shown when a ws:// address points outside the local network; the app requires an encrypted wss:// address there. Keep 'wss://' as is.
+  ///
+  /// In en, this message translates to:
+  /// **'Use wss:// for a relay outside your network.'**
+  String get settingsRelayInsecure;
+
+  /// Shown when a scanned QR code is not a relay link.
+  ///
+  /// In en, this message translates to:
+  /// **'That QR code isn\'t a relay link.'**
+  String get settingsRelayScanInvalid;
+
+  /// Shown when the camera QR scanner cannot open.
+  ///
+  /// In en, this message translates to:
+  /// **'The scanner can\'t open. Paste the address instead.'**
+  String get settingsRelayScanUnavailable;
+
+  /// Title of a notice: a paired device already uses a relay and this device has none.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other device uses a relay'**
+  String get settingsRelayOfferTitle;
+
+  /// Title of a notice shown after the user opened or scanned a relay link.
+  ///
+  /// In en, this message translates to:
+  /// **'Relay found'**
+  String get settingsRelayLinkTitle;
+
+  /// Asks whether to use the relay at the given host on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {host} for sync on this device?'**
+  String settingsRelayProposalMessage(String host);
+
+  /// Button that saves the proposed relay address on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Use relay'**
+  String get settingsRelayProposalUse;
+
+  /// Title of the row that points to the optional cloud sync module.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud module'**
+  String get settingsCloudModuleTitle;
+
+  /// Explains the cloud module: it syncs through the user's own Supabase project and works when devices are not online together.
+  ///
+  /// In en, this message translates to:
+  /// **'Syncs via your Supabase, even when devices are offline.'**
+  String get settingsCloudModuleDescription;
+
+  /// Space-separated search keywords that find the cloud module row. Translate each word and keep the English words too.
+  ///
+  /// In en, this message translates to:
+  /// **'cloud supabase module internet offline'**
+  String get settingsCloudModuleKeywords;
+
+  /// Button that opens the Modules settings, where the cloud module is installed and set up.
+  ///
+  /// In en, this message translates to:
+  /// **'Open modules'**
+  String get settingsCloudModuleOpen;
 
   /// Title of the switch that lets direct sync request a UPnP port mapping from the router.
   ///

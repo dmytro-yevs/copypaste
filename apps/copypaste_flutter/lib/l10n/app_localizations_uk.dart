@@ -1647,11 +1647,22 @@ class AppLocalizationsUk extends AppLocalizations {
       'локальна мережа виявлення local network discovery';
 
   @override
-  String get settingsRelayTitle => 'Сервер-ретранслятор';
+  String get settingsAwayTitle => 'Поза домом';
+
+  @override
+  String get settingsAwayDescription =>
+      'Як синхронізувати пристрої в різних мережах.';
+
+  @override
+  String get settingsAwayKeywords =>
+      'поза домом інтернет віддалено мережа ретранслятор хмара роутер away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => 'Власний ретранслятор';
 
   @override
   String get settingsRelayDescription =>
-      'Синхронізація між мережами через власний ретранслятор. Порожнє поле вимикає.';
+      'Ваш невеликий сервер. Вставте його адресу чи посилання.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1673,6 +1684,63 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get settingsRelayUnreachable =>
       'Не вдається з\'єднатися з ретранслятором.';
+
+  @override
+  String get settingsRelayTest => 'Перевірити';
+
+  @override
+  String get settingsRelayScan => 'Сканувати QR-код';
+
+  @override
+  String get settingsRelayTesting => 'Перевірка ретранслятора…';
+
+  @override
+  String get settingsRelayWorks => 'Ретранслятор працює.';
+
+  @override
+  String get settingsRelayInvalid =>
+      'Введіть адресу wss:// або посилання на ретранслятор.';
+
+  @override
+  String get settingsRelayInsecure =>
+      'Для ретранслятора поза вашою мережею потрібен wss://.';
+
+  @override
+  String get settingsRelayScanInvalid =>
+      'Цей QR-код не є посиланням на ретранслятор.';
+
+  @override
+  String get settingsRelayScanUnavailable =>
+      'Сканер не відкривається. Вставте адресу вручну.';
+
+  @override
+  String get settingsRelayOfferTitle =>
+      'Ваш інший пристрій використовує ретранслятор';
+
+  @override
+  String get settingsRelayLinkTitle => 'Знайдено ретранслятор';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return 'Використовувати $host для синхронізації на цьому пристрої?';
+  }
+
+  @override
+  String get settingsRelayProposalUse => 'Використовувати';
+
+  @override
+  String get settingsCloudModuleTitle => 'Хмарний модуль';
+
+  @override
+  String get settingsCloudModuleDescription =>
+      'Синхронізація через ваш Supabase, навіть коли пристрої офлайн.';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      'хмара supabase модуль інтернет офлайн cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => 'Відкрити модулі';
 
   @override
   String get settingsPortMappingTitle => 'Перенаправлення порту на роутері';

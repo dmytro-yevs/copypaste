@@ -1523,11 +1523,20 @@ class AppLocalizationsKo extends AppLocalizations {
       '로컬 네트워크 검색 local network discovery';
 
   @override
-  String get settingsRelayTitle => '릴레이 서버';
+  String get settingsAwayTitle => '외부에서';
 
   @override
-  String get settingsRelayDescription =>
-      '자체 릴레이를 통해 네트워크 간에 동기화합니다. 비워 두면 꺼집니다.';
+  String get settingsAwayDescription => '서로 다른 네트워크의 기기를 동기화하는 방법입니다.';
+
+  @override
+  String get settingsAwayKeywords =>
+      '외부 인터넷 원격 네트워크 릴레이 클라우드 라우터 away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => '내 릴레이';
+
+  @override
+  String get settingsRelayDescription => '직접 운영하는 작은 서버입니다. 주소나 링크를 붙여 넣으세요.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1547,6 +1556,58 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsRelayUnreachable => '릴레이에 연결할 수 없습니다.';
+
+  @override
+  String get settingsRelayTest => '테스트';
+
+  @override
+  String get settingsRelayScan => 'QR 코드 스캔';
+
+  @override
+  String get settingsRelayTesting => '릴레이 테스트 중…';
+
+  @override
+  String get settingsRelayWorks => '릴레이가 작동합니다.';
+
+  @override
+  String get settingsRelayInvalid => 'wss:// 주소나 릴레이 링크를 입력하세요.';
+
+  @override
+  String get settingsRelayInsecure => '네트워크 밖의 릴레이에는 wss://를 사용하세요.';
+
+  @override
+  String get settingsRelayScanInvalid => '이 QR 코드는 릴레이 링크가 아닙니다.';
+
+  @override
+  String get settingsRelayScanUnavailable => '스캐너를 열 수 없습니다. 주소를 붙여 넣으세요.';
+
+  @override
+  String get settingsRelayOfferTitle => '다른 기기가 릴레이를 사용 중입니다';
+
+  @override
+  String get settingsRelayLinkTitle => '릴레이를 찾았습니다';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return '이 기기의 동기화에 $host을(를) 사용할까요?';
+  }
+
+  @override
+  String get settingsRelayProposalUse => '릴레이 사용';
+
+  @override
+  String get settingsCloudModuleTitle => '클라우드 모듈';
+
+  @override
+  String get settingsCloudModuleDescription =>
+      '기기가 오프라인이어도 내 Supabase로 동기화합니다.';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      '클라우드 supabase 모듈 인터넷 오프라인 cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => '모듈 열기';
 
   @override
   String get settingsPortMappingTitle => '라우터 포트 매핑';

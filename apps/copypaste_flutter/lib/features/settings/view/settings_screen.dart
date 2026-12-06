@@ -136,7 +136,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   String? _highlightedTargetId;
-  bool _compactRouteOpen = false;
+
+  /// Compact section pages open over the list; one may open another.
+  int _compactRoutes = 0;
+  bool get _compactRouteOpen => _compactRoutes > 0;
 
   @override
   void dispose() {
@@ -190,6 +193,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           // rebuild it.
           _detailRevision.value++;
         },
+        onOpenModules: () => _openSection(SettingsSectionId.modules),
       ),
       NotificationsSettingsSection(keys: _keys, controller: widget.controller),
       DataSettingsSection(
@@ -494,8 +498,25 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
+  /// Shows [section] as its navigation entry would, over an open compact
+  /// page when there is one.
+  void _openSection(SettingsSectionId section) {
+    final target = SettingsSearchTarget(
+      id: 'section-${section.slug}',
+      section: section,
+      label: section.label,
+      description: section.description ?? '',
+      targetKey: _keys.section(section),
+    );
+    if (_compactRouteOpen) {
+      _openCompactSection(context, target);
+    } else {
+      _activateTarget(target);
+    }
+  }
+
   void _openCompactSection(BuildContext context, SettingsSearchTarget target) {
-    _compactRouteOpen = true;
+    _compactRoutes++;
     _activateTarget(target);
     final route = AppPageRoute<void>(
       disableAnimations: MediaQuery.disableAnimationsOf(context),
@@ -534,7 +555,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       route.completed.then<void>((_) {
         if (!mounted) return;
         setState(() {
-          _compactRouteOpen = false;
+          _compactRoutes--;
           // The closed page's relay field no longer shows the draft.
           _relayDraft = null;
         });

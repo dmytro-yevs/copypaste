@@ -1649,11 +1649,22 @@ class AppLocalizationsPl extends AppLocalizations {
       'sieć lokalna wykrywanie local network discovery';
 
   @override
-  String get settingsRelayTitle => 'Serwer przekaźnikowy';
+  String get settingsAwayTitle => 'Poza domem';
+
+  @override
+  String get settingsAwayDescription =>
+      'Jak synchronizować urządzenia w różnych sieciach.';
+
+  @override
+  String get settingsAwayKeywords =>
+      'poza domem internet zdalnie sieć przekaźnik chmura router away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => 'Własny przekaźnik';
 
   @override
   String get settingsRelayDescription =>
-      'Synchronizuj między sieciami przez własny przekaźnik. Puste pole wyłącza.';
+      'Mały serwer, który uruchamiasz. Wklej jego adres lub link.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1674,6 +1685,63 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get settingsRelayUnreachable =>
       'Nie można połączyć się z przekaźnikiem.';
+
+  @override
+  String get settingsRelayTest => 'Testuj';
+
+  @override
+  String get settingsRelayScan => 'Skanuj kod QR';
+
+  @override
+  String get settingsRelayTesting => 'Testowanie przekaźnika…';
+
+  @override
+  String get settingsRelayWorks => 'Przekaźnik działa.';
+
+  @override
+  String get settingsRelayInvalid =>
+      'Wpisz adres wss:// lub link do przekaźnika.';
+
+  @override
+  String get settingsRelayInsecure =>
+      'Dla przekaźnika poza Twoją siecią użyj wss://.';
+
+  @override
+  String get settingsRelayScanInvalid =>
+      'Ten kod QR nie jest linkiem do przekaźnika.';
+
+  @override
+  String get settingsRelayScanUnavailable =>
+      'Nie można otworzyć skanera. Wklej adres.';
+
+  @override
+  String get settingsRelayOfferTitle =>
+      'Twoje inne urządzenie używa przekaźnika';
+
+  @override
+  String get settingsRelayLinkTitle => 'Znaleziono przekaźnik';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return 'Używać $host do synchronizacji na tym urządzeniu?';
+  }
+
+  @override
+  String get settingsRelayProposalUse => 'Użyj przekaźnika';
+
+  @override
+  String get settingsCloudModuleTitle => 'Moduł chmury';
+
+  @override
+  String get settingsCloudModuleDescription =>
+      'Synchronizuje przez Twój Supabase, nawet gdy urządzenia są offline.';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      'chmura supabase moduł internet offline cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => 'Otwórz moduły';
 
   @override
   String get settingsPortMappingTitle => 'Przekierowanie portu na routerze';
