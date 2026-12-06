@@ -715,8 +715,15 @@ class ReleaseSafetyTest(unittest.TestCase):
         self.assertIn("WriteUninstaller", generator)
         self.assertNotIn("WriteUninstaller", installer)
         self.assertIn('File "${SOURCE_DIR}\\Uninstall.exe"', installer)
+        self.assertIn("Call un.RemoveInstallDirFromUserPath", generator)
+        self.assertIn("Call AddInstallDirToUserPath", installer)
+        user_path = (ROOT / "packaging/windows/user-path.nsh").read_text(encoding="utf-8")
+        self.assertIn('!include "${__FILEDIR__}\\user-path.nsh"', script)
+        # The PATH keeps its expandable type, so other entries still expand.
+        self.assertNotIn("WriteRegStr", user_path)
         # A plugin call unpacks its DLL into the temporary directory at run time.
-        self.assertNotIn("::", script)
+        for text in (script, user_path):
+            self.assertNotIn("::", text)
 
     def test_linux_tray_menu_patch_stops_tracking_items_the_menu_has_freed(self):
         root = ROOT / "apps/copypaste_flutter/linux"
