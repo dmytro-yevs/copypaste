@@ -10185,6 +10185,66 @@ abstract class AppLocalizations {
   /// **'Download and verify updates ahead so installing is instant.'**
   String get settingsDownloadUpdatesDescription;
 
+  /// Setting row title in About that opens the release notes of the installed version in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get settingsWhatsNewTitle;
+
+  /// One-line description of What's new in About.
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes for this version'**
+  String get settingsWhatsNewDescription;
+
+  /// Setting row title in About that opens the project documentation in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Documentation'**
+  String get settingsDocumentationTitle;
+
+  /// One-line description of Documentation in About.
+  ///
+  /// In en, this message translates to:
+  /// **'Guides and answers to common questions'**
+  String get settingsDocumentationDescription;
+
+  /// Setting row title in About that opens a new GitHub issue in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get settingsReportProblemTitle;
+
+  /// One-line description of Report a problem in About. The issue form arrives with the app version filled in; nothing is sent until the user submits it. GitHub is a brand name.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens a prefilled GitHub issue; you choose what to add'**
+  String get settingsReportProblemDescription;
+
+  /// Button that opens a web page in the browser. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get settingsOpenPageAction;
+
+  /// Button that opens the GitHub issue form for Report a problem. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get settingsReportProblemAction;
+
+  /// Space-separated search keywords that find What's new, Documentation and Report a problem. Translate each word and keep the English words too.
+  ///
+  /// In en, this message translates to:
+  /// **'help feedback bug issue changelog github'**
+  String get settingsHelpKeywords;
+
+  /// Error toast when a web page from About cannot be opened in the browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the page in your browser.'**
+  String get settingsPageOpenFailed;
+
   /// Update row description after a background download. CopyPaste is the product name.
   ///
   /// In en, this message translates to:

@@ -6107,6 +6107,38 @@ class AppLocalizationsJa extends AppLocalizations {
       'アップデートを事前にダウンロード・検証し、すぐにインストールできるようにします。';
 
   @override
+  String get settingsWhatsNewTitle => '新機能';
+
+  @override
+  String get settingsWhatsNewDescription => 'このバージョンのリリースノート';
+
+  @override
+  String get settingsDocumentationTitle => 'ドキュメント';
+
+  @override
+  String get settingsDocumentationDescription => 'ガイドとよくある質問への回答';
+
+  @override
+  String get settingsReportProblemTitle => '問題を報告';
+
+  @override
+  String get settingsReportProblemDescription =>
+      '入力済みの GitHub Issue を開きます。何を追加するかはあなたが選びます';
+
+  @override
+  String get settingsOpenPageAction => '開く';
+
+  @override
+  String get settingsReportProblemAction => '報告';
+
+  @override
+  String get settingsHelpKeywords =>
+      'ヘルプ フィードバック バグ 変更履歴 help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed => 'ブラウザーでページを開けませんでした。';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available はダウンロード済みで、インストールできます。';
   }

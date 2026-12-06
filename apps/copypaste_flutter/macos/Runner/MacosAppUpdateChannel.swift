@@ -76,6 +76,8 @@ final class MacosAppUpdateChannel {
       install(call, result: result)
     case "openReleasePage":
       openReleasePage(call, result: result)
+    case "openProjectPage":
+      openReleasePage(call, projectPages: true, result: result)
     default:
       result(FlutterMethodNotImplemented)
     }
@@ -206,17 +208,23 @@ final class MacosAppUpdateChannel {
       .contains(Substring(expectedVersion))
   }
 
+  /// [projectPages] also allows the repository's README and new-issue form.
   private func openReleasePage(
     _ call: FlutterMethodCall,
+    projectPages: Bool = false,
     result: @escaping FlutterResult
   ) {
+    let repository = "/dmytro-yevs/copypaste"
     guard
       let arguments = call.arguments as? [String: Any],
       let value = arguments["url"] as? String,
       let url = URL(string: value),
       url.scheme == "https",
       url.host == "github.com",
-      url.path.hasPrefix("/dmytro-yevs/copypaste/releases/")
+      url.port == nil,
+      url.user == nil,
+      url.path.hasPrefix(repository + "/releases/")
+        || (projectPages && [repository, repository + "/issues/new"].contains(url.path))
     else {
       result(FlutterError(code: "invalid_arguments", message: nil, details: nil))
       return

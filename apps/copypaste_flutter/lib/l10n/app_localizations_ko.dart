@@ -6085,6 +6085,38 @@ class AppLocalizationsKo extends AppLocalizations {
       '업데이트를 미리 받아 검증해 바로 설치할 수 있게 합니다.';
 
   @override
+  String get settingsWhatsNewTitle => '새로운 기능';
+
+  @override
+  String get settingsWhatsNewDescription => '이 버전의 릴리스 노트';
+
+  @override
+  String get settingsDocumentationTitle => '문서';
+
+  @override
+  String get settingsDocumentationDescription => '가이드와 자주 묻는 질문에 대한 답변';
+
+  @override
+  String get settingsReportProblemTitle => '문제 신고';
+
+  @override
+  String get settingsReportProblemDescription =>
+      '미리 채워진 GitHub 이슈를 엽니다. 추가할 내용은 직접 선택합니다';
+
+  @override
+  String get settingsOpenPageAction => '열기';
+
+  @override
+  String get settingsReportProblemAction => '신고';
+
+  @override
+  String get settingsHelpKeywords =>
+      '도움말 피드백 버그 변경사항 help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed => '브라우저에서 페이지를 열 수 없습니다.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available을(를) 다운로드했으며 설치할 수 있습니다.';
   }

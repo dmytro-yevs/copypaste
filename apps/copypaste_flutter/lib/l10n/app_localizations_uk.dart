@@ -6558,6 +6558,40 @@ class AppLocalizationsUk extends AppLocalizations {
       'Заздалегідь завантажує й перевіряє оновлення, щоб встановлення було миттєвим.';
 
   @override
+  String get settingsWhatsNewTitle => 'Що нового';
+
+  @override
+  String get settingsWhatsNewDescription => 'Примітки до цієї версії';
+
+  @override
+  String get settingsDocumentationTitle => 'Документація';
+
+  @override
+  String get settingsDocumentationDescription =>
+      'Посібники та відповіді на часті запитання';
+
+  @override
+  String get settingsReportProblemTitle => 'Повідомити про проблему';
+
+  @override
+  String get settingsReportProblemDescription =>
+      'Відкриває заповнене звернення на GitHub; ви вирішуєте, що додати';
+
+  @override
+  String get settingsOpenPageAction => 'Відкрити';
+
+  @override
+  String get settingsReportProblemAction => 'Повідомити';
+
+  @override
+  String get settingsHelpKeywords =>
+      'довідка відгук помилка зміни help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed =>
+      'Не вдалося відкрити сторінку в браузері.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available завантажено й готово до встановлення.';
   }

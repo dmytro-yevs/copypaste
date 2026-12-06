@@ -6370,6 +6370,39 @@ class AppLocalizationsEn extends AppLocalizations {
       'Download and verify updates ahead so installing is instant.';
 
   @override
+  String get settingsWhatsNewTitle => 'What\'s new';
+
+  @override
+  String get settingsWhatsNewDescription => 'Release notes for this version';
+
+  @override
+  String get settingsDocumentationTitle => 'Documentation';
+
+  @override
+  String get settingsDocumentationDescription =>
+      'Guides and answers to common questions';
+
+  @override
+  String get settingsReportProblemTitle => 'Report a problem';
+
+  @override
+  String get settingsReportProblemDescription =>
+      'Opens a prefilled GitHub issue; you choose what to add';
+
+  @override
+  String get settingsOpenPageAction => 'Open';
+
+  @override
+  String get settingsReportProblemAction => 'Report';
+
+  @override
+  String get settingsHelpKeywords => 'help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed =>
+      'Couldn\'t open the page in your browser.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available is downloaded and ready to install.';
   }

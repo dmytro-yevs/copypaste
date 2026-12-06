@@ -6520,6 +6520,41 @@ class AppLocalizationsDe extends AppLocalizations {
       'Lädt und prüft Updates vorab, damit die Installation sofort startet.';
 
   @override
+  String get settingsWhatsNewTitle => 'Neuerungen';
+
+  @override
+  String get settingsWhatsNewDescription =>
+      'Versionshinweise zu dieser Version';
+
+  @override
+  String get settingsDocumentationTitle => 'Dokumentation';
+
+  @override
+  String get settingsDocumentationDescription =>
+      'Anleitungen und Antworten auf häufige Fragen';
+
+  @override
+  String get settingsReportProblemTitle => 'Problem melden';
+
+  @override
+  String get settingsReportProblemDescription =>
+      'Öffnet ein vorausgefülltes GitHub-Issue; Sie entscheiden, was Sie hinzufügen';
+
+  @override
+  String get settingsOpenPageAction => 'Öffnen';
+
+  @override
+  String get settingsReportProblemAction => 'Melden';
+
+  @override
+  String get settingsHelpKeywords =>
+      'hilfe feedback fehler änderungen help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed =>
+      'Die Seite konnte nicht im Browser geöffnet werden.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available ist geladen und bereit zur Installation.';
   }

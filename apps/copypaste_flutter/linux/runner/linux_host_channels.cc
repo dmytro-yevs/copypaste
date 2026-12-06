@@ -1508,14 +1508,18 @@ void update_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
     }
   } else if (is_method(call, "restoreInstallation")) {
     success(call);
-  } else if (is_method(call, "openReleasePage")) {
+  } else if (is_method(call, "openReleasePage") ||
+             is_method(call, "openProjectPage")) {
     const gchar* url = string_argument(call, "url");
     if (url == nullptr) {
       failure(call, "invalid_arguments", "Release page URL is required.");
       return;
     }
     g_autoptr(GError) error = nullptr;
-    if (!is_linux_release_page_url(url)) {
+    const bool trusted = is_method(call, "openProjectPage")
+                             ? is_linux_project_page_url(url)
+                             : is_linux_release_page_url(url);
+    if (!trusted) {
       failure(call, "open_failed", "Release page URL is not trusted.");
       return;
     }

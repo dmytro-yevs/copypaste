@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../../../app/device_preferences.dart';
@@ -7,6 +8,7 @@ import '../../../../app/theme/app_icon_frame.dart';
 import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/app_toast.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../../platform/update/project_pages.dart';
 import '../../../update/controller/app_update_controller.dart';
 import '../../../update/models/app_update_models.dart';
 import '../../controller/settings_controller.dart';
@@ -15,7 +17,8 @@ import '../settings_search_target.dart';
 import '../settings_section.dart';
 import 'built_in_settings_section.dart';
 
-/// The welcome tour, the version and application updates.
+/// The welcome tour, the version, application updates and the project's
+/// help pages.
 class AboutSettingsSection extends BuiltInSettingsSection {
   const AboutSettingsSection({
     required super.keys,
@@ -24,10 +27,14 @@ class AboutSettingsSection extends BuiltInSettingsSection {
     this.appUpdate,
     this.devicePreferences,
     this.onShowWelcomeTour,
+    this.projectPages = const ProjectPages(),
   });
 
   static const _applicationUpdates = 'result-application-updates';
   static const _downloadUpdates = 'result-download-updates';
+  static const _whatsNew = 'result-whats-new';
+  static const _documentation = 'result-documentation';
+  static const _reportProblem = 'result-report-problem';
 
   /// The settings screen, which reports the outcome of an update check.
   final BuildContext screen;
@@ -37,6 +44,7 @@ class AboutSettingsSection extends BuiltInSettingsSection {
   final AppUpdateController? appUpdate;
   final DevicePreferences? devicePreferences;
   final Future<void> Function()? onShowWelcomeTour;
+  final ProjectPages projectPages;
 
   @override
   SettingsSectionId get id => SettingsSectionId.about;
@@ -59,6 +67,24 @@ class AboutSettingsSection extends BuiltInSettingsSection {
             description: l10n.settingsDownloadUpdatesDescription,
           ),
       ],
+      target(
+        _whatsNew,
+        label: l10n.settingsWhatsNewTitle,
+        description: l10n.settingsWhatsNewDescription,
+        keywords: l10n.settingsHelpKeywords,
+      ),
+      target(
+        _documentation,
+        label: l10n.settingsDocumentationTitle,
+        description: l10n.settingsDocumentationDescription,
+        keywords: l10n.settingsHelpKeywords,
+      ),
+      target(
+        _reportProblem,
+        label: l10n.settingsReportProblemTitle,
+        description: l10n.settingsReportProblemDescription,
+        keywords: l10n.settingsHelpKeywords,
+      ),
     ];
   }
 
@@ -130,8 +156,59 @@ class AboutSettingsSection extends BuiltInSettingsSection {
               ),
             ),
         ],
+        for (final (id, title, description, action, open) in [
+          (
+            _whatsNew,
+            l10n.settingsWhatsNewTitle,
+            l10n.settingsWhatsNewDescription,
+            l10n.settingsOpenPageAction,
+            projectPages.openReleaseNotes,
+          ),
+          (
+            _documentation,
+            l10n.settingsDocumentationTitle,
+            l10n.settingsDocumentationDescription,
+            l10n.settingsOpenPageAction,
+            projectPages.openDocumentation,
+          ),
+          (
+            _reportProblem,
+            l10n.settingsReportProblemTitle,
+            l10n.settingsReportProblemDescription,
+            l10n.settingsReportProblemAction,
+            projectPages.reportProblem,
+          ),
+        ])
+          SettingRow(
+            key: keys[id],
+            highlighted: scope.isHighlighted(id),
+            title: title,
+            description: description,
+            trailing: Button.outline(
+              key: ValueKey<String>('settings-$id'),
+              style: AppTheme.controlButtonStyle(const ButtonStyle.outline()),
+              onPressed: () => unawaited(_openPage(open)),
+              leading: const AppIconFrame(
+                child: Icon(LucideIcons.externalLink),
+              ),
+              child: Text(action),
+            ),
+          ),
       ],
     );
+  }
+
+  Future<void> _openPage(Future<void> Function() open) async {
+    try {
+      await open();
+    } on PlatformException {
+      if (!screen.mounted) return;
+      AppToast.show(
+        screen,
+        title: screen.l10n.settingsPageOpenFailed,
+        tone: AppToastTone.error,
+      );
+    }
   }
 
   static String? _updateDescription(

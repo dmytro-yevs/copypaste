@@ -7831,6 +7831,46 @@
   "@settingsDownloadUpdatesDescription": {
     "description": "One-line description of Download updates in background."
   },
+  "settingsWhatsNewTitle": "What's new",
+  "@settingsWhatsNewTitle": {
+    "description": "Setting row title in About that opens the release notes of the installed version in the browser."
+  },
+  "settingsWhatsNewDescription": "Release notes for this version",
+  "@settingsWhatsNewDescription": {
+    "description": "One-line description of What's new in About."
+  },
+  "settingsDocumentationTitle": "Documentation",
+  "@settingsDocumentationTitle": {
+    "description": "Setting row title in About that opens the project documentation in the browser."
+  },
+  "settingsDocumentationDescription": "Guides and answers to common questions",
+  "@settingsDocumentationDescription": {
+    "description": "One-line description of Documentation in About."
+  },
+  "settingsReportProblemTitle": "Report a problem",
+  "@settingsReportProblemTitle": {
+    "description": "Setting row title in About that opens a new GitHub issue in the browser."
+  },
+  "settingsReportProblemDescription": "Opens a prefilled GitHub issue; you choose what to add",
+  "@settingsReportProblemDescription": {
+    "description": "One-line description of Report a problem in About. The issue form arrives with the app version filled in; nothing is sent until the user submits it. GitHub is a brand name."
+  },
+  "settingsOpenPageAction": "Open",
+  "@settingsOpenPageAction": {
+    "description": "Button that opens a web page in the browser. Verb."
+  },
+  "settingsReportProblemAction": "Report",
+  "@settingsReportProblemAction": {
+    "description": "Button that opens the GitHub issue form for Report a problem. Verb."
+  },
+  "settingsHelpKeywords": "help feedback bug issue changelog github",
+  "@settingsHelpKeywords": {
+    "description": "Space-separated search keywords that find What's new, Documentation and Report a problem. Translate each word and keep the English words too."
+  },
+  "settingsPageOpenFailed": "Couldn't open the page in your browser.",
+  "@settingsPageOpenFailed": {
+    "description": "Error toast when a web page from About cannot be opened in the browser."
+  },
   "settingsUpdateDownloadedReady": "CopyPaste {available} is downloaded and ready to install.",
   "@settingsUpdateDownloadedReady": {
     "description": "Update row description after a background download. CopyPaste is the product name.",

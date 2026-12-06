@@ -5957,6 +5957,37 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDownloadUpdatesDescription => '预先下载并验证更新，以便立即安装。';
 
   @override
+  String get settingsWhatsNewTitle => '新功能';
+
+  @override
+  String get settingsWhatsNewDescription => '此版本的发行说明';
+
+  @override
+  String get settingsDocumentationTitle => '文档';
+
+  @override
+  String get settingsDocumentationDescription => '指南和常见问题解答';
+
+  @override
+  String get settingsReportProblemTitle => '报告问题';
+
+  @override
+  String get settingsReportProblemDescription => '打开预填的 GitHub 问题；由你决定添加哪些内容';
+
+  @override
+  String get settingsOpenPageAction => '打开';
+
+  @override
+  String get settingsReportProblemAction => '报告';
+
+  @override
+  String get settingsHelpKeywords =>
+      '帮助 反馈 错误 更新日志 help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed => '无法在浏览器中打开该页面。';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available 已下载，可以安装。';
   }

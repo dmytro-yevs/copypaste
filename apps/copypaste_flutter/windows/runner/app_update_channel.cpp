@@ -46,6 +46,13 @@ bool IsTrustedReleaseUrl(const std::string& value) {
   return value.rfind(prefix, 0) == 0;
 }
 
+// Release notes, the README and the new-issue form of this repository.
+bool IsTrustedProjectUrl(const std::string& value) {
+  const std::string repository = "https://github.com/dmytro-yevs/copypaste";
+  return IsTrustedReleaseUrl(value) || value == repository + "#readme" ||
+         value.rfind(repository + "/issues/new?", 0) == 0;
+}
+
 // Starts the verified installer in its own visible window. The installer waits
 // for this process and its daemon to exit before it replaces their files, and
 // runs from the download directory so it does not hold the install directory.
@@ -123,9 +130,12 @@ AppUpdateChannel::AppUpdateChannel(flutter::BinaryMessenger* messenger,
       result->Success(flutter::EncodableValue(BackgroundDownloadAllowed()));
       return;
     }
-    if (call.method_name() == "openReleasePage") {
+    if (call.method_name() == "openReleasePage" ||
+        call.method_name() == "openProjectPage") {
       const auto* url = StringArgument(call, "url");
-      if (url == nullptr || !IsTrustedReleaseUrl(*url)) {
+      const bool project = call.method_name() == "openProjectPage";
+      if (url == nullptr || !(project ? IsTrustedProjectUrl(*url)
+                                      : IsTrustedReleaseUrl(*url))) {
         result->Error("invalid_arguments");
         return;
       }

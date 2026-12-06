@@ -6562,6 +6562,40 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pobiera i weryfikuje aktualizacje z wyprzedzeniem, by instalacja była natychmiastowa.';
 
   @override
+  String get settingsWhatsNewTitle => 'Co nowego';
+
+  @override
+  String get settingsWhatsNewDescription => 'Informacje o tej wersji';
+
+  @override
+  String get settingsDocumentationTitle => 'Dokumentacja';
+
+  @override
+  String get settingsDocumentationDescription =>
+      'Poradniki i odpowiedzi na częste pytania';
+
+  @override
+  String get settingsReportProblemTitle => 'Zgłoś problem';
+
+  @override
+  String get settingsReportProblemDescription =>
+      'Otwiera wstępnie wypełnione zgłoszenie GitHub; sam wybierasz, co dodać';
+
+  @override
+  String get settingsOpenPageAction => 'Otwórz';
+
+  @override
+  String get settingsReportProblemAction => 'Zgłoś';
+
+  @override
+  String get settingsHelpKeywords =>
+      'pomoc opinia błąd zmiany help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed =>
+      'Nie udało się otworzyć strony w przeglądarce.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available jest pobrany i gotowy do instalacji.';
   }

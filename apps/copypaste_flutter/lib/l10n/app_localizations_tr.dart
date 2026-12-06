@@ -6392,6 +6392,39 @@ class AppLocalizationsTr extends AppLocalizations {
       'Güncellemeleri önceden indirip doğrular, kurulum hemen başlar.';
 
   @override
+  String get settingsWhatsNewTitle => 'Yenilikler';
+
+  @override
+  String get settingsWhatsNewDescription => 'Bu sürümün sürüm notları';
+
+  @override
+  String get settingsDocumentationTitle => 'Belgeler';
+
+  @override
+  String get settingsDocumentationDescription =>
+      'Kılavuzlar ve sık sorulan soruların yanıtları';
+
+  @override
+  String get settingsReportProblemTitle => 'Sorun bildir';
+
+  @override
+  String get settingsReportProblemDescription =>
+      'Önceden doldurulmuş bir GitHub sorunu açar; ne ekleyeceğinizi siz seçersiniz';
+
+  @override
+  String get settingsOpenPageAction => 'Aç';
+
+  @override
+  String get settingsReportProblemAction => 'Bildir';
+
+  @override
+  String get settingsHelpKeywords =>
+      'yardım geri bildirim hata değişiklikler help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed => 'Sayfa tarayıcıda açılamadı.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available indirildi ve kuruluma hazır.';
   }
