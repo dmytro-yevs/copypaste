@@ -167,6 +167,7 @@ impl Runtime {
                 source_app_name: None,
                 privacy: permit.privacy,
                 created_at,
+                formatted: copypaste_core::representations::carries_formatting(extras),
             }) {
                 CaptureDecision::Skip => return Err(RuntimeError::CaptureRefused),
                 CaptureDecision::Store(plan) => plan,
@@ -374,6 +375,7 @@ impl Runtime {
             source_app_name: source_app.and_then(|source| source.name.as_deref()),
             privacy: permit.privacy,
             created_at,
+            formatted: copypaste_core::representations::carries_formatting(extras),
         }) {
             CaptureDecision::Skip => return Err(RuntimeError::CaptureRefused),
             CaptureDecision::Store(plan) => plan,
@@ -485,6 +487,7 @@ impl Runtime {
             source_app_name: source_app.and_then(|source| source.name.as_deref()),
             privacy: permit.privacy,
             created_at,
+            formatted: false,
         }) {
             CaptureDecision::Skip => return Err(RuntimeError::CaptureRefused),
             CaptureDecision::Store(plan) => plan,

@@ -148,6 +148,14 @@ pub fn assemble(read: Vec<Representation>, limits: Limits) -> Option<Assembled> 
     })
 }
 
+/// Whether a copy's extras include formatted text (HTML or RTF).
+#[must_use]
+pub fn carries_formatting(extras: &[Representation]) -> bool {
+    extras
+        .iter()
+        .any(|rep| matches!(rep.content_type.as_str(), HTML | RICH_TEXT))
+}
+
 /// The rank a writer offers an extra at: formatted text first, the image last.
 #[must_use]
 pub fn rank(content_type: &str) -> usize {

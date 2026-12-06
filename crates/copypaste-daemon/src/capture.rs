@@ -601,6 +601,7 @@ fn evaluate_rules(state: &AppState, pending: &PendingCapture) -> CaptureDecision
         source_app_name: capture.app_name.as_deref(),
         privacy: capture.privacy,
         created_at: pending.created_at,
+        formatted: copypaste_core::representations::carries_formatting(&capture.extras),
     })
 }
 
