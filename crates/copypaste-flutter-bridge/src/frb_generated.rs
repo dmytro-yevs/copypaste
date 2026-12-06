@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0-beta.5";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1035256714;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1523034404;
 
 // Section: executor
 
@@ -4755,6 +4755,46 @@ fn wire__crate__api__runtime__set_capture_paused_impl(
         },
     )
 }
+fn wire__crate__api__clips__set_clip_hidden_from_integrations_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::SseCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_clip_hidden_from_integrations",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_id = <String>::sse_decode(&mut deserializer);
+            let api_hidden = <bool>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| async move {
+                transform_result_sse::<_, crate::api::error::RuntimeError>(
+                    (move || async move {
+                        let output_ok = crate::api::clips::set_clip_hidden_from_integrations(
+                            api_id, api_hidden,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__clips__set_clip_pinned_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -6199,6 +6239,7 @@ impl SseDecode for crate::api::clips::ClipAnnotationState {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_expiresAtMs = <Option<i64>>::sse_decode(deserializer);
+        let mut var_hiddenFromIntegrations = <bool>::sse_decode(deserializer);
         let mut var_ruleSecret = <bool>::sse_decode(deserializer);
         let mut var_provenance =
             <Option<crate::api::clips::ClipProvenance>>::sse_decode(deserializer);
@@ -6206,6 +6247,7 @@ impl SseDecode for crate::api::clips::ClipAnnotationState {
         let mut var_keep = <bool>::sse_decode(deserializer);
         return crate::api::clips::ClipAnnotationState {
             expires_at_ms: var_expiresAtMs,
+            hidden_from_integrations: var_hiddenFromIntegrations,
             rule_secret: var_ruleSecret,
             provenance: var_provenance,
             rule_tag_ids: var_ruleTagIds,
@@ -7302,6 +7344,20 @@ impl SseDecode for Vec<crate::api::rules::RuleErrorView> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::rules::RuleErrorView>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::rules::RuleMatchRangeView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::rules::RuleMatchRangeView>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -8522,18 +8578,32 @@ impl SseDecode for crate::api::rules::RuleListView {
     }
 }
 
+impl SseDecode for crate::api::rules::RuleMatchRangeView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_start = <u32>::sse_decode(deserializer);
+        let mut var_end = <u32>::sse_decode(deserializer);
+        return crate::api::rules::RuleMatchRangeView {
+            start: var_start,
+            end: var_end,
+        };
+    }
+}
+
 impl SseDecode for crate::api::rules::RulePreviewCountsView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_matched = <u32>::sse_decode(deserializer);
         let mut var_deleted = <u32>::sse_decode(deserializer);
         let mut var_secret = <u32>::sse_decode(deserializer);
+        let mut var_hiddenFromIntegrations = <u32>::sse_decode(deserializer);
         let mut var_expiring = <u32>::sse_decode(deserializer);
         let mut var_tagged = <u32>::sse_decode(deserializer);
         return crate::api::rules::RulePreviewCountsView {
             matched: var_matched,
             deleted: var_deleted,
             secret: var_secret,
+            hidden_from_integrations: var_hiddenFromIntegrations,
             expiring: var_expiring,
             tagged: var_tagged,
         };
@@ -8622,10 +8692,13 @@ impl SseDecode for crate::api::rules::RuleTraceConditionView {
         let mut var_index = <u32>::sse_decode(deserializer);
         let mut var_result = <crate::api::rules::RuleTraceResult>::sse_decode(deserializer);
         let mut var_unknownReason = <Option<String>>::sse_decode(deserializer);
+        let mut var_matches =
+            <Vec<crate::api::rules::RuleMatchRangeView>>::sse_decode(deserializer);
         return crate::api::rules::RuleTraceConditionView {
             index: var_index,
             result: var_result,
             unknown_reason: var_unknownReason,
+            matches: var_matches,
         };
     }
 }
@@ -8672,6 +8745,7 @@ impl SseDecode for crate::api::rules::RuleTraceView {
         let mut var_steps = <Vec<crate::api::rules::RuleTraceStepView>>::sse_decode(deserializer);
         let mut var_skipped = <bool>::sse_decode(deserializer);
         let mut var_secret = <bool>::sse_decode(deserializer);
+        let mut var_hiddenFromIntegrations = <bool>::sse_decode(deserializer);
         let mut var_expiresAfterMs = <Option<u64>>::sse_decode(deserializer);
         let mut var_tagIds = <Vec<String>>::sse_decode(deserializer);
         let mut var_transformIds = <Vec<String>>::sse_decode(deserializer);
@@ -8679,6 +8753,7 @@ impl SseDecode for crate::api::rules::RuleTraceView {
             steps: var_steps,
             skipped: var_skipped,
             secret: var_secret,
+            hidden_from_integrations: var_hiddenFromIntegrations,
             expires_after_ms: var_expiresAfterMs,
             tag_ids: var_tagIds,
             transform_ids: var_transformIds,
@@ -10040,121 +10115,127 @@ fn pde_ffi_dispatcher_primary_impl(
         125 => {
             wire__crate__api__runtime__set_capture_paused_impl(port, ptr, rust_vec_len, data_len)
         }
-        126 => wire__crate__api__clips__set_clip_pinned_impl(port, ptr, rust_vec_len, data_len),
-        127 => wire__crate__api__clips__set_clip_secret_impl(port, ptr, rust_vec_len, data_len),
-        128 => wire__crate__api__rules__set_content_rule_enabled_impl(
+        126 => wire__crate__api__clips__set_clip_hidden_from_integrations_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        129 => wire__crate__api__device_sync__set_device_sync_policy_impl(
+        127 => wire__crate__api__clips__set_clip_pinned_impl(port, ptr, rust_vec_len, data_len),
+        128 => wire__crate__api__clips__set_clip_secret_impl(port, ptr, rust_vec_len, data_len),
+        129 => wire__crate__api__rules__set_content_rule_enabled_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        130 => wire__crate__api__paste_queue__set_paste_queue_collecting_impl(
+        130 => wire__crate__api__device_sync__set_device_sync_policy_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        131 => wire__crate__api__paste_queue__set_paste_queue_preferences_impl(
+        131 => wire__crate__api__paste_queue__set_paste_queue_collecting_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        132 => {
+        132 => wire__crate__api__paste_queue__set_paste_queue_preferences_impl(
+            port,
+            ptr,
+            rust_vec_len,
+            data_len,
+        ),
+        133 => {
             wire__crate__api__history__set_spoiler_revealed_impl(port, ptr, rust_vec_len, data_len)
         }
-        133 => {
+        134 => {
             wire__crate__api__devices__set_this_device_name_impl(port, ptr, rust_vec_len, data_len)
         }
-        134 => wire__crate__api__device_sync__set_this_device_sync_impl(
+        135 => wire__crate__api__device_sync__set_this_device_sync_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        135 => wire__crate__api__transforms__set_transform_preference_impl(
+        136 => wire__crate__api__transforms__set_transform_preference_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        136 => wire__crate__api__transforms__set_transform_set_member_impl(
+        137 => wire__crate__api__transforms__set_transform_set_member_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        137 => wire__crate__api__paste_queue__skip_paste_queue_entry_impl(
+        138 => wire__crate__api__paste_queue__skip_paste_queue_entry_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        138 => wire__crate__api__clips__source_app_icon_impl(port, ptr, rust_vec_len, data_len),
-        139 => wire__crate__api__space__space_status_impl(port, ptr, rust_vec_len, data_len),
-        140 => {
+        139 => wire__crate__api__clips__source_app_icon_impl(port, ptr, rust_vec_len, data_len),
+        140 => wire__crate__api__space__space_status_impl(port, ptr, rust_vec_len, data_len),
+        141 => {
             wire__crate__api__runtime__start_desktop_runtime_impl(port, ptr, rust_vec_len, data_len)
         }
-        141 => wire__crate__api__files__start_file_download_impl(port, ptr, rust_vec_len, data_len),
-        142 => wire__crate__api__paste_queue__step_back_paste_queue_impl(
+        142 => wire__crate__api__files__start_file_download_impl(port, ptr, rust_vec_len, data_len),
+        143 => wire__crate__api__paste_queue__step_back_paste_queue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        143 => {
+        144 => {
             wire__crate__api__runtime__stop_desktop_runtime_impl(port, ptr, rust_vec_len, data_len)
         }
-        144 => wire__crate__api__storage__storage_breakdown_impl(port, ptr, rust_vec_len, data_len),
-        145 => {
+        145 => wire__crate__api__storage__storage_breakdown_impl(port, ptr, rust_vec_len, data_len),
+        146 => {
             wire__crate__api__transforms__suggest_transforms_impl(port, ptr, rust_vec_len, data_len)
         }
-        146 => wire__crate__api__devices__sync_devices_impl(port, ptr, rust_vec_len, data_len),
-        147 => wire__crate__api__rules__test_content_rule_impl(port, ptr, rust_vec_len, data_len),
-        148 => wire__crate__api__devices__this_device_name_impl(port, ptr, rust_vec_len, data_len),
-        149 => wire__crate__api__transforms__transform_catalogue_impl(
+        147 => wire__crate__api__devices__sync_devices_impl(port, ptr, rust_vec_len, data_len),
+        148 => wire__crate__api__rules__test_content_rule_impl(port, ptr, rust_vec_len, data_len),
+        149 => wire__crate__api__devices__this_device_name_impl(port, ptr, rust_vec_len, data_len),
+        150 => wire__crate__api__transforms__transform_catalogue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        150 => wire__crate__api__transforms__transform_pipelines_impl(
+        151 => wire__crate__api__transforms__transform_pipelines_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        151 => wire__crate__api__transforms__transform_preferences_impl(
+        152 => wire__crate__api__transforms__transform_preferences_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        152 => wire__crate__api__paste_queue__undo_clear_paste_queue_impl(
+        153 => wire__crate__api__paste_queue__undo_clear_paste_queue_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        153 => wire__crate__api__history__unlock_secrets_impl(port, ptr, rust_vec_len, data_len),
-        154 => wire__crate__api__devices__unpair_device_impl(port, ptr, rust_vec_len, data_len),
-        155 => wire__crate__api__settings__update_runtime_settings_impl(
+        154 => wire__crate__api__history__unlock_secrets_impl(port, ptr, rust_vec_len, data_len),
+        155 => wire__crate__api__devices__unpair_device_impl(port, ptr, rust_vec_len, data_len),
+        156 => wire__crate__api__settings__update_runtime_settings_impl(
             port,
             ptr,
             rust_vec_len,
             data_len,
         ),
-        156 => wire__crate__api__storage__upgrade_backups_impl(port, ptr, rust_vec_len, data_len),
-        157 => {
+        157 => wire__crate__api__storage__upgrade_backups_impl(port, ptr, rust_vec_len, data_len),
+        158 => {
             wire__crate__api__rules__validate_content_rule_impl(port, ptr, rust_vec_len, data_len)
         }
-        158 => wire__crate__api__runtime__watch_runtime_impl(port, ptr, rust_vec_len, data_len),
+        159 => wire__crate__api__runtime__watch_runtime_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -10328,6 +10409,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::clips::ClipAnnotationState {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.expires_at_ms.into_into_dart().into_dart(),
+            self.hidden_from_integrations.into_into_dart().into_dart(),
             self.rule_secret.into_into_dart().into_dart(),
             self.provenance.into_into_dart().into_dart(),
             self.rule_tag_ids.into_into_dart().into_dart(),
@@ -12052,12 +12134,34 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::rules::RuleListView>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::rules::RuleMatchRangeView {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.start.into_into_dart().into_dart(),
+            self.end.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::rules::RuleMatchRangeView
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::rules::RuleMatchRangeView>
+    for crate::api::rules::RuleMatchRangeView
+{
+    fn into_into_dart(self) -> crate::api::rules::RuleMatchRangeView {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::rules::RulePreviewCountsView {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
             self.matched.into_into_dart().into_dart(),
             self.deleted.into_into_dart().into_dart(),
             self.secret.into_into_dart().into_dart(),
+            self.hidden_from_integrations.into_into_dart().into_dart(),
             self.expiring.into_into_dart().into_dart(),
             self.tagged.into_into_dart().into_dart(),
         ]
@@ -12195,6 +12299,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::rules::RuleTraceConditionView
             self.index.into_into_dart().into_dart(),
             self.result.into_into_dart().into_dart(),
             self.unknown_reason.into_into_dart().into_dart(),
+            self.matches.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -12266,6 +12371,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::rules::RuleTraceView {
             self.steps.into_into_dart().into_dart(),
             self.skipped.into_into_dart().into_dart(),
             self.secret.into_into_dart().into_dart(),
+            self.hidden_from_integrations.into_into_dart().into_dart(),
             self.expires_after_ms.into_into_dart().into_dart(),
             self.tag_ids.into_into_dart().into_dart(),
             self.transform_ids.into_into_dart().into_dart(),
@@ -13617,6 +13723,7 @@ impl SseEncode for crate::api::clips::ClipAnnotationState {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <Option<i64>>::sse_encode(self.expires_at_ms, serializer);
+        <bool>::sse_encode(self.hidden_from_integrations, serializer);
         <bool>::sse_encode(self.rule_secret, serializer);
         <Option<crate::api::clips::ClipProvenance>>::sse_encode(self.provenance, serializer);
         <Vec<String>>::sse_encode(self.rule_tag_ids, serializer);
@@ -14475,6 +14582,16 @@ impl SseEncode for Vec<crate::api::rules::RuleErrorView> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::rules::RuleErrorView>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::rules::RuleMatchRangeView> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::rules::RuleMatchRangeView>::sse_encode(item, serializer);
         }
     }
 }
@@ -15453,12 +15570,21 @@ impl SseEncode for crate::api::rules::RuleListView {
     }
 }
 
+impl SseEncode for crate::api::rules::RuleMatchRangeView {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <u32>::sse_encode(self.start, serializer);
+        <u32>::sse_encode(self.end, serializer);
+    }
+}
+
 impl SseEncode for crate::api::rules::RulePreviewCountsView {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <u32>::sse_encode(self.matched, serializer);
         <u32>::sse_encode(self.deleted, serializer);
         <u32>::sse_encode(self.secret, serializer);
+        <u32>::sse_encode(self.hidden_from_integrations, serializer);
         <u32>::sse_encode(self.expiring, serializer);
         <u32>::sse_encode(self.tagged, serializer);
     }
@@ -15518,6 +15644,7 @@ impl SseEncode for crate::api::rules::RuleTraceConditionView {
         <u32>::sse_encode(self.index, serializer);
         <crate::api::rules::RuleTraceResult>::sse_encode(self.result, serializer);
         <Option<String>>::sse_encode(self.unknown_reason, serializer);
+        <Vec<crate::api::rules::RuleMatchRangeView>>::sse_encode(self.matches, serializer);
     }
 }
 
@@ -15558,6 +15685,7 @@ impl SseEncode for crate::api::rules::RuleTraceView {
         <Vec<crate::api::rules::RuleTraceStepView>>::sse_encode(self.steps, serializer);
         <bool>::sse_encode(self.skipped, serializer);
         <bool>::sse_encode(self.secret, serializer);
+        <bool>::sse_encode(self.hidden_from_integrations, serializer);
         <Option<u64>>::sse_encode(self.expires_after_ms, serializer);
         <Vec<String>>::sse_encode(self.tag_ids, serializer);
         <Vec<String>>::sse_encode(self.transform_ids, serializer);

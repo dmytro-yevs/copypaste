@@ -5527,6 +5527,7 @@ class AppLocalizationsDe extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Nicht speichern',
       'mark_secret': 'Als geheim markieren',
+      'hide_from_integrations': 'Vor Integrationen verbergen',
       'delete_after': 'Löschen nach',
       'add_tags': 'Tags hinzufügen',
       'transform': 'Transformieren',
@@ -5731,6 +5732,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get rulesTraceSecret => 'Als geheim gespeichert';
 
   @override
+  String get rulesTraceHidden => 'Vor Integrationen verborgen';
+
+  @override
   String rulesTraceExpires(String duration) {
     return 'Gelöscht nach $duration';
   }
@@ -5747,6 +5751,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get rulesTraceOutput => 'Transformierter Text';
+
+  @override
+  String get rulesTraceMatches => 'Gefundener Text';
 
   @override
   String get rulesPreviewTitle => 'Auf vorhandene Einträge anwenden';
@@ -5789,6 +5796,17 @@ class AppLocalizationsDe extends AppLocalizations {
       locale: localeName,
       other: '$count würden als geheim markiert',
       one: '1 würde als geheim markiert',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count würden vor Integrationen verborgen',
+      one: '1 würde vor Integrationen verborgen',
     );
     return '$_temp0';
   }
@@ -5950,6 +5968,12 @@ class AppLocalizationsDe extends AppLocalizations {
   String get historyActionKeep => 'Behalten';
 
   @override
+  String get historyActionHideFromIntegrations => 'Vor Integrationen verbergen';
+
+  @override
+  String get historyActionShowToIntegrations => 'Für Integrationen freigeben';
+
+  @override
   String get historyNewClip => 'Neuer Eintrag';
 
   @override
@@ -5977,6 +6001,10 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get historyKeepFailed =>
       'Dieser Eintrag konnte nicht behalten werden.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Die Sichtbarkeit für Integrationen konnte nicht geändert werden.';
 
   @override
   String get historyExplainFailed =>

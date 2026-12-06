@@ -5545,6 +5545,7 @@ class AppLocalizationsIt extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Non salvare',
       'mark_secret': 'Segna come segreto',
+      'hide_from_integrations': 'Nascondi alle integrazioni',
       'delete_after': 'Elimina dopo',
       'add_tags': 'Aggiungi etichette',
       'transform': 'Trasforma',
@@ -5750,6 +5751,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get rulesTraceSecret => 'Salvato come segreto';
 
   @override
+  String get rulesTraceHidden => 'Nascosto alle integrazioni';
+
+  @override
   String rulesTraceExpires(String duration) {
     return 'Eliminato dopo $duration';
   }
@@ -5766,6 +5770,9 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get rulesTraceOutput => 'Testo trasformato';
+
+  @override
+  String get rulesTraceMatches => 'Testo corrispondente';
 
   @override
   String get rulesPreviewTitle => 'Applica agli elementi esistenti';
@@ -5808,6 +5815,17 @@ class AppLocalizationsIt extends AppLocalizations {
       locale: localeName,
       other: '$count verrebbero segnati come segreti',
       one: '1 verrebbe segnato come segreto',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count verrebbero nascosti alle integrazioni',
+      one: '1 verrebbe nascosto alle integrazioni',
     );
     return '$_temp0';
   }
@@ -5969,6 +5987,12 @@ class AppLocalizationsIt extends AppLocalizations {
   String get historyActionKeep => 'Mantieni';
 
   @override
+  String get historyActionHideFromIntegrations => 'Nascondi alle integrazioni';
+
+  @override
+  String get historyActionShowToIntegrations => 'Mostra alle integrazioni';
+
+  @override
   String get historyNewClip => 'Nuovo elemento';
 
   @override
@@ -5995,6 +6019,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'Impossibile mantenere questo elemento.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Impossibile modificare ciò che vedono le integrazioni.';
 
   @override
   String get historyExplainFailed => 'Impossibile caricare la spiegazione.';

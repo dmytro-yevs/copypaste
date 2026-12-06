@@ -256,6 +256,7 @@ class HistoryClipAnnotations {
     this.provenance,
     this.ruleTagIds = const [],
     this.keep = false,
+    this.hiddenFromIntegrations = false,
   });
 
   static const none = HistoryClipAnnotations();
@@ -273,6 +274,10 @@ class HistoryClipAnnotations {
   /// The user chose to keep the clip, which cancels any expiry.
   final bool keep;
 
+  /// Modules that read history do not see the clip: the user or a content
+  /// rule hid it.
+  final bool hiddenFromIntegrations;
+
   @override
   bool operator ==(Object other) =>
       other is HistoryClipAnnotations &&
@@ -280,7 +285,8 @@ class HistoryClipAnnotations {
       other.ruleSecret == ruleSecret &&
       other.provenance == provenance &&
       listEquals(other.ruleTagIds, ruleTagIds) &&
-      other.keep == keep;
+      other.keep == keep &&
+      other.hiddenFromIntegrations == hiddenFromIntegrations;
 
   @override
   int get hashCode => Object.hash(
@@ -289,6 +295,7 @@ class HistoryClipAnnotations {
     provenance,
     Object.hashAll(ruleTagIds),
     keep,
+    hiddenFromIntegrations,
   );
 }
 

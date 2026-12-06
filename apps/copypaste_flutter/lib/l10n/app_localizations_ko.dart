@@ -5158,6 +5158,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': '저장 안 함',
       'mark_secret': '비밀로 표시',
+      'hide_from_integrations': '연동에서 숨기기',
       'delete_after': '다음 시간 후 삭제',
       'add_tags': '태그 추가',
       'transform': '변환',
@@ -5345,6 +5346,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesTraceSecret => '비밀로 저장';
 
   @override
+  String get rulesTraceHidden => '연동에서 숨김';
+
+  @override
   String rulesTraceExpires(String duration) {
     return '$duration 후 삭제';
   }
@@ -5361,6 +5365,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get rulesTraceOutput => '변환된 텍스트';
+
+  @override
+  String get rulesTraceMatches => '일치한 텍스트';
 
   @override
   String get rulesPreviewTitle => '기존 클립에 적용';
@@ -5399,6 +5406,16 @@ class AppLocalizationsKo extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count개가 비밀로 표시됨',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개가 연동에서 숨겨짐',
     );
     return '$_temp0';
   }
@@ -5550,6 +5567,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyActionKeep => '유지';
 
   @override
+  String get historyActionHideFromIntegrations => '연동에서 숨기기';
+
+  @override
+  String get historyActionShowToIntegrations => '연동에 표시';
+
+  @override
   String get historyNewClip => '새 클립';
 
   @override
@@ -5573,6 +5596,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get historyKeepFailed => '이 클립을 유지할 수 없습니다.';
+
+  @override
+  String get historyIntegrationsFailed => '연동에 보이는 항목을 변경할 수 없습니다.';
 
   @override
   String get historyExplainFailed => '설명을 불러올 수 없습니다.';

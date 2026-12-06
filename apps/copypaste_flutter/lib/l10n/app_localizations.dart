@@ -8952,7 +8952,7 @@ abstract class AppLocalizations {
   /// Name of a rule action.
   ///
   /// In en, this message translates to:
-  /// **'{type, select, dont_save{Don\'t save} mark_secret{Mark as secret} delete_after{Delete after} add_tags{Add tags} transform{Transform} other{Unknown action}}'**
+  /// **'{type, select, dont_save{Don\'t save} mark_secret{Mark as secret} hide_from_integrations{Hide from integrations} delete_after{Delete after} add_tags{Add tags} transform{Transform} other{Unknown action}}'**
   String rulesActionType(String type);
 
   /// Why an action cannot be added to the rule.
@@ -9171,6 +9171,12 @@ abstract class AppLocalizations {
   /// **'Saved as secret'**
   String get rulesTraceSecret;
 
+  /// Rule test result line: modules that read history, such as connected AI tools, will not see the clip.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from integrations'**
+  String get rulesTraceHidden;
+
   /// Trace result: the copy is deleted after a duration.
   ///
   /// In en, this message translates to:
@@ -9194,6 +9200,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transformed text'**
   String get rulesTraceOutput;
+
+  /// Rule test heading over the tested sample, with the parts that text conditions matched highlighted.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched text'**
+  String get rulesTraceMatches;
 
   /// Title of the dialog that previews and applies a rule to existing items.
   ///
@@ -9230,6 +9242,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{1 would be marked secret} other{{count} would be marked secret}}'**
   String rulesPreviewSecret(int count);
+
+  /// Preview effect: clips that applying would hide from modules that read history, such as connected AI tools.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 would be hidden from integrations} other{{count} would be hidden from integrations}}'**
+  String rulesPreviewHidden(int count);
 
   /// Preview effect: clips that applying would give a deletion time.
   ///
@@ -9417,6 +9435,18 @@ abstract class AppLocalizations {
   /// **'Keep'**
   String get historyActionKeep;
 
+  /// History clip action that hides the clip from modules that read history, such as connected AI tools.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide from integrations'**
+  String get historyActionHideFromIntegrations;
+
+  /// History clip action that lets modules that read history, such as connected AI tools, see a hidden clip again.
+  ///
+  /// In en, this message translates to:
+  /// **'Show to integrations'**
+  String get historyActionShowToIntegrations;
+
   /// Button and tooltip that opens the editor for a new clip the user types.
   ///
   /// In en, this message translates to:
@@ -9452,6 +9482,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t keep this clip.'**
   String get historyKeepFailed;
+
+  /// Error toast when hiding a clip from integrations, or showing it to them again, failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t change what integrations see.'**
+  String get historyIntegrationsFailed;
 
   /// Error shown when the content-rule explanation of a clip could not be loaded.
   ///

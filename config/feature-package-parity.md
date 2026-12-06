@@ -92,7 +92,7 @@ AI tools are not part of the core app. They ship as the optional `copypaste.ai-t
 
 MCP acceptance criteria have not been re-established for the module, and native evidence is pending on every platform.
 
-Core keeps only a neutral hook for such a module: the synced per-clip flag `hidden_from_integrations` and the `hide_from_integrations` rule action. The app shows neither while no integration module is installed. Built-in rules only mark detected credentials and payment cards secret; secret clips are excluded from any integration.
+Core keeps only a neutral hook for such a module: the synced per-clip flag `hidden_from_integrations` and the `hide_from_integrations` rule action. On every platform the content-rules editor offers the action, and History offers "Hide from integrations" for one clip (inspector and row menu) while an enabled module has `history_read`; masked clips, which no integration sees, do not offer it. The module host filters every history read (`HistoryQuery`, `HistoryGet`, `HistoryFacets`) and every item a module pins or copies by the flag, whether the user or a rule set it, in the desktop daemon and the Android runtime alike, so AI Tools and any other module never see such a clip. `ClipboardRead` answers what is on the clipboard now, as any app can read it, and is not filtered. Built-in rules only mark detected credentials and payment cards secret; secret clips are excluded from any integration.
 
 ## 2. Acceptance-criteria status
 
@@ -174,7 +174,7 @@ The owning work package (WP) follows the plan's section 8.
 | 4–7, 9–12, 33 | U | R1 engine |
 | 8 | X | "Move to collection" removed (decision R3) |
 | 13 | U + N | R1 on the host; Android runs the same crate |
-| 14 | U + Dev | Per-condition trace and transformed output (R4, R5). Regex match highlighting is missing: the IPC has no match ranges |
+| 14 | U + Dev | Per-condition trace, the tested sample with its matches highlighted, and transformed output (R4, R5). `Test` replies carry at most 64 match ranges in UTF-16 code units |
 | 15, 16, 29–32 | U | R4 |
 | 19, 22, 23, 25, 27 | U | R3 |
 | 20 | U + N | Purge within 5 s of wake (RUN-107) |

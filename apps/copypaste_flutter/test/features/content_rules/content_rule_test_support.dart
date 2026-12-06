@@ -26,6 +26,9 @@ class FakeContentRuleRepository implements ContentRuleRepository {
 
   /// What the runtime would report for a definition.
   List<RuleProblem> Function(String definitionJson) problems;
+
+  /// What a test of any sample reports.
+  RuleTrace trace = const RuleTrace();
   final validated = <String>[];
   final reorders = <(String, String?)>[];
   final _changes = StreamController<void>.broadcast();
@@ -92,7 +95,7 @@ class FakeContentRuleRepository implements ContentRuleRepository {
     String? ruleId,
     required String sampleText,
     bool fullSet = false,
-  }) async => const RuleTrace();
+  }) async => trace;
 
   @override
   Future<RuleTrace> clipTrace(String clipId) async => const RuleTrace();
