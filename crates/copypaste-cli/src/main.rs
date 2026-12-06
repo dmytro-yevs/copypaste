@@ -38,6 +38,9 @@ pub(crate) const SYNC_SETTINGS: &str = "Settings → Modules → Supabase Sync";
 #[cfg_attr(windows, tokio::main(flavor = "multi_thread", worker_threads = 1))]
 #[cfg_attr(not(windows), tokio::main(flavor = "current_thread"))]
 async fn main() {
+    // `COPYPASTE_SOCKET` points the CLI at an app's daemon or an isolated
+    // instance.
+    copypaste_ipc::paths::honour_environment();
     let cli = parse_cli();
     let code = match run(cli).await {
         Ok(()) => error::EXIT_OK,
