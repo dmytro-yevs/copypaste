@@ -360,7 +360,13 @@ pub(super) fn project(
                     >= group.local_admission().unwrap_or(u64::MAX)
             },
             |id| {
-                !group.removed_device(id)
+                // A credential derived from membership lasts only as long as
+                // the membership, including one left out for lack of support.
+                ((!peer
+                    .pairing_id
+                    .starts_with(crate::group::GROUP_PAIRING_PREFIX)
+                    || group.is_active(id))
+                    && !group.removed_device(id))
                     || (state.group_admissions.contains(&peer.pairing_id)
                         && state
                             .pair_admissions

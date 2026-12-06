@@ -267,6 +267,10 @@ struct Provenance {
     /// admitted them; `None` means they joined through the account.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     admitted_by: BTreeMap<String, Option<String>>,
+    /// Members left out here because no current member vouches for them,
+    /// while they still hold the space key: the next round rotates it.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    excluded: std::collections::BTreeSet<String>,
 }
 
 /// How a roster reached this device, which decides whether its issuer is
@@ -450,7 +454,10 @@ impl GroupState {
         self.validate_space()?;
         if let Some(provenance) = &self.provenance {
             let endorsements: usize = provenance.endorsements.values().map(BTreeMap::len).sum();
-            if endorsements > MAX_ENDORSEMENTS || provenance.admitted_by.len() > MAX_PAIRINGS + 1 {
+            if endorsements > MAX_ENDORSEMENTS
+                || provenance.admitted_by.len() > MAX_PAIRINGS + 1
+                || provenance.excluded.len() > MAX_PAIRINGS + 1
+            {
                 return Err(invalid());
             }
         }
@@ -459,7 +466,7 @@ impl GroupState {
     pub(crate) fn active(&self) -> bool {
         self.is_active(&self.roster.issuer)
     }
-    fn is_active(&self, id: &str) -> bool {
+    pub(crate) fn is_active(&self, id: &str) -> bool {
         self.roster.members.get(id).is_some_and(|m| {
             self.roster
                 .removed
@@ -951,14 +958,16 @@ impl GroupState {
             }
         }
     }
-    /// Removes members no current member vouches for any more, such as the
-    /// devices only a just-removed member had admitted.
+    /// Leaves out members no current member vouches for any more, such as
+    /// the devices only a just-removed member had admitted. No removal is
+    /// recorded: a device that does hold another member's confirmation keeps
+    /// them, and a signature arriving later brings them back here.
     fn cascade(&mut self) {
         if !self.active() || self.provenance.is_none() {
             return;
         }
         loop {
-            let unsupported: Vec<(String, u64)> = self
+            let unsupported: Vec<String> = self
                 .roster
                 .members
                 .values()
@@ -967,7 +976,7 @@ impl GroupState {
                         && self.is_active(&member.device_id)
                         && !self.supported(member)
                 })
-                .map(|member| (member.device_id.clone(), member.admission))
+                .map(|member| member.device_id.clone())
                 .collect();
             if unsupported.is_empty() {
                 return;
@@ -976,9 +985,14 @@ impl GroupState {
                 removed = unsupported.len(),
                 "removed devices that only a removed device had admitted"
             );
-            for (id, admission) in unsupported {
-                self.record_removal(&id, admission);
+            let recipients = self.space_recipients();
+            for id in unsupported {
                 self.roster.members.remove(&id);
+                if recipients.contains(&id) {
+                    if let Some(provenance) = &mut self.provenance {
+                        provenance.excluded.insert(id);
+                    }
+                }
             }
         }
     }
@@ -1000,7 +1014,18 @@ impl GroupState {
         provenance
             .admitted_by
             .retain(|id, _| *id != own && self.is_active(id));
+        let recipients = self.space_recipients();
+        provenance
+            .excluded
+            .retain(|id| recipients.contains(id) && !self.is_active(id));
         self.provenance = Some(provenance);
+    }
+    /// Whether a member left out by [`Self::cascade`] still holds the key.
+    pub(crate) fn excluded_holds_space_key(&self) -> bool {
+        let recipients = self.space_recipients();
+        self.provenance
+            .as_ref()
+            .is_some_and(|provenance| provenance.excluded.iter().any(|id| recipients.contains(id)))
     }
     /// Confirms every current member once, for state written before
     /// provenance existed: what this device already accepted stays accepted.
@@ -1289,7 +1314,9 @@ mod tests {
         assert_eq!(a.admitted_members()["g"].by.as_deref(), Some("l"));
         assert_eq!(a.removal_cascade("l"), vec!["g".to_string()]);
         a.remove("l").unwrap();
-        assert!(a.removed_device("g"));
+        assert!(!a.is_active("g"));
+        // Leaving it out here records no removal other members would copy.
+        assert!(!a.roster.removed.contains_key("g"));
     }
 
     #[test]

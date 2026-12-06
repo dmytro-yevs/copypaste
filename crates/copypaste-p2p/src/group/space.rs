@@ -248,6 +248,13 @@ impl GroupState {
             waiting,
         })
     }
+    /// Who holds the current space key, as far as this device knows.
+    pub(super) fn space_recipients(&self) -> BTreeSet<String> {
+        self.space
+            .as_ref()
+            .map(|space| space.recipients.clone())
+            .unwrap_or_default()
+    }
     fn active_ids(&self) -> BTreeSet<String> {
         self.roster
             .members
@@ -284,7 +291,9 @@ impl GroupState {
         let Some(current) = &self.space else {
             return Ok(false);
         };
-        if !current.recipients.iter().any(|id| self.removed_device(id)) {
+        if !current.recipients.iter().any(|id| self.removed_device(id))
+            && !self.excluded_holds_space_key()
+        {
             return Ok(false);
         }
         let epoch = current.epoch.checked_add(1).ok_or_else(invalid)?;
