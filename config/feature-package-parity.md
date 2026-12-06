@@ -372,8 +372,7 @@ Still to measure:
    - widget "Copy next" (decision P4);
    - Android app and widget "Copy latest from other device" (decision A3).
 2. A native hook that hides the main window and reactivates the previous app, so the main-window queue drawer can paste instead of only copying (I3).
-3. Quick Paste masks only authenticated secrets (`clip.secret`). History also masks clips that a rule marked secret (`HistoryClip.masked`). Aligning the two is a possible follow-up.
-4. Report the target app from the Wayland companions so Quick Paste applies per-app default paste pipelines there (section 4.3).
-5. Decide whether `SnippetOp::SetPreference` (`snippets.require_auth`) should be a privileged operation (section 4.2).
-6. Add the AGENTS.md line in section 4.5.
-7. Record native evidence for every N row, then the resource measurements in section 5, before claiming any qualification.
+3. Report the target app from the Wayland companions so Quick Paste applies per-app default paste pipelines there (section 4.3).
+4. Decide whether `SnippetOp::SetPreference` (`snippets.require_auth`) should be a privileged operation (section 4.2).
+5. Add the AGENTS.md line in section 4.5.
+6. Record native evidence for every N row, then the resource measurements in section 5, before claiming any qualification.

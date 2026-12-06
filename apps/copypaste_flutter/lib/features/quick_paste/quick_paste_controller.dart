@@ -846,7 +846,7 @@ class QuickPasteController extends ChangeNotifier {
     _activeAction = actionDone.future;
     notifyListeners();
     try {
-      if (clip.secret && !await _requestSecret(clip.id)) return;
+      if (clip.masked && !await _requestSecret(clip.id)) return;
       if (!current()) return;
       await history.selection.select(clip.id);
       if (!current()) return;
@@ -1370,7 +1370,7 @@ class QuickPasteController extends ChangeNotifier {
         : null;
     if (clip == null) return;
     // Secrets join the queue only after an unlock.
-    if (clip.secret && !await _requestSecret(clip.id)) return;
+    if (clip.masked && !await _requestSecret(clip.id)) return;
     final queue = _ensureQueue();
     if (queue == null) return;
     final added = await queue.add([PasteQueueSource.clip(clip.id)]);
@@ -1436,7 +1436,7 @@ class QuickPasteController extends ChangeNotifier {
     if (_tab != QuickPasteTab.history) return null;
     final clip = _focusedClip ?? items.firstOrNull;
     if (clip == null) return null;
-    if (clip.secret && !await _requestSecret(clip.id)) return null;
+    if (clip.masked && !await _requestSecret(clip.id)) return null;
     return TransformSource.clip(clip.id, text: clip.contentKind.isTextual);
   }
 
