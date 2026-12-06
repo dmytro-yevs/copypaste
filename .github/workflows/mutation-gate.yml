@@ -16,6 +16,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # Seeded bugs in merge rules, the item envelope, retention and IPC policy
+      # must each fail a named Rust test.
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.96"
       - run: python3 scripts/mutation-gate/run.py --self-test
       - run: python3 scripts/mutation-gate/run.py --platforms-covered linux
       - run: python3 scripts/mutation-gate/run.py --platform linux --require-all

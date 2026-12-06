@@ -21,17 +21,17 @@ verifier = load("verify_linux_native_qualification")
 
 
 def media_records(runtime_format="AppImage"):
-    digest = lambda value: hashlib.sha256(value.encode("utf-8")).hexdigest()
+    digest = lambda key: hashlib.sha256(producer.UI_TEXT(key).encode("utf-8")).hexdigest()
     dependency = (
         {"origin": "appimage_manifest", "gstreamer_library": {"sha256": "d" * 64}, "v4l2_plugin": {"sha256": "e" * 64}}
         if runtime_format == "AppImage" else
         {"origin": "distro_package", "gstreamer_library": {"package": "gstreamer1", "version": "1.0", "sha256": "d" * 64}, "v4l2_plugin": {"package": "gstreamer1-plugins-good", "version": "1.0", "sha256": "e" * 64}}
     )
     return [
-        {"schema": 1, "kind": "atspi_click", "runtime_format": runtime_format, "gui_pid": 42, "target_name_sha256": digest("Scan QR"), "expected_name_sha256": digest("Scan QR code"), "action": "click"},
+        {"schema": 1, "kind": "atspi_click", "runtime_format": runtime_format, "gui_pid": 42, "target_name_sha256": digest("devicesScanQr"), "expected_name_sha256": digest("pairingScanQrCode"), "action": "click"},
         {"schema": 1, "kind": "v4l2_qr_feed", "runtime_format": runtime_format, "device": "video42", "frame_format": "yuyv422", "source": "camera_desktop", "decoder": "CameraPluginPairingSource/ZxingQrFrameDecoder", "payload": {"sha256": "a" * 64, "size_bytes": 45}},
-        {"schema": 1, "kind": "atspi_click", "runtime_format": runtime_format, "gui_pid": 42, "target_name_sha256": digest("Start scanner"), "expected_name_sha256": digest("Confirm on both devices"), "action": "click"},
-        {"schema": 1, "kind": "camera_qr_scan_observed", "runtime_format": runtime_format, "gui_pid": 42, "pairing_state_name_sha256": digest("Confirm on both devices"), "gstreamer_mapping_sha256": "b" * 64, "camera_plugin_sha256": "c" * 64, "gstreamer_library_sha256": "d" * 64, "v4l2_plugin_sha256": "e" * 64, "dependency": dependency},
+        {"schema": 1, "kind": "atspi_click", "runtime_format": runtime_format, "gui_pid": 42, "target_name_sha256": digest("pairingStartScanner"), "expected_name_sha256": digest("pairingStateAwaitingConfirmation"), "action": "click"},
+        {"schema": 1, "kind": "camera_qr_scan_observed", "runtime_format": runtime_format, "gui_pid": 42, "pairing_state_name_sha256": digest("pairingStateAwaitingConfirmation"), "gstreamer_mapping_sha256": "b" * 64, "camera_plugin_sha256": "c" * 64, "gstreamer_library_sha256": "d" * 64, "v4l2_plugin_sha256": "e" * 64, "dependency": dependency},
         {"schema": 1, "kind": "v4l2_qr_feed_stopped", "runtime_format": runtime_format, "device": "video42"},
     ]
 

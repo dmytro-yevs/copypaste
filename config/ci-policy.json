@@ -5,6 +5,7 @@
       "compositor-runtime-metadata": "Compositor runtime metadata",
       "compositor-runtime-producer": "Compositor runtime producer",
       "rust-and-supabase": "rust-and-supabase",
+      "supabase-contract": "Supabase stack contract",
       "macos-core": "macOS Rust capabilities",
       "windows-core": "Windows Rust capabilities",
       "flutter-foundation": "Flutter foundation (${{ matrix.name }})",
@@ -67,6 +68,7 @@
         "compositor-runtime-metadata",
         "compositor-runtime-producer",
         "rust-and-supabase",
+        "supabase-contract",
         "macos-core",
         "windows-core",
         "flutter-foundation",
@@ -162,6 +164,8 @@
   },
   "artifact_retention_days": {
     "ci.yml": {
+      "rust-coverage": 30,
+      "flutter-foundation": 30,
       "linux-pr-release-candidate": 3
     },
     "compositor-runtime.yml": {

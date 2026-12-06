@@ -184,6 +184,20 @@ def semantic_fixture(fixtures, package):
     return english, hashes
 
 
+def search_language_title(manifest, language):
+    """Return the label the module's own signed manifest gives one search language choice."""
+    provider = manifest.get("search_provider")
+    field = provider.get("language_field") if isinstance(provider, dict) else None
+    preferences = manifest.get("preferences")
+    for preference in preferences if isinstance(preferences, list) else []:
+        if isinstance(preference, dict) and preference.get("id") == field and isinstance(preference.get("options"), list):
+            titles = [option.get("title") for option in preference["options"]
+                      if isinstance(option, dict) and option.get("id") == language]
+            if len(titles) == 1 and isinstance(titles[0], str) and titles[0]:
+                return titles[0]
+    raise ValueError(f"signed module manifest offers no {language} search language choice")
+
+
 def seed_semantic_model(fixtures, application_data, model):
     root = fixtures / "semantic-search" / model["id"]
     destination = (
@@ -342,7 +356,7 @@ def qualify_modules(socket_path, artifacts, fixtures, application_data, architec
         installed = await_module(socket_path, emit, module_id, lambda item: item is not None)
         if module_id == "copypaste.semantic-search":
             seed_semantic_model(fixtures, application_data, semantic_model)
-            ui_action(emit, module_id, ui.set_languages(title, ["English"]))
+            ui_action(emit, module_id, ui.set_languages(title, [search_language_title(package["manifest"], "en")]))
         if installed.get("enabled") is True:
             ui_action(emit, module_id, {**ui.set_enabled(title, False), "enabled": False})
             await_module(socket_path, emit, module_id, lambda item: item is not None and item.get("enabled") is False)

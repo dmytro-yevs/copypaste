@@ -28,9 +28,12 @@ jobs="${COPYPASTE_FLUTTER_TEST_JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || 
 # processes and platform checks can behave differently on this host; the
 # remaining suites never reach the operating system and run on Linux.
 # none: the build alone, where another job runs the suites on the same host.
+# COPYPASTE_FLUTTER_COVERAGE=1 also writes coverage/lcov.info for a full run.
+coverage=()
+if [[ "${COPYPASTE_FLUTTER_COVERAGE:-0}" == 1 ]]; then coverage=(--coverage); fi
 case "${COPYPASTE_FLUTTER_TESTS:-all}" in
     all)
-        flutter test --no-pub --concurrency="$jobs" ;;
+        flutter test --no-pub --concurrency="$jobs" ${coverage[@]+"${coverage[@]}"} ;;
     host-io)
         suites=()
         while IFS= read -r suite; do suites+=("$suite"); done < <(grep -rlE "^import ['\"]dart:io['\"]" test --include='*_test.dart' | sort)

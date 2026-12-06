@@ -50,10 +50,13 @@ jobs:
             artifact: copypaste-compositor-runtime-gnome-46-ubuntu24.04-x86_64
             platform: linux/amd64
     steps:
+      # A pull request builds its own head in its own cache scope. Every other
+      # caller runs in the default branch's scope, so it builds only the commit
+      # it was started on; the identity check rejects any other requested commit.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ inputs.commit }}
+          ref: ${{ github.event_name == 'pull_request' && inputs.commit || github.sha }}
       - name: Check immutable producer identity
         env:
           CI_INPUT_COMMIT: ${{ inputs.commit }}

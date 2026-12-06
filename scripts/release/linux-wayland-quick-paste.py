@@ -15,6 +15,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -39,10 +40,10 @@ EVDEV_RETURN = 28
 TARGET_TITLE = "CopyPaste Qualification Wayland Input Target"
 TARGET_SOURCE = Path(__file__).with_name("linux-wayland-input-target.c")
 MEDIA_ACTOR = Path(__file__).with_name("linux-native-media.py")
+UI_TEXT = runpy.run_path(str(Path(__file__).with_name("ui_text.py")))["text"]
 PROC_ROOT = Path("/proc")
 UNIQUE_NAME = re.compile(r"^:[0-9]+\.[0-9]+$")
 PORTAL_IMPLEMENTATION_PREFIX = "org.freedesktop.impl.portal.desktop."
-APP_PERMISSION_GRANTED = "Allowed for Quick Paste."
 PORTAL_DIALOG_PRESENTERS = {
     "GNOME": ("org.freedesktop.impl.portal.desktop.gnome",),
     "KDE": ("org.kde.plasmashell", "org.kde.KWin"),
@@ -694,6 +695,8 @@ def grant_product_permission(args: argparse.Namespace) -> dict[str, Any]:
     """Grant the installed application's own portal request from onboarding."""
     if args.gui_pid <= 0:
         raise QuickPasteQualificationError("GUI PID is invalid")
+    if not args.app_permission_target:
+        raise QuickPasteQualificationError("the installed product's permission control is required")
     environment = dict(os.environ)
     if not environment.get("WAYLAND_DISPLAY"):
         raise QuickPasteQualificationError("Wayland display is unavailable")
@@ -707,7 +710,7 @@ def grant_product_permission(args: argparse.Namespace) -> dict[str, Any]:
         app_click = actor_command(args.actor, "click", args.gui_pid, args.app_permission_target, environment)
         dialog_pid, consent = click_owned_portal_consent(portal)
         granted = (
-            actor_command(args.actor, "observe", args.gui_pid, APP_PERMISSION_GRANTED, environment)
+            actor_command(args.actor, "observe", args.gui_pid, UI_TEXT("onboardingLinuxKeyboardAllowed"), environment)
             if args.require_granted_text else consent
         )
         if portal.require_gui_owner(args.gui_pid) != gui_owner:
@@ -777,7 +780,7 @@ def main() -> int:
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--marker", type=marker_argument)
     parser.add_argument("--actor", type=Path, default=MEDIA_ACTOR)
-    parser.add_argument("--app-permission-target", default="Allow keyboard control")
+    parser.add_argument("--app-permission-target")
     parser.add_argument("--grant-product-permission", action="store_true")
     parser.add_argument("--require-granted-text", action="store_true")
     args = parser.parse_args()

@@ -24,11 +24,9 @@ runs:
   - name: Reject high confidence security findings
     run: zizmor --offline --min-severity high --min-confidence high .github
     shell: bash
-  - name: Test policy, selection and release contracts
-    run: |
-      python3 -m unittest discover -s scripts/ci/tests -v
-      python3 -m unittest scripts/test_release_safety.py scripts/test_linux_qualification_bootstrap.py scripts/test_linux_compositor_runtime.py
-      python3 -m unittest discover -s scripts/release/tests -p 'test_*.py'
+  # Every tracked script suite; CI's Rust job runs the module suites.
+  - name: Test policy, selection, release contracts and script self-tests
+    run: python3 scripts/ci/run-script-tests.py --skip scripts/modules/tests
     shell: bash
   - run: python3 scripts/ci/run-gates.py --check
     shell: bash

@@ -1,6 +1,156 @@
 {
   "self_tests": [
     {
+      "id": "merge-rules",
+      "verifies": "the last-write-wins order keeps local on a tie and lets a tombstone beat its live version",
+      "command": [
+        "cargo",
+        "+1.96",
+        "test",
+        "--locked",
+        "-p",
+        "copypaste-sync-model",
+        "--lib",
+        "merge::tests"
+      ],
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "requires": [
+        "cargo"
+      ],
+      "mutations": [
+        {
+          "name": "an-exact-tie-takes-the-remote-copy",
+          "file": "crates/copypaste-sync-model/src/merge.rs",
+          "find": "        .unwrap_or(MergeDecision::KeepLocal)",
+          "replace": "        .unwrap_or(MergeDecision::TakeRemote)",
+          "expect": "an_exact_tie_keeps_local"
+        },
+        {
+          "name": "a-tombstone-no-longer-beats-its-live-version",
+          "file": "crates/copypaste-sync-model/src/merge.rs",
+          "find": "        .or_else(|| decide(local.deleted, remote.deleted))\n",
+          "replace": "",
+          "expect": "equal_timestamp_and_hash_break_on_delete_then_origin"
+        }
+      ]
+    },
+    {
+      "id": "item-envelope",
+      "verifies": "the item envelope authenticates the item id it was sealed for",
+      "command": [
+        "cargo",
+        "+1.96",
+        "test",
+        "--locked",
+        "-p",
+        "copypaste-core",
+        "--lib",
+        "crypto::aead::tests"
+      ],
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "requires": [
+        "cargo"
+      ],
+      "mutations": [
+        {
+          "name": "the-item-id-is-left-out-of-the-aad",
+          "file": "crates/copypaste-core/src/crypto/aead.rs",
+          "find": "    let aad = item_aad(item_id);",
+          "replace": "    let aad = item_aad(\"\");",
+          "occurrences": 2,
+          "expect": "wrong_item_id_in_aad_fails"
+        },
+        {
+          "name": "the-aad-loses-its-length-prefix",
+          "file": "crates/copypaste-core/src/crypto/aead.rs",
+          "find": "    aad.extend_from_slice(id.len().to_string().as_bytes());\n    aad.push(b':');\n",
+          "replace": "",
+          "expect": "item_aad_has_the_documented_layout"
+        }
+      ]
+    },
+    {
+      "id": "retention",
+      "verifies": "a keep clears a synced deadline and a slow receiver clock never extends one",
+      "command": [
+        "cargo",
+        "+1.96",
+        "test",
+        "--locked",
+        "-p",
+        "copypaste-core",
+        "--lib",
+        "storage::expiry::tests"
+      ],
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "requires": [
+        "cargo"
+      ],
+      "mutations": [
+        {
+          "name": "a-keep-no-longer-clears-the-deadline",
+          "file": "crates/copypaste-core/src/storage/expiry.rs",
+          "find": "    if incoming_keep {\n        return SyncedExpiry::default();\n    }\n",
+          "replace": "    let _ = incoming_keep;\n",
+          "expect": "a_synced_deadline_keeps_the_earlier_value_unless_kept"
+        },
+        {
+          "name": "the-receiver-counts-from-its-own-clock",
+          "file": "crates/copypaste-core/src/storage/expiry.rs",
+          "find": "    created_at.min(now_ms).saturating_add(duration_ms)",
+          "replace": "    let _ = created_at;\n    now_ms.saturating_add(duration_ms)",
+          "expect": "a_receiver_with_a_slow_clock_keeps_a_clip_no_longer_than_its_duration"
+        }
+      ]
+    },
+    {
+      "id": "ipc-policy",
+      "verifies": "methods reserved for the app stay privileged for every host",
+      "command": [
+        "cargo",
+        "+1.96",
+        "test",
+        "--locked",
+        "-p",
+        "copypaste-ipc",
+        "--test",
+        "method_contract",
+        "every_method_has_its_reviewed_privilege"
+      ],
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "requires": [
+        "cargo"
+      ],
+      "mutations": [
+        {
+          "name": "any-client-may-unlock-secrets",
+          "file": "crates/copypaste-ipc/src/policy.rs",
+          "find": "            Self::UnlockSecrets => P::STORE.app_only(),",
+          "replace": "            Self::UnlockSecrets => P::STORE,",
+          "expect": "every_method_has_its_reviewed_privilege"
+        },
+        {
+          "name": "any-client-may-choose-the-cloud-endpoint",
+          "file": "crates/copypaste-ipc/src/policy.rs",
+          "find": "            Self::CloudSetEndpoint { .. } => P::REACTOR.app_only(),",
+          "replace": "            Self::CloudSetEndpoint { .. } => P::REACTOR,",
+          "expect": "every_method_has_its_reviewed_privilege"
+        }
+      ]
+    },
+    {
       "id": "mutation-gate",
       "verifies": "this gate reports a surviving mutation instead of a pass",
       "command": [

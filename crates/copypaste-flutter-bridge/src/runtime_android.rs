@@ -151,7 +151,7 @@ pub extern "system" fn Java_com_copypaste_app_MainActivity_initializeNdkContext(
 ///
 /// Kotlin resolves the path rather than Rust guessing a shared or external
 /// location. The runtime is process-global by design: a second activity must
-/// reuse the same encrypted store and P2P listener.
+/// reuse the same encrypted store and P2P listener. Returns whether it is open.
 #[allow(non_snake_case)]
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_copypaste_app_MainActivity_initializeRuntime(
@@ -162,22 +162,22 @@ pub extern "system" fn Java_com_copypaste_app_MainActivity_initializeRuntime(
     model: JObject,
     os_version: JObject,
     device_class: JObject,
-) {
+) -> jboolean {
     if RUNTIME.get().is_some() {
-        return;
+        return JNI_TRUE;
     }
     let Ok(data_dir) = env.get_string((&data_dir).into()) else {
-        return;
+        return JNI_FALSE;
     };
     let Ok(device_name) = env.get_string((&device_name).into()) else {
-        return;
+        return JNI_FALSE;
     };
     let (Ok(model), Ok(os_version), Ok(device_class)) = (
         env.get_string((&model).into()),
         env.get_string((&os_version).into()),
         env.get_string((&device_class).into()),
     ) else {
-        return;
+        return JNI_FALSE;
     };
     let data_dir = std::path::PathBuf::from(data_dir.to_string_lossy().into_owned());
     crate::runtime_log::init(&data_dir);
@@ -199,7 +199,7 @@ pub extern "system" fn Java_com_copypaste_app_MainActivity_initializeRuntime(
     ) {
         Ok(runtime) => {
             let (Some(vm), Some(host)) = (JAVA_VM.get(), INFERENCE_HOST_CLASS.get()) else {
-                return;
+                return JNI_FALSE;
             };
             // Modules are optional: their failures must not keep history,
             // capture and sync from starting.
@@ -216,9 +216,14 @@ pub extern "system" fn Java_com_copypaste_app_MainActivity_initializeRuntime(
             if runtime.attach_module_services().is_err() {
                 tracing::error!("could not attach the module host services");
             }
+            // A concurrent caller that won the race also left it open.
             let _ = RUNTIME.set(runtime);
+            JNI_TRUE
         }
-        Err(error) => tracing::error!(%error, "could not open Android runtime"),
+        Err(error) => {
+            tracing::error!(%error, "could not open Android runtime");
+            JNI_FALSE
+        }
     }
 }
 

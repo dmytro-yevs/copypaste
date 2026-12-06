@@ -290,9 +290,11 @@ fn urgent_notification_preempts_fragment_yield() {
         sent.send(()).unwrap();
     });
     received.recv_timeout(Duration::from_secs(1)).unwrap();
+    // A yield far longer than any scheduling delay: preempted means the wait
+    // ends well before it, whatever the load on the machine.
     let started = Instant::now();
-    service.wait_for_wake(Duration::from_millis(15), true, background, urgent);
-    assert!(started.elapsed() < Duration::from_millis(5));
+    service.wait_for_wake(Duration::from_secs(2), true, background, urgent);
+    assert!(started.elapsed() < Duration::from_secs(1));
     signal.join().unwrap();
     service.shutdown();
 }

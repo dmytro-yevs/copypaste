@@ -193,6 +193,9 @@ class CompositorRuntimeWorkflowTest(unittest.TestCase):
         self.assertNotRegex(workflow, r"\bsecrets\b")
         producer = (ROOT / ".github/workflows/compositor-runtime.yml").read_text(encoding="utf-8")
         self.assertIn("CI_INPUT_COMMIT: ${{ inputs.commit }}", producer)
+        # Outside a pull request the producer runs in the default branch's
+        # cache scope, so it never checks out a requested commit there.
+        self.assertIn("ref: ${{ github.event_name == 'pull_request' && inputs.commit || github.sha }}", producer)
         self.assertIn('"$(git rev-parse HEAD)" == "${CI_INPUT_COMMIT}"', producer)
         self.assertNotIn('"$GITHUB_SHA" == "${CI_INPUT_COMMIT}"', producer)
         self.assertIn("COMPOSITOR_RUNTIME_COMMIT: ${{ inputs.commit }}", producer)
