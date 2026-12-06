@@ -7,8 +7,8 @@ import '../frb_generated.dart';
 import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `export_text`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `backup_schedule_request`, `export_text`, `portable_stream`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 /// Writes the text history to `file_path`, which must not exist, in this
 /// process, reporting progress at most every 250 ms.
@@ -20,8 +20,91 @@ Stream<TextExportUpdate> exportTextHistory({required String filePath}) =>
 Stream<BackupUpdate> backupHistory({required String filePath}) =>
     RustLib.instance.api.crateApiBackupBackupHistory(filePath: filePath);
 
+/// Writes a backup any device opens with `passphrase` to `file_path`, which
+/// must not exist.
+Stream<PortableUpdate> portableBackupHistory({
+  required String filePath,
+  required String passphrase,
+}) => RustLib.instance.api.crateApiBackupPortableBackupHistory(
+  filePath: filePath,
+  passphrase: passphrase,
+);
+
+/// Adds the clips of a portable backup to this history. Nothing is removed.
+Stream<PortableUpdate> portableRestoreHistory({
+  required String filePath,
+  required String passphrase,
+}) => RustLib.instance.api.crateApiBackupPortableRestoreHistory(
+  filePath: filePath,
+  passphrase: passphrase,
+);
+
+Future<BackupScheduleData> getBackupSchedule() =>
+    RustLib.instance.api.crateApiBackupGetBackupSchedule();
+
+/// Replaces the schedule. `passphrase` replaces the key copies are sealed
+/// with; turning the schedule on needs one the first time.
+Future<BackupScheduleData> setBackupSchedule({
+  required BackupInterval interval,
+  required String folder,
+  required int keep,
+  String? passphrase,
+}) => RustLib.instance.api.crateApiBackupSetBackupSchedule(
+  interval: interval,
+  folder: folder,
+  keep: keep,
+  passphrase: passphrase,
+);
+
 Future<void> restoreHistory({required String filePath}) =>
     RustLib.instance.api.crateApiBackupRestoreHistory(filePath: filePath);
+
+/// How often scheduled portable backups run.
+enum BackupInterval { off, daily, weekly }
+
+/// The scheduled portable backups and what they last did.
+class BackupScheduleData {
+  final BackupInterval interval;
+
+  /// A folder path or an Android tree URI; empty while off.
+  final String folder;
+  final int keep;
+
+  /// A passphrase is set, so copies are written without asking.
+  final bool hasKey;
+  final PlatformInt64? lastBackupAtMs;
+  final bool lastFailed;
+
+  const BackupScheduleData({
+    required this.interval,
+    required this.folder,
+    required this.keep,
+    required this.hasKey,
+    this.lastBackupAtMs,
+    required this.lastFailed,
+  });
+
+  @override
+  int get hashCode =>
+      interval.hashCode ^
+      folder.hashCode ^
+      keep.hashCode ^
+      hasKey.hashCode ^
+      lastBackupAtMs.hashCode ^
+      lastFailed.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is BackupScheduleData &&
+          runtimeType == other.runtimeType &&
+          interval == other.interval &&
+          folder == other.folder &&
+          keep == other.keep &&
+          hasKey == other.hasKey &&
+          lastBackupAtMs == other.lastBackupAtMs &&
+          lastFailed == other.lastFailed;
+}
 
 class BackupSummary {
   final BigInt sizeBytes;
@@ -66,6 +149,38 @@ class BackupUpdate {
           processed == other.processed &&
           total == other.total &&
           summary == other.summary &&
+          error == other.error;
+}
+
+/// One update of a portable backup or restore: records handled of `total`.
+/// The last update carries the result or the error, and the stream then ends.
+class PortableUpdate {
+  final BigInt processed;
+  final BigInt total;
+
+  /// The file size after a backup, or the records added by a restore.
+  final BigInt? result;
+  final RuntimeError? error;
+
+  const PortableUpdate({
+    required this.processed,
+    required this.total,
+    this.result,
+    this.error,
+  });
+
+  @override
+  int get hashCode =>
+      processed.hashCode ^ total.hashCode ^ result.hashCode ^ error.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PortableUpdate &&
+          runtimeType == other.runtimeType &&
+          processed == other.processed &&
+          total == other.total &&
+          result == other.result &&
           error == other.error;
 }
 

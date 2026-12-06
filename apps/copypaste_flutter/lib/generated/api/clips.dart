@@ -10,7 +10,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'rules.dart';
 
 // These functions are ignored because they are not marked as `pub`: `clip_op`, `clip`, `content_class`, `image_preview_response`, `image_preview`, `semantic_kind`, `source_app_icon_response`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`
 
 /// A new text clip attributed to CopyPaste with a manual marker.
 Future<Clip> createManualClip({required String text}) =>
@@ -143,6 +143,12 @@ class Clip {
   final ClipImageDetails? imageDetails;
   final ClipAnnotationState? annotations;
 
+  /// Content types of the other forms the clip keeps, in offer order.
+  final List<String> formats;
+
+  /// The formatted form as styled text, on a full clip only.
+  final List<ClipRichRun>? richPreview;
+
   const Clip({
     required this.secret,
     required this.transient,
@@ -165,6 +171,8 @@ class Clip {
     this.fileDetails,
     this.imageDetails,
     this.annotations,
+    required this.formats,
+    this.richPreview,
   });
 
   @override
@@ -189,7 +197,9 @@ class Clip {
       tooLargeToSync.hashCode ^
       fileDetails.hashCode ^
       imageDetails.hashCode ^
-      annotations.hashCode;
+      annotations.hashCode ^
+      formats.hashCode ^
+      richPreview.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -216,7 +226,9 @@ class Clip {
           tooLargeToSync == other.tooLargeToSync &&
           fileDetails == other.fileDetails &&
           imageDetails == other.imageDetails &&
-          annotations == other.annotations;
+          annotations == other.annotations &&
+          formats == other.formats &&
+          richPreview == other.richPreview;
 }
 
 class ClipAnnotationEntry {
@@ -461,6 +473,56 @@ class ClipProvenance {
 }
 
 enum ClipProvenanceKind { manual, edited, transformed, module }
+
+/// Text in one style; a link keeps its text and never its target.
+class ClipRichRun {
+  final String text;
+  final bool bold;
+  final bool italic;
+  final bool underline;
+  final bool strike;
+  final bool code;
+  final bool link;
+
+  /// Level 1 to 6 on a heading line, 0 elsewhere.
+  final int heading;
+
+  const ClipRichRun({
+    required this.text,
+    required this.bold,
+    required this.italic,
+    required this.underline,
+    required this.strike,
+    required this.code,
+    required this.link,
+    required this.heading,
+  });
+
+  @override
+  int get hashCode =>
+      text.hashCode ^
+      bold.hashCode ^
+      italic.hashCode ^
+      underline.hashCode ^
+      strike.hashCode ^
+      code.hashCode ^
+      link.hashCode ^
+      heading.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ClipRichRun &&
+          runtimeType == other.runtimeType &&
+          text == other.text &&
+          bold == other.bold &&
+          italic == other.italic &&
+          underline == other.underline &&
+          strike == other.strike &&
+          code == other.code &&
+          link == other.link &&
+          heading == other.heading;
+}
 
 enum ClipSemanticKind {
   plainText,

@@ -24,13 +24,10 @@ import 'api/settings.dart';
 import 'api/space.dart';
 import 'api/storage.dart';
 import 'api/transforms.dart';
-
 import 'dart:async';
 import 'dart:convert';
 import 'dart:ffi' as ffi;
-
 import 'frb_generated.dart';
-
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated_io.dart';
 
 abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
@@ -54,6 +51,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_StreamSink_history_import_update_Sse(dynamic raw);
 
   @protected
+  RustStreamSink<PortableUpdate> dco_decode_StreamSink_portable_update_Sse(
+    dynamic raw,
+  );
+
+  @protected
   RustStreamSink<RuntimeEvent> dco_decode_StreamSink_runtime_event_Sse(
     dynamic raw,
   );
@@ -67,7 +69,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  AppLockAction dco_decode_app_lock_action(dynamic raw);
+
+  @protected
   AppLogEvent dco_decode_app_log_event(dynamic raw);
+
+  @protected
+  BackupInterval dco_decode_backup_interval(dynamic raw);
+
+  @protected
+  BackupScheduleData dco_decode_backup_schedule_data(dynamic raw);
 
   @protected
   BackupSummary dco_decode_backup_summary(dynamic raw);
@@ -187,7 +198,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PeerAdmission dco_decode_box_autoadd_peer_admission(dynamic raw);
+
+  @protected
   RuleDraftInput dco_decode_box_autoadd_rule_draft_input(dynamic raw);
+
+  @protected
+  RuntimeAppLock dco_decode_box_autoadd_runtime_app_lock(dynamic raw);
 
   @protected
   RuntimeError dco_decode_box_autoadd_runtime_error(dynamic raw);
@@ -291,6 +308,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClipQuery dco_decode_clip_query(dynamic raw);
+
+  @protected
+  ClipRichRun dco_decode_clip_rich_run(dynamic raw);
 
   @protected
   ClipSemanticKind dco_decode_clip_semantic_kind(dynamic raw);
@@ -437,6 +457,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ClipFileMember> dco_decode_list_clip_file_member(dynamic raw);
+
+  @protected
+  List<ClipRichRun> dco_decode_list_clip_rich_run(dynamic raw);
 
   @protected
   List<ClipSemanticKind> dco_decode_list_clip_semantic_kind(dynamic raw);
@@ -685,6 +708,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   dco_decode_opt_box_autoadd_paste_queue_nothing_to_paste(dynamic raw);
 
   @protected
+  PeerAdmission? dco_decode_opt_box_autoadd_peer_admission(dynamic raw);
+
+  @protected
+  RuntimeAppLock? dco_decode_opt_box_autoadd_runtime_app_lock(dynamic raw);
+
+  @protected
   RuntimeError? dco_decode_opt_box_autoadd_runtime_error(dynamic raw);
 
   @protected
@@ -736,6 +765,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String>? dco_decode_opt_list_String(dynamic raw);
+
+  @protected
+  List<ClipRichRun>? dco_decode_opt_list_clip_rich_run(dynamic raw);
 
   @protected
   PairingCeremony dco_decode_pairing_ceremony(dynamic raw);
@@ -790,6 +822,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Peer dco_decode_peer(dynamic raw);
+
+  @protected
+  PeerAdmission dco_decode_peer_admission(dynamic raw);
+
+  @protected
+  PortableUpdate dco_decode_portable_update(dynamic raw);
 
   @protected
   RelayAddressCheck dco_decode_relay_address_check(dynamic raw);
@@ -850,6 +888,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuleView dco_decode_rule_view(dynamic raw);
+
+  @protected
+  RuntimeAppLock dco_decode_runtime_app_lock(dynamic raw);
 
   @protected
   RuntimeError dco_decode_runtime_error(dynamic raw);
@@ -1022,6 +1063,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   sse_decode_StreamSink_history_import_update_Sse(SseDeserializer deserializer);
 
   @protected
+  RustStreamSink<PortableUpdate> sse_decode_StreamSink_portable_update_Sse(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RustStreamSink<RuntimeEvent> sse_decode_StreamSink_runtime_event_Sse(
     SseDeserializer deserializer,
   );
@@ -1035,7 +1081,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  AppLockAction sse_decode_app_lock_action(SseDeserializer deserializer);
+
+  @protected
   AppLogEvent sse_decode_app_log_event(SseDeserializer deserializer);
+
+  @protected
+  BackupInterval sse_decode_backup_interval(SseDeserializer deserializer);
+
+  @protected
+  BackupScheduleData sse_decode_backup_schedule_data(
+    SseDeserializer deserializer,
+  );
 
   @protected
   BackupSummary sse_decode_backup_summary(SseDeserializer deserializer);
@@ -1199,7 +1256,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PeerAdmission sse_decode_box_autoadd_peer_admission(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RuleDraftInput sse_decode_box_autoadd_rule_draft_input(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RuntimeAppLock sse_decode_box_autoadd_runtime_app_lock(
     SseDeserializer deserializer,
   );
 
@@ -1329,6 +1396,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ClipQuery sse_decode_clip_query(SseDeserializer deserializer);
+
+  @protected
+  ClipRichRun sse_decode_clip_rich_run(SseDeserializer deserializer);
 
   @protected
   ClipSemanticKind sse_decode_clip_semantic_kind(SseDeserializer deserializer);
@@ -1511,6 +1581,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ClipFileMember> sse_decode_list_clip_file_member(
     SseDeserializer deserializer,
   );
+
+  @protected
+  List<ClipRichRun> sse_decode_list_clip_rich_run(SseDeserializer deserializer);
 
   @protected
   List<ClipSemanticKind> sse_decode_list_clip_semantic_kind(
@@ -1841,6 +1914,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PeerAdmission? sse_decode_opt_box_autoadd_peer_admission(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  RuntimeAppLock? sse_decode_opt_box_autoadd_runtime_app_lock(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   RuntimeError? sse_decode_opt_box_autoadd_runtime_error(
     SseDeserializer deserializer,
   );
@@ -1898,6 +1981,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String>? sse_decode_opt_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<ClipRichRun>? sse_decode_opt_list_clip_rich_run(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PairingCeremony sse_decode_pairing_ceremony(SseDeserializer deserializer);
@@ -1980,6 +2068,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Peer sse_decode_peer(SseDeserializer deserializer);
 
   @protected
+  PeerAdmission sse_decode_peer_admission(SseDeserializer deserializer);
+
+  @protected
+  PortableUpdate sse_decode_portable_update(SseDeserializer deserializer);
+
+  @protected
   RelayAddressCheck sse_decode_relay_address_check(
     SseDeserializer deserializer,
   );
@@ -2056,6 +2150,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RuleView sse_decode_rule_view(SseDeserializer deserializer);
+
+  @protected
+  RuntimeAppLock sse_decode_runtime_app_lock(SseDeserializer deserializer);
 
   @protected
   RuntimeError sse_decode_runtime_error(SseDeserializer deserializer);
@@ -2294,6 +2391,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_portable_update_Sse(
+    RustStreamSink<PortableUpdate> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_StreamSink_runtime_event_Sse(
     RustStreamSink<RuntimeEvent> self,
     SseSerializer serializer,
@@ -2309,7 +2412,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_app_lock_action(AppLockAction self, SseSerializer serializer);
+
+  @protected
   void sse_encode_app_log_event(AppLogEvent self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_backup_interval(
+    BackupInterval self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_backup_schedule_data(
+    BackupScheduleData self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_backup_summary(BackupSummary self, SseSerializer serializer);
@@ -2507,8 +2625,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_box_autoadd_peer_admission(
+    PeerAdmission self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_rule_draft_input(
     RuleDraftInput self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_runtime_app_lock(
+    RuntimeAppLock self,
     SseSerializer serializer,
   );
 
@@ -2679,6 +2809,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_clip_query(ClipQuery self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_clip_rich_run(ClipRichRun self, SseSerializer serializer);
 
   @protected
   void sse_encode_clip_semantic_kind(
@@ -2914,6 +3047,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_clip_file_member(
     List<ClipFileMember> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_clip_rich_run(
+    List<ClipRichRun> self,
     SseSerializer serializer,
   );
 
@@ -3320,6 +3459,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_opt_box_autoadd_peer_admission(
+    PeerAdmission? self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_opt_box_autoadd_runtime_app_lock(
+    RuntimeAppLock? self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_opt_box_autoadd_runtime_error(
     RuntimeError? self,
     SseSerializer serializer,
@@ -3387,6 +3538,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_list_String(List<String>? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_list_clip_rich_run(
+    List<ClipRichRun>? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_pairing_ceremony(
@@ -3494,6 +3651,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_peer(Peer self, SseSerializer serializer);
 
   @protected
+  void sse_encode_peer_admission(PeerAdmission self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_portable_update(
+    PortableUpdate self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_relay_address_check(
     RelayAddressCheck self,
     SseSerializer serializer,
@@ -3594,6 +3760,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_rule_view(RuleView self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_runtime_app_lock(
+    RuntimeAppLock self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_runtime_error(RuntimeError self, SseSerializer serializer);

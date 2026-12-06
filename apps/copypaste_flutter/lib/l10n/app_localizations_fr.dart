@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -6705,7 +6704,8 @@ class AppLocalizationsFr extends AppLocalizations {
       'invalid_value': 'Cette valeur n’est pas valide.',
       'pattern_too_long':
           'Les motifs peuvent comporter jusqu’à 2 000 caractères.',
-      'unsupported_look_around': 'Les assertions avant et arrière ne sont pas prises en charge. Utilisez plutôt deux conditions avec « Toutes les conditions sont remplies ».',
+      'unsupported_look_around':
+          'Les assertions avant et arrière ne sont pas prises en charge. Utilisez plutôt deux conditions avec « Toutes les conditions sont remplies ».',
       'unsupported_backreference':
           'Les références arrière ne sont pas prises en charge.',
       'pattern_too_large':

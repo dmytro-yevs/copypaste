@@ -10,7 +10,7 @@ import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `content_class_to_ipc`, `history_query`, `semantic_kind_to_ipc`, `spoiler_state`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<HistoryTags> historyTags({required List<String> clipIds}) =>
     RustLib.instance.api.crateApiHistoryHistoryTags(clipIds: clipIds);
@@ -69,6 +69,10 @@ Future<BigInt> deleteClipsThrough({PlatformInt64? through}) =>
 Future<BigInt> historyCeiling() =>
     RustLib.instance.api.crateApiHistoryHistoryCeiling();
 
+/// Reports the app lock and answers the state every surface reads.
+Future<SpoilerState> appLock({required AppLockAction action}) =>
+    RustLib.instance.api.crateApiHistoryAppLock(action: action);
+
 /// Records that the device owner just verified.
 Future<SpoilerState> unlockSecrets() =>
     RustLib.instance.api.crateApiHistoryUnlockSecrets();
@@ -88,6 +92,18 @@ Future<SpoilerState> setSpoilerRevealed({String? id, required bool revealed}) =>
 
 Future<BigInt> reorderPinnedClips({required List<String> ids}) =>
     RustLib.instance.api.crateApiHistoryReorderPinnedClips(ids: ids);
+
+/// What the app reports about its lock.
+enum AppLockAction {
+  /// The device owner just verified.
+  unlock,
+
+  /// The app is in use.
+  activity,
+
+  /// Lock now.
+  lock,
+}
 
 /// One displayed group of unpinned clips: `[from_ms, before_ms)` in Unix
 /// milliseconds, computed by the caller from its own calendar and time zone.
@@ -355,15 +371,22 @@ class SpoilerState {
   /// owner first.
   final bool locked;
 
+  /// Opening the app or Quick Paste asks the device owner first.
+  final bool appLocked;
+
   const SpoilerState({
     required this.revision,
     required this.revealedIds,
     required this.locked,
+    required this.appLocked,
   });
 
   @override
   int get hashCode =>
-      revision.hashCode ^ revealedIds.hashCode ^ locked.hashCode;
+      revision.hashCode ^
+      revealedIds.hashCode ^
+      locked.hashCode ^
+      appLocked.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -372,5 +395,6 @@ class SpoilerState {
           runtimeType == other.runtimeType &&
           revision == other.revision &&
           revealedIds == other.revealedIds &&
-          locked == other.locked;
+          locked == other.locked &&
+          appLocked == other.appLocked;
 }

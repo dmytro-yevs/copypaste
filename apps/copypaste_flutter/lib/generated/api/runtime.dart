@@ -101,6 +101,9 @@ class CaptureState {
   final BigInt privateModeEpoch;
   final RuntimeSettingsHealth? settingsHealth;
 
+  /// Copies refused for their size since the runtime started.
+  final BigInt rejectedTooLarge;
+
   const CaptureState({
     required this.captureWatch,
     required this.captureRevision,
@@ -110,6 +113,7 @@ class CaptureState {
     required this.paused,
     required this.privateModeEpoch,
     this.settingsHealth,
+    required this.rejectedTooLarge,
   });
 
   @override
@@ -121,7 +125,8 @@ class CaptureState {
       running.hashCode ^
       paused.hashCode ^
       privateModeEpoch.hashCode ^
-      settingsHealth.hashCode;
+      settingsHealth.hashCode ^
+      rejectedTooLarge.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -135,7 +140,8 @@ class CaptureState {
           running == other.running &&
           paused == other.paused &&
           privateModeEpoch == other.privateModeEpoch &&
-          settingsHealth == other.settingsHealth;
+          settingsHealth == other.settingsHealth &&
+          rejectedTooLarge == other.rejectedTooLarge;
 }
 
 class RuntimeEvent {
