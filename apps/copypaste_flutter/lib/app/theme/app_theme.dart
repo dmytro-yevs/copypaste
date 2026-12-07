@@ -8,6 +8,7 @@ import 'app_appearance.dart';
 import 'app_tokens.dart';
 import 'app_window_material.dart';
 import '../../platform/accessibility_display.dart';
+import '../../platform/desktop/desktop_shortcuts.dart';
 import '../../shared/adaptive_breakpoints.dart';
 
 enum AppSelectVariant {
@@ -1507,7 +1508,7 @@ abstract final class AppTheme {
         ),
       ),
     );
-    return ComponentTheme<TooltipTheme>(
+    final themed = ComponentTheme<TooltipTheme>(
       data: tooltipTheme,
       child: ComponentTheme<TextFieldTheme>(
         data: TextFieldTheme(
@@ -1554,6 +1555,11 @@ abstract final class AppTheme {
           ),
         ),
       ),
+    );
+    // Key hints in menus and tooltips use the platform's own legends.
+    return KeyboardShortcutDisplayMapper(
+      builder: desktopKeyLegend,
+      child: themed,
     );
   }
 
