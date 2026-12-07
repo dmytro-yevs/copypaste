@@ -24,3 +24,12 @@ fn the_endorsed_roster_row_has_one_name() {
         copypaste_p2p::group::ENDORSED_ROW_SUFFIX,
     );
 }
+
+/// A provider passes on every announcement the membership store can sign.
+#[test]
+fn signed_key_announcements_have_one_size_limit() {
+    assert_eq!(
+        copypaste_sync::space::MAX_ANNOUNCEMENT_BYTES,
+        copypaste_p2p::group::MAX_ANNOUNCEMENT_BYTES,
+    );
+}

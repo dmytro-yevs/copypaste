@@ -173,6 +173,23 @@ pub trait CloudSource: Send + Sync {
     fn space_noticed(&self) -> Result<(), SyncError> {
         Ok(())
     }
+    /// This device's signed announcement of its current space key, for the
+    /// account `account`. `None` when the application cannot sign one.
+    fn announce_space(
+        &self,
+        _account: &str,
+    ) -> Result<Option<crate::space::SpaceAnnouncement>, SyncError> {
+        Ok(None)
+    }
+    /// What the application makes of these announcements. `None` when it
+    /// cannot check them: any later epoch then stops uploads, as before.
+    fn verify_space(
+        &self,
+        _account: &str,
+        _announcements: &[crate::space::SpaceAnnouncement],
+    ) -> Result<Option<crate::space::SpaceVerdict>, SyncError> {
+        Ok(None)
+    }
     /// This device's stable id. Stamped onto rows this device uploads.
     fn device_id(&self) -> String;
 

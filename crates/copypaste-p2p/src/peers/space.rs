@@ -1,6 +1,9 @@
 //! Space key operations on the persisted group, each one atomic write.
 use super::{group::project, tentative, PeerStore, PeerStoreError};
-use crate::group::{GroupState, SpaceEnvelope, SpaceInfo, SpaceKeyMaterial, SpaceRemovalNotice};
+use crate::group::{
+    GroupState, SpaceAnnouncement, SpaceEnvelope, SpaceInfo, SpaceKeyMaterial, SpaceRemovalNotice,
+    SpaceVerdict,
+};
 
 impl PeerStore {
     fn update_space<T>(
@@ -93,6 +96,22 @@ impl PeerStore {
             tracing::info!("space key received");
         }
         Ok(accepted)
+    }
+    /// This device's signed announcement of the key it holds, for the cloud
+    /// account `account`.
+    pub fn announce_space(&self, account: &str) -> Option<SpaceAnnouncement> {
+        self.read_group(|group| group.announce_space(account, crate::now_ms()))
+    }
+    /// Checks announcements of the held epoch and later ones; see
+    /// [`SpaceVerdict`].
+    pub fn verify_space_announcements(
+        &self,
+        account: &str,
+        announcements: &[SpaceAnnouncement],
+    ) -> Result<SpaceVerdict, PeerStoreError> {
+        self.update_space(|group| {
+            group.verify_space_announcements(account, announcements, crate::now_ms())
+        })
     }
     pub fn space_recovery_plaintext(&self) -> Option<(u64, zeroize::Zeroizing<Vec<u8>>)> {
         self.read_group(GroupState::space_recovery_plaintext)
