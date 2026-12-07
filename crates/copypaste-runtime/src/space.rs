@@ -152,6 +152,7 @@ impl SpaceHost for NodeSpace {
         Ok(SpaceVerdict {
             required: verdict.required,
             verified: verdict.verified,
+            announce: verdict.announce,
         })
     }
 }

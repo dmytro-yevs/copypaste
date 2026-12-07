@@ -122,15 +122,17 @@ uploads nothing until it has the current key.
 
 Any session of the account can write a row that names a later epoch. Each
 device therefore signs, with its device-group key, the epoch it holds, the
-device that created it, the devices it was sealed to and the account. Once a
-device has seen every other member of its group sign, it waits only for an
-epoch a current member signed; a made-up one, or one signed by a removed
-device, no longer stops its uploads and is reported in the account status. A
-device alone in its group, or in a group with a device on 0.1.7 or earlier,
-cannot tell them apart and still waits. A session can also delete rows, which
-can keep a device that missed a key change uploading under the older key until
-it learns of the change; ending other sessions and changing the account
-password after a removal narrow that window.
+device that created it, the devices it was sealed to and the account. Once
+every other member of its group has signed that its key is sealed to a device,
+that device waits only for an epoch a current member signed; a made-up one, or
+one signed by a removed device, no longer stops its uploads and is reported in
+the account status. A device alone in its group, one signed in with a
+passphrase the space has replaced, which no member sealed a key to, or one in a
+group with a device on 0.1.7 or earlier, cannot tell them apart and still
+waits. A session can also delete rows, which can keep a device that missed a
+key change uploading under the older key until it learns of the change; ending
+other sessions and changing the account password after a removal narrow that
+window.
 
 Item ids of images, files and organization records are derived from content or
 from other ids. They reach the project only encrypted under the current key

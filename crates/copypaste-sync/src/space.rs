@@ -69,11 +69,15 @@ impl SpaceAnnouncement {
 /// are ignored, so a later application can add some.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SpaceVerdict {
-    /// This device shares its space and every other member signs, so an
-    /// epoch none of them signed does not stop uploads.
+    /// Every other member signed that its key is sealed to this device, so
+    /// an epoch none of them signed does not stop uploads.
     pub required: bool,
     /// The highest epoch another active member signed.
     pub verified: Option<u64>,
+    /// This device's own announcement is missing or out of date: the
+    /// provider replaces it.
+    #[serde(default)]
+    pub announce: bool,
 }
 
 /// The key a provider writes and reads cloud data with.

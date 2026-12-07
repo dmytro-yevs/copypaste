@@ -2,10 +2,12 @@
 //!
 //! Any session of the cloud account can write a row naming a later epoch, and
 //! a device stops uploading while the space holds a key newer than its own. A
-//! member signs, with its device-group key, which epoch it holds; a device
-//! that has seen every other member of its group sign waits only for epochs a
-//! current member signed. Older versions never sign, so a group that still has
-//! one keeps waiting for any later epoch, and nothing deadlocks.
+//! member signs, with its device-group key, which epoch it holds and whom it
+//! is sealed to; a device that every other member of its group has named that
+//! way waits only for epochs a current member signed. A device signed in with
+//! a replaced passphrase is named by no member, so it keeps waiting. Older
+//! versions never sign, so a group that still has one keeps waiting for any
+//! later epoch, and nothing deadlocks.
 use std::collections::{BTreeMap, BTreeSet};
 
 use ed25519_dalek::{Signature, Signer, VerifyingKey};
@@ -64,11 +66,14 @@ pub struct SpaceAnnouncement {
 /// What this device makes of the announcements of its epoch and later ones.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SpaceVerdict {
-    /// This device shares its space and has seen every other active member
-    /// sign, so an epoch no member signed does not stop its uploads.
+    /// Every other active member signed that its key is sealed to this
+    /// device, so an epoch no member signed does not stop its uploads.
     pub required: bool,
     /// The highest epoch another active member signed.
     pub verified: Option<u64>,
+    /// This device's own announcement of its key is missing or no longer
+    /// names everyone the key is sealed to: a new one replaces it.
+    pub announce: bool,
 }
 
 impl GroupState {
@@ -82,7 +87,7 @@ impl GroupState {
             epoch: space.epoch,
             creator: space.creator.clone(),
             signer: self.roster.issuer.clone(),
-            recipients: space.recipients.clone(),
+            recipients: self.space_holders(),
             issued_at: now_ms,
             signature: String::new(),
         };
@@ -103,8 +108,17 @@ impl GroupState {
         })
     }
 
+    /// Who the held key is sealed to, counting the active members every
+    /// publish seals it to.
+    fn space_holders(&self) -> BTreeSet<String> {
+        let mut holders = self.space_recipients();
+        holders.extend(self.active_ids());
+        holders
+    }
+
     /// Checks announcements against the roster and remembers which members
-    /// sign them. Returns whether that record changed.
+    /// signed that they share their key with this device. Returns whether
+    /// that record changed.
     pub(crate) fn verify_space_announcements(
         &mut self,
         account: &str,
@@ -112,17 +126,31 @@ impl GroupState {
         now_ms: i64,
     ) -> Result<(SpaceVerdict, bool), PeerStoreError> {
         validate_id(account)?;
-        if !self.active() || self.space.is_none() {
+        let Some(space) = self.space.as_ref().filter(|_| self.active()) else {
             return Ok((SpaceVerdict::default(), false));
-        }
+        };
+        let me = &self.roster.issuer;
+        let holders = self.space_holders();
         let mut verified = None;
         let mut signers = Vec::new();
+        let mut announced = false;
         for announcement in announcements {
-            if let Some((epoch, signer, admission)) =
+            let Some((statement, admission)) =
                 self.verified_announcement(account, announcement, now_ms)
-            {
-                verified = verified.max(Some(epoch));
-                signers.push((signer, admission));
+            else {
+                continue;
+            };
+            if &statement.signer == me {
+                announced |= statement.epoch == space.epoch
+                    && statement.creator == space.creator
+                    && holders.is_subset(&statement.recipients);
+                continue;
+            }
+            verified = verified.max(Some(statement.epoch));
+            // Holding the same key is not enough: whoever knows a replaced
+            // passphrase holds it too, and the members never sealed to it.
+            if statement.recipients.contains(me) {
+                signers.push((statement.signer, admission));
             }
         }
         let current: BTreeMap<String, u64> = self
@@ -146,26 +174,25 @@ impl GroupState {
             SpaceVerdict {
                 required: self.signatures_required(),
                 verified,
+                announce: !announced,
             },
             changed,
         ))
     }
 
-    /// The epoch, signer and signer admission of a valid announcement by
-    /// another active member for this account.
+    /// The statement and signer admission of a valid announcement by an
+    /// active member, this device included, for this account.
     fn verified_announcement(
         &self,
         account: &str,
         announcement: &SpaceAnnouncement,
         now_ms: i64,
-    ) -> Option<(u64, String, u64)> {
+    ) -> Option<(Statement, u64)> {
         if announcement.statement.len() > MAX_ANNOUNCEMENT_BYTES {
             return None;
         }
         let statement: Statement = serde_json::from_str(&announcement.statement).ok()?;
-        let signer = self
-            .active_member(&statement.signer)
-            .filter(|member| member.device_id != self.roster.issuer)?;
+        let signer = self.active_member(&statement.signer)?;
         if statement.account != account
             || statement.epoch != announcement.epoch
             || statement.signer != announcement.signer
@@ -181,7 +208,7 @@ impl GroupState {
             .ok()?
             .verify_strict(&statement.signed_bytes().ok()?, &signature)
             .ok()?;
-        Some((statement.epoch, statement.signer, signer.admission))
+        Some((statement, signer.admission))
     }
 
     /// A device alone in its space cannot tell a forged epoch from one it
@@ -249,7 +276,8 @@ mod tests {
             verdict(&mut b, std::slice::from_ref(&from_a)),
             SpaceVerdict {
                 required: false,
-                verified: Some(0)
+                verified: Some(0),
+                announce: true,
             }
         );
         let from_c = c.announce_space(ACCOUNT, NOW).unwrap();
@@ -298,5 +326,49 @@ mod tests {
         alone.register_space_key(&[7; 32]).unwrap();
         assert!(alone.announce_space(ACCOUNT, NOW).is_some());
         assert!(!verdict(&mut alone, &[]).required);
+    }
+
+    #[test]
+    fn members_that_never_sealed_their_key_to_a_device_do_not_vouch_for_it() {
+        // Signed in with a replaced passphrase: it reads the members' roster
+        // and holds their epoch, but none of them sealed it a key.
+        let all = group();
+        let mut stale = device("stale");
+        for member in &all {
+            stale
+                .merge(&member.snapshot().unwrap(), &[], false, Channel::Account)
+                .unwrap();
+        }
+        stale.register_space_key(&[7; 32]).unwrap();
+        let signed: Vec<_> = all
+            .iter()
+            .map(|member| member.announce_space(ACCOUNT, NOW).unwrap())
+            .collect();
+
+        let seen = verdict(&mut stale, &signed);
+
+        assert_eq!(seen.verified, Some(0));
+        assert!(!seen.required);
+    }
+
+    #[test]
+    fn an_announcement_is_replaced_once_the_key_reaches_another_member() {
+        let mut first = device("x");
+        first.register_space_key(&[7; 32]).unwrap();
+        let own = first.announce_space(ACCOUNT, NOW).unwrap();
+        assert!(!verdict(&mut first, std::slice::from_ref(&own)).announce);
+
+        first
+            .merge(
+                &device("y").snapshot().unwrap(),
+                &[],
+                false,
+                Channel::Account,
+            )
+            .unwrap();
+
+        assert!(verdict(&mut first, std::slice::from_ref(&own)).announce);
+        let renewed = first.announce_space(ACCOUNT, NOW).unwrap();
+        assert!(!verdict(&mut first, &[renewed]).announce);
     }
 }

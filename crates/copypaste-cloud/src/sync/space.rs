@@ -41,8 +41,8 @@ pub(super) struct SpaceRound {
 
 #[derive(Clone, Copy)]
 struct SignedEpochs {
-    /// Every other member of this device's group signs, so only an epoch a
-    /// member signed stops uploads.
+    /// Every other member of this device's group signed that its key is
+    /// sealed to this device, so only an epoch a member signed stops uploads.
     required: bool,
     /// The highest epoch another active member signed.
     verified: Option<u64>,
@@ -265,8 +265,9 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         Ok(())
     }
 
-    /// Reads the announcements of the held epoch and later ones, stores this
-    /// device's own when it is missing, and has the application check them.
+    /// Reads the announcements of the held epoch and later ones, has the
+    /// application check them, and stores this device's own when it is
+    /// missing or out of date.
     async fn check_announcements(
         &self,
         source: &dyn CloudSource,
@@ -282,17 +283,18 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             return Ok(None);
         };
         let device_id = source.device_id();
-        if announcements
+        let stored = announcements
             .iter()
-            .any(|own| own.epoch == held && own.signer == device_id)
-        {
-            self.lock_space().announced = Some(held);
-        } else {
-            // Also while behind: it states what this device holds, under no key.
-            self.announce(source, held).await?;
-        }
+            .any(|own| own.epoch == held && own.signer == device_id);
         let account = self.inspect_session(|session| session.user_id.clone());
-        let Some(verdict) = source.verify_space(&account, &announcements)? else {
+        let verdict = source.verify_space(&account, &announcements)?;
+        if !stored || verdict.is_some_and(|verdict| verdict.announce) {
+            // Also while behind: it states what this device holds, under no key.
+            self.announce(source, held, stored).await?;
+        } else {
+            self.lock_space().announced = Some(held);
+        }
+        let Some(verdict) = verdict else {
             return Ok(None);
         };
         Ok(Some(SignedEpochs {
@@ -302,10 +304,15 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         }))
     }
 
-    /// Stores this device's signed announcement of `epoch`. Best effort: an
-    /// older application signs nothing, and a refused write is tried again at
-    /// the next check.
-    async fn announce(&self, source: &dyn CloudSource, epoch: u64) -> Result<(), SyncError> {
+    /// Stores this device's signed announcement of `epoch`, in place of the
+    /// stored one when `replace`. Best effort: an older application signs
+    /// nothing, and a refused write is tried again at the next check.
+    async fn announce(
+        &self,
+        source: &dyn CloudSource,
+        epoch: u64,
+        replace: bool,
+    ) -> Result<(), SyncError> {
         let account = self.inspect_session(|session| session.user_id.clone());
         let Some(own) = source
             .announce_space(&account)?
@@ -314,10 +321,27 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             return Ok(());
         };
         let own = &own;
-        match self
-            .execute(|token| async move { self.rest.insert_space_announcement(&token, own).await })
+        let removed = if replace {
+            // Rows are never updated, so the older statement goes first.
+            self.execute(|token| async move {
+                self.rest
+                    .delete_space_announcements(&token, &own.signer, epoch.saturating_add(1))
+                    .await
+            })
             .await
-        {
+        } else {
+            Ok(())
+        };
+        let stored = match removed {
+            Ok(()) => {
+                self.execute(|token| async move {
+                    self.rest.insert_space_announcement(&token, own).await
+                })
+                .await
+            }
+            error => error,
+        };
+        match stored {
             Ok(()) => {
                 self.lock_space().announced = Some(epoch);
                 Ok(())
@@ -411,7 +435,7 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             (round.announcements, round.announced)
         };
         if announcing && announced != Some(epoch) {
-            self.announce(source, epoch).await?;
+            self.announce(source, epoch, false).await?;
         }
         if epoch > 0 && self.lock_space().cleaned != Some(epoch) {
             let sender = device_id.clone();
@@ -830,6 +854,7 @@ mod tests {
                 .map(|verdict| SpaceVerdict {
                     required: verdict.required,
                     verified: verdict.verified,
+                    announce: verdict.announce,
                 }))
         }
         fn device_id(&self) -> String {
@@ -1206,6 +1231,34 @@ mod tests {
         assert!(da.unsigned_epoch_ignored());
         db.sync(&b).await.unwrap();
         assert_eq!(b.text("after").as_deref(), Some("still goes up"));
+    }
+
+    #[tokio::test]
+    async fn members_name_a_device_that_joins_after_they_announced() {
+        let backend = Backend::default();
+        let (a, b, c) = (
+            Device::new("mac"),
+            Device::new("android"),
+            Device::new("windows"),
+        );
+        let (da, db, dc) = (driver(&backend), driver(&backend), driver(&backend));
+        settle(&[(&a, &da), (&b, &db)]).await;
+
+        settle(&[(&a, &da), (&b, &db), (&c, &dc)]).await;
+
+        let stored: Vec<copypaste_p2p::group::SpaceAnnouncement> = backend
+            .announcements
+            .lock()
+            .unwrap()
+            .iter()
+            .map(convert)
+            .collect();
+        let verdict = c
+            .node
+            .peers()
+            .verify_space_announcements("user-1", &stored)
+            .unwrap();
+        assert!(verdict.required);
     }
 
     #[tokio::test]
