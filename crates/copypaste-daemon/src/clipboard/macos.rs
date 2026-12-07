@@ -990,35 +990,43 @@ mod tests {
         assert_eq!(std::fs::read(source).unwrap(), b"file bytes");
     }
 
+    /// Formatted text alone is searched and synced as plain text, whether
+    /// Cocoa offers a conversion or it is derived here, and the formatted
+    /// original is kept beside it for paste.
     #[test]
     #[ignore = "drives the real NSPasteboard"]
-    fn rich_text_and_html_prefer_a_plain_text_representation_when_cocoa_offers_one() {
+    fn rich_text_and_html_are_kept_beside_a_plain_text_primary() {
         let _lock = serialised();
         let (_data_dir, mut clipboard) = test_clipboard();
 
-        for (uti, content, content_type) in [
+        for (uti, content, content_type, visible) in [
             (
                 "public.rtf",
                 b"{\\rtf1 synthetic rich text}".as_slice(),
                 copypaste_ipc::content_type::RICH_TEXT,
+                "synthetic rich text",
             ),
             (
                 "public.html",
                 b"<p>synthetic html</p>".as_slice(),
                 copypaste_ipc::content_type::HTML,
+                "synthetic html",
             ),
         ] {
             write_types(&[(uti, content)]);
             assert!(offers(uti), "{uti} was not put on the pasteboard");
-            let expected_type = if offers(UTI_TEXT) {
-                copypaste_ipc::content_type::TEXT
-            } else {
-                content_type
-            };
-            let capture = clipboard.poll().expect("rich fallback must be captured");
-            assert!(!capture.content.is_empty(), "{uti} produced empty content");
-            assert_eq!(capture.content_type, expected_type);
+            let capture = clipboard.poll().expect("rich text must be captured");
+            assert_eq!(capture.content_type, copypaste_ipc::content_type::TEXT);
+            assert_eq!(capture.content.trim(), visible);
             assert!(capture.binary_content.is_none());
+            assert!(
+                capture
+                    .extras
+                    .iter()
+                    .any(|extra| extra.content_type == content_type
+                        && extra.bytes.as_slice() == content),
+                "{uti} must be kept as an extra"
+            );
         }
     }
 
@@ -1245,18 +1253,36 @@ mod tests {
         assert_eq!(clipboard.lost_intermediates_count(), lost);
     }
 
-    /// I-18, I-39, T-30, T-33. §6.5 requires both rejection and a visible
-    /// counter; an oversized item may not vanish silently.
+    /// I-18, I-39, T-30, T-33. A text over the inline cap is kept as a file
+    /// within the file limit. Past that limit §6.5 requires both rejection
+    /// and a visible counter; an oversized item may not vanish silently.
     #[test]
     #[ignore = "drives the real NSPasteboard"]
-    fn text_over_the_cap_is_rejected_and_counted_and_the_boundary_is_kept() {
+    fn text_over_the_cap_becomes_a_file_or_is_rejected_and_counted_and_the_boundary_is_kept() {
         let _lock = serialised();
-        let (_data_dir, mut clipboard) = test_clipboard();
+        let (data_dir, mut clipboard) = test_clipboard();
 
         let oversized = vec![b'a'; MAX_CAPTURE_BYTES + 1];
         write_types(&[(UTI_TEXT, &oversized)]);
         assert!(offers(UTI_TEXT), "the oversized write never landed");
-        assert!(clipboard.poll().is_none(), "T-30: over the cap by one byte");
+        let capture = clipboard
+            .poll()
+            .expect("T-30: over the inline cap by one byte, within the file limit");
+        assert_spilled(&capture, data_dir.path(), "Clipboard text.txt", &oversized);
+        assert_eq!(clipboard.rejected_too_large_count(), 0);
+
+        let small_files = copypaste_ipc::ConfigData {
+            max_file_size_bytes: copypaste_ipc::MIN_FILE_SIZE_BYTES,
+            ..Default::default()
+        };
+        write_types(&[(UTI_TEXT, &oversized)]);
+        assert!(offers(UTI_TEXT), "the oversized write never landed");
+        assert!(
+            clipboard
+                .poll_with_policy(CapturePolicy::new(&small_files))
+                .is_none(),
+            "T-30: over the inline cap and the file limit"
+        );
         assert_eq!(
             clipboard.rejected_too_large_count(),
             1,
@@ -1271,11 +1297,13 @@ mod tests {
         assert_eq!(clipboard.rejected_too_large_count(), 1);
     }
 
+    /// An image over the image limit is kept as a file within the file limit
+    /// and rejected and counted past it.
     #[test]
     #[ignore = "drives the real NSPasteboard"]
     fn image_only_changes_are_captured_and_use_the_image_limit() {
         let _lock = serialised();
-        let (_data_dir, mut clipboard) = test_clipboard();
+        let (data_dir, mut clipboard) = test_clipboard();
         let settings = copypaste_ipc::ConfigData {
             max_image_size_bytes: copypaste_ipc::MIN_IMAGE_SIZE_BYTES,
             ..Default::default()
@@ -1297,16 +1325,39 @@ mod tests {
         let oversized = vec![0; copypaste_ipc::MIN_IMAGE_SIZE_BYTES as usize + 1];
         write_types(&[("public.png", &oversized)]);
         assert!(offers("public.png"), "the image-only write never landed");
-        assert!(clipboard
+        let capture = clipboard
             .poll_with_policy(CapturePolicy::new(&settings))
+            .expect("an image over its limit is kept within the file limit");
+        assert_spilled(&capture, data_dir.path(), "Clipboard image.png", &oversized);
+        assert_eq!(clipboard.rejected_too_large_count(), 0);
+
+        let small_files = copypaste_ipc::ConfigData {
+            max_file_size_bytes: copypaste_ipc::MIN_FILE_SIZE_BYTES,
+            ..settings
+        };
+        write_types(&[("public.png", &oversized)]);
+        assert!(offers("public.png"), "the image-only write never landed");
+        assert!(clipboard
+            .poll_with_policy(CapturePolicy::new(&small_files))
             .is_none());
         assert_eq!(clipboard.rejected_too_large_count(), 1);
         assert!(
             clipboard
-                .poll_with_policy(CapturePolicy::new(&settings))
+                .poll_with_policy(CapturePolicy::new(&small_files))
                 .is_none(),
             "the cursor must advance for a rejected image"
         );
+    }
+
+    /// A value too large to keep inline, captured as a private file of
+    /// `name` that holds exactly `bytes`.
+    fn assert_spilled(capture: &Capture, data_dir: &std::path::Path, name: &str, bytes: &[u8]) {
+        assert_eq!(capture.content_type, copypaste_ipc::content_type::FILE);
+        let metadata = capture.file_metadata.as_ref().expect("a spilled file");
+        assert_eq!(metadata.filename, name);
+        let path = capture.file_path.as_deref().expect("a spilled file path");
+        assert!(crate::clipboard::spill::Spill::owns(data_dir, path));
+        assert_eq!(std::fs::read(path).unwrap(), bytes);
     }
 
     /// An empty pasteboard is a change like any other: nothing to capture, and
