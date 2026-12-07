@@ -198,6 +198,24 @@ impl SyncServices {
                 space.noticed().map_err(state)?;
                 Ok(Value::Null)
             }
+            SyncHostRequest::SpaceAnnounce { account } => {
+                if account.len() > 128 {
+                    return Err(ModuleError::State);
+                }
+                serde_json::to_value(space.announce(&account).map_err(state)?)
+            }
+            SyncHostRequest::SpaceVerify {
+                account,
+                announcements,
+            } => {
+                if account.len() > 128
+                    || announcements.len() > copypaste_sync::space::ANNOUNCEMENT_PAGE_SIZE
+                    || announcements.iter().any(|a| !a.is_valid())
+                {
+                    return Err(ModuleError::State);
+                }
+                serde_json::to_value(space.verify(&account, &announcements).map_err(state)?)
+            }
             _ => return Err(ModuleError::State),
         };
         value.map_err(|_| ModuleError::State)
@@ -371,7 +389,9 @@ impl SyncServices {
             | SyncHostRequest::SpaceConfirm { .. }
             | SyncHostRequest::SpaceDeparted
             | SyncHostRequest::SpaceNotice
-            | SyncHostRequest::SpaceNoticed) => self.space_request(request),
+            | SyncHostRequest::SpaceNoticed
+            | SyncHostRequest::SpaceAnnounce { .. }
+            | SyncHostRequest::SpaceVerify { .. }) => self.space_request(request),
             SyncHostRequest::Active => Ok(Value::Null),
             SyncHostRequest::DeviceId => Ok(Value::String(self.view.device_id().into())),
             SyncHostRequest::SyncEnabled => Ok(Value::Bool(self.enabled())),

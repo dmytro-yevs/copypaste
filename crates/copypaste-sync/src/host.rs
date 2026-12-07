@@ -42,6 +42,19 @@ pub enum SyncHostRequest {
     SpaceDeparted,
     SpaceNotice,
     SpaceNoticed,
+    /// This device's signed announcement of the space key it holds, for a
+    /// table older versions never read. Answers `Option<SpaceAnnouncement>`;
+    /// an older host refuses the request.
+    SpaceAnnounce {
+        account: String,
+    },
+    /// Checks announcements of the held epoch and later ones against the
+    /// device group. Answers `Option<SpaceVerdict>`; an older host refuses
+    /// the request.
+    SpaceVerify {
+        account: String,
+        announcements: Vec<crate::space::SpaceAnnouncement>,
+    },
     Active,
     DeviceId,
     SyncEnabled,

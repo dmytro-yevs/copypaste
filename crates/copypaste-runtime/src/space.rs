@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use copypaste_p2p::{group, Node};
-use copypaste_sync::space::{SpaceEnvelope, SpaceHost, SpaceKey, SpaceNotice, SpaceRecovery};
+use copypaste_sync::space::{
+    SpaceAnnouncement, SpaceEnvelope, SpaceHost, SpaceKey, SpaceNotice, SpaceRecovery, SpaceVerdict,
+};
 
 use crate::Runtime;
 
@@ -117,6 +119,40 @@ impl SpaceHost for NodeSpace {
             .forget_departed_space()
             .map(|_| ())
             .map_err(error)
+    }
+    fn announce(&self, account: &str) -> Result<Option<SpaceAnnouncement>, String> {
+        Ok(self
+            .0
+            .peers()
+            .announce_space(account)
+            .map(|announcement| SpaceAnnouncement {
+                epoch: announcement.epoch,
+                signer: announcement.signer,
+                statement: announcement.statement,
+            }))
+    }
+    fn verify(
+        &self,
+        account: &str,
+        announcements: &[SpaceAnnouncement],
+    ) -> Result<SpaceVerdict, String> {
+        let announcements: Vec<group::SpaceAnnouncement> = announcements
+            .iter()
+            .map(|announcement| group::SpaceAnnouncement {
+                epoch: announcement.epoch,
+                signer: announcement.signer.clone(),
+                statement: announcement.statement.clone(),
+            })
+            .collect();
+        let verdict = self
+            .0
+            .peers()
+            .verify_space_announcements(account, &announcements)
+            .map_err(error)?;
+        Ok(SpaceVerdict {
+            required: verdict.required,
+            verified: verdict.verified,
+        })
     }
 }
 
