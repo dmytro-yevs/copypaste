@@ -152,9 +152,11 @@ class ModulePromptDialog extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(context.l10n.modulesPromptFrom(moduleTitle)).small(),
+                if (prompt.moduleId != clientApprovalSource)
+                  Text(context.l10n.modulesPromptFrom(moduleTitle)).small(),
                 if (prompt.body.isNotEmpty) ...[
-                  const Gap(AppSpacing.sm),
+                  if (prompt.moduleId != clientApprovalSource)
+                    const Gap(AppSpacing.sm),
                   Text(prompt.body),
                 ],
               ],

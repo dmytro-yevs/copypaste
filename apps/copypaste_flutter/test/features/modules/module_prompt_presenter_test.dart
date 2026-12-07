@@ -104,6 +104,44 @@ void main() {
     expect(repository.answers, [('one', 'allow')]);
   });
 
+  testWidgets('a client approval does not claim to come from CopyPaste', (
+    tester,
+  ) async {
+    final repository = _Prompts();
+    final controller = ModulePromptController(
+      repository: repository,
+      moduleTitle: (_) => null,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: ModulePromptPresenter(
+          controller: controller,
+          child: const Scaffold(child: SizedBox.expand()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    repository.publish([
+      ModulePrompt(
+        id: 'client',
+        moduleId: clientApprovalSource,
+        title: 'Allow this request?',
+        body: 'Back up History to history.db.',
+        choices: const [ModulePromptChoice(id: 'allow', title: 'Allow')],
+        expiresAt: DateTime.now().add(const Duration(minutes: 5)),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Back up History to history.db.'), findsOneWidget);
+    expect(find.text('From CopyPaste'), findsNothing);
+    repository.publish([]);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('drops a prompt locally when it expires', (tester) async {
     var now = DateTime(2026, 11, 14);
     final repository = _Prompts()
