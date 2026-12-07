@@ -458,13 +458,31 @@ mod tests {
 
     /// One account: clipboard rows, roster rows, key envelopes and signed
     /// announcements.
-    #[derive(Clone, Default)]
+    #[derive(Clone)]
     struct Backend {
         items: Arc<FakeRest>,
         groups: Arc<Mutex<BTreeMap<String, GroupRow>>>,
         envelopes: Arc<Mutex<Vec<SpaceEnvelope>>>,
         envelope_reads: Arc<std::sync::atomic::AtomicUsize>,
         announcements: Arc<Mutex<Vec<SpaceAnnouncement>>>,
+    }
+    impl Default for Backend {
+        /// Positions follow the wall clock, so rows copied now are not
+        /// refused as stamped far ahead of the write.
+        fn default() -> Self {
+            let items = FakeRest::default();
+            items.clock.store(
+                copypaste_clock::now_ms() * 1_000,
+                std::sync::atomic::Ordering::SeqCst,
+            );
+            Self {
+                items: Arc::new(items),
+                groups: Arc::default(),
+                envelopes: Arc::default(),
+                envelope_reads: Arc::default(),
+                announcements: Arc::default(),
+            }
+        }
     }
     impl RestApi for Backend {
         async fn list_since(
