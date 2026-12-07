@@ -81,7 +81,7 @@ ensure_docker() {
 
 fetch_files() {
 	mkdir -p "$DIR"
-	here=$(cd "$(dirname "$0")" 2>/dev/null && pwd || true)
+	here=$(cd "$(dirname "$0")" 2>/dev/null && pwd) || here=
 	for file in docker-compose.yml Caddyfile; do
 		# A repository checkout carries its own copies; a lone script fetches them.
 		if [ -n "$here" ] && [ -f "$here/install.sh" ] && [ -f "$here/$file" ] && [ "$here" != "$DIR" ]; then
@@ -177,7 +177,7 @@ wait_until_ready() {
 	while :; do
 		status=$(curl --http1.1 --silent --output /dev/null --max-time 5 --write-out '%{http_code}' \
 			--header 'Connection: Upgrade' --header 'Upgrade: websocket' \
-			--header 'Sec-WebSocket-Version: 13' --header 'Sec-WebSocket-Key: Y29weXBhc3RlLXJlbGF5IQ==' \
+			--header 'Sec-WebSocket-Version: 13' --header 'Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==' \
 			"https://$DOMAIN/" 2>/dev/null || true)
 		[ "$status" = 101 ] && return 0
 		tries=$((tries + 1))
