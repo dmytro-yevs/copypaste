@@ -9,7 +9,9 @@ SPEC = importlib.util.spec_from_file_location("ui_text", ROOT / "scripts/release
 ui_text = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(ui_text)
-CALL = re.compile(r'UI_TEXT\(\s*"([A-Za-z][A-Za-z0-9]*)"((?:\s*,\s*[A-Za-z_]\w*\s*=\s*[^,()]+)*)\s*\)')
+# A value runs to the next comma or parenthesis and owns its surrounding
+# whitespace, so no blank can be split two ways between repetitions.
+CALL = re.compile(r'UI_TEXT\(\s*"([A-Za-z][A-Za-z0-9]*)"\s*((?:,\s*[A-Za-z_]\w*\s*=[^,()]+)*)\)')
 
 
 class UiTextTest(unittest.TestCase):
