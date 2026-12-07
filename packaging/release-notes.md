@@ -4,7 +4,7 @@
 - Relays: a plain `ws://` relay address works only for local network addresses. Use the `wss://` address for a relay on the internet.
 - The command-line client is now `copypaste-cli` on every desktop. Pairing, background downloads and saving files work only in the app. Import, backup, restore, delete all and sending clips from the command line wait for your approval in the app, which has to be running.
 - `copypaste-cli doctor --json` reports 7 capabilities; `desktop_integration` and `updates` are gone.
-- Supabase Sync users: apply the new migrations in `supabase/migrations` to your project before updating, for the passphrase check, password reset and account deletion.
+- Supabase Sync users: apply the new migrations in `supabase/migrations` to your project before updating, for the passphrase check, password reset, account deletion and signed key changes.
 
 ### Clipboard and History
 
@@ -42,7 +42,7 @@
 - macOS: the app, daemon and command-line client use the hardened runtime, the history key is released only to CopyPaste's own signed daemon, and in-app updates are re-signed before they are verified on self-signed installs.
 - Revealed secret clips are hidden from screen capture, and notification image previews are kept in private files.
 - Modules load only the code that passed verification, and marketplace catalogs cannot be replayed or used after they expire.
-- Supabase Sync: the sync passphrase is checked for strength and at sign-in, key stretching is stronger for new accounts, cloud files expire after about 25 hours, and you can reset your password or delete your cloud data or account.
+- Supabase Sync: the sync passphrase is checked for strength and at sign-in, key stretching is stronger for new accounts, cloud files expire after about 25 hours, and you can reset your password or delete your cloud data or account. Once all your devices are updated, a key change none of them signed no longer stops uploads and is reported.
 
 ### Platforms
 

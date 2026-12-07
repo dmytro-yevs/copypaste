@@ -105,6 +105,8 @@ passphrase. Whoever operates or can read the Supabase project still sees:
   sizes and times of encrypted roster rows (two per device: the second, named
   with an `__endorsed` suffix, also carries admission signatures), key
   envelopes and file objects;
+- signed key announcements: which device holds which key epoch, which devices
+  that epoch was sealed to, and when;
 - which Argon2id parameter set stretches the sync passphrase, and a check value
   derived from the key;
 - connection metadata such as IP addresses and request times.
@@ -117,6 +119,18 @@ and two passes until their passphrase changes. A new passphrase must not be the
 account password, which the account service receives, or a common or simple
 password. A device whose key is older than the newest epoch in the account
 uploads nothing until it has the current key.
+
+Any session of the account can write a row that names a later epoch. Each
+device therefore signs, with its device-group key, the epoch it holds, the
+device that created it, the devices it was sealed to and the account. Once a
+device has seen every other member of its group sign, it waits only for an
+epoch a current member signed; a made-up one, or one signed by a removed
+device, no longer stops its uploads and is reported in the account status. A
+device alone in its group, or in a group with a device on 0.1.7 or earlier,
+cannot tell them apart and still waits. A session can also delete rows, which
+can keep a device that missed a key change uploading under the older key until
+it learns of the change; ending other sessions and changing the account
+password after a removal narrow that window.
 
 Item ids of images, files and organization records are derived from content or
 from other ids. They reach the project only encrypted under the current key
