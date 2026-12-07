@@ -105,8 +105,14 @@ pub fn build_library(manifest: &Path) -> PathBuf {
         .lines()
         .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
         .filter(|message| {
+            // Compared canonically on both sides: Windows canonical paths carry
+            // a `\\?\` prefix that cargo's reported path does not.
             message["reason"] == "compiler-artifact"
-                && message["manifest_path"].as_str().map(Path::new) == Some(manifest.as_path())
+                && message["manifest_path"]
+                    .as_str()
+                    .and_then(|path| std::fs::canonicalize(path).ok())
+                    .as_deref()
+                    == Some(manifest.as_path())
         })
         .flat_map(|message| message["filenames"].as_array().cloned().unwrap_or_default())
         .filter_map(|path| path.as_str().map(PathBuf::from))

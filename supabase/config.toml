@@ -41,7 +41,7 @@ enabled = true
 port = 54324
 
 [storage]
-enabled = false
+enabled = true
 
 [analytics]
 enabled = false
