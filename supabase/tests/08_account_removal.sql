@@ -13,6 +13,8 @@ insert into public.device_group_states(device_id, ciphertext, nonce)
 values ('mac', 'sealed', repeat('A', 32));
 insert into public.space_key_envelopes(epoch, sender, recipient, nonce, ciphertext)
 values (1, 'mac', 'recovery', repeat('A', 32), 'sealed');
+insert into public.space_key_announcements(epoch, signer, statement)
+values (1, 'mac', 'signed');
 insert into storage.objects (bucket_id, name) values
     ('clipboard-files', '11111111-1111-4111-8111-111111111111/0123456789abcdef0123456789abcdef/00000');
 
@@ -25,6 +27,8 @@ insert into public.device_group_states(device_id, ciphertext, nonce)
 values ('pc', 'sealed', repeat('B', 32));
 insert into public.space_key_envelopes(epoch, sender, recipient, nonce, ciphertext)
 values (1, 'pc', 'recovery', repeat('B', 32), 'sealed');
+insert into public.space_key_announcements(epoch, signer, statement)
+values (1, 'pc', 'signed');
 insert into storage.objects (bucket_id, name) values
     ('clipboard-files', '22222222-2222-4222-8222-222222222222/0123456789abcdef0123456789abcdef/00000');
 
@@ -42,12 +46,14 @@ reset role;
 do $$ begin
     if exists (select 1 from public.clipboard_items where user_id = '11111111-1111-4111-8111-111111111111')
        or exists (select 1 from public.device_group_states where user_id = '11111111-1111-4111-8111-111111111111')
-       or exists (select 1 from public.space_key_envelopes where user_id = '11111111-1111-4111-8111-111111111111') then
+       or exists (select 1 from public.space_key_envelopes where user_id = '11111111-1111-4111-8111-111111111111')
+       or exists (select 1 from public.space_key_announcements where user_id = '11111111-1111-4111-8111-111111111111') then
         raise exception 'The purge left rows of the caller';
     end if;
     if (select count(*) from public.clipboard_items where user_id = '22222222-2222-4222-8222-222222222222') <> 1
        or (select count(*) from public.device_group_states where user_id = '22222222-2222-4222-8222-222222222222') <> 1
-       or (select count(*) from public.space_key_envelopes where user_id = '22222222-2222-4222-8222-222222222222') <> 1 then
+       or (select count(*) from public.space_key_envelopes where user_id = '22222222-2222-4222-8222-222222222222') <> 1
+       or (select count(*) from public.space_key_announcements where user_id = '22222222-2222-4222-8222-222222222222') <> 1 then
         raise exception 'The purge reached another account';
     end if;
     if not exists (select 1 from auth.users where id = '11111111-1111-4111-8111-111111111111') then
@@ -89,7 +95,8 @@ do $$ begin
     end if;
     if exists (select 1 from public.clipboard_items where user_id = '22222222-2222-4222-8222-222222222222')
        or exists (select 1 from public.device_group_states where user_id = '22222222-2222-4222-8222-222222222222')
-       or exists (select 1 from public.space_key_envelopes where user_id = '22222222-2222-4222-8222-222222222222') then
+       or exists (select 1 from public.space_key_envelopes where user_id = '22222222-2222-4222-8222-222222222222')
+       or exists (select 1 from public.space_key_announcements where user_id = '22222222-2222-4222-8222-222222222222') then
         raise exception 'Rows of the deleted account survived';
     end if;
     if not exists (select 1 from auth.users where id = '11111111-1111-4111-8111-111111111111') then
