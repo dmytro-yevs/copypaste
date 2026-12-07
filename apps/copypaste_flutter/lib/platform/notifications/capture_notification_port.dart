@@ -1,3 +1,5 @@
+import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -93,12 +95,14 @@ class PlatformCaptureNotificationPort implements CaptureNotificationPort {
     }
   }
 
-  /// Writes into a new randomly named directory in the per-user cache, which
-  /// POSIX `mkdtemp` creates 0700: no other account can read or plant files.
+  /// Writes into a new randomly named directory in the per-user cache that no
+  /// other account can read or plant files in. `Directory.createTemp` applies
+  /// the umask on Linux, so POSIX hosts call `mkdtemp`, which creates it 0700.
   Future<Directory> _writePreview(Uint8List png) async {
-    final directory = await (await _cacheDirectory()).createTemp(
-      _previewPrefix,
-    );
+    final cache = await _cacheDirectory();
+    final directory = Platform.isWindows
+        ? await cache.createTemp(_previewPrefix)
+        : _privateTemporaryDirectory('${cache.path}/$_previewPrefix');
     try {
       final file = _previewFile(directory);
       await file.create(exclusive: true);
@@ -144,4 +148,18 @@ class PlatformCaptureNotificationPort implements CaptureNotificationPort {
 
 class NotificationPermissionDenied implements Exception {
   const NotificationPermissionDenied();
+}
+
+@Native<Pointer<Uint8> Function(Pointer<Uint8>)>(
+  symbol: 'mkdtemp',
+  isLeaf: true,
+)
+external Pointer<Uint8> _mkdtemp(Pointer<Uint8> template);
+
+Directory _privateTemporaryDirectory(String prefix) {
+  final template = Uint8List.fromList([...utf8.encode('${prefix}XXXXXX'), 0]);
+  if (_mkdtemp(template.address) == nullptr) {
+    throw FileSystemException('Could not create a private directory', prefix);
+  }
+  return Directory(utf8.decode(template.sublist(0, template.length - 1)));
 }
