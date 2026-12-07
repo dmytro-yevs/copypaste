@@ -194,7 +194,6 @@ class DataSettingsSection extends BuiltInSettingsSection {
       SettingsGroup(
         children: [
           _portableRows(context, scope),
-          const Divider(),
           _scheduleRows(context, scope),
         ],
       ),
