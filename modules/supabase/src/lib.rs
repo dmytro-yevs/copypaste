@@ -788,7 +788,12 @@ impl State {
                 self.host
                     .set_state_all(&[(CloudStateKey::LastSyncMs.as_str(), &now_ms().to_string())])
                     .map_err(state_error)?;
-                self.last_error = None;
+                // Uploads went on; a key change nobody in the group signed is reported.
+                self.last_error = if driver.unsigned_epoch_ignored() {
+                    Some(UNSIGNED_EPOCH.into())
+                } else {
+                    None
+                };
                 self.backoff = RoundBackoff::default();
                 Ok(to_wire(stats))
             }
@@ -875,6 +880,8 @@ fn file_keys<R: copypaste_cloud::sync::RestApi, A: copypaste_cloud::sync::AuthAp
 }
 /// Shown while the space has a newer key than this device holds.
 const KEY_OUTDATED: &str = "Sync key outdated. Enter the current passphrase or pair.";
+/// Shown while the account names a later key that none of the group signed.
+const UNSIGNED_EPOCH: &str = "Ignored a sync key change none of your devices signed. Change the account password and sign out other devices.";
 const UNREACHABLE: &str = "The Supabase project could not be reached.";
 
 /// How the account says its passphrase is stretched.

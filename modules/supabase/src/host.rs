@@ -5,8 +5,8 @@ use copypaste_sync::{
     host::SyncHostRequest,
     scan::Scan,
     space::{
-        SpaceEnvelope, SpaceKey, SpaceKeyReply, SpaceNotice, SpaceNoticeReply, SpaceRecovery,
-        SpaceRecoveryReply,
+        SpaceAnnouncement, SpaceEnvelope, SpaceKey, SpaceKeyReply, SpaceNotice, SpaceNoticeReply,
+        SpaceRecovery, SpaceRecoveryReply, SpaceVerdict,
     },
     Applied, CloudSource, LocalItem, PullCursor, SyncError, VersionRepresentations,
 };
@@ -218,6 +218,32 @@ impl CloudSource for HostStore {
         self.0
             .request(&SyncHostRequest::SpaceDeparted)
             .map_err(source_error)
+    }
+    fn announce_space(&self, account: &str) -> Result<Option<SpaceAnnouncement>, SyncError> {
+        // An older application refuses the request: nothing is announced.
+        Ok(self
+            .0
+            .request::<_, Option<SpaceAnnouncement>>(&SyncHostRequest::SpaceAnnounce {
+                account: account.into(),
+            })
+            .ok()
+            .flatten())
+    }
+    fn verify_space(
+        &self,
+        account: &str,
+        announcements: &[SpaceAnnouncement],
+    ) -> Result<Option<SpaceVerdict>, SyncError> {
+        // An older application refuses the request: later epochs then stop
+        // uploads as they did before.
+        Ok(self
+            .0
+            .request::<_, Option<SpaceVerdict>>(&SyncHostRequest::SpaceVerify {
+                account: account.into(),
+                announcements: announcements.to_vec(),
+            })
+            .ok()
+            .flatten())
     }
     fn device_id(&self) -> String {
         self.0

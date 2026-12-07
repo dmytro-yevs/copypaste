@@ -26,7 +26,8 @@ and briefly stores the encrypted data.
    Without the CLI, run each file of `supabase/migrations` in file-name order
    in the project's SQL editor. Without the sync key descriptor table,
    accounts keep the older, cheaper key stretching and a wrong passphrase is
-   not detected.
+   not detected. Without the key announcement table, a made-up key change
+   written with the account password still stops uploads.
 3. Check that cleanup is scheduled: `select jobname, schedule, active from
    cron.job;` lists `copypaste-retention`. If the migration warned that
    pg_cron is missing, enable the pg_cron extension and run that migration
@@ -100,6 +101,8 @@ name, bundle id and icon. Your project can still see:
 - the content type of a deleted clip;
 - device ids and key epochs used to share the sync key between your devices,
   and the sizes and times of encrypted file objects;
+- signed statements of which device holds which key epoch, which devices it
+  was shared with, and when;
 - which key-stretching settings your passphrase uses, and a check value that
   lets someone test a guess at the passphrase, at a cost of 64 MiB of memory
   per guess for accounts set up with this version;
@@ -124,6 +127,11 @@ file, and cannot tell which clips are pinned, tagged or annotated.
 - **"The sync backend could not be reached."** Check the connection. Supabase
   pauses free projects after a period without activity; resume the project
   in its dashboard.
+- **"Ignored a sync key change none of your devices signed."** Something
+  with access to the account wrote it; sync goes on. Change the account
+  password and run **Sign out other devices**. Until every device in your
+  space runs this version, and on a device alone in its space, such a change
+  still stops uploads.
 - **Sync fails right after setup**: the schema is probably missing or out of
   date. Apply `supabase/migrations` again; `supabase db push` applies only
   the new files.
