@@ -301,16 +301,17 @@ class CopyPasteApp extends StatelessWidget {
                 },
               );
 
+              // Always present: a wrapper added when the runtime starts would
+              // remount the shell and strand its nested navigator's pages.
               final settings = settingsController;
-              final notified = settings == null
-                  ? shell
-                  : FailureToasts(
-                      listenable: settings,
-                      failure: () => settings.tooLargeNotice,
-                      revision: () => settings.tooLargeNotices,
-                      title: (context) => context.l10n.captureTooLargeTitle,
-                      child: shell,
-                    );
+              final notified = FailureToasts(
+                listenable:
+                    settings ?? const AlwaysStoppedAnimation<void>(null),
+                failure: () => settings?.tooLargeNotice,
+                revision: () => settings?.tooLargeNotices ?? 0,
+                title: (context) => context.l10n.captureTooLargeTitle,
+                child: shell,
+              );
               final commands = AppMenuCommands(
                 navigation: navigation,
                 history: historyController,
