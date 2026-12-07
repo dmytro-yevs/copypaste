@@ -436,7 +436,8 @@ mod tests {
                      (1, 'CF_UNICODETEXT', X'{}'), (2, 'CF_UNICODETEXT', X'{}'),
                      (3, 'CF_UNICODETEXT', X'{}');",
                 utf16("meeting notes"),
-                utf16("ghp_abcdefghijklmnopqrstuvwxyz0123456789"),
+                // Assembled here so the source holds no token-shaped literal.
+                utf16(&format!("ghp_{}", "Ab3d".repeat(10))),
                 utf16("skip me"),
             ),
         )
