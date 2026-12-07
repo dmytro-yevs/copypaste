@@ -25,7 +25,8 @@ use crate::{
 
 mod space;
 pub use space::{
-    SpaceEnvelope, SpaceInfo, SpaceKeyMaterial, SpaceRemovalNotice, MAX_ENVELOPE_BYTES,
+    SpaceAnnouncement, SpaceEnvelope, SpaceInfo, SpaceKeyMaterial, SpaceRemovalNotice,
+    SpaceVerdict, MAX_ANNOUNCEMENT_BYTES, MAX_ENVELOPE_BYTES,
 };
 
 pub const MAX_GROUP_BYTES: usize = 768 * 1024;
@@ -271,6 +272,10 @@ struct Provenance {
     /// while they still hold the space key: the next round rotates it.
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     excluded: std::collections::BTreeSet<String>,
+    /// Members seen signing space key announcements, with the admission they
+    /// signed under.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    signers: BTreeMap<String, u64>,
 }
 
 /// How a roster reached this device, which decides whether its issuer is
@@ -457,6 +462,7 @@ impl GroupState {
             if endorsements > MAX_ENDORSEMENTS
                 || provenance.admitted_by.len() > MAX_PAIRINGS + 1
                 || provenance.excluded.len() > MAX_PAIRINGS + 1
+                || provenance.signers.len() > MAX_PAIRINGS + 1
             {
                 return Err(invalid());
             }
@@ -1015,6 +1021,14 @@ impl GroupState {
         provenance
             .admitted_by
             .retain(|id, _| *id != own && self.is_active(id));
+        provenance.signers.retain(|id, admission| {
+            self.is_active(id)
+                && self
+                    .roster
+                    .members
+                    .get(id)
+                    .is_some_and(|member| member.admission == *admission)
+        });
         let recipients = self.space_recipients();
         provenance
             .excluded

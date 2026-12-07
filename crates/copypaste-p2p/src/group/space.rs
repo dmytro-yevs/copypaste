@@ -21,6 +21,9 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use super::{invalid, validate_id, GroupState, Member};
 use crate::peers::{PeerStoreError, MAX_PAIRINGS};
 
+mod announcement;
+pub use announcement::{SpaceAnnouncement, SpaceVerdict, MAX_ANNOUNCEMENT_BYTES};
+
 pub const MAX_ENVELOPE_BYTES: usize = 16 * 1024;
 const ENVELOPE_LABEL: &str = "copypaste/space/envelope/v1";
 const NONCE_LEN: usize = 24;
