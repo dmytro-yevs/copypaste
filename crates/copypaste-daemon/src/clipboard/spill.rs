@@ -258,12 +258,30 @@ mod tests {
             .unwrap();
         Spill::sweep(dir.path(), &store);
         assert!(orphan.exists(), "a value still settling is kept");
-        std::fs::File::open(orphan.parent().unwrap())
-            .unwrap()
+        open_to_set_times(orphan.parent().unwrap())
             .set_modified(std::time::SystemTime::now() - 2 * SETTLING)
             .unwrap();
         Spill::sweep(dir.path(), &store);
         assert!(!orphan.exists());
         assert!(!orphan.parent().unwrap().exists());
+    }
+
+    /// A folder handle that may change the folder's times. Windows opens a
+    /// folder only with backup semantics, and setting its times needs the
+    /// write-attributes right that a read-only open does not ask for.
+    fn open_to_set_times(folder: &Path) -> std::fs::File {
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt as _;
+            const FILE_WRITE_ATTRIBUTES: u32 = 0x0100;
+            const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+            std::fs::File::options()
+                .access_mode(FILE_WRITE_ATTRIBUTES)
+                .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+                .open(folder)
+                .unwrap()
+        }
+        #[cfg(not(windows))]
+        std::fs::File::open(folder).unwrap()
     }
 }
