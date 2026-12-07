@@ -129,7 +129,9 @@ class RuntimeStageTests(unittest.TestCase):
             capture = root / "capture"
             completed = subprocess.run([str(launcher)], env={**os.environ, "LD_PRELOAD": "/tmp/injected.so", "QT_PLUGIN_PATH": "/host/plugins", "CAPTURE": str(capture)}, text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             self.assertEqual(completed.returncode, 0, completed.stderr)
-            self.assertEqual(capture.read_text(encoding="utf-8"), f"0|unset|{runtime_prefix}/kwin-6.3-test/lib:{runtime_prefix}/kwin-6.3-test/lib64|{runtime_prefix}/kwin-6.3-test/usr/lib64/qt6/plugins|{capture}\n")
+            root_dir = f"{runtime_prefix}/kwin-6.3-test"
+            library_path = ":".join(f"{root_dir}/{path}" for path in ("lib", "lib64", "usr/lib", "usr/lib/x86_64-linux-gnu", "usr/lib/aarch64-linux-gnu"))
+            self.assertEqual(capture.read_text(encoding="utf-8"), f"0|unset|{library_path}|{root_dir}/usr/lib64/qt6/plugins|{capture}\n")
             rejected = subprocess.run([str(launcher), "unexpected"], text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
             self.assertEqual(rejected.returncode, 64)
 
