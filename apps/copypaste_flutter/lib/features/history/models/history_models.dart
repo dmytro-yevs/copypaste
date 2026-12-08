@@ -352,6 +352,12 @@ class HistoryClip {
   HistoryClipKind get contentKind =>
       kind ?? HistoryClipKindX.fromContentType(contentType);
 
+  /// HTML or RTF, whose formatting copying as plain text drops.
+  bool get richText {
+    final type = contentType.split(';').first.trim().toLowerCase();
+    return type == 'text/html' || type == 'text/rtf';
+  }
+
   ClipVisibility get visibility => ClipVisibility(
     secret: secret,
     ruleSecret: annotations.ruleSecret,

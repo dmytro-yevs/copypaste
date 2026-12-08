@@ -189,14 +189,14 @@ void main() {
       decisionRequest: decisionRequest,
     );
 
-    test('the other answer stays unknown until this device confirmed', () {
+    test('the other answer stays undisclosed until this device confirmed', () {
       final undecided = confirming();
       expect(undecided.localDecision, PairingLocalDecision.undecided);
-      expect(undecided.peerDecision, PairingPeerDecision.unknown);
+      expect(undecided.peerDecision, PairingPeerDecision.undisclosed);
 
       final sending = confirming(decisionInFlight: true, decisionRequest: true);
       expect(sending.localDecision, PairingLocalDecision.sending);
-      expect(sending.peerDecision, PairingPeerDecision.unknown);
+      expect(sending.peerDecision, PairingPeerDecision.undisclosed);
 
       // Still awaiting after a delivered confirmation: the peer has not
       // answered, or the ceremony would have ended.
@@ -208,7 +208,7 @@ void main() {
     test('a failed rejection attempt leaves this device undecided', () {
       final retry = confirming(decisionRequest: false);
       expect(retry.localDecision, PairingLocalDecision.undecided);
-      expect(retry.peerDecision, PairingPeerDecision.unknown);
+      expect(retry.peerDecision, PairingPeerDecision.undisclosed);
     });
 
     test('success means both parties confirmed', () {

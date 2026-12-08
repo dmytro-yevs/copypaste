@@ -1545,7 +1545,8 @@ void main() {
       expect(metadata, findsOneWidget);
       expect(find.byType(OutlineButton), findsNothing);
       expect(find.text('Copy plain text'), findsNothing);
-      expect(find.bySemanticsLabel('Copy options'), findsOneWidget);
+      // A plain text clip has no other format to copy.
+      expect(find.bySemanticsLabel('Copy options'), findsNothing);
       expect(_detailAction('Pin'), findsOneWidget);
       expect(
         find.descendant(of: scrollContent, matching: actions),
@@ -1933,7 +1934,7 @@ void main() {
     );
     expect(tester.getBottomRight(find.byType(DrawerWrapper)).dy, 800);
     expect(find.text('Copy plain text'), findsNothing);
-    expect(find.bySemanticsLabel('Copy options'), findsOneWidget);
+    expect(find.bySemanticsLabel('Copy options'), findsNothing);
     final detailCard = find.byKey(
       const ValueKey<String>('history-detail-drawer-card'),
     );
@@ -2177,10 +2178,8 @@ void main() {
       }
       expect(find.text('Copy plain text'), findsNothing);
       expect(
-        find
-            .byKey(const ValueKey<String>('history-copy-options'))
-            .hitTestable(),
-        findsOneWidget,
+        find.byKey(const ValueKey<String>('history-copy-options')),
+        findsNothing,
       );
       expect(tester.takeException(), isNull);
     });
@@ -2256,6 +2255,36 @@ void main() {
     expect(repository.requestedSourceIconIds, ['app:com.example.editor']);
     expect(find.text('com.example.editor'), findsNothing);
     controller.dispose();
+  });
+
+  testWidgets('the clip type filter lists every type the window fits', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(2400, 1000));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final controller = HistoryController(_ScreenRepository());
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('All clips'));
+    await tester.pump(const Duration(milliseconds: 200));
+    for (final kind in HistoryClipKind.values) {
+      expect(
+        find
+            .descendant(
+              of: find.byWidgetPredicate((widget) => widget is SelectPopup),
+              matching: find.text(kind.label),
+            )
+            .hitTestable(),
+        findsOneWidget,
+        reason: kind.name,
+      );
+    }
   });
 
   testWidgets('shows skipped rows when an empty history page is unreadable', (

@@ -73,6 +73,32 @@ void main() {
     expect(controller.errorReason, 'Removal failed.');
   });
 
+  test('installing a module keeps its marketplace row in place', () async {
+    final first = MarketplaceModule(
+      id: 'copypaste.alpha',
+      title: 'Alpha',
+      description: 'First.',
+      version: Version.parse('1.0.0'),
+      supportedPlatforms: ModulePlatform.values,
+      artifact: testMarketplaceModule.artifact,
+    );
+    final repository = MemoryModulesRepository();
+    final controller = ModulesController(
+      repository: repository,
+      marketplace: MemoryModuleMarketplace()
+        ..modules = [first, testMarketplaceModule],
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await controller.loadMarketplace();
+    expect(controller.catalog, [first, testMarketplaceModule]);
+
+    repository.modules = [testModule];
+    await controller.initialize();
+    expect(controller.installedModule(testModule.id), isNotNull);
+    expect(controller.catalog, [first, testMarketplaceModule]);
+  });
+
   test(
     'offers newer versions and rejects equal versions or downgrades',
     () async {

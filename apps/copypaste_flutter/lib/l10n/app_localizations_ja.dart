@@ -3830,6 +3830,13 @@ class AppLocalizationsJa extends AppLocalizations {
   String get pairingDecisionUnknown => '回答は不明';
 
   @override
+  String get pairingCodeNotAccepted =>
+      'コードが受け入れられませんでした。期限切れの可能性があります。もう一方のデバイスを確認してください。';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm => '確認後に表示されます';
+
+  @override
   String syncHeaderDeviceCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

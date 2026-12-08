@@ -276,7 +276,7 @@ void main() {
             );
             expect(
               find.descendant(of: local, matching: find.text('This device')),
-              findsNothing,
+              findsOneWidget,
             );
             expect(
               find.descendant(
@@ -917,8 +917,13 @@ void main() {
     testWidgets(
       'shows selectable invitation details before QR at $size',
       (tester) async {
+        final gateway = _ScreenGateway();
+        gateway.session.ceremony = const PairingCeremony(
+          state: PairingState.waitingForPeer,
+          expiresIn: Duration(seconds: 95),
+        );
         final controller = DevicesController(
-          gateway: _ScreenGateway(),
+          gateway: gateway,
           captureProtection: _CaptureProtection(),
         );
         addTearDown(controller.dispose);
@@ -937,6 +942,13 @@ void main() {
         expect(
           tester.widget<SelectableText>(address).data,
           '192.168.50.232:62951',
+        );
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('pairing-invite-expiry')),
+            matching: find.text('Expires in 95s'),
+          ),
+          findsOneWidget,
         );
         expect(tester.getTopLeft(code).dy, lessThan(tester.getTopLeft(qr).dy));
         expect(
@@ -1423,7 +1435,7 @@ void main() {
     }
     expect(find.text('Desktop · macOS 15.6'), findsOneWidget);
     expect(find.text('Phone · Android 16'), findsOneWidget);
-    expect(find.text('This device'), findsNothing);
+    expect(find.text('This device'), findsOneWidget);
     expect(find.text('Trusted'), findsNothing);
     expect(find.text('Online'), findsNothing);
     expect(find.text('24 ms'), findsNothing);
@@ -2056,7 +2068,7 @@ void main() {
             .data!;
         expect(decision('pairing-decision-local'), 'Not confirmed yet');
         // The runtime does not report the other answer at this point.
-        expect(decision('pairing-decision-peer'), 'Answer not known');
+        expect(decision('pairing-decision-peer'), 'Shown after you confirm');
         expect(
           find.descendant(
             of: find.byKey(const ValueKey<String>('pairing-decision-peer')),

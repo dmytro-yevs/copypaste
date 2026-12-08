@@ -4105,6 +4105,14 @@ class AppLocalizationsUk extends AppLocalizations {
   String get pairingDecisionUnknown => 'Відповідь невідома';
 
   @override
+  String get pairingCodeNotAccepted =>
+      'Код не прийнято. Можливо, він застарів; перевірте інший пристрій.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm =>
+      'З\'явиться після вашого підтвердження';
+
+  @override
   String syncHeaderDeviceCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

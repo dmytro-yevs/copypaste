@@ -359,7 +359,7 @@ pub(crate) fn library(
             strings.get("snippetsRecentlyDeletedEmpty").to_owned()
         } else if total == 0 {
             format!(
-                "{} {}",
+                "{}\n{}",
                 strings.get("snippetsEmptyTitle"),
                 strings.get("snippetsEmptyMessage")
             )

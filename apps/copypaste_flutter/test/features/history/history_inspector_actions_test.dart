@@ -120,11 +120,29 @@ void main() {
     expect(rowMenu, {
       for (final action in HistoryClipAction.values)
         'history-menu-${action.id}-a',
-      'history-menu-copy-plain-a',
       'history-menu-share-a',
       'history-menu-secret-a',
       'history-menu-delete-a',
     });
+    // Plain text copy is offered only when the clip has rich formatting.
+    final richMenu = [
+      for (final item in historyClipMenuItems(
+        rowContext,
+        controller: controller,
+        clip: HistoryClip(
+          id: 'a',
+          contentType: 'text/html',
+          preview: clip.preview,
+          createdAt: now,
+          pinned: false,
+        ),
+      ))
+        item.key,
+    ];
+    expect(
+      richMenu,
+      contains(const ValueKey<String>('history-menu-copy-plain-a')),
+    );
   });
 
   testWidgets('Share passes the full text to the share sheet at the button', (

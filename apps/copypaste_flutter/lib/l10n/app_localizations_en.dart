@@ -3993,6 +3993,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get pairingDecisionUnknown => 'Answer not known';
 
   @override
+  String get pairingCodeNotAccepted =>
+      'Code not accepted. It may have expired; check the other device.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm => 'Shown after you confirm';
+
+  @override
   String syncHeaderDeviceCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

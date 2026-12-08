@@ -1544,6 +1544,8 @@ class _ClipContent extends StatelessWidget {
             clipId: clip.id,
             controller: controller.history.spoilers,
             unlock: () => controller.requestSecret(clip.id),
+            // The key macOS panel leaves the application inactive.
+            stillWhileInactive: false,
             key: ValueKey(
               'quick-spoiler-${clip.id}-${controller.presentationGeneration}',
             ),

@@ -117,6 +117,7 @@ enum TestPersistMode {
     Panic,
 }
 
+use crate::host::Held;
 use crate::AppState;
 
 // Manifest 01 §4's 500 ms perceived-instant default now lives in
@@ -144,6 +145,7 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
     // The first timer checks the current clipboard, even when no event arrives
     // after listener registration. Failed reads and pending writes keep retries.
     let mut retry = true;
+    let mut startup = true;
     let mut storage_retry = StorageRetryLog::default();
 
     let result = 'capture: loop {
@@ -192,6 +194,7 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
             // of catch-up ticks — the clipboard has no backlog to drain, only a
             // current value — and the wait is recomputed each time round.
             _ = wait_for_clipboard(change_signal.as_deref(), retry, wait) => {
+                let startup = std::mem::take(&mut startup);
                 // Bound to a local so the clipboard guard is released before
                 // the handoff below rather than held across it.
                 let source_attribution_required =
@@ -213,7 +216,10 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
                 // for the IPC server — and reaching it costs six thread wakeups,
                 // which is why an idle clipboard stops short of here.
                 let worker_pending = Arc::clone(&pending);
-                let outcome = tokio::task::spawn_blocking(move || tick_slot(&worker_state, &worker_pending)).await;
+                let outcome = tokio::task::spawn_blocking(move || {
+                    tick_slot(&worker_state, &worker_pending, startup)
+                })
+                .await;
                 if let Ok(outcome) = &outcome {
                     storage_retry.observe(outcome);
                 }
@@ -256,9 +262,57 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
         }
     };
 
+    let held_state = Arc::clone(&state);
+    let _ = tokio::task::spawn_blocking(move || persist_held(&held_state)).await;
     state.set_capture_running(false);
     info!("clipboard capture stopped");
     result
+}
+
+/// What the clipboard held when capture stopped, so the next start can tell
+/// the same content from a copy made while the daemon was not running.
+const HELD_STATE: &str = "capture_clipboard_held";
+
+fn persist_held(state: &AppState) {
+    let Some(held) = state.host().held() else {
+        return;
+    };
+    let generation = held.generation.map_or_else(String::new, |g| g.to_string());
+    let value = format!("{generation}\n{}\n{}", held.content_type, held.content_hash);
+    if state.store().set_state(HELD_STATE, &value).is_err() {
+        warn!("could not record the clipboard state for the next start");
+    }
+}
+
+fn restored_held(state: &AppState) -> Option<Held> {
+    let value = state.store().state(HELD_STATE).ok().flatten()?;
+    let mut fields = value.splitn(3, '\n');
+    let generation = fields.next()?;
+    Some(Held {
+        generation: generation.parse().ok(),
+        content_type: fields.next()?.to_owned(),
+        content_hash: fields.next()?.to_owned(),
+    })
+}
+
+/// A start reads the clipboard to catch copies made while the daemon was not
+/// running. Content it already held then, at the same change where the
+/// platform counts changes, is not a new copy and must not restamp a clip.
+fn unchanged_since_stop(state: &AppState, current: Option<Held>) -> bool {
+    let Some(current) = current else {
+        return false;
+    };
+    let unchanged = restored_held(state).is_some_and(|restored| {
+        restored.same_content(&current)
+            && match (restored.generation, current.generation) {
+                (Some(before), Some(now)) => before == now,
+                _ => true,
+            }
+    });
+    if unchanged {
+        state.host().note_held(Some(current));
+    }
+    unchanged
 }
 
 /// One warning per transient-storage episode, including shutdown draining.
@@ -297,34 +351,49 @@ struct PendingCapture {
     capture: crate::clipboard::Capture,
     created_at: i64,
     privacy_epoch: u64,
+    generation: Option<i64>,
 }
 
-fn tick_slot(state: &AppState, slot: &Mutex<Option<PendingCapture>>) -> CaptureOutcome {
+fn tick_slot(
+    state: &AppState,
+    slot: &Mutex<Option<PendingCapture>>,
+    startup: bool,
+) -> CaptureOutcome {
     let mut slot = slot.lock().unwrap_or_else(|e| e.into_inner());
-    tick(state, &mut slot)
+    tick_with(state, &mut slot, startup)
 }
 fn drain_pending(state: &AppState, slot: &Mutex<Option<PendingCapture>>) -> CaptureOutcome {
     let mut slot = slot.lock().unwrap_or_else(|e| e.into_inner());
     #[cfg(test)]
     test_worker_gate(TestWorkerPhase::Drain);
-    tick(state, &mut slot)
+    tick_with(state, &mut slot, false)
 }
+#[cfg(test)]
 fn tick(state: &AppState, slot: &mut Option<PendingCapture>) -> CaptureOutcome {
+    tick_with(state, slot, false)
+}
+fn tick_with(state: &AppState, slot: &mut Option<PendingCapture>, startup: bool) -> CaptureOutcome {
     state
         .settings()
         .with_capture_authority(|settings, privacy_epoch| {
             if slot.is_none() {
                 // Drop the clipboard guard before storage and publication. The
                 // settings authority remains held for this entire attempt.
-                let capture = state
-                    .clipboard()
-                    .poll_with_policy(crate::clipboard::CapturePolicy::new(&settings));
+                let (capture, generation) = {
+                    let mut clipboard = state.clipboard();
+                    let capture =
+                        clipboard.poll_with_policy(crate::clipboard::CapturePolicy::new(&settings));
+                    (capture, clipboard.generation())
+                };
                 let Some(capture) = capture else {
                     return CaptureOutcome::NoCapture;
                 };
                 // Accept only the source reference and metadata; no file body is read.
                 if !crate::clipboard::CapturePolicy::new(&settings).allows_materialized(&capture) {
                     return CaptureOutcome::PolicyCancelled;
+                }
+                if startup && unchanged_since_stop(state, Held::of_capture(generation, &capture)) {
+                    return CaptureOutcome::NoCapture;
                 }
                 let file_reference = if let Some(path) = capture.file_path.as_ref() {
                     #[cfg(test)]
@@ -368,6 +437,7 @@ fn tick(state: &AppState, slot: &mut Option<PendingCapture>) -> CaptureOutcome {
                     capture,
                     created_at: copypaste_core::now_ms(),
                     privacy_epoch,
+                    generation,
                 });
             }
             persist_pending(state, settings, privacy_epoch, slot)
@@ -442,6 +512,9 @@ fn persist_pending(
     };
     match ingested {
         Ok(Ingested::Stored(item)) => {
+            state
+                .host()
+                .note_held(Held::of_stored(pending.generation, &item));
             if pending.capture.content_type == copypaste_ipc::content_type::FILE {
                 debug!("file capture stored");
             } else {
@@ -464,6 +537,9 @@ fn persist_pending(
             } else {
                 debug!(id = %item.id, "capture deduplicated against a recent item");
             }
+            state
+                .host()
+                .note_held(Held::of_stored(pending.generation, &item));
             announce_capture(state, item.created_at, &item.id);
             state.finish_capture(&item.id, &plan);
             *slot = None;
@@ -1707,6 +1783,69 @@ mod tests {
         );
         assert_eq!(event.item_count, 1);
     }
+    struct CountedCapture(Option<crate::clipboard::Capture>, i64);
+    impl crate::clipboard::ClipboardSource for CountedCapture {
+        fn poll(&mut self) -> Option<crate::clipboard::Capture> {
+            self.0.take()
+        }
+        fn poll_with_policy(
+            &mut self,
+            _: crate::clipboard::CapturePolicy<'_>,
+        ) -> Option<crate::clipboard::Capture> {
+            self.poll()
+        }
+        fn generation(&mut self) -> Option<i64> {
+            Some(self.1)
+        }
+        fn set_contents(
+            &mut self,
+            _: &str,
+            _: crate::clipboard::WriteOptions,
+        ) -> anyhow::Result<()> {
+            Ok(())
+        }
+        fn backend_name(&self) -> &'static str {
+            "fake-counted"
+        }
+    }
+
+    #[test]
+    fn a_start_restamps_held_content_only_when_the_clipboard_changed_while_stopped() {
+        let _serial = TEST_PERSIST_SERIAL
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let content = "held across a restart";
+        for (generation_at_start, recopied) in [(7, false), (8, true)] {
+            let (state, _dir) = crate::testutil::test_state_with_clipboard(
+                "restart-held",
+                Box::new(CountedCapture(
+                    Some(captured(content, None)),
+                    generation_at_start,
+                )),
+            );
+            let first = ingest_at(
+                &state,
+                content,
+                copypaste_ipc::content_type::TEXT,
+                copypaste_core::now_ms().saturating_sub(1),
+            )
+            .unwrap()
+            .into_item();
+            state.host().note_held(Held::of_stored(Some(7), &first));
+            persist_held(&state);
+            state.host().note_held(None);
+
+            tick_with(&state, &mut None, true);
+
+            let after = state.store().get(&first.id).unwrap().unwrap();
+            assert_eq!(after.created_at > first.created_at, recopied);
+            assert_eq!(
+                state.host().held().and_then(|held| held.generation),
+                Some(generation_at_start)
+            );
+        }
+    }
+
     #[test]
     fn pending_busy_retains_payload_evidence_and_timestamp_without_repolling() {
         let polls = Arc::new(AtomicUsize::new(0));

@@ -130,6 +130,22 @@ impl ChangeTracker {
         count == self.cursor
     }
 
+    /// The cursor and burst telemetry before an observation.
+    #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+    pub(super) fn checkpoint(&self) -> (i64, u64) {
+        (self.cursor, self.lost_intermediates)
+    }
+
+    /// Re-offers a change whose read was invalidated while its count stayed
+    /// current, so the next poll reads it again instead of losing the copy.
+    #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
+    pub(super) fn reoffer(&mut self, count: i64, (cursor, lost): (i64, u64)) {
+        if self.cursor == count {
+            self.cursor = cursor;
+            self.lost_intermediates = lost;
+        }
+    }
+
     /// Classify a `changeCount` reading.
     ///
     /// Every branch that returns something other than `Fresh` has already
@@ -337,6 +353,29 @@ mod tests {
 
         assert_eq!(t.observe(landed), Change::SelfWrite);
         assert!(!elsewhere.consume_if(landed));
+    }
+
+    #[test]
+    fn a_reoffered_change_is_read_again_without_double_counting_a_burst() {
+        let mut t = ChangeTracker::new();
+        t.observe(10);
+        let before = t.checkpoint();
+        assert_eq!(
+            t.observe(14),
+            Change::Fresh {
+                lost_intermediates: 3
+            }
+        );
+        t.reoffer(14, before);
+        assert_eq!(
+            t.observe(14),
+            Change::Fresh {
+                lost_intermediates: 3
+            }
+        );
+        assert_eq!(t.lost_intermediates, 3);
+        t.reoffer(15, before);
+        assert_eq!(t.observe(14), Change::Unchanged, "a moved cursor stays");
     }
 
     #[test]

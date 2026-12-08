@@ -1121,6 +1121,8 @@
   "pairingDecisionRejected": "拒否済み",
   "pairingDecisionWaiting": "確認を待っています",
   "pairingDecisionUnknown": "回答は不明",
+  "pairingCodeNotAccepted": "コードが受け入れられませんでした。期限切れの可能性があります。もう一方のデバイスを確認してください。",
+  "pairingDecisionAfterLocalConfirm": "確認後に表示されます",
   "syncHeaderDeviceCount": "{count, plural, other{{count} 台のデバイス}}",
   "historyClipLineCount": "{count, plural, other{{count} 行}}",
   "appNavigationLabel": "メインナビゲーション",

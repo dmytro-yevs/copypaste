@@ -4026,6 +4026,14 @@ class AppLocalizationsTr extends AppLocalizations {
   String get pairingDecisionUnknown => 'Yanıt bilinmiyor';
 
   @override
+  String get pairingCodeNotAccepted =>
+      'Kod kabul edilmedi. Süresi dolmuş olabilir; diğer cihazı kontrol edin.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm =>
+      'Onayladıktan sonra gösterilir';
+
+  @override
   String syncHeaderDeviceCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

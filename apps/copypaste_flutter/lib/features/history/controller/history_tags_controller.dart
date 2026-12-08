@@ -117,8 +117,26 @@ class HistoryTagsController extends ChangeNotifier {
     }
   }
 
-  Future<bool> save(String name, {String? id}) =>
-      _change((repository) => repository.saveTag(id: id, name: name.trim()));
+  /// A tag created while clips are selected is also assigned to them.
+  Future<bool> save(String name, {String? id}) => _change((repository) async {
+    final trimmed = name.trim();
+    final known = {for (final tag in tags) tag.id};
+    await repository.saveTag(id: id, name: trimmed);
+    final clipIds = _clipIds;
+    if (id != null || clipIds.isEmpty) return;
+    final named = (await repository.tags(
+      const [],
+    )).tags.where((tag) => tag.name == trimmed);
+    final created =
+        named.where((tag) => !known.contains(tag.id)).firstOrNull ??
+        named.firstOrNull;
+    if (created == null) return;
+    await repository.changeTags(
+      clipIds: clipIds,
+      tagIds: [created.id],
+      assigned: true,
+    );
+  });
   Future<bool> delete(String id) =>
       _change((repository) => repository.deleteTag(id));
   Future<bool> assign(String tagId, bool assigned) => _change(

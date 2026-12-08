@@ -3714,6 +3714,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get pairingDecisionUnknown => '答复未知';
 
   @override
+  String get pairingCodeNotAccepted => '代码未被接受。它可能已过期，请检查另一台设备。';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm => '确认后显示';
+
+  @override
   String syncHeaderDeviceCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

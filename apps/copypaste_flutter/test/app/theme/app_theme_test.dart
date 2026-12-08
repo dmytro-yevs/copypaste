@@ -335,6 +335,37 @@ void main() {
     }
   });
 
+  testWidgets('a disabled primary button drops its active fill', (
+    tester,
+  ) async {
+    late BuildContext context;
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Builder(
+          builder: (value) {
+            context = value;
+            return const SizedBox.shrink();
+          },
+        ),
+      ),
+    );
+    final colors = Theme.of(context).colorScheme;
+    const style = ButtonStyle.primary();
+    const disabled = {WidgetState.disabled};
+    expect(
+      (style.decoration(context, const {}) as BoxDecoration).color,
+      colors.primary,
+    );
+    expect(
+      (style.decoration(context, disabled) as BoxDecoration).color,
+      colors.muted,
+    );
+    expect(style.textStyle(context, disabled).color, colors.mutedForeground);
+    expect(style.iconTheme(context, disabled).color, colors.mutedForeground);
+  });
+
   test('uses native compact typography and standardized icon sizes', () {
     final typography = AppTheme.light.typography;
     final icons = AppTheme.light.iconTheme;

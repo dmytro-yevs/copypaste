@@ -267,7 +267,7 @@ impl ActivationHistory {
 
 /// The acknowledged generation owns its next interval. Idle samples retain the
 /// boundary; only an explicitly consumed Unknown may recover at the same count.
-#[derive(Default)]
+#[derive(Default, Clone, Copy)]
 pub(crate) struct GenerationCoverage {
     boundary: Option<(i64, Observation)>,
     consumed_generation: Option<i64>,

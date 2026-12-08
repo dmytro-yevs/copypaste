@@ -4945,6 +4945,14 @@
   "@pairingDecisionUnknown": {
     "description": "Pairing confirmation status of the other device when this device has not been told its answer."
   },
+  "pairingCodeNotAccepted": "Code not accepted. It may have expired; check the other device.",
+  "@pairingCodeNotAccepted": {
+    "description": "Error shown when the other device refused the entered or scanned pairing code, usually because it rotated or was mistyped."
+  },
+  "pairingDecisionAfterLocalConfirm": "Shown after you confirm",
+  "@pairingDecisionAfterLocalConfirm": {
+    "description": "Status of the other device's pairing decision before this device confirms; its answer is shown only after this device confirms."
+  },
   "syncHeaderDeviceCount": "{count, plural, =1{1 device} other{{count} devices}}",
   "@syncHeaderDeviceCount": {
     "description": "Number of paired devices shown after the synchronization status in the application header, such as: Up to date · 3 devices.",

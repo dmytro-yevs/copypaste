@@ -1121,6 +1121,8 @@
   "pairingDecisionRejected": "已拒绝",
   "pairingDecisionWaiting": "正在等待确认",
   "pairingDecisionUnknown": "答复未知",
+  "pairingCodeNotAccepted": "代码未被接受。它可能已过期，请检查另一台设备。",
+  "pairingDecisionAfterLocalConfirm": "确认后显示",
   "syncHeaderDeviceCount": "{count, plural, other{{count} 台设备}}",
   "historyClipLineCount": "{count, plural, other{{count} 行}}",
   "appNavigationLabel": "主导航",

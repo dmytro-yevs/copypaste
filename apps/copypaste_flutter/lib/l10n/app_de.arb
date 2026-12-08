@@ -1121,6 +1121,8 @@
   "pairingDecisionRejected": "Abgelehnt",
   "pairingDecisionWaiting": "Warten auf Bestätigung",
   "pairingDecisionUnknown": "Antwort nicht bekannt",
+  "pairingCodeNotAccepted": "Code nicht akzeptiert. Er ist eventuell abgelaufen; prüfe das andere Gerät.",
+  "pairingDecisionAfterLocalConfirm": "Sichtbar nach deiner Bestätigung",
   "syncHeaderDeviceCount": "{count, plural, one{{count} Gerät} other{{count} Geräte}}",
   "historyClipLineCount": "{count, plural, one{{count} Zeile} other{{count} Zeilen}}",
   "appNavigationLabel": "Hauptnavigation",

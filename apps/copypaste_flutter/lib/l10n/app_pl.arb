@@ -1121,6 +1121,8 @@
   "pairingDecisionRejected": "Odrzucono",
   "pairingDecisionWaiting": "Oczekiwanie na potwierdzenie",
   "pairingDecisionUnknown": "Odpowiedź nieznana",
+  "pairingCodeNotAccepted": "Kod nie został przyjęty. Mógł wygasnąć; sprawdź drugie urządzenie.",
+  "pairingDecisionAfterLocalConfirm": "Widoczne po Twoim potwierdzeniu",
   "syncHeaderDeviceCount": "{count, plural, one{{count} urządzenie} few{{count} urządzenia} many{{count} urządzeń} other{{count} urządzenia}}",
   "historyClipLineCount": "{count, plural, one{{count} wiersz} few{{count} wiersze} many{{count} wierszy} other{{count} wiersza}}",
   "appNavigationLabel": "Nawigacja główna",
