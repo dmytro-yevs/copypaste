@@ -21,6 +21,7 @@ import importlib.util
 import re
 import runpy
 import signal
+from collections import Counter
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -29,6 +30,7 @@ from urllib.parse import unquote, urlencode, urlparse
 
 PROVIDER = Path(__file__).with_name("linux-clipboard-provider.py")
 PROTOCOL_VERSION = runpy.run_path(str(Path(__file__).with_name("runtime_protocol.py")))["PROTOCOL_VERSION"]
+UI_TEXT = runpy.run_path(str(Path(__file__).with_name("ui_text.py")))["text"]
 X11_INPUT_TARGET = Path(__file__).with_name("linux-x11-input-target.c")
 MODULE_QUALIFICATION = Path(__file__).with_name("linux-module-qualification.py")
 DESKTOP_ACCEPTANCE = Path(__file__).with_name("linux-desktop-acceptance.py")
@@ -145,18 +147,14 @@ def require_wayland_text(value, description):
     return value
 
 
-def wayland_quick_paste_inputs(args):
+def wayland_quick_paste_inputs(control):
     """Return the installed product control used to request its own consent.
 
     Portal dialogs are owned by the desktop session, not by a workflow input.
     The Wayland helper resolves their D-Bus/AT-SPI process identity immediately
     before each consent action.
     """
-    return {
-        "app_permission_target": require_wayland_text(
-            args.wayland_app_permission_target, "app permission target",
-        ),
-    }
+    return {"app_permission_target": require_wayland_text(control, "app permission target")}
 
 
 def desktop_acceptance_receipt(path, *, desktop, session, gui_pid):
@@ -287,6 +285,12 @@ def atspi_action(actor, command, gui_pid, target, environment, count=1):
     return hashlib.sha256(result.stdout).hexdigest()
 
 
+def atspi_observe_all(actor, gui_pid, targets, environment):
+    """Observe every target; rows whose copy currently coincides must all be present."""
+    for target, count in Counter(targets).items():
+        atspi_action(actor, "observe", gui_pid, target, environment, count=count)
+
+
 def atspi_present(actor, gui_pid, target, environment):
     result = run(
         [sys.executable, str(actor), "probe", "--pid", str(gui_pid), "--target", target],
@@ -334,19 +338,20 @@ def x11_window_pid(window, environment):
 def require_linux_onboarding(args, *, gui_pid, environment):
     """Complete the installed Linux onboarding before feature qualification."""
     actor = require_helper(args.wayland_actor, "Linux onboarding AT-SPI actor")
-    if atspi_present(actor, gui_pid, "History", environment):
+    if atspi_present(actor, gui_pid, UI_TEXT("appDestinationHistory"), environment):
         if args.session != "wayland":
             return
-        atspi_action(actor, "click", gui_pid, "Settings", environment)
-        atspi_action(actor, "observe", gui_pid, "Quick Paste", environment)
-        atspi_action(actor, "click", gui_pid, "Quick Paste", environment)
-        atspi_action(actor, "observe", gui_pid, "Open clipboard history from any app.", environment)
-        if atspi_present(actor, gui_pid, "Allow keyboard control", environment):
+        atspi_action(actor, "click", gui_pid, UI_TEXT("appDestinationSettings"), environment)
+        atspi_action(actor, "observe", gui_pid, UI_TEXT("settingsSectionQuickPaste"), environment)
+        atspi_action(actor, "click", gui_pid, UI_TEXT("settingsSectionQuickPaste"), environment)
+        atspi_action(actor, "observe", gui_pid, UI_TEXT("settingsQuickPasteDescription"), environment)
+        if atspi_present(actor, gui_pid, UI_TEXT("settingsQuickPasteAllowKeyboard"), environment):
             helper = require_helper(args.wayland_quick_paste_helper, "Wayland Quick Paste helper")
+            control = wayland_quick_paste_inputs(UI_TEXT("settingsQuickPasteAllowKeyboard"))["app_permission_target"]
             permission = run(
                 [
                     sys.executable, str(helper), "--grant-product-permission", "--gui-pid", str(gui_pid),
-                    "--actor", str(actor), "--app-permission-target", wayland_quick_paste_inputs(args)["app_permission_target"],
+                    "--actor", str(actor), "--app-permission-target", control,
                 ], env=environment,
             )
             # The Settings screen has no positive remote-desktop status copy.
@@ -354,32 +359,31 @@ def require_linux_onboarding(args, *, gui_pid, environment):
             # session proves that the installed product actually accepts and
             # uses keyboard input against the external target.
             wayland_permission_receipt(permission.stdout.decode("utf-8"), gui_pid=gui_pid)
-        atspi_action(actor, "click", gui_pid, "History", environment)
-        atspi_action(actor, "observe", gui_pid, "History", environment)
+        atspi_action(actor, "click", gui_pid, UI_TEXT("appDestinationHistory"), environment)
+        atspi_action(actor, "observe", gui_pid, UI_TEXT("appDestinationHistory"), environment)
         return
-    atspi_action(actor, "observe", gui_pid, "Set up your Linux desktop", environment)
-    ready_rows = 1
+    atspi_action(actor, "observe", gui_pid, UI_TEXT("onboardingLinuxTitle"), environment)
+    ready_rows = [UI_TEXT("onboardingLinuxQuickPasteReady")]
     if args.session == "wayland":
         helper = require_helper(args.wayland_quick_paste_helper, "Wayland Quick Paste helper")
+        control = wayland_quick_paste_inputs(UI_TEXT("onboardingLinuxAllowKeyboard"))["app_permission_target"]
         permission = run(
             [
                 sys.executable, str(helper), "--grant-product-permission", "--gui-pid", str(gui_pid),
-                "--actor", str(actor), "--app-permission-target", wayland_quick_paste_inputs(args)["app_permission_target"],
-                "--require-granted-text",
+                "--actor", str(actor), "--app-permission-target", control, "--require-granted-text",
             ],
             env=environment,
         )
         receipt = wayland_permission_receipt(permission.stdout.decode("utf-8"), gui_pid=gui_pid)
         write_wayland_evidence(args.evidence_dir, "wayland-onboarding-permission.json", receipt)
-        atspi_action(actor, "observe", gui_pid, "Allowed for Quick Paste.", environment)
-        # The Clipboard bridge row reads "Ready." as well, so both rows must.
-        ready_rows = 2
-    atspi_action(actor, "observe", gui_pid, "Ready.", environment, count=ready_rows)
-    atspi_action(actor, "click", gui_pid, "Continue", environment)
+        atspi_action(actor, "observe", gui_pid, UI_TEXT("onboardingLinuxKeyboardAllowed"), environment)
+        ready_rows.append(UI_TEXT("onboardingLinuxCompanionReady"))
+    atspi_observe_all(actor, gui_pid, ready_rows, environment)
+    atspi_action(actor, "click", gui_pid, UI_TEXT("commonContinue"), environment)
     # A desktop runtime offers pairing last; leaving that step ends onboarding.
-    atspi_action(actor, "observe", gui_pid, "Your devices", environment)
-    atspi_action(actor, "click", gui_pid, "Later", environment)
-    atspi_action(actor, "observe", gui_pid, "History", environment)
+    atspi_action(actor, "observe", gui_pid, UI_TEXT("onboardingSpaceTitle"), environment)
+    atspi_action(actor, "click", gui_pid, UI_TEXT("onboardingSpaceLater"), environment)
+    atspi_action(actor, "observe", gui_pid, UI_TEXT("appDestinationHistory"), environment)
 
 
 def desktop_acceptance_capture_command(workspace, environment):
@@ -430,7 +434,7 @@ def require_desktop_acceptance(args, *, gui_pid, cli, environment, workspace, so
 
 def require_wayland_qualification(args, *, gui_pid, cli, environment, workspace, socket_path):
     """Exercise actual tray, portal, and AT-SPI actors before emitting Wayland assertions."""
-    inputs = wayland_quick_paste_inputs(args)
+    inputs = wayland_quick_paste_inputs(UI_TEXT("settingsQuickPasteAllowKeyboard"))
     require_desktop_acceptance(args, gui_pid=gui_pid, cli=cli, environment=environment,
                                workspace=workspace, socket_path=socket_path)
     quick_paste_helper = require_helper(args.wayland_quick_paste_helper, "Wayland Quick Paste helper")
@@ -541,7 +545,7 @@ def capability_report(cli, environment, evidence_dir, architecture, desktop, ses
     names = {
         "clipboard_capture", "clipboard_read_write", "source_attribution",
         "privacy_enforcement", "global_shortcuts", "quick_paste",
-        "secure_storage", "desktop_integration", "updates",
+        "secure_storage",
     }
     if not isinstance(report, dict) or set(report) != {"schema", "capabilities"} or report["schema"] != 1:
         raise RuntimeError("installed CLI capability report has an invalid schema")
@@ -1167,10 +1171,10 @@ def require_external_file_drag(cli, environment, workspace, gui_pid, session):
     """Drop a URI-list from a separate GTK client and observe its History item through the CLI."""
     require_helper(EXTERNAL_FILE_DRAG, "external GTK file-drag helper")
     actor = require_helper(NATIVE_MEDIA, "History navigation AT-SPI actor")
-    if atspi_present(actor, gui_pid, "Device paired", environment):
-        atspi_action(actor, "click", gui_pid, "Done", environment)
-    atspi_action(actor, "click", gui_pid, "History", environment)
-    atspi_action(actor, "observe", gui_pid, "Import files", environment)
+    if atspi_present(actor, gui_pid, UI_TEXT("pairingStateConfirmed"), environment):
+        atspi_action(actor, "click", gui_pid, UI_TEXT("commonDone"), environment)
+    atspi_action(actor, "click", gui_pid, UI_TEXT("appDestinationHistory"), environment)
+    atspi_action(actor, "observe", gui_pid, UI_TEXT("historyImportFiles"), environment)
     before = cli_item_count(status(cli, environment))
     before_ids = {item.get("id") for item in list_items(cli, environment)}
     result = run(
@@ -1312,25 +1316,32 @@ class ModulesScreen:
         return hashlib.sha256(str(path).encode("utf-8")).hexdigest()
 
     def install(self, package):
+        modules = UI_TEXT("settingsSectionModules")
+        install = UI_TEXT("modulesInstallFromFile")
         return self._steps("install", [
-            ("click", "Settings"), ("observe", "Modules"), ("click", "Modules"),
-            ("observe", "Install from file"), ("click", "Install from file"), ("file", package),
+            ("click", UI_TEXT("appDestinationSettings")), ("observe", modules), ("click", modules),
+            ("observe", install), ("click", install), ("file", package),
         ])
 
     def set_languages(self, title, languages):
-        steps = [("observe", f"Enable {title}"), ("click", "Module settings"), ("observe", "Choose"),
-                 ("click", "Choose")]
+        switch = UI_TEXT("modulesEnableModule", module=title)
+        choose = UI_TEXT("commonChoose")
+        save = UI_TEXT("commonSave")
+        steps = [("observe", switch), ("click", UI_TEXT("modulesModuleSettings")), ("observe", choose),
+                 ("click", choose)]
         steps += [step for language in languages for step in (("observe", language), ("click", language))]
         # Saving closes the drawer, which returns to the module's row.
-        steps += [("key", "Escape"), ("observe", "Save"), ("click", "Save"), ("observe", f"Enable {title}")]
+        steps += [("key", "Escape"), ("observe", save), ("click", save), ("observe", switch)]
         return self._steps("set_preferences", steps)
 
     def set_enabled(self, title, enabled):
-        return self._steps("set_enabled", [("observe", f"Enable {title}"), ("click", f"Enable {title}")])
+        switch = UI_TEXT("modulesEnableModule", module=title)
+        return self._steps("set_enabled", [("observe", switch), ("click", switch)])
 
     def remove(self, title):
         return self._steps("remove", [
-            ("click", "Remove module"), ("observe", f"Remove {title}?"), ("click", "Remove"),
+            ("click", UI_TEXT("modulesRemoveModule")), ("observe", UI_TEXT("modulesRemoveTitle", module=title)),
+            ("click", UI_TEXT("modulesRemove")),
         ])
 
 
@@ -1571,11 +1582,12 @@ def require_camera_qr_scan(prefix, cli, environment, workspace, gui_pid, runtime
         uri = pairing_uri_from_invite(response.get("data", {}).get("pairing_invite"))
         write_private_pairing_uri(uri_file, uri)
         run_media(
-            "click", "--pid", str(gui_pid), "--target", "Devices", "--expect", "Nearby devices",
+            "click", "--pid", str(gui_pid), "--target", UI_TEXT("appDestinationDevices"),
+            "--expect", UI_TEXT("devicesNearbyTitle"),
             "--timeout-seconds", "8", kind="atspi_click", emit=False,
         )
         run_media(
-            "click", "--pid", str(gui_pid), "--target", "Scan QR", "--expect", "Scan QR code",
+            "click", "--pid", str(gui_pid), "--target", UI_TEXT("devicesScanQr"), "--expect", UI_TEXT("pairingScanQrCode"),
             "--timeout-seconds", "8", kind="atspi_click", runtime_format=runtime_format,
         )
         run_media(
@@ -1583,11 +1595,12 @@ def require_camera_qr_scan(prefix, cli, environment, workspace, gui_pid, runtime
             "--ready-file", str(ready_file), "--pid-file", str(pid_file), kind="v4l2_qr_feed", runtime_format=runtime_format,
         )
         run_media(
-            "click", "--pid", str(gui_pid), "--target", "Start scanner", "--expect", "Confirm on both devices",
+            "click", "--pid", str(gui_pid), "--target", UI_TEXT("pairingStartScanner"),
+            "--expect", UI_TEXT("pairingStateAwaitingConfirmation"),
             "--timeout-seconds", "8", kind="atspi_click", runtime_format=runtime_format,
         )
         observed, _ = run_media(
-            "observe-camera", "--pid", str(gui_pid), "--expect", "Confirm on both devices",
+            "observe-camera", "--pid", str(gui_pid), "--expect", UI_TEXT("pairingStateAwaitingConfirmation"),
             "--runtime-prefix", str(prefix), "--runtime-format", runtime_format,
             kind="camera_qr_scan_observed", runtime_format=runtime_format,
         )
@@ -1766,7 +1779,6 @@ def main():
     parser.add_argument("--wayland-desktop-acceptance-helper", type=Path, default=DESKTOP_ACCEPTANCE)
     parser.add_argument("--wayland-quick-paste-helper", type=Path, default=WAYLAND_QUICK_PASTE)
     parser.add_argument("--wayland-actor", type=Path, default=NATIVE_MEDIA)
-    parser.add_argument("--wayland-app-permission-target", default="Allow keyboard control")
     args = parser.parse_args()
     if args.first_install_baseline == (args.previous_artifacts is not None):
         raise ValueError("select exactly one of a prior release or first-install baseline")

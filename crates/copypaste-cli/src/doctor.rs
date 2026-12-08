@@ -98,8 +98,6 @@ pub(crate) fn diagnostics(status: &StatusData) -> Value {
             "global_shortcuts": unprobed,
             "quick_paste": capability("error", None, "none", Some(UNPROBED)),
             "secure_storage": capability("error", None, "none", Some(UNPROBED)),
-            "desktop_integration": capability("error", None, "none", Some(UNPROBED)),
-            "updates": capability("error", None, "none", Some(UNPROBED)),
         },
     });
     for (kind, value) in &status.platform_capabilities {
@@ -111,8 +109,6 @@ pub(crate) fn diagnostics(status: &StatusData) -> Value {
             PlatformCapability::GlobalShortcuts => "global_shortcuts",
             PlatformCapability::QuickPaste => "quick_paste",
             PlatformCapability::SecureStorage => "secure_storage",
-            PlatformCapability::DesktopIntegration => "desktop_integration",
-            PlatformCapability::Updates => "updates",
         };
         let mut serialized = serde_json::to_value(value).expect("typed capability is serializable");
         if *kind == PlatformCapability::ClipboardReadWrite {
@@ -161,8 +157,6 @@ pub(crate) fn render(status: &StatusData, as_json: bool) -> String {
         "global_shortcuts",
         "quick_paste",
         "secure_storage",
-        "desktop_integration",
-        "updates",
     ]
     .iter()
     .map(|name| {
@@ -189,8 +183,6 @@ pub(crate) fn unavailable_json() -> String {
             "global_shortcuts": capability("error", None, "none", Some("Daemon status unavailable.")),
             "quick_paste": capability("error", None, "none", Some("Daemon status unavailable.")),
             "secure_storage": capability("error", None, "none", Some("Daemon status unavailable.")),
-            "desktop_integration": capability("error", None, "none", Some("Daemon status unavailable.")),
-            "updates": capability("error", None, "none", Some("Daemon status unavailable.")),
         },
     });
     serde_json::to_string_pretty(&report).expect("JSON diagnostic is serializable")
@@ -257,13 +249,7 @@ mod tests {
             assert_eq!(attribution["state"], "available");
             assert_eq!(attribution["backend"], descriptor);
             assert_eq!(attribution["guarantee"], "best_effort");
-            for name in [
-                "global_shortcuts",
-                "quick_paste",
-                "secure_storage",
-                "desktop_integration",
-                "updates",
-            ] {
+            for name in ["global_shortcuts", "quick_paste", "secure_storage"] {
                 assert_eq!(
                     report["capabilities"][name],
                     capability("error", None, "none", Some(UNPROBED)),
@@ -429,7 +415,7 @@ mod tests {
     #[test]
     fn unavailable_daemon_emits_only_fixed_diagnostic_fields() {
         let value: Value = serde_json::from_str(&unavailable_json()).unwrap();
-        assert_eq!(value["capabilities"].as_object().unwrap().len(), 9);
+        assert_eq!(value["capabilities"].as_object().unwrap().len(), 7);
         assert_eq!(value["capabilities"]["secure_storage"]["state"], "error");
         assert!(value.get("device_name").is_none());
     }

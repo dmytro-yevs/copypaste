@@ -9,6 +9,8 @@ import '../repository/android_onboarding_store.dart';
 import '../../../shared/setup_setting_row.dart';
 import '../../../shared/android_access_setup.dart';
 import '../../../platform/android/android_capture_setup_gateway.dart';
+import 'android_access_companion_setup.dart';
+import 'setup_step_heading.dart';
 
 class AndroidSetupStep extends StatelessWidget {
   const AndroidSetupStep({super.key, required this.setup});
@@ -21,13 +23,11 @@ class AndroidSetupStep extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          setup.mode == AndroidCaptureMode.full
+        SetupStepHeading(
+          title: setup.mode == AndroidCaptureMode.full
               ? l10n.onboardingAndroidFullCapture
               : l10n.onboardingAndroidBackgroundCapture,
-          style: Theme.of(context).typography.h1,
         ),
-        const Gap(AppSpacing.xxl),
         RadioGroup<AndroidCaptureMode>(
           value: setup.selectedMode,
           onChanged: (mode) => unawaited(setup.selectMode(mode)),
@@ -94,10 +94,29 @@ class AndroidSetupStep extends StatelessWidget {
               ],
             ),
           ),
+          if (state?.restrictedSettings == true) ...[
+            const Gap(AppSpacing.lg),
+            Card(
+              child: SetupSettingRow(
+                icon: LucideIcons.lock,
+                title: l10n.onboardingAndroidRestrictedSettings,
+                description:
+                    l10n.onboardingAndroidRestrictedSettingsDescription,
+                action: Button.ghost(
+                  onPressed: setup.busy ? null : setup.openAppInfo,
+                  child: Text(l10n.onboardingAndroidAppInfo),
+                ),
+              ),
+            ),
+          ],
           const Gap(AppSpacing.lg),
           _CaptureMethodChoice(setup: setup),
           const Gap(AppSpacing.lg),
           if (state != null &&
+              setup.captureMethod ==
+                  AndroidBackgroundCaptureMethod.accessibility)
+            AndroidAccessCompanionSetup(setup: setup, access: state.access)
+          else if (state != null &&
               setup.captureMethod == AndroidBackgroundCaptureMethod.polling)
             Card(
               child: SetupSettingRow(
@@ -134,11 +153,55 @@ class AndroidSetupStep extends StatelessWidget {
               onApplyAccess: setup.applyShizukuGrants,
               onCopyCommands: setup.copyAdbCommands,
             ),
+          if (state != null &&
+              setup.captureMethod ==
+                  AndroidBackgroundCaptureMethod.logTrigger &&
+              (state.logAccess == AndroidLogAccess.asking ||
+                  state.logAccess == AndroidLogAccess.denied)) ...[
+            const Gap(AppSpacing.lg),
+            Card(
+              child: SetupSettingRow(
+                icon: LucideIcons.scrollText,
+                title: l10n.onboardingAndroidLogAccess,
+                description: state.logAccess == AndroidLogAccess.denied
+                    ? l10n.onboardingAndroidLogAccessDenied
+                    : l10n.onboardingAndroidLogAccessAsking,
+                action: state.logAccess == AndroidLogAccess.denied
+                    ? Button.ghost(
+                        onPressed: setup.busy ? null : setup.retryLogAccess,
+                        child: Text(l10n.commonTryAgain),
+                      )
+                    : null,
+              ),
+            ),
+          ],
           const Gap(AppSpacing.lg),
           _Verification(setup: setup),
         ] else ...[
           const Gap(AppSpacing.lg),
           Text(l10n.onboardingAndroidFullCaptureLater).muted().textSmall(),
+        ],
+        if (setup.screenshots case final screenshots?
+            when screenshots.enabled) ...[
+          const Gap(AppSpacing.lg),
+          Card(
+            child: SetupSettingRow(
+              icon: LucideIcons.image,
+              title: l10n.settingsSaveScreenshotsTitle,
+              description: l10n.settingsScreenshotAccessDescription,
+              statusIcon: screenshots.needsPermission
+                  ? null
+                  : LucideIcons.circleCheck,
+              action: screenshots.needsPermission
+                  ? Button.ghost(
+                      onPressed: setup.busy
+                          ? null
+                          : setup.requestScreenshotAccess,
+                      child: Text(l10n.sharedAllow),
+                    )
+                  : null,
+            ),
+          ),
         ],
       ],
     );
@@ -178,6 +241,14 @@ class _CaptureMethodChoice extends StatelessWidget {
                 child: _Choice(
                   title: l10n.onboardingAndroidPolling,
                   description: l10n.onboardingAndroidPollingDescription,
+                ),
+              ),
+              const Gap(AppSpacing.sm),
+              RadioCard<AndroidBackgroundCaptureMethod>(
+                value: AndroidBackgroundCaptureMethod.accessibility,
+                child: _Choice(
+                  title: l10n.onboardingAndroidAccessibility,
+                  description: l10n.onboardingAndroidAccessibilityDescription,
                 ),
               ),
             ],

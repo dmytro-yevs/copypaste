@@ -30,7 +30,7 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
         names = (
             "clipboard_capture", "clipboard_read_write", "source_attribution",
             "privacy_enforcement", "global_shortcuts", "quick_paste",
-            "secure_storage", "desktop_integration", "updates",
+            "secure_storage",
         )
         unavailable = {"state": "error", "backend": None, "guarantee": "none",
                        "reason": "No probe is registered.", "permissions": []}
@@ -805,10 +805,7 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
                     )
 
     def wayland_inputs(self, **overrides):
-        values = {
-            "wayland_app_permission_target": "Allow keyboard control",
-            "session": "wayland",
-        }
+        values = {"session": "wayland"}
         values.update(overrides)
         return SimpleNamespace(**values)
 
@@ -855,15 +852,13 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
         }
 
     def test_wayland_inputs_only_accept_the_installed_product_control(self):
-        self.assertEqual(
-            driver.wayland_quick_paste_inputs(self.wayland_inputs()),
-            {"app_permission_target": "Allow keyboard control"},
-        )
+        control = driver.UI_TEXT("settingsQuickPasteAllowKeyboard")
+        self.assertEqual(driver.wayland_quick_paste_inputs(control), {"app_permission_target": control})
         with self.assertRaisesRegex(RuntimeError, "app permission target is invalid"):
-            driver.wayland_quick_paste_inputs(self.wayland_inputs(wayland_app_permission_target=""))
+            driver.wayland_quick_paste_inputs("")
 
     def test_wayland_quick_paste_receipt_binds_every_actor_and_media_proof(self):
-        inputs = driver.wayland_quick_paste_inputs(self.wayland_inputs())
+        inputs = driver.wayland_quick_paste_inputs(driver.UI_TEXT("settingsQuickPasteAllowKeyboard"))
         receipt = self.wayland_receipt()
         self.assertEqual(
             driver.wayland_quick_paste_receipt(
@@ -967,7 +962,8 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
             self.assertEqual(seed.kwargs["env"], {"INHERITED": "value", "COPYPASTE_SOCKET": str(socket)})
             self.assertEqual(run.call_args_list[2].args[0], [str(root / "copypaste-cli"), "--json", "copy", "marker-id"])
             command = run.call_args_list[3].args[0]
-            self.assertEqual(command[command.index("--app-permission-target") + 1], "Allow keyboard control")
+            self.assertEqual(command[command.index("--app-permission-target") + 1],
+                             driver.UI_TEXT("settingsQuickPasteAllowKeyboard"))
             self.assertFalse(any(argument.startswith("--portal-dialog") or argument.startswith("--app-portal-dialog") for argument in command))
             written = json.loads((evidence / "wayland-quick-paste.json").read_text(encoding="utf-8"))
             self.assertEqual(written["actors"]["input_target_pid"], 4324)
@@ -1013,7 +1009,8 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
                 ["python3", str(actor)], 0,
                 stdout=("COPYPASTE_QUALIFICATION_MEDIA " + json.dumps({
                     "kind": "atspi_probe", "gui_pid": 4321,
-                    "target_name_sha256": hashlib.sha256(b"History").hexdigest(), "present": False,
+                    "target_name_sha256": hashlib.sha256(driver.UI_TEXT("appDestinationHistory").encode()).hexdigest(),
+                    "present": False,
                 }) + "\n").encode(),
             )
             result = subprocess.CompletedProcess(["python3", str(actor)], 0, stdout=b"")
@@ -1023,15 +1020,19 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
             self.assertEqual([command[2] for command in commands], ["observe", "observe", "click", "observe", "click", "observe"])
             self.assertEqual(
                 [command[command.index("--target") + 1] for command in commands],
-                ["Set up your Linux desktop", "Ready.", "Continue", "Your devices", "Later", "History"],
+                [driver.UI_TEXT(key) for key in ("onboardingLinuxTitle", "onboardingLinuxQuickPasteReady", "commonContinue",
+                                                  "onboardingSpaceTitle", "onboardingSpaceLater", "appDestinationHistory")],
             )
             self.assertFalse(any("--count" in command for command in commands))
 
-    def test_ready_rows_are_counted_when_two_rows_share_the_text(self):
+    def test_rows_whose_copy_coincides_are_counted_and_distinct_rows_observed_apart(self):
         result = subprocess.CompletedProcess(["python3", "actor.py"], 0, stdout=b"")
         with mock.patch.object(driver, "run", return_value=result) as run:
-            driver.atspi_action(Path("actor.py"), "observe", 4321, "Ready.", {}, count=2)
-        self.assertEqual(run.call_args.args[0][-2:], ["--count", "2"])
+            driver.atspi_observe_all(Path("actor.py"), 4321, ["Ready.", "Ready.", "Bridge ready."], {})
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertEqual([command[command.index("--target") + 1] for command in commands], ["Ready.", "Bridge ready."])
+        self.assertEqual(commands[0][-2:], ["--count", "2"])
+        self.assertNotIn("--count", commands[1])
 
     def test_workflow_producer_needs_no_external_wayland_consent_metadata(self):
         workflow = (ROOT / ".github/workflows/linux-native-qualification.yml").read_text(encoding="utf-8")
@@ -1041,7 +1042,7 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
         self.assertIn('"--session", args.session', producer)
         self.assertNotIn("--wayland-app-portal-dialog-pid", workflow)
         self.assertNotIn("--wayland-portal-dialog-pid", producer)
-        self.assertIn('default="Allow keyboard control"', fixture)
+        self.assertNotIn("--wayland-app-permission-target", workflow + fixture)
 
     def test_desktop_sessions_enable_the_atspi_status_property_after_bus_activation(self):
         for name in ("run-linux-native-desktop-session.sh", "run-fedora-plasma6-session.sh"):
@@ -1061,7 +1062,8 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
                 ["python3", str(actor)], 0,
                 stdout=("COPYPASTE_QUALIFICATION_MEDIA " + json.dumps({
                     "kind": "atspi_probe", "gui_pid": 4321,
-                    "target_name_sha256": hashlib.sha256(b"History").hexdigest(), "present": True,
+                    "target_name_sha256": hashlib.sha256(driver.UI_TEXT("appDestinationHistory").encode()).hexdigest(),
+                    "present": True,
                 }) + "\n").encode(),
             )
             with mock.patch.object(driver, "run", return_value=probe) as run:
@@ -1087,12 +1089,16 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
                     }) + "\n").encode(),
                 )
             result = subprocess.CompletedProcess(["python3", str(actor)], 0, stdout=b"")
-            with mock.patch.object(driver, "run", side_effect=[probe("History", True), result, result, result, result, probe("Allow keyboard control", False), result, result]) as run:
+            history = driver.UI_TEXT("appDestinationHistory")
+            allow = driver.UI_TEXT("settingsQuickPasteAllowKeyboard")
+            with mock.patch.object(driver, "run", side_effect=[probe(history, True), result, result, result, result, probe(allow, False), result, result]) as run:
                 driver.require_linux_onboarding(args, gui_pid=4321, environment={})
             commands = [call.args[0] for call in run.call_args_list[1:]]
             self.assertEqual(
                 [command[command.index("--target") + 1] for command in commands],
-                ["Settings", "Quick Paste", "Quick Paste", "Open clipboard history from any app.", "Allow keyboard control", "History", "History"],
+                [driver.UI_TEXT("appDestinationSettings"), driver.UI_TEXT("settingsSectionQuickPaste"),
+                 driver.UI_TEXT("settingsSectionQuickPaste"), driver.UI_TEXT("settingsQuickPasteDescription"), allow,
+                 history, history],
             )
 
     def test_discovers_only_the_gui_owned_explicit_data_directory_under_xdg_data(self):

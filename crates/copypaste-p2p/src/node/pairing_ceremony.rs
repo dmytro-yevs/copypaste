@@ -1,9 +1,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+use rand::{rngs::OsRng, RngCore};
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
+use subtle::ConstantTimeEq;
 use tokio::sync::watch;
 use tracing::{debug, info};
+use zeroize::Zeroizing;
 
 use super::dial::resolve;
 use super::pairing::{
@@ -28,6 +32,14 @@ enum PairingMessage {
         device_name: String,
         profile: DeviceProfile,
         listen_addr: Option<String>,
+        /// SHA-256 of the nonce this side reveals after reading the other
+        /// Hello. Older versions omit it and skip the reveal.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        sas_commitment: Option<[u8; 32]>,
+    },
+    /// Sent only when both Hellos carried a commitment.
+    Reveal {
+        nonce: [u8; 32],
     },
     Decision {
         accept: bool,
@@ -406,6 +418,11 @@ async fn establish(
     psk: [u8; TOKEN_LEN],
     role: PairingRole,
 ) -> Result<(Session, Peer, PairingPeer), NodeError> {
+    // Each side commits to a nonce before reading the other's Hello and
+    // reveals it only afterwards, as the nearby bootstrap does. The digits
+    // then bind values neither side chose after seeing the other's.
+    let mut nonce = Zeroizing::new([0u8; 32]);
+    OsRng.fill_bytes(&mut *nonce);
     session
         .send(&PairingMessage::Hello {
             protocol_version: PAIRING_PROTOCOL_VERSION,
@@ -413,6 +430,7 @@ async fn establish(
             device_name: local.device_name,
             profile: local.profile,
             listen_addr: local.listen_addr,
+            sas_commitment: Some(Sha256::digest(*nonce).into()),
         })
         .await
         .map_err(|_| NodeError::Session)?;
@@ -427,6 +445,7 @@ async fn establish(
         device_name,
         profile,
         listen_addr,
+        sas_commitment,
     } = hello
     else {
         return Err(NodeError::Session);
@@ -442,6 +461,9 @@ async fn establish(
         || crate::protocol::validate_device_profile(&profile).is_err()
     {
         return Err(NodeError::Handshake);
+    }
+    if let Some(commitment) = sas_commitment {
+        reveal_committed_sas(&mut session, &nonce, &commitment, role).await?;
     }
     // The peer's own claim about where to dial it, kept only when it is a
     // usable target — see [`crate::netif::is_dialable`]. The initiator falls
@@ -474,6 +496,37 @@ async fn establish(
         replaces_pairing: false,
     };
     Ok((session, peer, shown))
+}
+
+/// Exchanges the committed nonces and binds the digits to both. A reveal
+/// that does not match its commitment ends the ceremony.
+async fn reveal_committed_sas(
+    session: &mut Session,
+    nonce: &[u8; 32],
+    commitment: &[u8; 32],
+    role: PairingRole,
+) -> Result<(), NodeError> {
+    session
+        .send(&PairingMessage::Reveal { nonce: *nonce })
+        .await
+        .map_err(|_| NodeError::Session)?;
+    let reveal = tokio::time::timeout(Duration::from_secs(10), session.recv::<PairingMessage>())
+        .await
+        .map_err(|_| NodeError::Timeout)?
+        .map_err(|_| NodeError::Session)?
+        .ok_or(NodeError::Session)?;
+    let PairingMessage::Reveal { nonce: remote } = reveal else {
+        return Err(NodeError::Session);
+    };
+    let revealed: [u8; 32] = Sha256::digest(remote).into();
+    if !bool::from(revealed.ct_eq(commitment)) {
+        return Err(NodeError::Handshake);
+    }
+    match role {
+        PairingRole::Initiator => session.bind_committed_sas(nonce, &remote),
+        PairingRole::Responder => session.bind_committed_sas(&remote, nonce),
+    }
+    Ok(())
 }
 
 enum DecisionEnd {
@@ -738,7 +791,25 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn nearby_pairs_without_invitation_only_after_both_confirm() {
+    async fn an_unsolicited_nearby_request_raises_no_prompt() {
+        let dir = tempfile::tempdir().unwrap();
+        let a = node(&dir, "unsolicited-a");
+        let b = node(&dir, "unsolicited-b");
+        let (addr, shutdown) = start_listener(
+            Arc::clone(&b),
+            Arc::new(TestSource::new("unsolicited-b", vec![])),
+        )
+        .await;
+        assert!(a
+            .pair_nearby(&addr.to_string(), &TestSource::new("unsolicited-a", vec![]))
+            .await
+            .is_err());
+        assert_eq!(b.pair_progress().phase, PairingPhase::Idle);
+        let _ = shutdown.send(true);
+    }
+
+    #[tokio::test]
+    async fn nearby_pairs_with_the_shown_invitation_only_after_both_confirm() {
         let dir = tempfile::tempdir().unwrap();
         let a = node(&dir, "nearby-a");
         let b = node(&dir, "nearby-b");
@@ -747,6 +818,7 @@ mod tests {
             Arc::new(TestSource::new("nearby-b", vec![])),
         )
         .await;
+        b.pair_create_invite().unwrap();
         let initiated = a
             .pair_nearby(&addr.to_string(), &TestSource::new("nearby-a", vec![]))
             .await
@@ -781,6 +853,7 @@ mod tests {
             Arc::new(TestSource::new("reject-b", vec![])),
         )
         .await;
+        b.pair_create_invite().unwrap();
         a.pair_nearby(&addr.to_string(), &TestSource::new("reject-a", vec![]))
             .await
             .unwrap();
@@ -809,6 +882,7 @@ mod tests {
             Arc::new(TestSource::new("stopped-b", vec![])),
         )
         .await;
+        b.pair_create_invite().unwrap();
         a.pair_nearby(&addr.to_string(), &TestSource::new("stopped-a", vec![]))
             .await
             .unwrap();
@@ -855,6 +929,7 @@ mod tests {
                 device_name: "silent".into(),
                 profile: DeviceProfile::current(),
                 listen_addr: None,
+                sas_commitment: None,
             })
             .await
             .unwrap();
@@ -883,10 +958,46 @@ mod tests {
                     ..DeviceProfile::default()
                 },
                 listen_addr: None,
+                sas_commitment: None,
             })
             .await
             .unwrap();
         let _ = session.recv::<PairingMessage>().await;
+
+        let failed = wait_for(&responder, PairingPhase::Failed).await;
+        assert_eq!(failed.error, Some(NodeError::Handshake));
+        assert!(responder.peers().is_empty());
+        let _ = session.close().await;
+        let _ = shutdown.send(true);
+    }
+
+    #[tokio::test]
+    async fn pairing_fails_when_a_reveal_does_not_match_its_commitment() {
+        let dir = tempfile::tempdir().unwrap();
+        let responder = node(&dir, "responder");
+        let source = Arc::new(TestSource::new("responder-id", Vec::new()));
+        let (addr, shutdown) = start_listener(Arc::clone(&responder), source).await;
+        let invite = responder.pair_create_invite().unwrap();
+        let code = PairingCode::parse(&invite.code).unwrap();
+        let (mut session, _) = Session::connect_pairing(&Endpoint::Tcp(addr), &code)
+            .await
+            .unwrap();
+        session
+            .send(&PairingMessage::Hello {
+                protocol_version: PAIRING_PROTOCOL_VERSION,
+                device_id: "grinding-device".into(),
+                device_name: "grinding".into(),
+                profile: DeviceProfile::current(),
+                listen_addr: None,
+                sas_commitment: Some(Sha256::digest([1u8; 32]).into()),
+            })
+            .await
+            .unwrap();
+        let _ = session.recv::<PairingMessage>().await;
+        session
+            .send(&PairingMessage::Reveal { nonce: [2u8; 32] })
+            .await
+            .unwrap();
 
         let failed = wait_for(&responder, PairingPhase::Failed).await;
         assert_eq!(failed.error, Some(NodeError::Handshake));
@@ -1241,6 +1352,7 @@ mod tests {
                 device_name: "silent".into(),
                 profile: DeviceProfile::current(),
                 listen_addr: None,
+                sas_commitment: None,
             })
             .await
             .unwrap();

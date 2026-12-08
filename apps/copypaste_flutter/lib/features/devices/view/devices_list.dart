@@ -36,6 +36,10 @@ class DevicesList extends StatelessWidget {
         EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       ),
       children: [
+        if (controller.localNetworkBlocked) ...[
+          _localNetwork(context, controller),
+          const Gap(AppSpacing.lg),
+        ],
         if (snapshot.space case final space? when !space.member) ...[
           _notInSpace(context, controller),
           const Gap(AppSpacing.lg),
@@ -52,6 +56,24 @@ class DevicesList extends StatelessWidget {
         const Gap(AppSpacing.xxl),
         _nearbyDevices(context, controller),
       ],
+    );
+  }
+
+  /// Android blocks pairing and LAN sync until Nearby devices is allowed.
+  Widget _localNetwork(BuildContext context, DevicesController controller) {
+    final l10n = context.l10n;
+    return Card(
+      key: const ValueKey<String>('devices-local-network'),
+      child: SetupSettingRow(
+        icon: LucideIcons.wifi,
+        title: l10n.devicesLocalNetworkTitle,
+        description: l10n.devicesLocalNetworkDescription,
+        action: Button.ghost(
+          style: AppTheme.actionButtonStyle(const ButtonStyle.ghost()),
+          onPressed: () => unawaited(controller.requestLocalNetwork()),
+          child: Text(l10n.sharedAllow),
+        ),
+      ),
     );
   }
 
@@ -235,11 +257,20 @@ class DevicesList extends StatelessWidget {
     final state = controller.peerConnectionState(peer);
     // Only devices that still need the rotated key say so.
     final waiting = controller.space?.waitingPeerIds.contains(peer.id) ?? false;
+    // A device added elsewhere stays marked until the user opens it here.
+    final admitted = controller.isNewAdmission(peer) ? peer.admittedBy : null;
     return _deviceCard(
       context,
       key: ValueKey<String>('peer-device-card-${peer.id}'),
       name: peer.name,
       details: peer.details,
+      badge: admitted == null ? null : context.l10n.devicesNewBadge,
+      summary: admitted == null
+          ? null
+          : switch (admitted.by) {
+              final by? => context.l10n.devicesAddedBy(by),
+              null => context.l10n.devicesJoinedWithAccount,
+            },
       statusLabel: waiting
           ? context.l10n.devicesSpaceWaitingForKey
           : DevicePresentation.connectionLabel(state),
@@ -290,15 +321,17 @@ class DevicesList extends StatelessWidget {
     required String statusLabel,
     AppStatusTone? statusTone,
     String? ping,
+    String? badge,
+    String? summary,
     required bool selected,
     required VoidCallback? onPressed,
   }) {
-    final colors = Theme.of(context).colorScheme;
+    final fill = AppTheme.borderFill(context);
     final style = selected
         ? const ButtonStyle.card().withBackgroundColor(
-            color: colors.border,
-            hoverColor: colors.border,
-            focusColor: colors.border,
+            color: fill,
+            hoverColor: fill,
+            focusColor: fill,
           )
         : const ButtonStyle.card();
     return Semantics(
@@ -349,11 +382,15 @@ class DevicesList extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                             ).semiBold(),
                           ),
+                          if (badge != null) ...[
+                            const Gap(AppSpacing.xs),
+                            SecondaryBadge(child: Text(badge)),
+                          ],
                         ],
                       ),
                       const Gap(AppSpacing.xs),
                       Text(
-                        DevicePresentation.summary(details),
+                        summary ?? DevicePresentation.summary(details),
                         style: AppTheme.deviceCardTextStyle(
                           context,
                           muted: true,

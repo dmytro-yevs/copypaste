@@ -11,7 +11,7 @@ APKSIGNER="${APKSIGNER:-}"
 APK_ANALYZER="${APK_ANALYZER:-$(dirname "$(dirname "$(dirname "$AAPT2")")")/cmdline-tools/latest/bin/apkanalyzer}"
 
 [[ -f "$APK" && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$EXPECTED_VERSION_CODE" =~ ^[1-9][0-9]*$ ]] || {
-    echo "ERROR: usage: $0 <apk> <stable-version> <version-code> <certificate-sha256> [universal|arm64|armv7|sms]" >&2
+    echo "ERROR: usage: $0 <apk> <stable-version> <version-code> <certificate-sha256> [universal|arm64|armv7|sms|access]" >&2
     exit 1
 }
 [[ "$EXPECTED_CERT" =~ ^[a-fA-F0-9]{64}$ ]] || {
@@ -42,6 +42,7 @@ actual_cert="$(openssl x509 -outform DER <<<"$pem" | sha256sum | cut -d' ' -f1)"
 badging="$($AAPT2 dump badging "$APK")"
 package="com.copypaste.app"
 [[ "$ARCHITECTURE" != sms ]] || package="com.copypaste.app.sms"
+[[ "$ARCHITECTURE" != access ]] || package="com.copypaste.app.access"
 grep -q "package: name='$package'" <<<"$badging" || {
     echo "ERROR: APK application id is not $package" >&2
     exit 1
@@ -66,16 +67,32 @@ if [[ "$ARCHITECTURE" == sms ]]; then
         echo "ERROR: SMS app must request READ_SMS and RECEIVE_SMS" >&2
         exit 1
     }
+    "$APK_ANALYZER" manifest print "$APK" |
+        python3 "$(dirname "$0")/../ci/android_manifest_policy.py" sms-companion -
     directory="$(cd "$(dirname "$APK")" && pwd)"
     filename="$(basename "$APK")"
     (cd "$directory" && sha256sum "$filename" > "$filename.sha256")
     printf 'verified Android SMS release %s (%s)\n' "$filename" "$actual_cert"
     exit 0
 fi
+if [[ "$ARCHITECTURE" == access ]]; then
+    # The Access app holds the accessibility service and nothing else sensitive.
+    [[ "$sms_permissions" == 0 ]] || {
+        echo "ERROR: Access app must not request SMS permissions" >&2
+        exit 1
+    }
+    directory="$(cd "$(dirname "$APK")" && pwd)"
+    filename="$(basename "$APK")"
+    (cd "$directory" && sha256sum "$filename" > "$filename.sha256")
+    printf 'verified Android Access release %s (%s)\n' "$filename" "$actual_cert"
+    exit 0
+fi
 [[ "$sms_permissions" == 0 ]] || {
     echo "ERROR: CopyPaste APK must not request SMS permissions" >&2
     exit 1
 }
+# Sideloaded installs: no SMS, notification listener or accessibility service.
+"$APK_ANALYZER" manifest print "$APK" | python3 "$(dirname "$0")/../ci/android_manifest_policy.py" main -
 
 python3 "$(dirname "$0")/verify-android-abis.py" "$APK" "$ARCHITECTURE"
 

@@ -15,6 +15,19 @@ pub struct Peer {
     pub last_seen_ms: i64,
     pub online: bool,
     pub details: Option<DeviceDetails>,
+    /// Set when another device, or the account, admitted this peer.
+    pub admitted_by: Option<PeerAdmission>,
+    /// Device ids of the devices that removing this peer also removes.
+    pub removes_with: Vec<String>,
+}
+
+/// Who admitted a peer this device did not pair with itself.
+#[derive(Debug, Clone)]
+pub struct PeerAdmission {
+    /// The admission generation; a later admission of the device is new.
+    pub admission: u64,
+    /// The admitting device's name; `None` when it joined through the account.
+    pub by: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -168,12 +181,40 @@ pub struct RuntimePeerSyncStatus {
     pub issues: Vec<RuntimeSyncIssue>,
 }
 
+/// A synchronization condition. The interface owns its wording.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SyncIssueCode {
+    VersionMismatch,
+    ConnectionLost,
+    SecureChannelInterrupted,
+    TimedOut,
+    HistoryBusy,
+    ResourcesUnavailable,
+    HistoryUnavailable,
+    StorageFull,
+    StoragePermissionDenied,
+    HistoryLocked,
+    HistoryCorrupt,
+    HistoryIncompatible,
+    LocalPayloadInvalid,
+    EncryptionUnavailable,
+    MembershipUnavailable,
+    MembershipRejected,
+    InvalidPeerData,
+    ProtocolLimit,
+    LocalProtocolError,
+    ItemsTooLarge,
+    ItemsUnavailable,
+    ItemsRejected,
+    ClockSkew,
+    MorePending,
+    UnknownFailure,
+}
+
 #[derive(Debug, Clone)]
 pub struct RuntimeSyncIssue {
-    pub code: String,
+    pub code: SyncIssueCode,
     pub scope: String,
-    pub title: String,
-    pub message: String,
     pub severity: String,
     pub blocking: bool,
     pub pending: bool,
@@ -189,6 +230,8 @@ pub struct RuntimeSyncStatus {
     pub log: Vec<RuntimeSyncLogEntry>,
     pub diagnostics_available: bool,
     pub relay: RelayConnectionState,
+    /// The relay address a paired device uses, while this device has none.
+    pub relay_offer: Option<String>,
 }
 
 /// The relay presence connection, for the sync settings.
@@ -209,7 +252,7 @@ pub struct RuntimeSyncLogEntry {
     pub error: Option<String>,
     pub sent: u64,
     pub received: u64,
-    pub issue_title: Option<String>,
+    pub issue_code: Option<SyncIssueCode>,
     pub issue_severity: Option<String>,
     /// When the problem cleared; absent while it is still active.
     pub resolved_ms: Option<i64>,
@@ -220,6 +263,36 @@ fn issue_severity(value: copypaste_ipc::sync_issue::SyncIssueSeverity) -> &'stat
         copypaste_ipc::sync_issue::SyncIssueSeverity::Info => "info",
         copypaste_ipc::sync_issue::SyncIssueSeverity::Warning => "warning",
         copypaste_ipc::sync_issue::SyncIssueSeverity::Error => "error",
+    }
+}
+fn sync_issue_code(value: copypaste_ipc::sync_issue::SyncIssueCode) -> SyncIssueCode {
+    use copypaste_ipc::sync_issue::SyncIssueCode as Wire;
+    match value {
+        Wire::VersionMismatch => SyncIssueCode::VersionMismatch,
+        Wire::ConnectionLost => SyncIssueCode::ConnectionLost,
+        Wire::SecureChannelInterrupted => SyncIssueCode::SecureChannelInterrupted,
+        Wire::TimedOut => SyncIssueCode::TimedOut,
+        Wire::HistoryBusy => SyncIssueCode::HistoryBusy,
+        Wire::ResourcesUnavailable => SyncIssueCode::ResourcesUnavailable,
+        Wire::HistoryUnavailable => SyncIssueCode::HistoryUnavailable,
+        Wire::StorageFull => SyncIssueCode::StorageFull,
+        Wire::StoragePermissionDenied => SyncIssueCode::StoragePermissionDenied,
+        Wire::HistoryLocked => SyncIssueCode::HistoryLocked,
+        Wire::HistoryCorrupt => SyncIssueCode::HistoryCorrupt,
+        Wire::HistoryIncompatible => SyncIssueCode::HistoryIncompatible,
+        Wire::LocalPayloadInvalid => SyncIssueCode::LocalPayloadInvalid,
+        Wire::EncryptionUnavailable => SyncIssueCode::EncryptionUnavailable,
+        Wire::MembershipUnavailable => SyncIssueCode::MembershipUnavailable,
+        Wire::MembershipRejected => SyncIssueCode::MembershipRejected,
+        Wire::InvalidPeerData => SyncIssueCode::InvalidPeerData,
+        Wire::ProtocolLimit => SyncIssueCode::ProtocolLimit,
+        Wire::LocalProtocolError => SyncIssueCode::LocalProtocolError,
+        Wire::ItemsTooLarge => SyncIssueCode::ItemsTooLarge,
+        Wire::ItemsUnavailable => SyncIssueCode::ItemsUnavailable,
+        Wire::ItemsRejected => SyncIssueCode::ItemsRejected,
+        Wire::ClockSkew => SyncIssueCode::ClockSkew,
+        Wire::MorePending => SyncIssueCode::MorePending,
+        Wire::UnknownFailure => SyncIssueCode::UnknownFailure,
     }
 }
 fn device_presence_state(value: copypaste_ipc::DevicePresence) -> DevicePresenceState {
@@ -250,6 +323,7 @@ pub(crate) fn runtime_sync_status(status: copypaste_ipc::SyncStatus) -> RuntimeS
             copypaste_ipc::RelayState::Unreachable => RelayConnectionState::Unreachable,
         },
         diagnostics_available: status.diagnostics_available,
+        relay_offer: status.relay_offer,
         log: status
             .log
             .into_iter()
@@ -266,7 +340,7 @@ pub(crate) fn runtime_sync_status(status: copypaste_ipc::SyncStatus) -> RuntimeS
                     copypaste_ipc::sync_status::SyncLogKind::ProblemResolved => "problem_resolved",
                 }
                 .into(),
-                issue_title: entry.issue_code.map(|code| code.title().into()),
+                issue_code: entry.issue_code.map(sync_issue_code),
                 issue_severity: entry
                     .issue_code
                     .map(|code| issue_severity(code.severity()).into()),
@@ -289,10 +363,8 @@ pub(crate) fn runtime_sync_status(status: copypaste_ipc::SyncStatus) -> RuntimeS
                     .issues
                     .into_iter()
                     .map(|issue| RuntimeSyncIssue {
-                        code: issue.code.as_str().into(),
+                        code: sync_issue_code(issue.code),
                         scope: issue.code.scope().into(),
-                        title: issue.code.title().into(),
-                        message: issue.code.message().into(),
                         severity: issue_severity(issue.code.severity()).into(),
                         blocking: issue.code.blocking(),
                         pending: issue.code.pending(),
@@ -326,6 +398,11 @@ pub async fn list_peers() -> Result<Vec<Peer>, RuntimeError> {
                 last_seen_ms: peer.last_seen_ms,
                 online: peer.online,
                 details: peer.details.map(device_details),
+                admitted_by: peer.admitted_by.map(|admitted| PeerAdmission {
+                    admission: admitted.admission,
+                    by: admitted.by,
+                }),
+                removes_with: peer.removes_with,
             })
             .collect()),
         _ => Err(RuntimeError::internal()),
@@ -378,8 +455,10 @@ pub async fn unpair_device(pairing_id: String) -> Result<(), RuntimeError> {
     empty_response(Method::Unpair { pairing_id }).await
 }
 
-pub async fn revoke_device(pairing_id: String) -> Result<(), RuntimeError> {
-    empty_response(Method::Revoke { pairing_id }).await
+/// Removes a device; `keep` names devices that would leave with it which
+/// this device confirms itself, so they stay.
+pub async fn revoke_device(pairing_id: String, keep: Vec<String>) -> Result<(), RuntimeError> {
+    empty_response(Method::Revoke { pairing_id, keep }).await
 }
 
 pub async fn this_device_name() -> Result<ThisDevice, RuntimeError> {

@@ -630,7 +630,9 @@ class _WindowHost implements QuickPasteWindowHost {
   Future<bool> isSupported() async => supported;
 
   @override
-  Future<void> open() async {}
+  Future<void> open({
+    QuickPastePlacement placement = QuickPastePlacement.caret,
+  }) async {}
 
   @override
   Future<void> prepare() async {

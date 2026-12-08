@@ -15,6 +15,7 @@ use super::connection::write_tx;
 use super::model::{
     is_constraint_violation, item_columns, row_to_item, ItemColumns, StoreError, StoredItem,
 };
+use super::representations::SealedRepresentation;
 use super::search::{delete_fts_row_in_tx, insert_fts_in_tx};
 use super::store::Store;
 
@@ -348,6 +349,17 @@ impl Store {
         self.versions_projected(item_columns!(), ids)
     }
 
+    /// Live clips and organization records, as a sync peer would count them.
+    pub(crate) fn live_record_count(&self) -> Result<u64, StoreError> {
+        let conn = self.conn()?;
+        let live: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM sync_records WHERE deleted = 0",
+            [],
+            |row| row.get(0),
+        )?;
+        Ok(u64::try_from(live).unwrap_or(0))
+    }
+
     /// [`Store::versions`] in the same order, with [`HEADER_COLUMNS`] only.
     pub fn version_headers(&self, ids: &[String]) -> Result<Vec<StoredItem>, StoreError> {
         self.versions_projected(HEADER_COLUMNS, ids)
@@ -500,11 +512,21 @@ impl Store {
     /// replaces the local one wholesale, including an explicit `NULL` order on
     /// unpin, because OR-merging pin state leaves replicas permanently apart.
     pub fn upsert(&self, incoming: &IncomingItem<'_>) -> Result<bool, StoreError> {
+        self.upsert_with_representations(incoming, &[])
+    }
+
+    /// [`Store::upsert`] carrying the version's sealed extras, which replace
+    /// whatever the row had.
+    pub(crate) fn upsert_with_representations(
+        &self,
+        incoming: &IncomingItem<'_>,
+        representations: &[SealedRepresentation],
+    ) -> Result<bool, StoreError> {
         let mut conn = self.conn()?;
         let tx = write_tx(&mut conn)?;
         // A refusal must leave nothing behind, and the `fts` delete has already
         // run by then: dropping the transaction unwritten is the rollback.
-        if !upsert_in_tx(&tx, incoming)? {
+        if !upsert_with_representations_in_tx(&tx, incoming, representations)? {
             return Ok(false);
         }
         tx.commit()?;
@@ -528,10 +550,12 @@ fn locally_expired(tx: &rusqlite::Connection, id: &str) -> Result<bool, StoreErr
 /// The body of one upsert, inside a caller-owned transaction or savepoint.
 ///
 /// `Ok(false)` is the dedup-index refusal, and the caller must discard this
-/// row's writes: the `fts` delete has already run by then.
-pub(super) fn upsert_in_tx(
+/// row's writes: the `fts` delete has already run by then. The version's
+/// extras replace the row's.
+pub(super) fn upsert_with_representations_in_tx(
     tx: &rusqlite::Connection,
     incoming: &IncomingItem<'_>,
+    representations: &[SealedRepresentation],
 ) -> Result<bool, StoreError> {
     if incoming.content_type == super::organization::CONTENT_TYPE {
         return super::organization::upsert_in_tx(tx, incoming);
@@ -665,12 +689,16 @@ pub(super) fn upsert_in_tx(
                 metadata,
                 fts_rowid,
                 source_icon_id,
-                incoming.content_ciphertext.map_or(0, |bytes| bytes.len()),
+                incoming.content_ciphertext.map_or(0, |bytes| bytes.len() as i64)
+                    + super::representations::sealed_len(representations),
             ],
         );
 
     match written {
         Ok(_) => {
+            if !incoming.deleted {
+                super::representations::replace_rows_in_tx(tx, incoming.id, representations)?;
+            }
             super::organization::apply_pin_projection(tx, incoming.id)?;
             super::expiry::after_received(tx, incoming)?;
             super::receipt::after_stored(tx, incoming)?;

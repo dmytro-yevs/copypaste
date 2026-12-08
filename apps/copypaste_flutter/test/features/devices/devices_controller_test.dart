@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:copypaste_flutter/features/devices/admission_acknowledgements.dart';
 import 'package:copypaste_flutter/features/devices/devices.dart';
+import 'package:copypaste_flutter/platform/android/local_network_permission.dart';
 import 'package:copypaste_flutter/platform/camera/system_pairing_scanner.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -108,6 +110,38 @@ void main() {
       expect(controller.pairing, isNull);
       expect(controller.canChangePairingMode, isTrue);
       expect(captureProtection.values, [true]);
+    },
+  );
+
+  test(
+    'asks for Nearby devices before pairing and stops when declined',
+    () async {
+      final localNetwork = _LocalNetwork(
+        const LocalNetworkStatus(required: true, granted: false),
+      );
+      controller.dispose();
+      controller = DevicesController(
+        gateway: gateway,
+        captureProtection: captureProtection,
+        localNetwork: localNetwork,
+      );
+      await controller.start();
+      await Future<void>.delayed(Duration.zero);
+      expect(controller.localNetworkBlocked, isTrue);
+
+      await controller.openInvitation();
+      expect(localNetwork.requests, 1);
+      expect(controller.pairingEntryMode, isNull);
+      expect(gateway.createInvitationCalls, 0);
+      expect(captureProtection.values, isEmpty);
+
+      localNetwork.answer = const LocalNetworkStatus(
+        required: true,
+        granted: true,
+      );
+      await controller.openInvitation();
+      expect(controller.localNetworkBlocked, isFalse);
+      expect(gateway.createInvitationCalls, 1);
     },
   );
 
@@ -861,7 +895,7 @@ void main() {
   );
 
   test(
-    'removing from the space revokes first, then changes the passphrase',
+    'removing from the space revokes, ends other sessions, then rekeys',
     () async {
       controller.dispose();
       final spaces = _SpaceGateway();
@@ -873,6 +907,7 @@ void main() {
       expect(
         await controller.removeFromSpace(
           'peer-id',
+          keep: ['tablet-device'],
           newPassphrase: 'a new long passphrase',
           signOutOthers: true,
         ),
@@ -880,7 +915,8 @@ void main() {
       );
 
       expect(spaces.revokedIds, ['peer-id']);
-      expect(spaces.calls, ['passphrase', 'sign-out-others']);
+      expect(spaces.keptIds, ['tablet-device']);
+      expect(spaces.calls, ['sign-out-others', 'passphrase']);
       expect(await controller.leaveSpace(), isTrue);
       expect(spaces.calls.last, 'leave');
     },
@@ -958,6 +994,33 @@ void main() {
 
     expect(blocked.pairingEntryMode, isNull);
     expect(blocked.errorMessage, 'Secure pairing presentation is unavailable.');
+  });
+
+  test('a device added elsewhere stays new until it is opened here', () async {
+    final store = MemoryAdmissionAcknowledgementStore();
+    final peer = DevicePeer(
+      id: 'added-pairing',
+      deviceId: 'added',
+      name: 'Added',
+      lastSeen: DateTime.utc(2026, 10, 3),
+      online: false,
+      admittedBy: const DeviceAdmission(admission: 0, by: 'Laptop'),
+    );
+    gateway.snapshot = _snapshot(peers: [peer]);
+    final admissions = DevicesController(
+      gateway: gateway,
+      captureProtection: captureProtection,
+      admissionAcknowledgements: store,
+    );
+    addTearDown(admissions.dispose);
+    await admissions.start();
+    expect(admissions.newAdmissions, [peer]);
+
+    admissions.openPeerDetails(peer.id);
+    await Future<void>.delayed(Duration.zero);
+
+    expect(admissions.isNewAdmission(peer), isFalse);
+    expect(await store.load(), {'added:0'});
   });
 }
 
@@ -1091,6 +1154,7 @@ class _FakeDevicesGateway implements DevicesGateway, NearbyPairingGateway {
   int createInvitationCalls = 0;
   final List<String> unpairedIds = [];
   final List<String> revokedIds = [];
+  final List<String> keptIds = [];
   final List<String> joinedCodes = [];
   final List<String> joinedAddresses = [];
   final List<String> joinedUris = [];
@@ -1144,7 +1208,10 @@ class _FakeDevicesGateway implements DevicesGateway, NearbyPairingGateway {
   }
 
   @override
-  Future<void> revoke(String peerId) async => revokedIds.add(peerId);
+  Future<void> revoke(String peerId, {List<String> keep = const []}) async {
+    revokedIds.add(peerId);
+    keptIds.addAll(keep);
+  }
 
   @override
   Future<void> setThisDeviceName(String name) async {}
@@ -1265,4 +1332,20 @@ class _SpaceGateway extends _FakeDevicesGateway implements SpaceGateway {
 
   @override
   Future<void> signOutOtherDevices() async => calls.add('sign-out-others');
+}
+
+class _LocalNetwork implements LocalNetworkPermission {
+  _LocalNetwork(this.answer);
+
+  LocalNetworkStatus answer;
+  int requests = 0;
+
+  @override
+  Future<LocalNetworkStatus> status() async => answer;
+
+  @override
+  Future<LocalNetworkStatus> request() async {
+    requests++;
+    return answer;
+  }
 }

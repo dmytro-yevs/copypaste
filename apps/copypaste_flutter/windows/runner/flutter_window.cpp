@@ -19,14 +19,12 @@
 #include <file_selector_windows/file_selector_windows.h>
 
 #include "flutter/generated_plugin_registrant.h"
-#include "copypaste_flutter_protected_pairing.h"
 #include "utils.h"
 #include "screenshot_protection.h"
 #include "application_instance.h"
 
 namespace {
 
-constexpr size_t kMaximumArtifactBytes = 16 * 1024 * 1024;
 constexpr UINT kRetireQuickPaste = WM_APP + 42;
 constexpr UINT kFinishQuickPasteRetirement = WM_APP + 43;
 constexpr UINT kFailQuickPasteOpen = WM_APP + 44;
@@ -81,35 +79,14 @@ std::optional<RECT> QuickPasteTrayAnchor(const flutter::EncodableValue* argument
               static_cast<LONG>(right), static_cast<LONG>(bottom)};
 }
 
-template <typename Function>
-Function ResolveProtectedPairingSymbol(const char* symbol) {
-  const HMODULE bridge = GetModuleHandleW(L"copypaste_flutter_bridge.dll");
-  return bridge == nullptr ? nullptr
-      : reinterpret_cast<Function>(GetProcAddress(bridge, symbol));
-}
-
-std::optional<std::vector<uint8_t>> CopyAndReleaseBuffer(
-    copypaste_flutter_protected_pairing_buffer buffer) {
-  const auto free_buffer = ResolveProtectedPairingSymbol<
-      decltype(&copypaste_flutter_free_protected_pairing_buffer)>(
-          "copypaste_flutter_free_protected_pairing_buffer");
-  if (buffer.bytes == nullptr || buffer.len == 0 ||
-      buffer.len > kMaximumArtifactBytes || free_buffer == nullptr) {
-    if (buffer.bytes != nullptr && free_buffer != nullptr) free_buffer(buffer);
-    return std::nullopt;
-  }
-  std::vector<uint8_t> copy(buffer.bytes, buffer.bytes + buffer.len);
-  free_buffer(buffer);
-  return copy;
-}
-
-const std::string* StringArgument(const flutter::MethodCall<flutter::EncodableValue>& call,
-                                  const char* name) {
-  const auto* arguments = std::get_if<flutter::EncodableMap>(call.arguments());
-  if (arguments == nullptr) return nullptr;
-  const auto iterator = arguments->find(flutter::EncodableValue(name));
-  return iterator == arguments->end()
-      ? nullptr : std::get_if<std::string>(&iterator->second);
+QuickPastePlacement QuickPastePlacementArgument(const flutter::EncodableValue* arguments) {
+  const auto* map = arguments ? std::get_if<flutter::EncodableMap>(arguments) : nullptr;
+  if (!map) return QuickPastePlacement::kCaret;
+  const auto found = map->find(flutter::EncodableValue("placement"));
+  const auto* name = found == map->end() ? nullptr : std::get_if<std::string>(&found->second);
+  if (name && *name == "pointer") return QuickPastePlacement::kPointer;
+  if (name && *name == "center") return QuickPastePlacement::kCenter;
+  return QuickPastePlacement::kCaret;
 }
 
 const bool* BoolArgument(const flutter::MethodCall<flutter::EncodableValue>& call,
@@ -253,15 +230,9 @@ bool SendCaretLeft(const QuickPasteTargetApi& api, int count) {
 }
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project,
-                             bool is_protected_pairing_context,
-                             std::string pairing_context_id,
-                             std::string pairing_ceremony_id,
                              std::string pending_pairing_uri,
                              bool is_quick_paste_context)
     : project_(project),
-      is_protected_pairing_context_(is_protected_pairing_context),
-      pairing_context_id_(std::move(pairing_context_id)),
-      pairing_ceremony_id_(std::move(pairing_ceremony_id)),
       pending_pairing_uri_(std::move(pending_pairing_uri)),
       is_quick_paste_context_(is_quick_paste_context) {}
 
@@ -275,10 +246,6 @@ bool FlutterWindow::OnCreate() {
   }
 
   const bool capture_protected = ScreenshotProtection::Register(GetHandle());
-  if (is_protected_pairing_context_ &&
-      (!capture_protected || !BeginProtectedPairingContext())) {
-    return false;
-  }
   if (!capture_protected) {
     // Remote Desktop and some VMs refuse capture affinity; the window still
     // opens so the setting stays reachable, and Blocked() reports it.
@@ -301,7 +268,7 @@ bool FlutterWindow::OnCreate() {
   } else {
     RegisterPlugins(flutter_controller_->engine());
   }
-  if (!is_protected_pairing_context_ && !is_quick_paste_context_) {
+  if (!is_quick_paste_context_) {
     security_channel_ =
         std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
             flutter_controller_->engine()->messenger(),
@@ -315,31 +282,33 @@ bool FlutterWindow::OnCreate() {
             const auto* enabled = BoolArgument(call, "enabled");
             if (enabled == nullptr) result->Error("invalid_arguments");
             else result->Success(flutter::EncodableValue(ScreenshotProtection::SetBlocked(*enabled)));
+          } else if (call.method_name() == "setTemporaryBlockScreenshots") {
+            const auto* enabled = BoolArgument(call, "enabled");
+            if (enabled == nullptr) result->Error("invalid_arguments");
+            else result->Success(flutter::EncodableValue(ScreenshotProtection::SetTemporarilyBlocked(*enabled)));
           } else {
             result->NotImplemented();
           }
         });
   }
-  if (!is_protected_pairing_context_) {
-    device_authentication_ = std::make_unique<DeviceAuthentication>(
-        flutter_controller_->engine()->messenger(), GetHandle());
-    if (is_quick_paste_context_) {
-      // Windows Hello takes activation; stay up and take it back afterwards.
-      device_authentication_->SetVerifyingChanged([this](bool verifying) {
-        quick_paste_verifying_owner_ = verifying;
-        const HWND window = GetHandle();
-        if (!verifying && quick_paste_session_.id() != 0 &&
-            ::IsWindowVisible(window) && ::GetForegroundWindow() != window) {
-          ::SetForegroundWindow(window);
-        }
-      });
-    }
-    window_material_ = std::make_unique<WindowMaterial>(
-        flutter_controller_->engine()->messenger(), GetHandle(),
-        is_quick_paste_context_ ? WindowMaterial::Role::kTransient
-                                : WindowMaterial::Role::kMain);
+  device_authentication_ = std::make_unique<DeviceAuthentication>(
+      flutter_controller_->engine()->messenger(), GetHandle());
+  if (is_quick_paste_context_) {
+    // Windows Hello takes activation; stay up and take it back afterwards.
+    device_authentication_->SetVerifyingChanged([this](bool verifying) {
+      quick_paste_verifying_owner_ = verifying;
+      const HWND window = GetHandle();
+      if (!verifying && quick_paste_session_.id() != 0 &&
+          ::IsWindowVisible(window) && ::GetForegroundWindow() != window) {
+        ::SetForegroundWindow(window);
+      }
+    });
   }
-  if (!is_protected_pairing_context_ && !is_quick_paste_context_) {
+  window_material_ = std::make_unique<WindowMaterial>(
+      flutter_controller_->engine()->messenger(), GetHandle(),
+      is_quick_paste_context_ ? WindowMaterial::Role::kTransient
+                              : WindowMaterial::Role::kMain);
+  if (!is_quick_paste_context_) {
     app_update_channel_ = std::make_unique<AppUpdateChannel>(
         flutter_controller_->engine()->messenger(), GetHandle());
     startup_channel_ = std::make_unique<StartupChannel>(
@@ -410,7 +379,7 @@ bool FlutterWindow::OnCreate() {
             result->NotImplemented();
           }
         });
-  } else if (!is_protected_pairing_context_) {
+  } else {
     quick_paste_channel_ =
         std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
             flutter_controller_->engine()->messenger(),
@@ -424,13 +393,17 @@ bool FlutterWindow::OnCreate() {
             result->Success(
                 flutter::EncodableValue(PrepareQuickPasteContext()));
           } else if (call.method_name() == "open") {
-            result->Success(flutter::EncodableValue(OpenQuickPasteContext()));
+            result->Success(flutter::EncodableValue(OpenQuickPasteContext(
+                std::nullopt, QuickPastePlacementArgument(call.arguments()))));
           } else if (call.method_name() == "openFromTray") {
             const auto anchor = QuickPasteTrayAnchor(call.arguments());
             if (!anchor) result->Error("invalid_tray_anchor");
             else result->Success(flutter::EncodableValue(OpenQuickPasteContext(anchor)));
           } else if (call.method_name() == "accessibilityGranted" ||
                      call.method_name() == "requestAccessibility") {
+            result->Success(flutter::EncodableValue(true));
+          } else if (call.method_name() == "activatePreviousApp") {
+            // Hiding the foreground window already activated the one below it.
             result->Success(flutter::EncodableValue(true));
           } else if (call.method_name() == "dispose") {
             CloseQuickPasteContext();
@@ -462,132 +435,19 @@ bool FlutterWindow::OnCreate() {
   pairing_presentation_channel_ =
       std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
           flutter_controller_->engine()->messenger(),
-          is_protected_pairing_context_
-              ? "com.copypaste.app/pairing_presentation_context"
-              : "com.copypaste.app/pairing_presentation_host",
+          "com.copypaste.app/pairing_presentation_host",
           &flutter::StandardMethodCodec::GetInstance());
   pairing_presentation_channel_->SetMethodCallHandler(
       [this](const auto& call, auto result) {
-        if (is_protected_pairing_context_) {
-          if (call.method_name() == "isContextActive") {
-            result->Success(flutter::EncodableValue(IsProtectedPairingContextActive()));
-          } else if (call.method_name() == "ceremonyId" && IsProtectedPairingContextActive()) {
-            result->Success(flutter::EncodableValue(pairing_ceremony_id_));
-          } else if (call.method_name() == "status") {
-            const auto status = ResolveProtectedPairingSymbol<
-                decltype(&copypaste_flutter_protected_pairing_status)>(
-                    "copypaste_flutter_protected_pairing_status");
-            copypaste_flutter_protected_pairing_status_value value{};
-            if (status == nullptr || !status(pairing_context_id_.c_str(), pairing_generation_, &value)) {
-              result->Error("context_inactive");
-            } else {
-              flutter::EncodableMap response;
-              response[flutter::EncodableValue("state")] = flutter::EncodableValue(static_cast<int32_t>(value.state));
-              response[flutter::EncodableValue("expiresInMs")] = flutter::EncodableValue(static_cast<int64_t>(value.expires_in_ms));
-              result->Success(flutter::EncodableValue(response));
-            }
-          } else if (call.method_name() == "revealQr") {
-            const auto reveal = ResolveProtectedPairingSymbol<
-                decltype(&copypaste_flutter_reveal_protected_pairing_qr_png)>(
-                    "copypaste_flutter_reveal_protected_pairing_qr_png");
-            copypaste_flutter_protected_pairing_buffer output{};
-            const auto copy = reveal == nullptr ? std::nullopt
-                : (reveal(pairing_ceremony_id_.c_str(), pairing_context_id_.c_str(), pairing_generation_, &output)
-                    ? CopyAndReleaseBuffer(output) : std::nullopt);
-            copy.has_value() ? result->Success(flutter::EncodableValue(*copy)) : result->Error("operation_rejected");
-          } else if (call.method_name() == "revealSas") {
-            const auto reveal = ResolveProtectedPairingSymbol<
-                decltype(&copypaste_flutter_reveal_protected_pairing_sas)>(
-                    "copypaste_flutter_reveal_protected_pairing_sas");
-            copypaste_flutter_protected_pairing_buffer output{};
-            const auto copy = reveal == nullptr ? std::nullopt
-                : (reveal(pairing_context_id_.c_str(), pairing_generation_, &output)
-                    ? CopyAndReleaseBuffer(output) : std::nullopt);
-            copy.has_value() ? result->Success(flutter::EncodableValue(*copy)) : result->Error("operation_rejected");
-          } else if (call.method_name() == "joinManual") {
-            const auto* code = StringArgument(call, "code");
-            const auto* address = StringArgument(call, "address");
-            const auto join = ResolveProtectedPairingSymbol<
-                decltype(&copypaste_flutter_protected_pairing_join)>(
-                    "copypaste_flutter_protected_pairing_join");
-            if (code == nullptr || code->empty() || address == nullptr || address->empty() || join == nullptr) result->Error("invalid_arguments");
-            else result->Success(flutter::EncodableValue(join(pairing_context_id_.c_str(), pairing_generation_, code->c_str(), address->c_str())));
-          } else if (call.method_name() == "joinQr") {
-            const auto* uri = StringArgument(call, "uri");
-            const auto join = ResolveProtectedPairingSymbol<
-                decltype(&copypaste_flutter_protected_pairing_join_uri)>(
-                    "copypaste_flutter_protected_pairing_join_uri");
-            if (uri == nullptr || uri->empty() || join == nullptr) result->Error("invalid_arguments");
-            else result->Success(flutter::EncodableValue(join(pairing_context_id_.c_str(), pairing_generation_, uri->c_str())));
-          } else if (call.method_name() == "confirm") {
-            const auto* sas = StringArgument(call, "sas");
-            const auto* accept = BoolArgument(call, "accept");
-            const auto decide = ResolveProtectedPairingSymbol<
-                decltype(&copypaste_flutter_protected_pairing_decide)>(
-                    "copypaste_flutter_protected_pairing_decide");
-            if (sas == nullptr || sas->empty() || decide == nullptr) result->Error("invalid_arguments");
-            else if (accept == nullptr) result->Error("invalid_arguments");
-            else result->Success(flutter::EncodableValue(decide(pairing_context_id_.c_str(), pairing_generation_, sas->c_str(), *accept)));
-          } else if (call.method_name() == "cancel") {
-            result->Success(flutter::EncodableValue(CancelProtectedPairingContext()));
-          } else if (call.method_name() == "closeContext" && CancelProtectedPairingContext()) {
-            pairing_cancellation_approved_ = true;
-            result->Success(flutter::EncodableValue(true));
-            PostMessage(GetHandle(), WM_CLOSE, 0, 0);
-          } else {
-            result->NotImplemented();
-          }
-          return;
-        }
-        if (call.method_name() == "isSupported") {
-          result->Success(flutter::EncodableValue(true));
-          return;
-        }
-        if (call.method_name() == "setCaptureProtection") {
-          const auto* enabled = BoolArgument(call, "enabled");
-          if (enabled == nullptr) {
-            result->Error("invalid_arguments");
-          } else {
-            result->Success(flutter::EncodableValue(ScreenshotProtection::Apply(GetHandle())));
-          }
-          return;
-        }
-        if (call.method_name() != "open" && call.method_name() != "close") {
+        if (call.method_name() != "setCaptureProtection") {
           result->NotImplemented();
           return;
         }
-        const auto* arguments = std::get_if<flutter::EncodableMap>(call.arguments());
-        if (arguments == nullptr) {
+        if (BoolArgument(call, "enabled") == nullptr) {
           result->Error("invalid_arguments");
-          return;
+        } else {
+          result->Success(flutter::EncodableValue(ScreenshotProtection::Apply(GetHandle())));
         }
-        const std::string argument_name = call.method_name() == "open"
-            ? "ceremonyId"
-            : "contextId";
-        const auto iterator = arguments->find(flutter::EncodableValue(argument_name));
-        if (iterator == arguments->end()) {
-          result->Error("invalid_arguments");
-          return;
-        }
-        const auto* value = std::get_if<std::string>(&iterator->second);
-        if (value == nullptr || value->empty()) {
-          result->Error("invalid_arguments");
-          return;
-        }
-        if (call.method_name() == "close") {
-          CloseProtectedPairingContext(*value);
-          result->Success(flutter::EncodableValue(true));
-          return;
-        }
-        const auto context_id = OpenProtectedPairingContext(*value);
-        if (context_id.empty()) {
-          result->Error("protected_context_unavailable");
-          return;
-        }
-        flutter::EncodableMap response;
-        response[flutter::EncodableValue("contextId")] =
-            flutter::EncodableValue(context_id);
-        result->Success(flutter::EncodableValue(response));
       });
   // Hidden Quick Paste must not activate itself before its foreground check.
   SetChildContent(flutter_controller_->view()->GetNativeWindow(),
@@ -628,11 +488,9 @@ void FlutterWindow::OnDestroy() {
   memory_pressure_monitor_.reset();
   memory_relief_channel_.reset();
   quick_paste_session_.Invalidate();
-  CloseProtectedPairingContext(pairing_context_id_);
   CloseQuickPasteContext();
   for (auto& entry : retiring_quick_paste_windows_) entry.second->Destroy();
   retiring_quick_paste_windows_.clear();
-  DetachProtectedPairingContext();
   ScreenshotProtection::Unregister(GetHandle());
   security_channel_.reset();
   device_authentication_.reset();
@@ -648,77 +506,13 @@ void FlutterWindow::OnDestroy() {
   Win32Window::OnDestroy();
 }
 
-bool FlutterWindow::BeginProtectedPairingContext() {
-  const auto begin = ResolveProtectedPairingSymbol<
-      decltype(&copypaste_flutter_begin_protected_pairing_context)>(
-          "copypaste_flutter_begin_protected_pairing_context");
-  pairing_generation_ = begin == nullptr ? 0
-      : begin(pairing_ceremony_id_.c_str(), pairing_context_id_.c_str());
-  return pairing_generation_ != 0;
-}
-
-bool FlutterWindow::IsProtectedPairingContextActive() const {
-  const auto active = ResolveProtectedPairingSymbol<
-      decltype(&copypaste_flutter_protected_pairing_context_active)>(
-          "copypaste_flutter_protected_pairing_context_active");
-  return active != nullptr && active(pairing_context_id_.c_str());
-}
-
-bool FlutterWindow::DetachProtectedPairingContext() {
-  const auto detach = ResolveProtectedPairingSymbol<
-      decltype(&copypaste_flutter_detach_protected_pairing_context)>(
-          "copypaste_flutter_detach_protected_pairing_context");
-  return detach != nullptr && detach(pairing_context_id_.c_str());
-}
-
-bool FlutterWindow::CancelProtectedPairingContext() {
-  const auto cancel = ResolveProtectedPairingSymbol<
-      decltype(&copypaste_flutter_cancel_protected_pairing_context)>(
-          "copypaste_flutter_cancel_protected_pairing_context");
-  return cancel != nullptr && cancel(pairing_context_id_.c_str());
-}
-
-std::string FlutterWindow::OpenProtectedPairingContext(
-    const std::string& ceremony_id) {
-  if (is_protected_pairing_context_ || ceremony_id.empty()) {
-    return "";
-  }
-  CloseProtectedPairingContext("");
-  GUID guid;
-  if (CoCreateGuid(&guid) != S_OK) {
-    return "";
-  }
-  wchar_t guid_buffer[40] = {};
-  if (StringFromGUID2(guid, guid_buffer, 40) == 0) {
-    return "";
-  }
-  const std::string context_id = Utf8FromUtf16(guid_buffer);
-  if (context_id.empty()) {
-    return "";
-  }
-  flutter::DartProject project(L"data");
-  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
-  project.set_dart_entrypoint_arguments(
-      std::vector<std::string>{"--route=" + std::string("/protected-pairing/") + context_id});
-  auto protected_window = std::make_unique<FlutterWindow>(
-      project, true, context_id, ceremony_id, "", false);
-  if (!protected_window->Create(L"CopyPaste", Win32Window::Point(60, 60),
-                                Win32Window::Size(520, 640))) {
-    return "";
-  }
-  protected_window->SetQuitOnClose(false);
-  protected_pairing_window_ = std::move(protected_window);
-  return context_id;
-}
-
 bool FlutterWindow::PrepareQuickPasteContext() {
-  if (is_protected_pairing_context_ || is_quick_paste_context_) return false;
+  if (is_quick_paste_context_) return false;
   if (quick_paste_window_) return true;
   flutter::DartProject project(L"data");
   project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
   project.set_dart_entrypoint("quickPasteMain");
-  auto quick_window = std::make_unique<FlutterWindow>(
-      project, false, "", "", "", true);
+  auto quick_window = std::make_unique<FlutterWindow>(project, "", true);
   if (!quick_window->Create(L"CopyPaste Quick Paste",
                             Win32Window::Point(0, 0),
                             Win32Window::Size(448, 800))) {
@@ -733,10 +527,14 @@ bool FlutterWindow::PrepareQuickPasteContext() {
   return true;
 }
 
-bool FlutterWindow::OpenQuickPasteContext(const std::optional<RECT>& tray_anchor) {
+bool FlutterWindow::OpenQuickPasteContext(const std::optional<RECT>& tray_anchor,
+                                          QuickPastePlacement placement) {
   const HWND sampled_foreground = ::GetForegroundWindow();
+  const auto caret = !tray_anchor && placement == QuickPastePlacement::kCaret
+      ? QuickPasteCaretRect(sampled_foreground) : std::nullopt;
   if (!PrepareQuickPasteContext()) return false;
-  const bool shown = quick_paste_window_->ShowQuickPaste(sampled_foreground, tray_anchor);
+  const bool shown = quick_paste_window_->ShowQuickPaste(
+      sampled_foreground, tray_anchor, placement, caret);
   if (!shown) quick_paste_window_->ScheduleQuickPasteRetirement();
   return shown;
 }
@@ -744,8 +542,7 @@ bool FlutterWindow::OpenQuickPasteContext(const std::optional<RECT>& tray_anchor
 void FlutterWindow::NotifyMemoryPressure() {
   // The Windows embedder does not forward OS memory pressure to the framework.
   static constexpr char kMessage[] = "{\"type\":\"memoryPressure\"}";
-  for (FlutterWindow* window : {this, quick_paste_window_.get(),
-                                protected_pairing_window_.get()}) {
+  for (FlutterWindow* window : {this, quick_paste_window_.get()}) {
     if (!window || !window->flutter_controller_) continue;
     window->flutter_controller_->engine()->messenger()->Send(
         "flutter/system", reinterpret_cast<const uint8_t*>(kMessage),
@@ -929,11 +726,56 @@ RECT QuickPasteTrayFrame(const RECT& anchor, const RECT& work,
   return RECT{x, y, x + width, y + height};
 }
 
+RECT QuickPasteCaretFrame(const RECT& caret, const RECT& work, int width,
+                          int height, int gap, int minimum_height) {
+  width = std::min(width, static_cast<int>(work.right - work.left));
+  const int wanted = std::min(height, static_cast<int>(work.bottom - work.top));
+  const int below = std::max(0, static_cast<int>(work.bottom - caret.bottom) - gap);
+  const int above = std::max(0, static_cast<int>(caret.top - work.top) - gap);
+  const bool opens_below = below >= wanted || below >= above;
+  const int room = opens_below ? below : above;
+  const int frame_height = std::min(wanted, std::max(room, std::min(minimum_height, wanted)));
+  const int x = std::clamp(static_cast<int>(caret.left), static_cast<int>(work.left),
+                           std::max(static_cast<int>(work.left),
+                                    static_cast<int>(work.right) - width));
+  const int requested = opens_below ? static_cast<int>(caret.bottom) + gap
+                                    : static_cast<int>(caret.top) - gap - frame_height;
+  const int y = std::clamp(requested, static_cast<int>(work.top),
+                           std::max(static_cast<int>(work.top),
+                                    static_cast<int>(work.bottom) - frame_height));
+  return RECT{x, y, x + width, y + frame_height};
+}
+
+std::optional<RECT> QuickPasteCaretRect(HWND foreground) {
+  DWORD process = 0;
+  const DWORD thread = foreground ? ::GetWindowThreadProcessId(foreground, &process) : 0;
+  if (thread == 0 || process == ::GetCurrentProcessId()) return std::nullopt;
+  GUITHREADINFO info{};
+  info.cbSize = sizeof(GUITHREADINFO);
+  if (!::GetGUIThreadInfo(thread, &info) || info.hwndCaret == nullptr) return std::nullopt;
+  POINT top_left{info.rcCaret.left, info.rcCaret.top};
+  POINT bottom_right{info.rcCaret.right, info.rcCaret.bottom};
+  // The caret is in the target's own coordinates, which a DPI-unaware window
+  // scales; map it there, then to physical pixels.
+  const DPI_AWARENESS_CONTEXT previous = ::SetThreadDpiAwarenessContext(
+      ::GetWindowDpiAwarenessContext(info.hwndCaret));
+  const bool mapped = ::ClientToScreen(info.hwndCaret, &top_left) &&
+                      ::ClientToScreen(info.hwndCaret, &bottom_right);
+  if (previous) ::SetThreadDpiAwarenessContext(previous);
+  if (!mapped) return std::nullopt;
+  ::LogicalToPhysicalPointForPerMonitorDPI(info.hwndCaret, &top_left);
+  ::LogicalToPhysicalPointForPerMonitorDPI(info.hwndCaret, &bottom_right);
+  if (bottom_right.y <= top_left.y) return std::nullopt;
+  return RECT{top_left.x, top_left.y, std::max(bottom_right.x, top_left.x + 1),
+              bottom_right.y};
+}
+
 bool PresentQuickPaste(
     HWND window, const QuickPastePresentationApi& api,
     const std::function<void()>& opened, const std::function<bool()>& owns,
     const std::function<void()>& cleanup, bool inspector_visible,
-    const std::optional<RECT>& tray_anchor, bool reveal) {
+    const std::optional<RECT>& tray_anchor, bool reveal,
+    QuickPastePlacement placement, const std::optional<RECT>& caret) {
   const auto fail = [&] {
     if (owns()) {
       if (cleanup) cleanup();
@@ -942,10 +784,14 @@ bool PresentQuickPaste(
     return false;
   };
   if (!owns()) return false;
+  // Without a caret, caret placement opens at the pointer.
+  const bool at_caret = !tray_anchor && placement == QuickPastePlacement::kCaret && caret;
   POINT cursor{};
   if (tray_anchor) {
     cursor = POINT{tray_anchor->left + (tray_anchor->right - tray_anchor->left) / 2,
                    tray_anchor->top + (tray_anchor->bottom - tray_anchor->top) / 2};
+  } else if (at_caret) {
+    cursor = POINT{caret->left, caret->top + (caret->bottom - caret->top) / 2};
   } else if (!api.get_cursor_pos(&cursor) || !owns()) return fail();
   const HMONITOR monitor = api.monitor_from_point(cursor, MONITOR_DEFAULTTONEAREST);
   if (!monitor || !owns()) return fail();
@@ -970,9 +816,17 @@ bool PresentQuickPaste(
   const int gap = ::MulDiv(8, dpi, USER_DEFAULT_SCREEN_DPI);
   const int y = static_cast<int>(std::clamp<int64_t>(
       static_cast<int64_t>(cursor.y) + gap, minimum_y, maximum_y));
-  const RECT frame = tray_anchor
-      ? QuickPasteTrayFrame(*tray_anchor, work, width, height, gap)
-      : RECT{x, y, x + width, y + height};
+  RECT frame{x, y, x + width, y + height};
+  if (tray_anchor) {
+    frame = QuickPasteTrayFrame(*tray_anchor, work, width, height, gap);
+  } else if (at_caret) {
+    frame = QuickPasteCaretFrame(*caret, work, width, height, gap,
+                                 ::MulDiv(320, dpi, USER_DEFAULT_SCREEN_DPI));
+  } else if (placement == QuickPastePlacement::kCenter) {
+    const int left = static_cast<int>(work.left + (work.right - work.left - width) / 2);
+    const int top = static_cast<int>(work.top + (work.bottom - work.top - height) / 2);
+    frame = RECT{left, top, left + width, top + height};
+  }
   if (!api.set_window_pos(window, HWND_TOPMOST, frame.left, frame.top,
                       frame.right - frame.left, frame.bottom - frame.top,
                       SWP_FRAMECHANGED | (reveal ? SWP_SHOWWINDOW : SWP_NOACTIVATE)) || !owns()) return fail();
@@ -984,7 +838,8 @@ bool PresentQuickPaste(
 bool ShowQuickPastePresentation(
     HWND window, QuickPasteTargetSession& session, int64_t id,
     const QuickPastePresentationApi& api, const std::function<void()>& opened,
-    bool inspector_visible, const std::optional<RECT>& tray_anchor, bool reveal) {
+    bool inspector_visible, const std::optional<RECT>& tray_anchor, bool reveal,
+    QuickPastePlacement placement, const std::optional<RECT>& caret) {
   const auto owns = [&] { return id > 0 && session.id() == id; };
   const auto cleanup = [&] {
     if (!owns()) return;
@@ -992,7 +847,8 @@ bool ShowQuickPastePresentation(
     api.show_window(window, SW_HIDE);
   };
   if (!owns()) return false;
-  const bool shown = PresentQuickPaste(window, api, opened, owns, cleanup, inspector_visible, tray_anchor, reveal);
+  const bool shown = PresentQuickPaste(window, api, opened, owns, cleanup, inspector_visible,
+                                       tray_anchor, reveal, placement, caret);
   if (!shown || !owns()) {
     cleanup();
     return false;
@@ -1022,7 +878,9 @@ bool CanFailQuickPasteOpen(uint64_t requested_generation, uint64_t generation,
 }
 
 bool FlutterWindow::ShowQuickPaste(HWND sampled_foreground,
-                                  const std::optional<RECT>& tray_anchor) {
+                                  const std::optional<RECT>& tray_anchor,
+                                  QuickPastePlacement placement,
+                                  const std::optional<RECT>& caret) {
   if (!is_quick_paste_context_) return false;
   // Hiding an active popup restores its previous foreground window. Keep the
   // original opening snapshot so the prepared-frame check still owns that target.
@@ -1046,7 +904,8 @@ bool FlutterWindow::ShowQuickPaste(HWND sampled_foreground,
   quick_paste_pending_foreground_ = pending_foreground;
   return ShowQuickPastePresentation(
       GetHandle(), quick_paste_session_, id, QuickPastePresentationApi{},
-      [this] { NotifyQuickPasteOpened(); }, quick_paste_inspector_visible_, tray_anchor, false);
+      [this] { NotifyQuickPasteOpened(); }, quick_paste_inspector_visible_, tray_anchor, false,
+      placement, caret);
 }
 
 void FlutterWindow::NotifyQuickPasteOpened() {
@@ -1252,24 +1111,11 @@ void FlutterWindow::CompleteSecureFieldQuery(uint64_t generation, LPARAM state) 
   for (auto& waiter : waiters) waiter->Success(*secure_field_state_);
 }
 
-void FlutterWindow::CloseProtectedPairingContext(const std::string& context_id) {
-  if (is_protected_pairing_context_ || !protected_pairing_window_) {
-    return;
-  }
-  if (!context_id.empty() &&
-      protected_pairing_window_->pairing_context_id_ != context_id) {
-    return;
-  }
-  protected_pairing_window_->Destroy();
-  protected_pairing_window_.reset();
-}
-
 LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
-  if (message == WM_COPYDATA && !is_protected_pairing_context_ &&
-      !is_quick_paste_context_) {
+  if (message == WM_COPYDATA && !is_quick_paste_context_) {
     const auto uri = ApplicationInstance::ReadLaunch(
         reinterpret_cast<const COPYDATASTRUCT*>(lparam));
     if (!uri) return FALSE;
@@ -1304,10 +1150,6 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     CompleteSecureFieldQuery(static_cast<uint64_t>(wparam), lparam);
     return 0;
   }
-  if (is_protected_pairing_context_ && message == WM_CLOSE && !pairing_cancellation_approved_) {
-    pairing_cancellation_approved_ = CancelProtectedPairingContext();
-    if (!pairing_cancellation_approved_) return 0;
-  }
   if (is_quick_paste_context_) {
     // The client must cover the whole popup, including the native resize frame.
     // Otherwise WS_THICKFRAME leaves a strip above Flutter and exposed corners.
@@ -1335,7 +1177,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       ScheduleQuickPasteRetirement();
       return 0;
     }
-  } else if (!is_protected_pairing_context_ && message == kFailQuickPasteOpen) {
+  } else if (message == kFailQuickPasteOpen) {
     if (quick_paste_window_ && CanFailQuickPasteOpen(wparam,
         quick_paste_window_->quick_paste_generation_, static_cast<int64_t>(lparam),
         quick_paste_window_->quick_paste_session_.id(), quick_paste_window_->quick_paste_retiring_)) {
@@ -1344,12 +1186,12 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       context->ScheduleQuickPasteRetirement();
     }
     return 0;
-  } else if (!is_protected_pairing_context_ && message == kMemoryPressure) {
+  } else if (message == kMemoryPressure) {
     if (memory_pressure_monitor_ && memory_pressure_monitor_->HandleSignal(wparam)) {
       NotifyMemoryPressure();
     }
     return 0;
-  } else if (!is_protected_pairing_context_ && message == kRetireQuickPaste) {
+  } else if (message == kRetireQuickPaste) {
     if (quick_paste_window_ && CanRetireQuickPaste(wparam,
         quick_paste_window_->quick_paste_generation_, quick_paste_window_->quick_paste_session_.id(),
         ::IsWindowVisible(quick_paste_window_->GetHandle()) != FALSE)) {
@@ -1360,7 +1202,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       retiring->BeginQuickPasteShutdown();
     }
     return 0;
-  } else if (!is_protected_pairing_context_ && message == kFinishQuickPasteRetirement) {
+  } else if (message == kFinishQuickPasteRetirement) {
     const auto found = retiring_quick_paste_windows_.find(wparam);
     if (found != retiring_quick_paste_windows_.end()) {
       found->second->Destroy();
@@ -1372,7 +1214,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       }
     }
     return 0;
-  } else if (!is_protected_pairing_context_ && message == WM_APP + 41) {
+  } else if (message == WM_APP + 41) {
     if (quick_paste_channel_) {
       quick_paste_channel_->InvokeMethod(
           wparam ? "openSettings" : "openMain", std::make_unique<flutter::EncodableValue>());

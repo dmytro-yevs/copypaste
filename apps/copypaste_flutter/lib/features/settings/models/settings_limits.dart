@@ -11,6 +11,16 @@ abstract final class SettingsLimits {
   /// Days; zero keeps history forever.
   static const List<int> retentionPresets = [7, 30, 90, 365, 0];
 
+  /// Clips; zero keeps every clip.
+  static const List<int> historyLimitPresets = [
+    1000,
+    5000,
+    10000,
+    50000,
+    100000,
+    0,
+  ];
+
   static const List<int> storageQuotaPresets = [
     1 * gibibyte,
     5 * gibibyte,
@@ -35,12 +45,20 @@ abstract final class SettingsLimits {
   static List<int> retentionStops(int stored) =>
       _stops(retentionPresets, stored, (days) => days == 0 ? null : days);
 
+  /// Item limit stops from the strictest to no limit, including [stored].
+  static List<int> historyLimitStops(int stored) =>
+      _stops(historyLimitPresets, stored, (count) => count == 0 ? null : count);
+
   /// Size stops from the smallest to the largest, including [stored].
   static List<int> sizeStops(List<int> presets, int stored) =>
       _stops(presets, stored, (bytes) => bytes);
 
   /// A stricter retention deletes unpinned items older than the new cut-off.
   static bool retentionTightens({required int from, required int to}) =>
+      to != 0 && (from == 0 || to < from);
+
+  /// A lower item limit deletes the oldest unpinned clips over it.
+  static bool historyLimitTightens({required int from, required int to}) =>
       to != 0 && (from == 0 || to < from);
 
   /// A smaller quota evicts the oldest unpinned items until usage fits.
@@ -50,6 +68,26 @@ abstract final class SettingsLimits {
   static String retentionLabel(AppLocalizations l10n, int days) => days == 0
       ? l10n.settingsRetentionForever
       : l10n.settingsRetentionDays(days);
+
+  static String historyLimitLabel(AppLocalizations l10n, int count) =>
+      count == 0
+      ? l10n.settingsHistoryLimitNone
+      : l10n.settingsHistoryLimitItems(count);
+
+  /// What still removes unpinned clips while history is kept forever.
+  static String keptForeverHint(
+    AppLocalizations l10n, {
+    required int storageQuotaBytes,
+    required int historyLimit,
+  }) {
+    final quota = limitLabel(l10n, storageQuotaBytes);
+    return historyLimit == 0
+        ? l10n.settingsRetentionForeverQuotaHint(quota)
+        : l10n.settingsRetentionForeverLimitsHint(
+            quota,
+            l10n.settingsHistoryLimitItems(historyLimit),
+          );
+  }
 
   /// A limit in the largest binary unit that shows it exactly to two
   /// decimals, otherwise in mebibytes. Measured sizes use `formatBytes`.

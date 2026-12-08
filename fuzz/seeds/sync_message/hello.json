@@ -1,0 +1,1 @@
+{"t":"hello","protocol_version":11,"max_protocol_version":12,"device_id":"device-a","device_name":"Laptop","profile":{"app_version":"0.1.0","protocol_version":11,"platform":"unknown","platform_detail":"linux","device_class":"desktop","os_name":"Linux","os_version":"6.0","model":null},"listen_addr":"192.0.2.7:4242","since_ms":1700000000000}

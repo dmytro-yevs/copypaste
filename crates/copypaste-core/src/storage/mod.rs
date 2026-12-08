@@ -67,6 +67,7 @@ pub mod paste_queue;
 mod pinning;
 mod privacy;
 mod receipt;
+mod representations;
 mod resource_revisions;
 mod retention;
 pub mod rules;
@@ -103,6 +104,7 @@ pub use integration_view::{IntegrationKinds, IntegrationView};
 pub(crate) use merge_page::MergePageError;
 pub use model::{Ingest, NewItem, StoreError, StoredItem};
 pub use page::{ItemCursor, Page, PreviewPage};
+pub use representations::SealedRepresentation;
 pub use retention::{compute_content_hash, QuotaUsage, DEDUP_WINDOW_MS};
 pub use state::{
     module_state_key, valid_module_state_key, MAX_MODULE_STATE_KEYS, MAX_MODULE_STATE_VALUE_BYTES,

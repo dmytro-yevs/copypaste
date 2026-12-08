@@ -52,7 +52,9 @@ set -uo pipefail
 CERT_CN="CopyPaste Local Signing"
 BUNDLE_ID="com.copypaste.app"
 CERT_DAYS=3650
-INNER_BINARIES="copypaste-cli copypaste-daemon copypaste-keychain"
+# The Keychain helper carries the daemon's former identifier so that protocol
+# v1, which accepts only that, lets v2 move the key across.
+HELPER_IDENTIFIER="com.copypaste.copypaste-daemon"
 
 APP="${1:-}"
 if [ -z "$APP" ]; then
@@ -136,7 +138,8 @@ case "$DATA_DIR" in
     *) echo "ERROR: the signing support directory must be absolute." >&2; exit 2 ;;
 esac
 SUPPORT="${DATA_DIR}/signing"
-PERSISTENT_KEYCHAIN_HELPER="${SUPPORT}/copypaste-keychain-v1"
+# v1 stays beside it, untouched, until v2 has moved its key.
+PERSISTENT_KEYCHAIN_HELPER="${SUPPORT}/copypaste-keychain-v2"
 KEYCHAIN_STEM="${SUPPORT}/copypaste-signing.keychain"
 PASSFILE="${SUPPORT}/keychain-password"
 FINGERPRINT_FILE="${SUPPORT}/certificate-sha1"
@@ -144,9 +147,10 @@ FINGERPRINT_FILE="${SUPPORT}/certificate-sha1"
 # ---------------------------------------------------------------------------
 # 2. Signing
 # ---------------------------------------------------------------------------
-# Inner Mach-O binaries first, then the bundle. NOT `--deep`: Apple deprecated
+# The Keychain helper first, then the bundle. NOT `--deep`: Apple deprecated
 # it, and it re-signs nested code with no identifier of its own, which is how
-# identifiers end up rotating. `--identifier` pins one per binary so the
+# identifiers end up rotating; it would also re-sign the daemon, whose release
+# cdhash the Keychain helper trusts. `--identifier` pins each identifier so the
 # designated requirement's identifier clause is stable too.
 #
 # --timestamp=none: a secure timestamp needs Apple's timestamp server. Requiring
@@ -175,22 +179,26 @@ sign_bundle() (
         /usr/bin/security list-keychains -d user -s "$keychain" || return 1
     fi
 
-    for bin in $INNER_BINARIES; do
-        [ -f "${APP}/Contents/MacOS/${bin}" ] || continue
-        local -a options
-        options=()
-        if [ "$bin" = copypaste-keychain ]; then options=(--options runtime); fi
+    # The daemon and the CLI keep the release signature: the Keychain helper
+    # trusts the daemon by the cdhash the bundle's release-signed manifest
+    # lists. Hardened runtime on what is signed here: dyld ignores DYLD_*
+    # variables and no debugger can attach. The flag is not part of the
+    # designated requirement, so TCC grants still match. The app keeps its
+    # release entitlements; the helper has none.
+    local helper="${APP}/Contents/MacOS/copypaste-keychain"
+    if [ -f "$helper" ]; then
         /usr/bin/codesign --force --sign "$identity" \
-            --identifier "com.copypaste.${bin}" \
+            --identifier "$HELPER_IDENTIFIER" \
             --timestamp=none \
-            ${options[@]+"${options[@]}"} \
+            --options runtime \
             ${keychain_args[@]+"${keychain_args[@]}"} \
-            "${APP}/Contents/MacOS/${bin}" 2>&1 || return 1
-    done
+            "$helper" 2>&1 || return 1
+    fi
 
     /usr/bin/codesign --force --sign "$identity" \
         --identifier "$BUNDLE_ID" \
         --timestamp=none \
+        --options runtime --preserve-metadata=entitlements \
         ${keychain_args[@]+"${keychain_args[@]}"} \
         "$APP" 2>&1 || return 1
 
@@ -215,11 +223,13 @@ sign_adhoc() {
 # `set-key-partition-list` works and nothing ever prompts.
 #
 # The cost, stated rather than hidden: that password is a file in the user's home
-# directory, so the private key is protected by file permissions rather than by
-# the login password. This is a smaller step down than it looks. Code already
-# running as this user can drive an unlocked login keychain too, and can rewrite
-# the bundle in /Applications outright. What the key must not do is leave the
-# machine, which is why it is imported non-extractable and never exported.
+# directory, so any process running as this user can sign code with this
+# identity. Login-keychain items have per-application ACLs that such code
+# cannot pass silently, so this is a real step down. Code signed this way
+# passes the Keychain helper's parent check and matches the TCC requirement.
+# There is no free alternative: whatever an unattended, sandboxed upgrade can
+# use to sign, same-user code can use too. The key must still never leave
+# the machine, which is why it is imported non-extractable and never exported.
 
 resolve_keychain_path() {
     # `security create-keychain` appends -db on current macOS but did not
@@ -455,7 +465,7 @@ if [ -x "$SOURCE_KEYCHAIN_HELPER" ]; then
             exit 1
         fi
     else
-        # Never replace v1 on an ordinary upgrade: its cdhash owns the grant.
+        # Never replace v2 on an ordinary upgrade: its cdhash owns its item.
         HELPER_STAGE="$(mktemp "${SUPPORT}/.keychain-helper.XXXXXX")" || exit 1
         if ! install -m 700 "$SOURCE_KEYCHAIN_HELPER" "$HELPER_STAGE" || \
             ! mv -n "$HELPER_STAGE" "$PERSISTENT_KEYCHAIN_HELPER"; then

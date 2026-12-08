@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import '../features/app_lock/controller/app_lock_controller.dart';
+import '../features/app_lock/view/app_lock_gate.dart';
 import '../features/modules/controller/module_prompt_controller.dart';
 import '../features/modules/controller/modules_controller.dart';
 import '../features/modules/view/module_prompt_presenter.dart';
@@ -19,6 +21,7 @@ import '../features/history/controller/history_controller.dart';
 import '../features/history/view/history_screen.dart';
 import '../features/settings/controller/quick_paste_settings_controller.dart';
 import '../features/settings/controller/settings_controller.dart';
+import '../features/settings/controller/settings_navigation_state.dart';
 import '../features/settings/controller/launch_at_login_controller.dart';
 import '../features/settings/controller/storage_maintenance_controller.dart';
 import 'device_preferences.dart';
@@ -58,11 +61,13 @@ class CopyPasteApp extends StatelessWidget {
     this.modulePrompts,
     this.appUpdateController,
     this.desktopWindow,
+    this.appLock,
     this.runtimeStarting = false,
     this.runtimeFailureMessage,
     this.onRetryRuntime,
     this.onOpenAndroidCaptureSetup,
     this.onShowWelcomeTour,
+    this.onOpenQuickPaste,
     this.navigatorKey,
     this.language,
   });
@@ -86,6 +91,9 @@ class CopyPasteApp extends StatelessWidget {
   final AppUpdateController? appUpdateController;
   final DesktopWindowController? desktopWindow;
 
+  /// Hides history until the device owner verifies; null without a runtime.
+  final AppLockController? appLock;
+
   /// Whether the runtime is coming up, so its destinations are loading.
   final bool runtimeStarting;
 
@@ -96,6 +104,9 @@ class CopyPasteApp extends StatelessWidget {
 
   /// Starts the first-run tour again; null where there is no onboarding.
   final Future<void> Function()? onShowWelcomeTour;
+
+  /// Opens Quick Paste, for the menu bar; null where there is none.
+  final Future<void> Function()? onOpenQuickPaste;
   final GlobalKey<NavigatorState>? navigatorKey;
   final AppLanguageController? language;
 
@@ -130,7 +141,13 @@ class CopyPasteApp extends StatelessWidget {
               ),
               child: Shortcuts(
                 shortcuts: desktopTextEditingShortcuts,
-                child: child ?? const SizedBox.shrink(),
+                child: switch (appLock) {
+                  final lock? => AppLockGate(
+                    controller: lock,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
+                  null => child ?? const SizedBox.shrink(),
+                },
               ),
             ),
           );
@@ -163,6 +180,12 @@ class CopyPasteApp extends StatelessWidget {
                 onQuit: desktopWindow?.quit,
                 onToggleFullScreen: desktopWindow?.toggleFullScreen,
                 onExitFullScreen: desktopWindow?.exitFullScreen,
+                onShowKeyboardShortcuts: () => unawaited(
+                  showKeyboardShortcuts(
+                    context,
+                    quickPaste: quickPasteShortcutKeys(quickPasteSettings),
+                  ),
+                ),
                 onRefresh: historyController == null
                     ? null
                     : () {
@@ -228,6 +251,12 @@ class CopyPasteApp extends StatelessWidget {
                       : HistoryScreen(
                           controller: historyController!,
                           findRequests: navigation.historyFindRequests,
+                          onOpenTransforms: features == null
+                              ? null
+                              : () => features!.openSettings(
+                                  SettingsSectionId.transforms,
+                                ),
+                          quickPasteShortcut: features?.quickPasteShortcut,
                           onDrawerVisibilityChanged:
                               navigation.handleDrawerVisibilityChanged,
                         ),
@@ -264,13 +293,35 @@ class CopyPasteApp extends StatelessWidget {
                           moduleServices: features?.moduleServices,
                           storage: storage,
                           devicePreferences: devicePreferences,
+                          onClearHistory:
+                              historyController?.mutations.deleteAll,
                           appearance: appearance,
                           windowMaterial: windowMaterial,
                         ),
                 },
               );
 
-              if (desktopWindow == null) return shell;
+              // Always present: a wrapper added when the runtime starts would
+              // remount the shell and strand its nested navigator's pages.
+              final settings = settingsController;
+              final notified = FailureToasts(
+                listenable:
+                    settings ?? const AlwaysStoppedAnimation<void>(null),
+                failure: () => settings?.tooLargeNotice,
+                revision: () => settings?.tooLargeNotices ?? 0,
+                title: (context) => context.l10n.captureTooLargeTitle,
+                child: shell,
+              );
+              final commands = AppMenuCommands(
+                navigation: navigation,
+                history: historyController,
+                settings: settingsController,
+                quickPaste: quickPasteSettings,
+                onOpenQuickPaste: onOpenQuickPaste,
+                child: notified,
+              );
+
+              if (desktopWindow == null) return commands;
               return ValueListenableBuilder<DesktopWindowSetupIssue?>(
                 valueListenable: desktopWindow!.setupIssue,
                 builder: (context, issue, child) {
@@ -320,7 +371,7 @@ class CopyPasteApp extends StatelessWidget {
                   showInitial: true,
                   actionLabel: (context) => context.l10n.commonTryAgain,
                   onAction: () => unawaited(desktopWindow!.retry()),
-                  child: shell,
+                  child: commands,
                 ),
               );
             }

@@ -42,6 +42,9 @@ pub struct InstalledModule {
     pub id: String,
     pub title: String,
     pub description: String,
+    /// Setup and usage steps, localized (schema 8).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub instructions: String,
     pub version: String,
     pub enabled: bool,
     pub size_bytes: u64,
@@ -1209,6 +1212,11 @@ impl ModuleManager {
         self.shared.prompts.set_listener(listener);
     }
 
+    /// What the `context` host request reports as `cli_path`.
+    pub fn set_cli_path(&self, path: Option<String>) {
+        self.shared.set_cli_path(path);
+    }
+
     pub fn prompts(&self) -> Vec<copypaste_module_sdk::ModulePrompt> {
         self.shared.prompts.list()
     }
@@ -1219,6 +1227,12 @@ impl ModuleManager {
         choice: Option<String>,
     ) -> Result<(), ModuleError> {
         self.shared.prompts.answer(prompt_id, choice)
+    }
+
+    /// Asks the user in the app to approve what another local client asked
+    /// for; see `Prompts::approve_client`.
+    pub fn approve_client_request(&self, action: &str, detail: &str) -> bool {
+        self.shared.prompts.approve_client(action, detail)
     }
 }
 
@@ -1267,6 +1281,7 @@ fn summary(manifest: ModuleManifest, record: &Record) -> InstalledModule {
         id: manifest.id,
         title: manifest.title,
         description: manifest.description,
+        instructions: manifest.instructions,
         version: manifest.version,
         enabled: record.enabled,
         size_bytes: manifest.files.iter().map(|file| file.size_bytes).sum(),
@@ -1318,6 +1333,7 @@ fn failed_summary(id: &str, record: &Record, error: String) -> InstalledModule {
         id: id.into(),
         title: id.into(),
         description: String::new(),
+        instructions: String::new(),
         version: record.version.clone(),
         enabled: false,
         size_bytes: 0,

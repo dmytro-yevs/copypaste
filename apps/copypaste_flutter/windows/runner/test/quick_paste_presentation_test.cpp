@@ -115,6 +115,31 @@ TEST(QuickPasteTrayGeometry, ShortSecondaryMonitorConstrainsExpandedInspector) {
   EXPECT_EQ(frame.top, 0);
   EXPECT_EQ(frame.bottom, 468);
 }
+TEST(QuickPasteCaretGeometry, OpensBelowTheCaretOrAboveItNearTheBottom) {
+  const RECT work{0, 0, 1920, 1040};
+  const auto below = QuickPasteCaretFrame(RECT{300, 100, 301, 118}, work, 448, 800, 8, 320);
+  EXPECT_EQ(below.left, 300);
+  EXPECT_EQ(below.top, 126);
+  EXPECT_EQ(below.bottom - below.top, 800);
+  const auto above = QuickPasteCaretFrame(RECT{1800, 960, 1801, 978}, work, 448, 800, 8, 320);
+  EXPECT_EQ(above.right, 1920);
+  EXPECT_EQ(above.bottom, 952);
+  EXPECT_EQ(above.bottom - above.top, 800);
+}
+TEST_F(QuickPastePresentation, CaretPlacementOpensAtThePointerWithoutACaret) {
+  EXPECT_TRUE(PresentQuickPaste(window, api, [] {}, [] { return true; }, {}, false,
+                                std::nullopt, true, QuickPastePlacement::kCaret));
+  EXPECT_EQ(calls.front(), "cursor");
+  EXPECT_EQ(presentation_frame.left, 100);
+  calls.clear();
+  position_count = 0;
+  EXPECT_TRUE(PresentQuickPaste(window, api, [] {}, [] { return true; }, {}, false,
+                                std::nullopt, true, QuickPastePlacement::kCaret,
+                                RECT{400, 200, 401, 218}));
+  EXPECT_EQ(std::count(calls.begin(), calls.end(), std::string("cursor")), 0);
+  EXPECT_EQ(presentation_frame.left, 400);
+  EXPECT_EQ(presentation_frame.top, 226);
+}
 TEST(QuickPasteTrayGeometry, ScaledDimensionsRemainBoundedAboveTheTaskbar) {
   const auto frame = QuickPasteTrayFrame(RECT{3600, 2112, 3648, 2160}, RECT{0, 0, 3840, 2112}, 896, 1200, 16);
   EXPECT_EQ(frame.right, 3648);
@@ -148,7 +173,7 @@ int hide_calls;
 std::function<void()> during_activation;
 QuickPasteTargetSession* active_session;
 HWND WINAPI CurrentForeground() { calls.push_back("get-foreground"); return foreground; }
-HWND WINAPI Root(HWND window, UINT flags) { EXPECT_EQ(flags, GA_ROOT); return window; }
+HWND WINAPI Root(HWND window, UINT flags) { EXPECT_EQ(flags, static_cast<UINT>(GA_ROOT)); return window; }
 DWORD WINAPI Owner(HWND window, LPDWORD pid) {
   *pid = window == popup || window == own_main ? 1 : target_pid;
   return target_tid;
@@ -170,7 +195,7 @@ BOOL WINAPI ActivateTarget(HWND window) {
 }
 UINT WINAPI Input(UINT count, LPINPUT records, int size) {
   calls.push_back("input"); ++input_calls;
-  EXPECT_EQ(size, sizeof(INPUT));
+  EXPECT_EQ(size, static_cast<int>(sizeof(INPUT)));
   const bool paste_batch = std::any_of(records, records + count, [](const auto& input) {
     return input.ki.wVk == 'V';
   });
@@ -193,7 +218,7 @@ UINT WINAPI Input(UINT count, LPINPUT records, int size) {
   }
   return accepted;
 }
-SHORT WINAPI KeyState(int key) { return held_keys.count(key) ? static_cast<SHORT>(0x8000) : 0; }
+SHORT WINAPI KeyState(int key) { return held_keys.count(key) ? std::numeric_limits<SHORT>::min() : SHORT{0}; }
 BOOL WINAPI RevealPosition(HWND window, HWND after, int x, int y, int width, int height, UINT flags) {
   EXPECT_EQ(window, popup);
   EXPECT_EQ(after, HWND_TOPMOST);
@@ -222,7 +247,7 @@ TEST_F(QuickPasteReveal, SavedTargetAllowsShowAndActivation) {
   EXPECT_TRUE(RevealQuickPaste(popup, target_a, api));
   EXPECT_EQ(calls, (std::vector<std::string>{"get-foreground", "show", "foreground"}));
   EXPECT_TRUE(presentation_visible);
-  EXPECT_EQ(presentation_flags, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_FRAMECHANGED);
+  EXPECT_EQ(presentation_flags, static_cast<UINT>(SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW | SWP_FRAMECHANGED));
 }
 TEST_F(QuickPasteReveal, CurrentPopupSelfActivationAllowsShowAndActivation) {
   foreground = popup;
@@ -241,13 +266,13 @@ TEST_F(QuickPasteReveal, ForeignMainAndMissingForegroundNeverShowOrActivate) {
 TEST_F(QuickPasteReveal, PositionFailureStopsActivationAndPreservesError) {
   fail_at = "show";
   EXPECT_FALSE(RevealQuickPaste(popup, target_a, api));
-  EXPECT_EQ(::GetLastError(), ERROR_INVALID_WINDOW_HANDLE);
+  EXPECT_EQ(::GetLastError(), static_cast<DWORD>(ERROR_INVALID_WINDOW_HANDLE));
   EXPECT_EQ(calls, (std::vector<std::string>{"get-foreground", "show"}));
 }
 TEST_F(QuickPasteReveal, ActivationFailurePreservesErrorForCallerCleanup) {
   fail_at = "foreground";
   EXPECT_FALSE(RevealQuickPaste(popup, target_a, api));
-  EXPECT_EQ(::GetLastError(), ERROR_ACCESS_DENIED);
+  EXPECT_EQ(::GetLastError(), static_cast<DWORD>(ERROR_ACCESS_DENIED));
   EXPECT_EQ(calls, (std::vector<std::string>{"get-foreground", "show", "foreground"}));
 }
 class QuickPasteTarget : public testing::Test {
@@ -356,8 +381,8 @@ TEST_F(QuickPasteTarget, CurrentForegroundSkipsActivationAndInputIsConsumedOnce)
   ASSERT_EQ(submitted_inputs.size(), 4u);
   EXPECT_EQ(submitted_inputs[0].ki.wVk, VK_CONTROL);
   EXPECT_EQ(submitted_inputs[1].ki.wVk, 'V');
-  EXPECT_EQ(submitted_inputs[2].ki.dwFlags, KEYEVENTF_KEYUP);
-  EXPECT_EQ(submitted_inputs[3].ki.dwFlags, KEYEVENTF_KEYUP);
+  EXPECT_EQ(submitted_inputs[2].ki.dwFlags, static_cast<DWORD>(KEYEVENTF_KEYUP));
+  EXPECT_EQ(submitted_inputs[3].ki.dwFlags, static_cast<DWORD>(KEYEVENTF_KEYUP));
 }
 TEST_F(QuickPasteTarget, HeldActivationModifiersCannotChangePasteChordAndAreRestored) {
   const std::vector<std::set<int>> combinations{
@@ -375,7 +400,7 @@ TEST_F(QuickPasteTarget, HeldActivationModifiersCannotChangePasteChordAndAreRest
     auto state = initial;
     int paste_down = 0;
     for (const auto& input : submitted_inputs) {
-      EXPECT_EQ(input.type, INPUT_KEYBOARD);
+      EXPECT_EQ(input.type, static_cast<DWORD>(INPUT_KEYBOARD));
       const int key = input.ki.wVk == VK_CONTROL ? VK_LCONTROL : input.ki.wVk;
       const bool up = (input.ki.dwFlags & KEYEVENTF_KEYUP) != 0;
       if (key == 'V' && !up) {
@@ -403,7 +428,7 @@ TEST_F(QuickPasteTarget, HeldActivationModifiersCannotChangePasteChordAndAreRest
       }), 0);
     }
   }
-  EXPECT_EQ(input_calls, combinations.size());
+  EXPECT_EQ(input_calls, static_cast<int>(combinations.size()));
 }
 TEST_F(QuickPasteTarget, PartialAndZeroInputAreFalseAndNeverRetried) {
   for (UINT count : {0u, 2u}) {
@@ -433,7 +458,7 @@ TEST_F(QuickPasteTarget, PartialHeldModifierBatchNeverReportsSuccessOrRetriesPas
       EXPECT_EQ(owner.id(), 0);
       ASSERT_FALSE(input_batches.empty());
       EXPECT_EQ(input_batches.size(), count == 0 ? 1u : 2u);
-      EXPECT_EQ(input_calls - before_calls, input_batches.size());
+      EXPECT_EQ(input_calls - before_calls, static_cast<int>(input_batches.size()));
       EXPECT_LE(accepted_v_down, 1);
       if (input_batches.size() == 2) {
         for (const auto& input : input_batches.back()) {
@@ -458,9 +483,9 @@ TEST_F(QuickPasteTarget, PrefixAfterPasteRecoversOnlyMissingModifiers) {
   ASSERT_EQ(input_batches.size(), 2u);
   ASSERT_EQ(input_batches.back().size(), 2u);
   EXPECT_EQ(input_batches.back()[0].ki.wVk, VK_RWIN);
-  EXPECT_EQ(input_batches.back()[0].ki.dwFlags, KEYEVENTF_EXTENDEDKEY);
+  EXPECT_EQ(input_batches.back()[0].ki.dwFlags, static_cast<DWORD>(KEYEVENTF_EXTENDEDKEY));
   EXPECT_EQ(input_batches.back()[1].ki.wVk, VK_CONTROL);
-  EXPECT_EQ(input_batches.back()[1].ki.dwFlags, KEYEVENTF_KEYUP);
+  EXPECT_EQ(input_batches.back()[1].ki.dwFlags, static_cast<DWORD>(KEYEVENTF_KEYUP));
 }
 TEST_F(QuickPasteTarget, RejectedModifierRecoveryStopsWithoutAnotherAttempt) {
   held_keys = {VK_RMENU, VK_LSHIFT, VK_RWIN};

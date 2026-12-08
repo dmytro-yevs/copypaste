@@ -355,8 +355,11 @@ mod tests {
         let expired = store.insert(item("alpha expired", T0 + 1)).unwrap().id;
         let pinned = store.insert(item("alpha pinned", T0 + 2)).unwrap().id;
         let later = store.insert(item("alpha later", T0 + 3)).unwrap().id;
-        expire(&store, &expired, now - 1);
-        expire(&store, &pinned, now - 1);
+        // The filter reads SQLite's clock. On Windows it advances in ticks of
+        // about 15 ms while `now` comes from the precise clock, so a deadline
+        // one millisecond back may not have passed for SQLite yet.
+        expire(&store, &expired, now - 60_000);
+        expire(&store, &pinned, now - 60_000);
         expire(&store, &later, now + 60_000);
         store.set_pinned(&pinned, true).unwrap();
 

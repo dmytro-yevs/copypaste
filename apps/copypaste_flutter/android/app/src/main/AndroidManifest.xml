@@ -20,6 +20,12 @@
         android:name="com.copypaste.app.permission.SMS_BRIDGE"
         android:protectionLevel="signature" />
     <uses-permission android:name="com.copypaste.app.permission.SMS_BRIDGE" />
+    <!-- Copy detection lives only in the separate CopyPaste Access app; this
+         signature permission is the private channel between the two. -->
+    <permission
+        android:name="com.copypaste.app.permission.CAPTURE_BRIDGE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.copypaste.app.permission.CAPTURE_BRIDGE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -92,6 +98,15 @@
                     android:pathPrefix="/v2" />
             </intent-filter>
             <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="copypaste"
+                    android:host="relay"
+                    android:path="/v1" />
+            </intent-filter>
+            <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="*/*" />
@@ -112,19 +127,18 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".PairingPresentationActivity"
-            android:exported="false"
-            android:theme="@style/LaunchTheme"
-            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
-            android:hardwareAccelerated="true"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
             android:name=".ClipboardFloatingActivity"
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
             android:taskAffinity=""
             android:theme="@style/InvisibleTheme" />
+        <!-- CopyPaste Access opens the 1px window here when it notices a copy. -->
+        <activity-alias
+            android:name=".CompanionCaptureTarget"
+            android:targetActivity=".ClipboardFloatingActivity"
+            android:exported="true"
+            android:permission="com.copypaste.app.permission.CAPTURE_BRIDGE" />
         <!-- Quick access surfaces: framework Views and RemoteViews in the main
              process, without a Flutter engine. -->
         <activity
@@ -254,6 +268,35 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Observes newly saved screenshots with user-approved photo access and stores them in encrypted clipboard history." />
         </service>
+        <!-- SMS User Consent: Google Play services hands over one message the user
+             allows; this app holds no SMS permission. -->
+        <receiver
+            android:name=".SmsConsentReceiver"
+            android:exported="true"
+            android:permission="com.google.android.gms.auth.api.phone.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.gms.auth.api.phone.SMS_RETRIEVED" />
+            </intent-filter>
+        </receiver>
+        <activity
+            android:name=".SmsConsentActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/InvisibleTheme" />
+        <service
+            android:name=".SmsCodeTileService"
+            android:exported="true"
+            android:icon="@drawable/ic_lucide_message_square"
+            android:label="@string/sms_code_tile_label"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
         <service android:name=".SmsModuleService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Observes new incoming SMS only while a separately installed SMS code module is enabled, so authentication and transaction codes can be copied to the user's clipboard and encrypted history." />
@@ -279,7 +322,10 @@
          In particular, this is used by the Flutter engine in io.flutter.plugin.text.ProcessTextPlugin. -->
     <queries>
         <package android:name="com.copypaste.app.sms" />
+        <package android:name="com.copypaste.app.access" />
         <package android:name="moe.shizuku.privileged.api" />
+        <!-- SMS User Consent checks that its consent screen belongs to Play services. -->
+        <package android:name="com.google.android.gms" />
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />

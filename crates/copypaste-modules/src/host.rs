@@ -108,6 +108,13 @@ impl ModuleHost {
         self.configure(|settings| settings.prompt_listener = Some(listener))
     }
 
+    /// The command-line tool installed with the host, for module setup text.
+    /// A path that is not valid UTF-8 is withheld rather than mangled.
+    pub fn set_cli_path(&self, path: Option<PathBuf>) -> Result<(), ModuleError> {
+        let path = path.and_then(|path| path.into_os_string().into_string().ok());
+        self.configure(|settings| settings.cli_path = path)
+    }
+
     /// Opens a module endpoint connection; desktop only. Blocks while the
     /// module loads and receives `EndpointOpen`.
     pub fn connect(
@@ -459,6 +466,13 @@ impl ModuleHost {
         self.manager()?.has_sms_handler()
     }
 
+    /// Blocks until the user answers in the app; a host without modules
+    /// cannot ask, so it refuses.
+    pub fn approve_client_request(&self, action: &str, detail: &str) -> bool {
+        self.manager()
+            .is_ok_and(|manager| manager.approve_client_request(action, detail))
+    }
+
     pub fn dispatch_sms(
         &self,
         text: &str,
@@ -595,6 +609,7 @@ struct HostSettings {
     prompt_listener: Option<PromptListener>,
     locale: Option<String>,
     inference_launcher: Option<Arc<dyn crate::InferenceLauncher>>,
+    cli_path: Option<String>,
 }
 
 impl HostSettings {
@@ -608,6 +623,7 @@ impl HostSettings {
         if let Some(locale) = &self.locale {
             manager.set_locale(locale)?;
         }
+        manager.set_cli_path(self.cli_path.clone());
         Ok(())
     }
 }

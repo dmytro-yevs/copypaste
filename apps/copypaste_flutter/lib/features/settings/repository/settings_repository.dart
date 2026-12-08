@@ -1,3 +1,4 @@
+import '../models/relay_address.dart';
 import '../models/settings_models.dart';
 import '../models/sync_status.dart';
 import '../../../platform/notifications/capture_notification_preview.dart';
@@ -32,6 +33,12 @@ abstract interface class SettingsRepository {
 
   Future<void> restoreHistory(String path);
 
+  /// Reads a relay address or relay link without touching the network.
+  RelayAddress checkRelayAddress(String input);
+
+  /// Opens a test connection to the relay at [address].
+  Future<RelayTestResult> testRelay(String address);
+
   Future<void> dispose();
 }
 
@@ -51,6 +58,10 @@ abstract interface class SettingsFilePicker {
   Future<String?> chooseBackupPath();
 
   Future<String?> chooseRestorePath();
+
+  Future<String?> choosePortableBackupPath();
+
+  Future<String?> choosePortableRestorePath();
 
   /// A folder for saved files: a path, or an Android tree URI.
   Future<String?> chooseFolder();

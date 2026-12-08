@@ -118,6 +118,20 @@ class AppUpdateInstallerTest {
     }
 
     @Test
+    fun reportsDeveloperVerificationFailures() {
+        val reasons = mapOf(2 to "developer_unverified", 1 to "verification_unavailable")
+        for ((reason, expected) in reasons) {
+            update.clear()
+            val callback = start()
+            update.receive(
+                response(callback, PackageInstaller.STATUS_FAILURE_ABORTED)
+                    .putExtra(appUpdateVerificationReasonExtra, reason),
+            )
+            assertEquals(expected, update.state())
+        }
+    }
+
+    @Test
     fun abandonsUncommittedSessionOnRestore() {
         start()
         val sessionId = packageInstaller.mySessions.single().sessionId

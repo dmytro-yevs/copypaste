@@ -6,7 +6,9 @@
 //! story: `accept_any` reports nothing about which pairings this device holds,
 //! and neither does the logging here.
 
-use std::sync::Arc;
+use std::collections::HashMap;
+use std::net::IpAddr;
+use std::sync::{Arc, Mutex};
 
 use tokio::net::TcpListener;
 use tokio::sync::{mpsc, watch};
@@ -27,6 +29,55 @@ pub fn bind(port: u16) -> std::io::Result<std::net::TcpListener> {
     let listener = std::net::TcpListener::bind(("0.0.0.0", port))?;
     listener.set_nonblocking(true)?;
     Ok(listener)
+}
+
+/// Most handshakes one network address may have in flight, so a single host
+/// cannot hold every session slot with connections it never authenticates.
+/// This computer is exempt: it is not the host the limit is about.
+const MAX_HANDSHAKES_PER_ADDRESS: usize = 2;
+
+/// Handshakes in flight per remote address; at most one entry per session.
+#[derive(Clone, Default)]
+struct HandshakeSlots(Arc<Mutex<HashMap<IpAddr, usize>>>);
+
+/// One address's handshake slot, released when dropped.
+struct HandshakeSlot {
+    slots: HandshakeSlots,
+    ip: IpAddr,
+}
+
+impl HandshakeSlots {
+    fn reserve(&self, ip: IpAddr) -> Option<Option<HandshakeSlot>> {
+        if ip.is_loopback() {
+            return Some(None);
+        }
+        let mut slots = self.0.lock().unwrap_or_else(|error| error.into_inner());
+        let count = slots.entry(ip).or_insert(0);
+        if *count >= MAX_HANDSHAKES_PER_ADDRESS {
+            return None;
+        }
+        *count += 1;
+        Some(Some(HandshakeSlot {
+            slots: self.clone(),
+            ip,
+        }))
+    }
+}
+
+impl Drop for HandshakeSlot {
+    fn drop(&mut self) {
+        let mut slots = self
+            .slots
+            .0
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if let Some(count) = slots.get_mut(&self.ip) {
+            *count = count.saturating_sub(1);
+            if *count == 0 {
+                slots.remove(&self.ip);
+            }
+        }
+    }
 }
 
 /// Accept peer connections until shutdown.
@@ -55,6 +106,7 @@ pub async fn listen<S, F, P>(
     }
     info!(port = node.port(), "peer listener started");
     let mut sessions = tokio::task::JoinSet::new();
+    let handshakes = HandshakeSlots::default();
     let monitor = Arc::clone(&node).monitor_reachability(on_probe.clone(), shutdown.clone());
     tokio::pin!(monitor);
     // Sessions that reach this device through the relay join the same path
@@ -88,11 +140,15 @@ pub async fn listen<S, F, P>(
                 let on_probe = on_probe.clone();
                 sessions.spawn(async move {
                     let _permit = permit;
-                    serve_peer(&node, conn, source.as_ref(), &on_session, &on_probe).await;
+                    serve_peer(&node, conn, None, source.as_ref(), &on_session, &on_probe).await;
                 });
             }
             accepted = listener.accept() => match accepted {
                 Ok((stream, addr)) => {
+                    let Some(handshake) = handshakes.reserve(addr.ip()) else {
+                        debug!(%addr, "too many handshakes from one address; dropping the connection");
+                        continue;
+                    };
                     let Ok(permit) = Arc::clone(&node.sessions).try_acquire_owned() else {
                         debug!(%addr, "too many peer sessions in flight; dropping the connection");
                         continue;
@@ -104,7 +160,8 @@ pub async fn listen<S, F, P>(
                     let on_probe = on_probe.clone();
                     sessions.spawn(async move {
                         let _permit = permit;
-                        serve_peer(&node, conn, source.as_ref(), &on_session, &on_probe).await;
+                        serve_peer(&node, conn, handshake, source.as_ref(), &on_session, &on_probe)
+                            .await;
                     });
                 }
                 Err(e) => warn!(error = %e, "could not accept a peer connection"),
@@ -125,6 +182,7 @@ pub async fn listen<S, F, P>(
 async fn serve_peer<S, F, P>(
     node: &Arc<Node>,
     stream: Conn,
+    handshake: Option<HandshakeSlot>,
     source: &S,
     on_session: &F,
     on_probe: &P,
@@ -147,10 +205,9 @@ async fn serve_peer<S, F, P>(
         });
     }
     let mut nearby_id = None;
-    let mut nearby_fresh = false;
     let addr = stream.peer_addr();
     let relayed = stream.is_relayed();
-    let (session, pairing_id) = match Session::accept_with_membership(
+    let accepted = Session::accept_with_membership(
         stream,
         &candidates,
         pending.as_ref(),
@@ -162,21 +219,18 @@ async fn serve_peer<S, F, P>(
             {
                 return None;
             }
-            let reservation = node.pairing.nearby_candidate()?;
-            nearby_id = Some(reservation.candidate.token.pairing_id.clone());
-            nearby_fresh = reservation.fresh;
-            Some(reservation.candidate)
+            let candidate = node.pairing.nearby_candidate()?;
+            nearby_id = Some(candidate.token.pairing_id.clone());
+            Some(candidate)
         },
         || node.peers().metadata_psks(),
     )
-    .await
-    {
+    .await;
+    drop(handshake);
+    let (session, pairing_id) = match accepted {
         Ok(accepted) => accepted,
         Err(e) => {
-            // An invitation the user is showing stays open for the next try.
-            if let Some(id) = nearby_id.as_ref().filter(|_| nearby_fresh) {
-                node.pairing.cancel_reservation(id);
-            }
+            // The invitation the user is showing stays open for the next try.
             if relayed && pending.is_some() {
                 node.relay.note_invitation_failure();
             }
@@ -240,10 +294,22 @@ async fn serve_peer<S, F, P>(
         );
     }
     if membership_only {
-        if let SyncMessage::Group { snapshot, .. } = first {
+        if let SyncMessage::Group {
+            snapshot,
+            endorsements,
+            ..
+        } = first
+        {
             match tokio::time::timeout(
                 SESSION_TIMEOUT,
-                node.respond_group(&mut channel, source, &pairing_id, snapshot, false),
+                node.respond_group(
+                    &mut channel,
+                    source,
+                    &pairing_id,
+                    snapshot,
+                    endorsements,
+                    false,
+                ),
             )
             .await
             {
@@ -329,6 +395,7 @@ async fn serve_peer<S, F, P>(
                         peer_device_name,
                         peer_profile: None,
                         peer_listen_addr: None,
+                        peer_relay: None,
                         cursor: crate::sync::SyncCursor::default(),
                         applied_floor: None,
                     },
@@ -338,10 +405,22 @@ async fn serve_peer<S, F, P>(
         }
         return;
     }
-    if let SyncMessage::Group { snapshot, .. } = first {
+    if let SyncMessage::Group {
+        snapshot,
+        endorsements,
+        ..
+    } = first
+    {
         let exchanged = tokio::time::timeout(
             SESSION_TIMEOUT,
-            node.respond_group(&mut channel, source, &pairing_id, snapshot, false),
+            node.respond_group(
+                &mut channel,
+                source,
+                &pairing_id,
+                snapshot,
+                endorsements,
+                false,
+            ),
         )
         .await;
         match exchanged {
@@ -396,6 +475,7 @@ async fn serve_peer<S, F, P>(
     let guarded_source = super::ActiveSyncSource {
         source,
         state: Arc::clone(&active.state),
+        relay: node.relay().shared_address(),
     };
     let observation = node.sync_activity.begin(&pairing_id);
     let activity = Arc::clone(&node.sync_activity);
@@ -438,6 +518,7 @@ async fn serve_peer<S, F, P>(
                 .commit_active_sync(&active, || {
                     node.record_cursor(&pairing_id, &outcome);
                     node.record_authenticated_profile(&pairing_id, outcome.peer_profile.as_ref());
+                    node.relay().note_peer_relay(outcome.peer_relay.as_ref());
                     if let Some(peer) = node.peers().get(&pairing_id) {
                         node.touch_peer(
                             &peer,
@@ -891,5 +972,18 @@ mod tests {
             sessions.is_empty(),
             "completed JoinSet tasks must be joinable so they do not leak"
         );
+    }
+
+    #[test]
+    fn one_address_holds_a_bounded_number_of_handshakes() {
+        let slots = HandshakeSlots::default();
+        let host: IpAddr = "192.0.2.7".parse().unwrap();
+        let held: Vec<_> = (0..MAX_HANDSHAKES_PER_ADDRESS)
+            .map(|_| slots.reserve(host).unwrap())
+            .collect();
+        assert!(slots.reserve(host).is_none());
+        assert!(slots.reserve("192.0.2.8".parse().unwrap()).is_some());
+        drop(held);
+        assert!(slots.reserve(host).is_some());
     }
 }

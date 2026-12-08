@@ -20,7 +20,7 @@ use copypaste_sync_model::SyncSource;
 mod support;
 use support::{clipping, fill, keyring, T0};
 
-/// `ConfigData::history_limit` defaults to 10 000; these bracket it.
+/// Around the 10 000 items earlier builds capped history at.
 const HISTORIES: [usize; 3] = [500, 2_000, 8_000];
 /// A first pairing moves a whole history; a later round moves a handful.
 const SESSIONS: [usize; 2] = [10, 200];
@@ -39,6 +39,7 @@ fn incoming(n: usize) -> Vec<SyncItem> {
         .map(|i| {
             let content = clipping(ROW_BYTES, seed());
             SyncItem {
+                representations: Vec::new(),
                 item_id: format!("peer-{:016x}", seed()),
                 content_hash: content_hash(&content),
                 content,

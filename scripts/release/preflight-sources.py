@@ -36,7 +36,8 @@ def require_secrets(environment, *, build, publish):
     required = []
     if build:
         required += ["ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD", "ANDROID_KEY_ALIAS",
-                     "ANDROID_KEY_PASSWORD", "TAURI_SIGNING_PRIVATE_KEY"]
+                     "ANDROID_KEY_PASSWORD", "TAURI_SIGNING_PRIVATE_KEY",
+                     "KEYCHAIN_TRUST_SIGNING_KEY"]
         if signing == "local":
             required += PFX_SIGNING
     if publish:

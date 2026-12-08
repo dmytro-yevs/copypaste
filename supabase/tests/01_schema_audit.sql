@@ -340,4 +340,24 @@ begin
 end
 $$;
 
+do $$
+declare
+    scheduled boolean;
+begin
+    -- Without a schedule nothing calls the function and rows stay forever.
+    if to_regclass('cron.job') is null then
+        raise exception 'pg_cron is not installed: retention never runs. Enable pg_cron and re-run 20261206130000_require_retention_schedule.sql';
+    end if;
+    execute $q$
+        select exists (
+            select 1 from cron.job
+             where active and command ilike '%private.enforce_retention()%'
+        )
+    $q$ into scheduled;
+    if not scheduled then
+        raise exception 'no active pg_cron job runs private.enforce_retention(): rows are never evicted';
+    end if;
+end
+$$;
+
 \echo '01_schema_audit: ok'

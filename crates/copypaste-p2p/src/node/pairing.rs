@@ -42,14 +42,6 @@ pub struct PairingPeer {
     pub replaces_pairing: bool,
 }
 
-/// The ceremony slot an unsolicited nearby request takes.
-pub(super) struct NearbyReservation {
-    pub(super) candidate: PairingCandidate,
-    /// False when the request answered the invitation already on screen;
-    /// only a slot the request opened is released when it fails.
-    pub(super) fresh: bool,
-}
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PairingStatus {
     pub pairing_id: Option<String>,
@@ -146,7 +138,11 @@ impl PairingManager {
         }
     }
 
-    pub(super) fn nearby_candidate(&self) -> Option<NearbyReservation> {
+    /// Only an invitation on screen answers a nearby request: its user is
+    /// pairing, and its pane follows whichever ceremony takes it. Without
+    /// one, any host on the network could raise a pairing prompt and hold
+    /// the single ceremony slot.
+    pub(super) fn nearby_candidate(&self) -> Option<PairingCandidate> {
         let mut next = self
             .next_nearby_request
             .lock()
@@ -155,17 +151,9 @@ impl PairingManager {
         if next.is_some_and(|deadline| now < deadline) {
             return None;
         }
-        // An invitation on screen means its user is ready to pair, and its
-        // pane follows whichever ceremony takes it: a nearby request answers
-        // that invitation instead of being refused as busy.
-        let shown = self.invitation_candidate();
-        let fresh = shown.is_none();
-        if fresh {
-            self.create_invite(None).ok()?;
-        }
+        let candidate = self.invitation_candidate()?;
         *next = Some(now + Duration::from_secs(5));
-        let candidate = shown.or_else(|| self.invitation_candidate())?;
-        Some(NearbyReservation { candidate, fresh })
+        Some(candidate)
     }
 
     pub(super) fn changes(&self) -> watch::Receiver<()> {
@@ -418,21 +406,6 @@ impl PairingManager {
             active.expires_at,
             self.now(),
         ))
-    }
-
-    pub(super) fn cancel_reservation(&self, pairing_id: &str) {
-        let mut state = self.lock();
-        if let PairingState::Invited(invite) = &*state {
-            if invite.status.pairing_id.as_deref() == Some(pairing_id) {
-                let _ = invite.control.send(LocalDecision::Cancel);
-                *state = PairingState::Terminal(PairingStatus {
-                    phase: PairingPhase::Cancelled,
-                    ..invite.status.clone()
-                });
-                drop(state);
-                self.changed();
-            }
-        }
     }
 
     pub(super) fn cancel(&self) -> PairingStatus {

@@ -54,6 +54,14 @@ class _FakeGateway implements AndroidQuickAccessGateway {
         ? enabled
         : current.option(AndroidPanelOption.autoReturn),
   );
+
+  final shareTargetRequests = <bool>[];
+
+  @override
+  Future<AndroidQuickAccessState> setShareTarget(bool enabled) async {
+    shareTargetRequests.add(enabled);
+    return current = _state(shareTargetEnabled: enabled);
+  }
 }
 
 AndroidQuickAccessState _state({
@@ -62,6 +70,7 @@ AndroidQuickAccessState _state({
   bool tileRequestSupported = true,
   bool autoReturn = true,
   bool shortcutPinSupported = false,
+  bool shareTargetEnabled = true,
 }) => AndroidQuickAccessState(
   keyboardEnabled: keyboardEnabled,
   keyboardSelected: keyboardSelected,
@@ -71,6 +80,7 @@ AndroidQuickAccessState _state({
   widgetCount: 1,
   shortcutPinSupported: shortcutPinSupported,
   panelOptions: {AndroidPanelOption.autoReturn: autoReturn},
+  shareTargetEnabled: shareTargetEnabled,
 );
 
 void main() {
@@ -160,6 +170,24 @@ void main() {
     await tester.tap(send);
     await tester.pumpAndSettle();
     expect(gateway.shortcutRequests, [AndroidLauncherShortcut.sendClipboard]);
+  });
+
+  testWidgets('the share menu entry shows and changes the native state', (
+    tester,
+  ) async {
+    final gateway = _FakeGateway(_state(shareTargetEnabled: false));
+    await pump(tester, gateway);
+
+    final toggle = find.byKey(
+      const ValueKey<String>('quick-access-share-target'),
+    );
+    await tester.ensureVisible(toggle);
+    expect(tester.widget<Switch>(toggle).value, isFalse);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+
+    expect(gateway.shareTargetRequests, [true]);
+    expect(tester.widget<Switch>(toggle).value, isTrue);
   });
 
   testWidgets('a denied tile prompt is not offered again', (tester) async {

@@ -63,6 +63,7 @@ bool historySummaryEquals(HistoryClip a, HistoryClip b) {
       a.colorRgba == b.colorRgba &&
       a.tooLargeToSync == b.tooLargeToSync &&
       a.annotations == b.annotations &&
+      listEquals(a.formats, b.formats) &&
       ((af == null && bf == null) ||
           (af != null &&
               bf != null &&

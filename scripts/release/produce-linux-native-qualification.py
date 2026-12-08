@@ -19,6 +19,7 @@ from typing import Optional
 
 
 RELEASE = runpy.run_path(str(Path(__file__).with_name("linux_release_contract.py")))
+UI_TEXT = runpy.run_path(str(Path(__file__).with_name("ui_text.py")))["text"]
 ARCHITECTURES = RELEASE["ARCHITECTURES"]
 DESKTOPS = RELEASE["DESKTOPS"]
 SESSIONS = RELEASE["SESSIONS"]
@@ -111,9 +112,10 @@ def verify_camera_sequence(records: list[dict], runtime_format: str) -> None:
         ("camera_qr_scan_observed", {"gui_pid", "pairing_state_name_sha256", "gstreamer_mapping_sha256", "camera_plugin_sha256", "gstreamer_library_sha256", "v4l2_plugin_sha256", "dependency"}),
         ("v4l2_qr_feed_stopped", {"device"}),
     )
+    awaiting = UI_TEXT("pairingStateAwaitingConfirmation")
     expected_hashes = (
-        ("Scan QR", "Scan QR code"), None,
-        ("Start scanner", "Confirm on both devices"), "Confirm on both devices", None,
+        (UI_TEXT("devicesScanQr"), UI_TEXT("pairingScanQrCode")), None,
+        (UI_TEXT("pairingStartScanner"), awaiting), awaiting, None,
     )
     if len(records) != len(required):
         raise ValueError("camera QR qualification has incomplete media evidence")

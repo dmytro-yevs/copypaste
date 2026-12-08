@@ -27,17 +27,6 @@ enum MacosBundleUpdateError: Error, Equatable {
     case .failed: return "update_failed"
     }
   }
-
-  var reason: String {
-    switch self {
-    case .translocated:
-      return "Move CopyPaste to the Applications folder and open it from there to update."
-    case .unwritable:
-      return "CopyPaste cannot replace itself in its current folder. Use the release page to update."
-    default:
-      return "CopyPaste could not install the update."
-    }
-  }
 }
 
 /// Replaces a non-Homebrew bundle with the app from a release disk image whose
@@ -46,6 +35,7 @@ struct MacosBundleUpdater {
   private static let imageApplicationName = "CopyPaste.app"
   private static let hdiutil = URL(fileURLWithPath: "/usr/bin/hdiutil")
   private static let ditto = URL(fileURLWithPath: "/usr/bin/ditto")
+  private static let bash = URL(fileURLWithPath: "/bin/bash")
 
   static var architecture: String {
     #if arch(arm64)
@@ -133,6 +123,20 @@ struct MacosBundleUpdater {
         arguments: [candidate.path, staged.path],
         timeout: 300
       ) else { throw MacosBundleUpdateError.failed }
+    }
+
+    // A self-signed install accepts only bundles signed with this Mac's local
+    // identity, so the staged copy is re-signed as the installers do it, by
+    // the script the verified image ships.
+    if !identity.adhoc {
+      let selfsign = staged.appendingPathComponent("Contents/Resources/selfsign.sh")
+      guard Self.isRegularFile(selfsign),
+            MacosAppUpdateChannel.run(
+              Self.bash,
+              arguments: [selfsign.path, staged.path],
+              timeout: 300
+            )
+      else { throw MacosBundleUpdateError.signatureInvalid }
     }
 
     // Validate the private staged copy, which is exactly what gets installed.

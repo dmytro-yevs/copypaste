@@ -76,6 +76,8 @@ pub struct ClipProvenance {
 #[derive(Debug, Clone)]
 pub struct ClipAnnotationState {
     pub expires_at_ms: Option<i64>,
+    /// Hidden by the user or a content rule from modules that read history.
+    pub hidden_from_integrations: bool,
     pub rule_secret: bool,
     pub provenance: Option<ClipProvenance>,
     pub rule_tag_ids: Vec<String>,
@@ -87,6 +89,7 @@ impl From<copypaste_ipc::ItemAnnotations> for ClipAnnotationState {
         use copypaste_ipc::payload::ProvenanceKind;
         Self {
             expires_at_ms: value.expires_at,
+            hidden_from_integrations: value.hidden_from_integrations,
             rule_secret: value.rule_secret,
             provenance: value.provenance.map(|provenance| ClipProvenance {
                 kind: match provenance.kind {
@@ -155,6 +158,29 @@ pub async fn clip_annotations(ids: Vec<String>) -> Result<Vec<ClipAnnotationEntr
             annotations: entry.annotations.into(),
         })
         .collect())
+}
+
+/// Hides a clip from modules that read history, or shows it to them again,
+/// and answers its annotations after the change.
+pub async fn set_clip_hidden_from_integrations(
+    id: String,
+    hidden: bool,
+) -> Result<ClipAnnotationState, RuntimeError> {
+    empty_response(clip_op(ClipOp::SetHiddenFromIntegrations {
+        ids: vec![id.clone()],
+        hidden,
+    }))
+    .await?;
+    let entries = expect_data!(
+        clip_op(ClipOp::Annotations { ids: vec![id] }),
+        ResponseData::ClipAnnotations
+    );
+    Ok(entries
+        .into_iter()
+        .next()
+        .map(|entry| entry.annotations)
+        .unwrap_or_default()
+        .into())
 }
 
 /// One clip as a History row: a bounded preview, never the full body.
@@ -237,6 +263,24 @@ pub struct Clip {
     pub file_details: Option<ClipFileDetails>,
     pub image_details: Option<ClipImageDetails>,
     pub annotations: Option<ClipAnnotationState>,
+    /// Content types of the other forms the clip keeps, in offer order.
+    pub formats: Vec<String>,
+    /// The formatted form as styled text, on a full clip only.
+    pub rich_preview: Option<Vec<ClipRichRun>>,
+}
+
+/// Text in one style; a link keeps its text and never its target.
+#[derive(Debug, Clone)]
+pub struct ClipRichRun {
+    pub text: String,
+    pub bold: bool,
+    pub italic: bool,
+    pub underline: bool,
+    pub strike: bool,
+    pub code: bool,
+    pub link: bool,
+    /// Level 1 to 6 on a heading line, 0 elsewhere.
+    pub heading: u8,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -429,6 +473,21 @@ pub(crate) fn clip(item: copypaste_ipc::Item) -> Clip {
             size_bytes: details.size_bytes,
         }),
         annotations: item.annotations.map(ClipAnnotationState::from),
+        formats: item.formats,
+        rich_preview: item.rich_preview.map(|runs| {
+            runs.into_iter()
+                .map(|run| ClipRichRun {
+                    text: run.text,
+                    bold: run.style.bold,
+                    italic: run.style.italic,
+                    underline: run.style.underline,
+                    strike: run.style.strike,
+                    code: run.style.code,
+                    link: run.style.link,
+                    heading: run.style.heading,
+                })
+                .collect()
+        }),
     }
 }
 

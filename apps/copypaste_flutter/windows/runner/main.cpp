@@ -11,8 +11,6 @@
 
 namespace {
 
-constexpr char kLegacyPairingUriPrefix[] = "copypaste://pair/v1?";
-constexpr char kPairingUriPrefix[] = "copypaste://pair/v2?";
 // Written into the startup registration by StartupChannel.
 constexpr char kAutostartArgument[] = "--autostart";
 
@@ -59,8 +57,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   const auto pairing_argument = std::find_if(
       command_line_arguments.begin(), command_line_arguments.end(),
       [](const std::string& argument) {
-        return argument.rfind(kPairingUriPrefix, 0) == 0 ||
-               argument.rfind(kLegacyPairingUriPrefix, 0) == 0;
+        return ApplicationInstance::IsAppLink(argument);
       });
   if (pairing_argument != command_line_arguments.end()) {
     pending_pairing_uri = *pairing_argument;
@@ -80,7 +77,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                 kAutostartArgument) != command_line_arguments.end();
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
-  FlutterWindow window(project, false, "", "", pending_pairing_uri, false);
+  FlutterWindow window(project, pending_pairing_uri, false);
   if (autostart) window.DeferInitialShow();
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1100, 760);

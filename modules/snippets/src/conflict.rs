@@ -21,7 +21,6 @@ pub struct BodyVersion<'a> {
     pub revision: &'a str,
     pub ancestors: &'a [String],
     pub text: &'a str,
-    pub rich_html: Option<&'a str>,
 }
 
 pub fn concurrent(a: &BodyVersion<'_>, b: &BodyVersion<'_>) -> bool {
@@ -30,7 +29,7 @@ pub fn concurrent(a: &BodyVersion<'_>, b: &BodyVersion<'_>) -> bool {
         && b.revision != PURGED_REVISION
         && !a.ancestors.iter().any(|revision| revision == b.revision)
         && !b.ancestors.iter().any(|revision| revision == a.revision)
-        && (a.text != b.text || a.rich_html != b.rich_html)
+        && a.text != b.text
 }
 
 /// A fresh 128-bit revision, lowercase hex.
@@ -114,7 +113,6 @@ mod tests {
             revision,
             ancestors,
             text,
-            rich_html: None,
         }
     }
 

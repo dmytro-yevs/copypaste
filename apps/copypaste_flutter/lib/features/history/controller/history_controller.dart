@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../platform/security/device_authenticator.dart';
+import '../../../platform/security/screenshot_protection.dart';
 import '../../../platform/share/platform_share_gateway.dart';
 import '../../transfers/file_operations_controller.dart';
 import '../models/history_models.dart';
@@ -17,6 +18,7 @@ import 'history_errors.dart';
 import 'history_group_counts_controller.dart';
 import 'history_media_cache.dart';
 import 'history_mutation_controller.dart';
+import 'history_pending_deletes.dart';
 import 'history_module_actions.dart';
 import 'history_ocr_controller.dart';
 import 'history_pinned_order_controller.dart';
@@ -30,6 +32,7 @@ import 'history_tags_controller.dart';
 import 'history_transfer_controller.dart';
 import 'history_window_controller.dart';
 import 'secret_access.dart';
+import 'secret_capture_protection.dart';
 import '../../../shared/ignored_failure.dart';
 
 /// Composes the History owners, notifies their shared listeners, and owns the
@@ -52,6 +55,7 @@ class HistoryController extends ChangeNotifier {
     RecentSearchesStore? recentSearches,
     ValueListenable<bool>? confirmSingleDelete,
     DeviceAuthenticator? authenticator,
+    TemporaryScreenshotProtection? captureProtection,
   }) : _confirmSingleDelete = confirmSingleDelete,
        _authenticator = authenticator,
        searchSuggestions = HistorySearchSuggestionsController(
@@ -91,6 +95,9 @@ class HistoryController extends ChangeNotifier {
     spoilers.addListener(notifyListeners);
     ocr?.addListener(notifyListeners);
     moduleActions?.addListener(notifyListeners);
+    if (captureProtection != null) {
+      _secretCapture = SecretCaptureProtection(spoilers, captureProtection);
+    }
   }
 
   final HistoryRepository _repository;
@@ -121,6 +128,13 @@ class HistoryController extends ChangeNotifier {
     errors: errors,
     spoilers: spoilers,
     media: media,
+  );
+
+  /// Deletes the view can still undo.
+  late final HistoryPendingDeletes deletions = HistoryPendingDeletes(
+    _scope,
+    this,
+    errors: errors,
   );
   late final HistoryPinnedOrderController pinnedOrder =
       HistoryPinnedOrderController(
@@ -182,6 +196,7 @@ class HistoryController extends ChangeNotifier {
   );
 
   final DeviceAuthenticator? _authenticator;
+  SecretCaptureProtection? _secretCapture;
 
   /// Asks the device owner before a masked clip is revealed or handed out.
   late final secrets = HistorySecretGate(
@@ -235,6 +250,7 @@ class HistoryController extends ChangeNotifier {
   /// selection identity.
   void suspend() {
     if (_scope.disposed || _scope.suspended) return;
+    unawaited(deletions.flush());
     _scope.suspended = true;
     unawaited(spoilers.setRevealed(null, false));
     bulk.suspend();
@@ -332,6 +348,7 @@ class HistoryController extends ChangeNotifier {
 
   @override
   void dispose() {
+    unawaited(deletions.flush());
     _scope.disposed = true;
     transfers.dispose();
     media.dispose();
@@ -339,6 +356,7 @@ class HistoryController extends ChangeNotifier {
     tags.removeListener(notifyListeners);
     tags.dispose();
     _organizationChanges.dispose();
+    _secretCapture?.dispose();
     spoilers.dispose();
     ocr?.removeListener(notifyListeners);
     ocr?.dispose();

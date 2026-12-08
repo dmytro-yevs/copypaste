@@ -542,31 +542,55 @@ internal class PanelController(
     }
 
     private fun insertImage(item: PanelItem) {
-        if (!field.accepts(IMAGE_PNG) || Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
+        val original = ORIGINAL_IMAGE_TYPES[item.contentType]?.takeIf { field.accepts(item.contentType) }
+        if ((original == null && !field.accepts(IMAGE_PNG)) || Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
             showNotice(R.string.ime_image_not_accepted, R.string.ime_action_copy) { copy(item, paste = false) }
             return
         }
         withSecret(item) {
-            worker.request("image_preview", JSONObject().put("id", item.id).put("max_edge", IMAGE_COMMIT_EDGE)) { reply ->
-                val encoded = (reply as? RuntimeReply.Ok)?.objectData()?.optString("png_base64").orEmpty()
-                val uri = runCatching { stageImage(Base64.decode(encoded, Base64.DEFAULT)) }.getOrNull()
-                if (encoded.isEmpty() || uri == null) {
-                    onInserted(InsertOutcome.REJECTED, item)
-                } else {
-                    onInserted(insert.insertContent(uri, IMAGE_PNG, kindLabel(context, item), field), item)
-                }
+            if (original != null) insertOriginalImage(item, original) else insertImagePreview(item)
+        }
+    }
+
+    /** GIF and WebP go in as copied, so an animation keeps playing; the preview covers a failure. */
+    private fun insertOriginalImage(item: PanelItem, extension: String) {
+        val file = stagedImageFile(extension)
+        worker.request("save_file", JSONObject().put("id", item.id).put("dest_path", file.path)) { reply ->
+            val uri = file.takeIf { reply is RuntimeReply.Ok && it.length() > 0 }
+                ?.let { runCatching { stagedUri(it) }.getOrNull() }
+            when {
+                uri != null -> onInserted(insert.insertContent(uri, item.contentType, kindLabel(context, item), field), item)
+                field.accepts(IMAGE_PNG) -> insertImagePreview(item)
+                else -> onInserted(InsertOutcome.REJECTED, item)
             }
         }
     }
 
-    /** Stages committed image bytes like other clipboard payloads, so the cache cleanup owns them. */
-    private fun stageImage(bytes: ByteArray): android.net.Uri {
-        require(bytes.isNotEmpty())
-        val directory = File(context.cacheDir, "clipboard/${UUID.randomUUID()}").apply { mkdirs() }
-        val file = File(directory, "image.png").apply { writeBytes(bytes) }
-        AndroidClipboardCache.scheduleCleanup(context)
-        return FileProvider.getUriForFile(context, "${context.packageName}.clipboard", file)
+    private fun insertImagePreview(item: PanelItem) {
+        worker.request("image_preview", JSONObject().put("id", item.id).put("max_edge", IMAGE_COMMIT_EDGE)) { reply ->
+            val encoded = (reply as? RuntimeReply.Ok)?.objectData()?.optString("png_base64").orEmpty()
+            val uri = runCatching {
+                val bytes = Base64.decode(encoded, Base64.DEFAULT)
+                require(bytes.isNotEmpty())
+                stagedUri(stagedImageFile("png").apply { writeBytes(bytes) })
+            }.getOrNull()
+            if (uri == null) {
+                onInserted(InsertOutcome.REJECTED, item)
+            } else {
+                onInserted(insert.insertContent(uri, IMAGE_PNG, kindLabel(context, item), field), item)
+            }
+        }
     }
+
+    /** A new file among the staged clipboard payloads, so the cache cleanup owns it. */
+    private fun stagedImageFile(extension: String): File {
+        val directory = File(context.cacheDir, "clipboard/${UUID.randomUUID()}").apply { mkdirs() }
+        AndroidClipboardCache.scheduleCleanup(context)
+        return File(directory, "image.$extension")
+    }
+
+    private fun stagedUri(file: File): android.net.Uri =
+        FileProvider.getUriForFile(context, "${context.packageName}.clipboard", file)
 
     private fun onInserted(outcome: InsertOutcome, item: PanelItem) {
         if (outcome == InsertOutcome.UNSUPPORTED) {
@@ -734,6 +758,8 @@ internal class PanelController(
 
     companion object {
         const val IMAGE_PNG = "image/png"
+        /** Image types inserted as copied rather than as a PNG, by file extension. */
+        private val ORIGINAL_IMAGE_TYPES = mapOf("image/gif" to "gif", "image/webp" to "webp")
         private const val IMAGE_COMMIT_EDGE = 2_048
         private const val SEARCH_DEBOUNCE_MS = 150L
         private const val MIN_BODY_DP = 96

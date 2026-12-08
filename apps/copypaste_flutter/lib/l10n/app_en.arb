@@ -56,6 +56,10 @@
   "@commonClear": {
     "description": "Verb. Clears a field, a filter, or a list."
   },
+  "commonUndo": "Undo",
+  "@commonUndo": {
+    "description": "Action that reverses a change just made, such as a delete."
+  },
   "commonPin": "Pin",
   "@commonPin": {
     "description": "Verb. Keeps a clipboard item at the top of the history so it is never removed automatically."
@@ -67,6 +71,14 @@
   "commonChoose": "Choose",
   "@commonChoose": {
     "description": "Placeholder of an empty multi-choice field, whatever it lists (languages, content kinds, time windows)."
+  },
+  "commonListSeparator": ", ",
+  "@commonListSeparator": {
+    "description": "Placed between items of one list, such as tag names. Keep any spaces."
+  },
+  "commonDetailSeparator": " · ",
+  "@commonDetailSeparator": {
+    "description": "Placed between separate details on one line, such as a version and a size. Keep any spaces."
   },
   "settingsLanguageTitle": "Language",
   "@settingsLanguageTitle": {
@@ -179,6 +191,10 @@
   "settingsRuntimeEncryptedBackupFileType": "CopyPaste encrypted backup",
   "@settingsRuntimeEncryptedBackupFileType": {
     "description": "File type name shown in the system file dialogs when creating or restoring an encrypted history backup. CopyPaste is the product name."
+  },
+  "settingsPortableBackupFileType": "CopyPaste portable backup",
+  "@settingsPortableBackupFileType": {
+    "description": "File type name for a passphrase-protected backup any device can restore."
   },
   "settingsRuntimeNotificationImage": "Image",
   "@settingsRuntimeNotificationImage": {
@@ -309,6 +325,30 @@
   "updateInstallationBlocked": "Device protection (Play Protect, Auto Blocker) blocked this update. Allow it there, then check again.",
   "@updateInstallationBlocked": {
     "description": "Update error message on Android shown next to the Check again action when device protection refuses to install the update. Play Protect and Auto Blocker are product names."
+  },
+  "updateDeveloperUnverified": "Android blocked this update: developer not verified.",
+  "@updateDeveloperUnverified": {
+    "description": "Update error on Android when Android developer verification refuses the update because the developer is not verified. Shown with a Check again action and install help below."
+  },
+  "updateVerificationUnavailable": "Android couldn't verify this update. Try again online.",
+  "@updateVerificationUnavailable": {
+    "description": "Update error on Android when Android could not complete developer verification, usually without a network connection."
+  },
+  "updateUnverifiedAllowTitle": "Allow apps from unverified developers",
+  "@updateUnverifiedAllowTitle": {
+    "description": "Settings row title under a blocked Android update. Names the Android developer option that allows installing apps from unverified developers."
+  },
+  "updateUnverifiedAllowDescription": "In Developer options. Android waits 24 hours once.",
+  "@updateUnverifiedAllowDescription": {
+    "description": "Settings row description under updateUnverifiedAllowTitle: where the option is and Android's one-time 24-hour waiting period."
+  },
+  "updateInstallGuideAction": "Install guide",
+  "@updateInstallGuideAction": {
+    "description": "Button that opens the Android install guide web page."
+  },
+  "updateAdbInstallTitle": "Install from a computer",
+  "@updateAdbInstallTitle": {
+    "description": "Settings row title under a blocked Android update; its description is the adb command that installs the release from a computer."
   },
   "updateInstallationConflict": "The update conflicts with the installed app.",
   "@updateInstallationConflict": {
@@ -458,9 +498,9 @@
   "@quickPasteClearHistoryTitle": {
     "description": "Title of the Quick Paste confirmation dialog that deletes all unpinned clipboard items."
   },
-  "quickPasteClearHistoryMessage": "Pinned clips will stay in your history.",
+  "quickPasteClearHistoryMessage": "Pinned clips stay. Also cleared on your paired devices.",
   "@quickPasteClearHistoryMessage": {
-    "description": "Body of the Quick Paste dialog that confirms clearing the clipboard history."
+    "description": "Message of the Clear history confirmation: pinned clips are kept, and the paired devices clear their copies through sync."
   },
   "quickPasteClearHistoryFailed": "Couldn't delete history.",
   "@quickPasteClearHistoryFailed": {
@@ -823,6 +863,10 @@
   "@platformCaptureNotificationBody": {
     "description": "Operating system notification body shown after a new clipboard item is saved, when no preview is available. CopyPaste is the product name."
   },
+  "captureTooLargeTitle": "Copy not saved: too large",
+  "@captureTooLargeTitle": {
+    "description": "Notice shown when a copy was not saved because it exceeds the size limit."
+  },
   "platformPairingNotificationTitle": "Pairing request",
   "@platformPairingNotificationTitle": {
     "description": "Operating system notification title: another device asks to connect to this one."
@@ -857,6 +901,34 @@
   "@platformFilesOnlyRegular": {
     "description": "Error when the user tries to add a folder or another non-file item to the clipboard history."
   },
+  "platformFilePickerBusy": "The file picker is already open.",
+  "@platformFilePickerBusy": {
+    "description": "Error shown when the user opens the system file picker while it is already open."
+  },
+  "platformFilePickerClosed": "The file picker was closed.",
+  "@platformFilePickerClosed": {
+    "description": "Error shown when the system file picker closed before the user chose a file."
+  },
+  "platformFolderSelectionFailed": "Couldn't select a folder.",
+  "@platformFolderSelectionFailed": {
+    "description": "Error shown when the system folder picker cannot be opened."
+  },
+  "platformFolderUnavailable": "Couldn't use the selected folder.",
+  "@platformFolderUnavailable": {
+    "description": "Error shown when the app cannot keep access to the folder the user chose."
+  },
+  "platformFileOverSizeLimit": "The file is over the size limit set in Settings.",
+  "@platformFileOverSizeLimit": {
+    "description": "Error shown when a chosen file is larger than the maximum file size set in Settings."
+  },
+  "platformFileReadFailed": "Couldn't read the file. Check file access and free space.",
+  "@platformFileReadFailed": {
+    "description": "Error shown when a chosen file cannot be copied into the app."
+  },
+  "platformSelectedFilesUnreadable": "Couldn't read the selected files.",
+  "@platformSelectedFilesUnreadable": {
+    "description": "Error shown when the details of the files the user chose cannot be read."
+  },
   "platformModulesUnavailable": "Modules are unavailable on this device.",
   "@platformModulesUnavailable": {
     "description": "Error when optional modules are not supported on this processor architecture."
@@ -868,6 +940,22 @@
   "platformSmsAccessVerifyFailed": "Couldn't verify SMS access.",
   "@platformSmsAccessVerifyFailed": {
     "description": "Android error when the SMS access state reported by the system is invalid."
+  },
+  "platformSmsAppMissing": "Install CopyPaste SMS first.",
+  "@platformSmsAppMissing": {
+    "description": "Error shown when SMS access is set up before the companion app is installed. CopyPaste SMS is an app name."
+  },
+  "platformSmsShizukuUnavailable": "Start Shizuku, or use the ADB setup commands.",
+  "@platformSmsShizukuUnavailable": {
+    "description": "Error shown when SMS access needs Shizuku but it is not running. Shizuku and ADB are tool names."
+  },
+  "platformSmsAccessDenied": "SMS access wasn't granted. Check permissions or use ADB setup.",
+  "@platformSmsAccessDenied": {
+    "description": "Error shown when Android did not grant SMS access to the companion app. ADB is a tool name."
+  },
+  "platformSmsAppDownloadFailed": "Couldn't open the CopyPaste SMS download.",
+  "@platformSmsAppDownloadFailed": {
+    "description": "Error shown when the download page of the companion app cannot be opened. CopyPaste SMS is an app name."
   },
   "platformUpdatesUnavailableHere": "App updates are unavailable here.",
   "@platformUpdatesUnavailableHere": {
@@ -892,6 +980,34 @@
   "platformUpdateMacosUnsupported": "This macOS installation can't update automatically.",
   "@platformUpdateMacosUnsupported": {
     "description": "Update message when the macOS installation type does not support automatic updates."
+  },
+  "platformUpdateUnsignedInstallation": "Install a signed CopyPaste release to update it here.",
+  "@platformUpdateUnsignedInstallation": {
+    "description": "Shown when automatic updates are unavailable because the installed Windows build is not signed."
+  },
+  "platformUpdateAppImageNotWritable": "Install CopyPaste as a writable AppImage to update it here.",
+  "@platformUpdateAppImageNotWritable": {
+    "description": "Shown when automatic updates are unavailable because the Linux AppImage cannot be replaced. AppImage is a package format name."
+  },
+  "platformUpdateArchitectureUnsupported": "Automatic updates aren't available for this architecture.",
+  "@platformUpdateArchitectureUnsupported": {
+    "description": "Shown when the Linux build's processor architecture has no update packages."
+  },
+  "platformUpdatePackageSourceMissing": "This installation has no trusted package source.",
+  "@platformUpdatePackageSourceMissing": {
+    "description": "Shown when the Linux installation did not come from a trusted CopyPaste package, so it cannot update itself."
+  },
+  "platformUpdatePackageSourceInvalid": "This installation's package details are invalid.",
+  "@platformUpdatePackageSourceInvalid": {
+    "description": "Shown when the package details recorded for the Linux installation cannot be trusted."
+  },
+  "platformUpdatePackageKitUnavailable": "The PackageKit service is unavailable.",
+  "@platformUpdatePackageKitUnavailable": {
+    "description": "Shown when Linux updates need the PackageKit system service and it cannot be reached. PackageKit is a product name."
+  },
+  "platformUpdatePackageKitUnsupported": "PackageKit can't install local packages on this system.",
+  "@platformUpdatePackageKitUnsupported": {
+    "description": "Shown when the PackageKit service on Linux cannot install a downloaded package file. PackageKit is a product name."
   },
   "platformUpdateStartFailed": "Couldn't start the update.",
   "@platformUpdateStartFailed": {
@@ -1028,6 +1144,30 @@
   "settingsSectionTransforms": "Text transforms",
   "@settingsSectionTransforms": {
     "description": "Settings section name in navigation and as the section heading. Text conversions such as case changes or JSON formatting."
+  },
+  "settingsGroupApp": "App",
+  "@settingsGroupApp": {
+    "description": "Heading over the General, Appearance and Notifications sections in settings navigation. Noun: the application itself."
+  },
+  "settingsGroupCapture": "Capture",
+  "@settingsGroupCapture": {
+    "description": "Heading over the Clipboard, Privacy and Content rules sections in settings navigation. Noun: recording what is copied."
+  },
+  "settingsGroupPasting": "Pasting",
+  "@settingsGroupPasting": {
+    "description": "Heading over the Quick Paste, Shortcuts and Text transforms sections in settings navigation. Noun: putting clips into other apps."
+  },
+  "settingsGroupSyncAndData": "Sync and data",
+  "@settingsGroupSyncAndData": {
+    "description": "Heading over the Sync and Data sections in settings navigation."
+  },
+  "settingsGroupExtensions": "Extensions",
+  "@settingsGroupExtensions": {
+    "description": "Heading over the Modules section and the sections of installed modules in settings navigation. Noun."
+  },
+  "settingsGroupSupport": "Support",
+  "@settingsGroupSupport": {
+    "description": "Heading over the Diagnostics and About sections in settings navigation. Noun: help with the app."
   },
   "pasteQueueSettingsTitle": "Paste Queue",
   "@pasteQueueSettingsTitle": {
@@ -1744,6 +1884,10 @@
   "@settingsClipboardCaptureSearchDescription": {
     "description": "Search result description for the clipboard capture switch."
   },
+  "settingsPasteAccessSearchDescription": "Let CopyPaste save copies from other apps.",
+  "@settingsPasteAccessSearchDescription": {
+    "description": "Search result description on macOS for the row that shows whether macOS lets CopyPaste read what other apps copy."
+  },
   "settingsCaptureStateUnavailable": "State unavailable",
   "@settingsCaptureStateUnavailable": {
     "description": "Clipboard capture row description when the capture state is unknown."
@@ -1756,6 +1900,18 @@
   "@settingsCaptureStoppedMessage": {
     "description": "Alert message when clipboard capture is enabled but not running. CopyPaste is the product name."
   },
+  "settingsLinuxClipboardAccessTitle": "Clipboard access",
+  "@settingsLinuxClipboardAccessTitle": {
+    "description": "Title of the Linux row in Clipboard settings that shows whether the clipboard service can read the system clipboard."
+  },
+  "settingsLinuxClipboardAccessReady": "Ready.",
+  "@settingsLinuxClipboardAccessReady": {
+    "description": "Status under the Linux Clipboard access row in Settings when capture reads the clipboard."
+  },
+  "settingsCaptureCheckAgain": "Check again",
+  "@settingsCaptureCheckAgain": {
+    "description": "Button on the Linux Clipboard access row in Settings that reads the capture status again."
+  },
   "settingsRetentionTitle": "Retention",
   "@settingsRetentionTitle": {
     "description": "Settings row title for how long clipboard history is kept. Noun."
@@ -1767,6 +1923,56 @@
   "settingsRetentionForever": "Keep forever",
   "@settingsRetentionForever": {
     "description": "Retention option that never removes history automatically."
+  },
+  "settingsRetentionForeverQuotaHint": "Unpinned clips are removed only past {quota}.",
+  "@settingsRetentionForeverQuotaHint": {
+    "description": "Retention row description while history is kept forever, naming the storage quota that still removes the oldest unpinned clips. quota is a size such as '10 GiB'.",
+    "placeholders": {
+      "quota": {
+        "type": "String",
+        "example": "10 GiB"
+      }
+    }
+  },
+  "settingsRetentionForeverLimitsHint": "Unpinned clips are removed only past {quota} or {items}.",
+  "@settingsRetentionForeverLimitsHint": {
+    "description": "Retention row description while history is kept forever and an item limit is set. quota is a size such as '10 GiB'; items is a clip count such as '10,000 clips'.",
+    "placeholders": {
+      "quota": {
+        "type": "String",
+        "example": "10 GiB"
+      },
+      "items": {
+        "type": "String",
+        "example": "10,000 clips"
+      }
+    }
+  },
+  "settingsHistoryLimitTitle": "Item limit",
+  "@settingsHistoryLimitTitle": {
+    "description": "Settings row title for the largest number of clips kept in history. Noun."
+  },
+  "settingsHistoryLimitDescription": "Maximum number of clips kept in history.",
+  "@settingsHistoryLimitDescription": {
+    "description": "Description of the item limit setting."
+  },
+  "settingsHistoryLimitKeywords": "items count clips maximum",
+  "@settingsHistoryLimitKeywords": {
+    "description": "Space-separated search keywords that find the item limit setting. Translate each word and keep the English words too."
+  },
+  "settingsHistoryLimitNone": "No limit",
+  "@settingsHistoryLimitNone": {
+    "description": "Item limit option that keeps every clip."
+  },
+  "settingsHistoryLimitItems": "{count, plural, =1{1 clip} other{{count} clips}}",
+  "@settingsHistoryLimitItems": {
+    "description": "Item limit option: keep at most this many clips.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
   },
   "settingsStorageQuotaTitle": "Storage quota",
   "@settingsStorageQuotaTitle": {
@@ -1912,9 +2118,233 @@
   "@settingsRestoreDialogMessage": {
     "description": "Message of the dialog confirming a backup restore."
   },
+  "settingsClearHistoryTitle": "Clear history",
+  "@settingsClearHistoryTitle": {
+    "description": "Settings > Data row that deletes every unpinned clip after a confirmation."
+  },
+  "settingsClearHistoryDescription": "Delete all unpinned clips.",
+  "@settingsClearHistoryDescription": {
+    "description": "Description of the Clear history row in Settings > Data."
+  },
   "settingsRestoreFailed": "Couldn't restore the backup.",
   "@settingsRestoreFailed": {
     "description": "Error shown in the restore dialog when restoring fails."
+  },
+  "settingsImportHistoryTitle": "Import history",
+  "@settingsImportHistoryTitle": {
+    "description": "Settings row title for importing clipboard history from another app or a file."
+  },
+  "settingsImportHistoryDescription": "Add clips from another clipboard app or an export.",
+  "@settingsImportHistoryDescription": {
+    "description": "Description of the import history row on desktop."
+  },
+  "settingsImportHistoryAndroidDescription": "Add clips from a CopyPaste text export.",
+  "@settingsImportHistoryAndroidDescription": {
+    "description": "Description of the import history row on Android, where only a CopyPaste text export can be imported."
+  },
+  "settingsImportAction": "Import",
+  "@settingsImportAction": {
+    "description": "Verb. Button that imports clipboard history."
+  },
+  "historyImportChooseFile": "Choose file…",
+  "@historyImportChooseFile": {
+    "description": "Button in the import dialog that opens a file picker for a clipboard history store or export file."
+  },
+  "historyImportNoSources": "No other clipboard apps found",
+  "@historyImportNoSources": {
+    "description": "Empty state of the import dialog when no other clipboard manager was found on this device."
+  },
+  "historyImportReading": "Reading clips…",
+  "@historyImportReading": {
+    "description": "Shown while the import dialog counts the clips in the chosen history."
+  },
+  "historyImportClipCount": "{count, plural, =1{1 clip} other{{count} clips}}",
+  "@historyImportClipCount": {
+    "description": "How many clips the chosen history holds, shown before importing.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyImportNothing": "No clips to import",
+  "@historyImportNothing": {
+    "description": "The chosen history holds no clips."
+  },
+  "historyImportProgress": "{processed} of {total}",
+  "@historyImportProgress": {
+    "description": "Progress of a running import: clips read so far out of all clips.",
+    "placeholders": {
+      "processed": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "total": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyImportFailed": "Couldn't import history",
+  "@historyImportFailed": {
+    "description": "Title shown when importing clipboard history failed."
+  },
+  "historyImportNotFound": "That clipboard history wasn't found.",
+  "@historyImportNotFound": {
+    "description": "The other app's clipboard history was not where it is usually kept."
+  },
+  "historyImportUnsupported": "CopyPaste can't import this file.",
+  "@historyImportUnsupported": {
+    "description": "The chosen file is not a clipboard history or export that can be imported."
+  },
+  "historyImportPermission": "Allow CopyPaste to read other apps' data, then retry.",
+  "@historyImportPermission": {
+    "description": "The system refused access to another app's data; the user has to allow it and try again."
+  },
+  "historyImportFileType": "Clipboard history",
+  "@historyImportFileType": {
+    "description": "File type name in the file picker for clipboard history stores and exports."
+  },
+  "settingsPortableBackupTitle": "Portable backup",
+  "@settingsPortableBackupTitle": {
+    "description": "Settings row title for a passphrase-protected backup any device can restore."
+  },
+  "settingsPortableBackupDescription": "Protected by a passphrase; restores on any device.",
+  "@settingsPortableBackupDescription": {
+    "description": "Description of the portable backup row."
+  },
+  "settingsPortableBackupKeywords": "portable passphrase move transfer new device restore schedule",
+  "@settingsPortableBackupKeywords": {
+    "description": "Space-separated search keywords that find the portable backup rows. Translate each word and keep the English words too."
+  },
+  "settingsPortableRestoreTitle": "Restore portable backup",
+  "@settingsPortableRestoreTitle": {
+    "description": "Settings row title for restoring a portable backup."
+  },
+  "settingsPortableRestoreDescription": "Add a portable backup's clips to this device.",
+  "@settingsPortableRestoreDescription": {
+    "description": "Description of the portable restore row. Nothing on the device is removed."
+  },
+  "settingsPortableBackupDialogTitle": "Set a backup passphrase",
+  "@settingsPortableBackupDialogTitle": {
+    "description": "Title of the dialog that asks for the passphrase a portable backup is sealed with."
+  },
+  "settingsPortableBackupDialogMessage": "You need it to restore. It can't be recovered.",
+  "@settingsPortableBackupDialogMessage": {
+    "description": "Body of the portable backup passphrase dialog."
+  },
+  "settingsPortableRestoreDialogTitle": "Enter the backup passphrase",
+  "@settingsPortableRestoreDialogTitle": {
+    "description": "Title of the dialog that asks for a portable backup's passphrase before restoring."
+  },
+  "settingsPassphraseField": "Passphrase",
+  "@settingsPassphraseField": {
+    "description": "Placeholder of a passphrase field."
+  },
+  "settingsPassphraseRepeatField": "Repeat passphrase",
+  "@settingsPassphraseRepeatField": {
+    "description": "Placeholder of the field that repeats a new passphrase."
+  },
+  "settingsPassphraseMismatch": "The passphrases don't match.",
+  "@settingsPassphraseMismatch": {
+    "description": "Hint under a repeated passphrase that differs."
+  },
+  "settingsPortableBackupFailed": "Couldn't create the portable backup.",
+  "@settingsPortableBackupFailed": {
+    "description": "Error when a portable backup fails."
+  },
+  "settingsPortableRestoreFailed": "Couldn't restore the portable backup.",
+  "@settingsPortableRestoreFailed": {
+    "description": "Error when a portable restore fails."
+  },
+  "settingsPortableWrongPassphrase": "The passphrase doesn't open this backup.",
+  "@settingsPortableWrongPassphrase": {
+    "description": "Error when the entered passphrase is not the backup's."
+  },
+  "settingsPortableDamaged": "The backup file is damaged.",
+  "@settingsPortableDamaged": {
+    "description": "Error when a portable backup file is damaged."
+  },
+  "settingsPortableNotBackup": "This isn't a portable CopyPaste backup.",
+  "@settingsPortableNotBackup": {
+    "description": "Error when the chosen file is not a portable backup."
+  },
+  "settingsPortableNewer": "Made by a newer CopyPaste. Update to restore it.",
+  "@settingsPortableNewer": {
+    "description": "Error when a portable backup comes from a newer app version."
+  },
+  "settingsPortableRestoreDone": "{count, plural, =0{Nothing new to add} =1{Added 1 item} other{Added {count} items}}",
+  "@settingsPortableRestoreDone": {
+    "description": "Toast after a portable restore: how many clips and organization records were added.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "settingsBackupScheduleTitle": "Scheduled backups",
+  "@settingsBackupScheduleTitle": {
+    "description": "Settings row title for automatic portable backups to a folder."
+  },
+  "settingsBackupScheduleDescription": "Portable backups to a folder you choose.",
+  "@settingsBackupScheduleDescription": {
+    "description": "Description of the scheduled backups row while they are off."
+  },
+  "settingsBackupScheduleLast": "Last backup: {date}",
+  "@settingsBackupScheduleLast": {
+    "description": "Scheduled backups row description with the time of the last copy.",
+    "placeholders": {
+      "date": {
+        "type": "String",
+        "example": "Dec 6, 2026"
+      }
+    }
+  },
+  "settingsBackupScheduleNoneYet": "No backup yet",
+  "@settingsBackupScheduleNoneYet": {
+    "description": "Scheduled backups row description before the first copy."
+  },
+  "settingsBackupScheduleFailed": "Last backup failed. Check the folder.",
+  "@settingsBackupScheduleFailed": {
+    "description": "Scheduled backups row description after a copy failed."
+  },
+  "settingsBackupIntervalOff": "Off",
+  "@settingsBackupIntervalOff": {
+    "description": "Scheduled backups option that turns them off."
+  },
+  "settingsBackupIntervalDaily": "Daily",
+  "@settingsBackupIntervalDaily": {
+    "description": "Scheduled backups option: once a day."
+  },
+  "settingsBackupIntervalWeekly": "Weekly",
+  "@settingsBackupIntervalWeekly": {
+    "description": "Scheduled backups option: once a week."
+  },
+  "settingsBackupFolderTitle": "Backup folder",
+  "@settingsBackupFolderTitle": {
+    "description": "Settings row title for the folder scheduled backups go to."
+  },
+  "settingsBackupKeepTitle": "Copies to keep",
+  "@settingsBackupKeepTitle": {
+    "description": "Settings row title for how many scheduled copies stay in the folder."
+  },
+  "settingsBackupKeepDescription": "Older scheduled copies are deleted.",
+  "@settingsBackupKeepDescription": {
+    "description": "Description of the copies-to-keep row."
+  },
+  "settingsBackupScheduleDialogTitle": "Turn on scheduled backups",
+  "@settingsBackupScheduleDialogTitle": {
+    "description": "Title of the dialog that sets the passphrase scheduled backups use."
+  },
+  "settingsBackupScheduleDialogMessage": "Copies use this passphrase. You need it to restore.",
+  "@settingsBackupScheduleDialogMessage": {
+    "description": "Body of the scheduled backups passphrase dialog."
+  },
+  "settingsBackupScheduleAction": "Turn on",
+  "@settingsBackupScheduleAction": {
+    "description": "Button that turns scheduled backups on."
   },
   "settingsSyncSwitchTitle": "Sync",
   "@settingsSyncSwitchTitle": {
@@ -1956,11 +2386,23 @@
   "@settingsLanVisibilityKeywords": {
     "description": "Space-separated search keywords that find the LAN visibility setting. Translate each word and keep the English words too."
   },
-  "settingsRelayTitle": "Relay server",
+  "settingsAwayTitle": "Away from home",
+  "@settingsAwayTitle": {
+    "description": "Heading of the Sync settings group that lists the ways to sync devices that are on different networks."
+  },
+  "settingsAwayDescription": "Ways to sync when devices are on different networks.",
+  "@settingsAwayDescription": {
+    "description": "Line under the 'Away from home' heading: the rows below are alternative ways to sync across networks."
+  },
+  "settingsAwayKeywords": "away internet remote network relay cloud router",
+  "@settingsAwayKeywords": {
+    "description": "Space-separated search keywords that find the 'Away from home' group. Translate each word and keep the English words too."
+  },
+  "settingsRelayTitle": "Your own relay",
   "@settingsRelayTitle": {
     "description": "Title of the setting that holds the sync relay server address."
   },
-  "settingsRelayDescription": "Sync across networks through your own relay. Empty means off.",
+  "settingsRelayDescription": "A small server you run. Paste its address or link.",
   "@settingsRelayDescription": {
     "description": "Explains the relay server setting: devices sync across networks through a self-hosted relay."
   },
@@ -1987,6 +2429,76 @@
   "settingsRelayUnreachable": "Can't reach the relay.",
   "@settingsRelayUnreachable": {
     "description": "Warning when the relay cannot be reached."
+  },
+  "settingsRelayTest": "Test",
+  "@settingsRelayTest": {
+    "description": "Button that opens a test connection to the relay address in the field."
+  },
+  "settingsRelayScan": "Scan QR code",
+  "@settingsRelayScan": {
+    "description": "Tooltip and accessible name of the button that scans a relay QR code with the camera."
+  },
+  "settingsRelayTesting": "Testing the relay…",
+  "@settingsRelayTesting": {
+    "description": "Shown while the test connection to the relay runs."
+  },
+  "settingsRelayWorks": "The relay works.",
+  "@settingsRelayWorks": {
+    "description": "Result of a successful test connection to the relay."
+  },
+  "settingsRelayInvalid": "Enter a wss:// address or a relay link.",
+  "@settingsRelayInvalid": {
+    "description": "Shown when the entered relay address is not a relay address or relay link. Keep 'wss://' as is."
+  },
+  "settingsRelayInsecure": "Use wss:// for a relay outside your network.",
+  "@settingsRelayInsecure": {
+    "description": "Shown when a ws:// address points outside the local network; the app requires an encrypted wss:// address there. Keep 'wss://' as is."
+  },
+  "settingsRelayScanInvalid": "That QR code isn't a relay link.",
+  "@settingsRelayScanInvalid": {
+    "description": "Shown when a scanned QR code is not a relay link."
+  },
+  "settingsRelayScanUnavailable": "The scanner can't open. Paste the address instead.",
+  "@settingsRelayScanUnavailable": {
+    "description": "Shown when the camera QR scanner cannot open."
+  },
+  "settingsRelayOfferTitle": "Your other device uses a relay",
+  "@settingsRelayOfferTitle": {
+    "description": "Title of a notice: a paired device already uses a relay and this device has none."
+  },
+  "settingsRelayLinkTitle": "Relay found",
+  "@settingsRelayLinkTitle": {
+    "description": "Title of a notice shown after the user opened or scanned a relay link."
+  },
+  "settingsRelayProposalMessage": "Use {host} for sync on this device?",
+  "@settingsRelayProposalMessage": {
+    "description": "Asks whether to use the relay at the given host on this device.",
+    "placeholders": {
+      "host": {
+        "type": "String",
+        "description": "The relay's host name or IP address."
+      }
+    }
+  },
+  "settingsRelayProposalUse": "Use relay",
+  "@settingsRelayProposalUse": {
+    "description": "Button that saves the proposed relay address on this device."
+  },
+  "settingsCloudModuleTitle": "Cloud module",
+  "@settingsCloudModuleTitle": {
+    "description": "Title of the row that points to the optional cloud sync module."
+  },
+  "settingsCloudModuleDescription": "Syncs via your Supabase, even when devices are offline.",
+  "@settingsCloudModuleDescription": {
+    "description": "Explains the cloud module: it syncs through the user's own Supabase project and works when devices are not online together."
+  },
+  "settingsCloudModuleKeywords": "cloud supabase module internet offline",
+  "@settingsCloudModuleKeywords": {
+    "description": "Space-separated search keywords that find the cloud module row. Translate each word and keep the English words too."
+  },
+  "settingsCloudModuleOpen": "Open modules",
+  "@settingsCloudModuleOpen": {
+    "description": "Button that opens the Modules settings, where the cloud module is installed and set up."
   },
   "settingsPortMappingTitle": "Router port mapping",
   "@settingsPortMappingTitle": {
@@ -2016,9 +2528,9 @@
   "@settingsExcludedAppsDesktopDescription": {
     "description": "Windows and Linux description of excluded applications."
   },
-  "settingsExcludedAppsAndroidDescription": "Automatic capture pauses while any app is excluded.",
+  "settingsExcludedAppsAndroidDescription": "Accessibility capture skips these apps; other methods pause.",
   "@settingsExcludedAppsAndroidDescription": {
-    "description": "Android description of excluded applications."
+    "description": "Android description of excluded applications: Accessibility capture skips only these apps, the other capture methods pause while any app is excluded."
   },
   "settingsExcludedAppsUnsupportedDescription": "Available on macOS, Windows, Android, and Linux.",
   "@settingsExcludedAppsUnsupportedDescription": {
@@ -2098,6 +2610,39 @@
   "settingsSecretUnlockNever": "Never",
   "@settingsSecretUnlockNever": {
     "description": "Verify to view secrets option: secret clips never ask."
+  },
+  "settingsAppLockTitle": "App lock",
+  "@settingsAppLockTitle": {
+    "description": "Settings row title for asking the device owner before CopyPaste opens."
+  },
+  "settingsAppLockDescription": "When opening CopyPaste asks for your fingerprint or password.",
+  "@settingsAppLockDescription": {
+    "description": "Description of the app lock setting."
+  },
+  "settingsAppLockKeywords": "app lock password fingerprint touch id windows hello biometrics open protect",
+  "@settingsAppLockKeywords": {
+    "description": "Space-separated search keywords that find the app lock setting. Translate each word and keep the English words too."
+  },
+  "settingsAppLockOff": "Off",
+  "@settingsAppLockOff": {
+    "description": "App lock option: CopyPaste never asks."
+  },
+  "settingsAppLockImmediately": "Every time",
+  "@settingsAppLockImmediately": {
+    "description": "App lock option: CopyPaste asks every time it opens again."
+  },
+  "settingsAppLockAfterMinutes": "{count, plural, =1{After 1 minute} other{After {count} minutes}}",
+  "@settingsAppLockAfterMinutes": {
+    "description": "App lock option: CopyPaste asks after this many minutes without use.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsAppLockAfterOneHour": "After 1 hour",
+  "@settingsAppLockAfterOneHour": {
+    "description": "App lock option: CopyPaste asks after an hour without use."
   },
   "settingsSkipTransientTitle": "Skip temporary clipboard",
   "@settingsSkipTransientTitle": {
@@ -2387,6 +2932,26 @@
   "@settingsQuickPasteQueueTabDescription": {
     "description": "Description of the setting that shows the Paste Queue tab in Quick Paste."
   },
+  "settingsQuickPastePlacementTitle": "Open at",
+  "@settingsQuickPastePlacementTitle": {
+    "description": "Title of the setting that chooses where Quick Paste opens."
+  },
+  "settingsQuickPastePlacementDescription": "Where Quick Paste appears.",
+  "@settingsQuickPastePlacementDescription": {
+    "description": "Description of the setting that chooses where Quick Paste opens."
+  },
+  "settingsQuickPastePlacementCaret": "Text cursor",
+  "@settingsQuickPastePlacementCaret": {
+    "description": "Option: Quick Paste opens at the text cursor of the app being typed in, or at the pointer when there is none."
+  },
+  "settingsQuickPastePlacementPointer": "Mouse pointer",
+  "@settingsQuickPastePlacementPointer": {
+    "description": "Option: Quick Paste opens at the mouse pointer."
+  },
+  "settingsQuickPastePlacementCenter": "Screen center",
+  "@settingsQuickPastePlacementCenter": {
+    "description": "Option: Quick Paste opens in the middle of the screen."
+  },
   "settingsAccessibilityRequiredTitle": "Accessibility is required",
   "@settingsAccessibilityRequiredTitle": {
     "description": "macOS alert title when the Accessibility permission is needed for automatic paste. Accessibility is the macOS permission name."
@@ -2553,6 +3118,10 @@
   "devicesDetailProfileUpdated": "Profile updated",
   "@devicesDetailProfileUpdated": {
     "description": "Row label in device details for the date and time the device information was last updated."
+  },
+  "devicesDetailAdvanced": "Advanced",
+  "@devicesDetailAdvanced": {
+    "description": "Button that shows or hides the technical details of a device, such as its ID and address."
   },
   "devicesValueUnavailable": "Unavailable",
   "@devicesValueUnavailable": {
@@ -2743,6 +3312,10 @@
   "@pairingSendingRequest": {
     "description": "Loading message while a pairing request is sent to a nearby device."
   },
+  "pairingNearbyOpenAddDevice": "Open Add device on the other device, then try again.",
+  "@pairingNearbyOpenAddDevice": {
+    "description": "Shown when a nearby pairing request fails: a device answers nearby requests only while it shows Add device."
+  },
   "pairingCreatingInvitation": "Creating a pairing invitation.",
   "@pairingCreatingInvitation": {
     "description": "Loading message while a pairing code and QR code are created."
@@ -2819,10 +3392,6 @@
   "@pairingConfirm": {
     "description": "Verb. Button that accepts the pairing after comparing verification codes."
   },
-  "pairingAccept": "Accept",
-  "@pairingAccept": {
-    "description": "Verb. Button in the protected pairing window that accepts the pairing after comparing verification codes."
-  },
   "pairingJoinDevice": "Pair device",
   "@pairingJoinDevice": {
     "description": "Button that pairs with another device using the entered code and address."
@@ -2879,29 +3448,9 @@
   "@pairingIdleDescription": {
     "description": "Pairing status description before any pairing attempt started."
   },
-  "pairingProtectedUnavailableTitle": "Protected pairing is unavailable",
-  "@pairingProtectedUnavailableTitle": {
-    "description": "Error title when the screen-capture-protected pairing window cannot be used."
-  },
-  "pairingProtectedUnavailableMessage": "This pairing session must open in a dedicated protected window.",
-  "@pairingProtectedUnavailableMessage": {
-    "description": "Error message when the screen-capture-protected pairing window cannot be used."
-  },
-  "pairingCancel": "Cancel pairing",
-  "@pairingCancel": {
-    "description": "Button in the protected pairing window that stops the pairing."
-  },
   "pairingClose": "Close pairing",
   "@pairingClose": {
     "description": "Screen reader label of the button that closes the pairing panel on the Devices screen; closing also stops a pairing in progress."
-  },
-  "pairingOrEnterCode": "Or enter a pairing code",
-  "@pairingOrEnterCode": {
-    "description": "Heading in the protected pairing window above the field for typing a pairing code instead of scanning."
-  },
-  "pairingJoinSecurely": "Pair securely",
-  "@pairingJoinSecurely": {
-    "description": "Button in the protected pairing window that pairs using the typed code."
   },
   "pairingProtectedWaitingDescription": "Reveal a QR code, scan one, or enter a pairing code in this protected window.",
   "@pairingProtectedWaitingDescription": {
@@ -2931,6 +3480,10 @@
   "pairingSecurePresentationUnavailable": "Secure pairing presentation is unavailable.",
   "@pairingSecurePresentationUnavailable": {
     "description": "Error when the app cannot protect the pairing screen from screenshots and screen recording."
+  },
+  "pairingLocalNetworkDenied": "Allow Nearby devices to pair over this Wi-Fi.",
+  "@pairingLocalNetworkDenied": {
+    "description": "Pairing error on Android when the user did not allow the Nearby devices permission, which local network pairing needs."
   },
   "pairingVerificationCodeRequired": "Reveal and compare the verification code first.",
   "@pairingVerificationCodeRequired": {
@@ -3075,6 +3628,206 @@
         "type": "int"
       }
     }
+  },
+  "syncIssueVersionMismatchTitle": "Incompatible versions",
+  "@syncIssueVersionMismatchTitle": {
+    "description": "Title of the synchronization problem 'VersionMismatch' shown in sync details and the activity log."
+  },
+  "syncIssueVersionMismatchMessage": "Update CopyPaste on both devices.",
+  "@syncIssueVersionMismatchMessage": {
+    "description": "Explanation of the synchronization problem 'VersionMismatch' shown under its title in sync details."
+  },
+  "syncIssueConnectionLostTitle": "Connection interrupted",
+  "@syncIssueConnectionLostTitle": {
+    "description": "Title of the synchronization problem 'ConnectionLost' shown in sync details and the activity log."
+  },
+  "syncIssueConnectionLostMessage": "The connection ended before sync finished.",
+  "@syncIssueConnectionLostMessage": {
+    "description": "Explanation of the synchronization problem 'ConnectionLost' shown under its title in sync details."
+  },
+  "syncIssueSecureChannelInterruptedTitle": "Secure connection interrupted",
+  "@syncIssueSecureChannelInterruptedTitle": {
+    "description": "Title of the synchronization problem 'SecureChannelInterrupted' shown in sync details and the activity log."
+  },
+  "syncIssueSecureChannelInterruptedMessage": "The encrypted connection couldn't be verified.",
+  "@syncIssueSecureChannelInterruptedMessage": {
+    "description": "Explanation of the synchronization problem 'SecureChannelInterrupted' shown under its title in sync details."
+  },
+  "syncIssueTimedOutTitle": "Device didn't respond",
+  "@syncIssueTimedOutTitle": {
+    "description": "Title of the synchronization problem 'TimedOut' shown in sync details and the activity log."
+  },
+  "syncIssueTimedOutMessage": "The device didn't respond in time.",
+  "@syncIssueTimedOutMessage": {
+    "description": "Explanation of the synchronization problem 'TimedOut' shown under its title in sync details."
+  },
+  "syncIssueHistoryBusyTitle": "History is busy",
+  "@syncIssueHistoryBusyTitle": {
+    "description": "Title of the synchronization problem 'HistoryBusy' shown in sync details and the activity log."
+  },
+  "syncIssueHistoryBusyMessage": "History is busy. Sync will retry automatically.",
+  "@syncIssueHistoryBusyMessage": {
+    "description": "Explanation of the synchronization problem 'HistoryBusy' shown under its title in sync details."
+  },
+  "syncIssueResourcesUnavailableTitle": "Resources unavailable",
+  "@syncIssueResourcesUnavailableTitle": {
+    "description": "Title of the synchronization problem 'ResourcesUnavailable' shown in sync details and the activity log."
+  },
+  "syncIssueResourcesUnavailableMessage": "This device couldn't allocate resources for sync.",
+  "@syncIssueResourcesUnavailableMessage": {
+    "description": "Explanation of the synchronization problem 'ResourcesUnavailable' shown under its title in sync details."
+  },
+  "syncIssueHistoryUnavailableTitle": "History unavailable",
+  "@syncIssueHistoryUnavailableTitle": {
+    "description": "Title of the synchronization problem 'HistoryUnavailable' shown in sync details and the activity log."
+  },
+  "syncIssueHistoryUnavailableMessage": "Couldn't read or save history on this device.",
+  "@syncIssueHistoryUnavailableMessage": {
+    "description": "Explanation of the synchronization problem 'HistoryUnavailable' shown under its title in sync details."
+  },
+  "syncIssueStorageFullTitle": "Storage full",
+  "@syncIssueStorageFullTitle": {
+    "description": "Title of the synchronization problem 'StorageFull' shown in sync details and the activity log."
+  },
+  "syncIssueStorageFullMessage": "Free up storage on this device to keep syncing.",
+  "@syncIssueStorageFullMessage": {
+    "description": "Explanation of the synchronization problem 'StorageFull' shown under its title in sync details."
+  },
+  "syncIssueStoragePermissionDeniedTitle": "Storage access denied",
+  "@syncIssueStoragePermissionDeniedTitle": {
+    "description": "Title of the synchronization problem 'StoragePermissionDenied' shown in sync details and the activity log."
+  },
+  "syncIssueStoragePermissionDeniedMessage": "Restore CopyPaste's storage access on this device.",
+  "@syncIssueStoragePermissionDeniedMessage": {
+    "description": "Explanation of the synchronization problem 'StoragePermissionDenied' shown under its title in sync details."
+  },
+  "syncIssueHistoryLockedTitle": "History locked",
+  "@syncIssueHistoryLockedTitle": {
+    "description": "Title of the synchronization problem 'HistoryLocked' shown in sync details and the activity log."
+  },
+  "syncIssueHistoryLockedMessage": "Unlock secure storage on this device to keep syncing.",
+  "@syncIssueHistoryLockedMessage": {
+    "description": "Explanation of the synchronization problem 'HistoryLocked' shown under its title in sync details."
+  },
+  "syncIssueHistoryCorruptTitle": "History integrity problem",
+  "@syncIssueHistoryCorruptTitle": {
+    "description": "Title of the synchronization problem 'HistoryCorrupt' shown in sync details and the activity log."
+  },
+  "syncIssueHistoryCorruptMessage": "History failed an integrity check on this device.",
+  "@syncIssueHistoryCorruptMessage": {
+    "description": "Explanation of the synchronization problem 'HistoryCorrupt' shown under its title in sync details."
+  },
+  "syncIssueHistoryIncompatibleTitle": "History version unsupported",
+  "@syncIssueHistoryIncompatibleTitle": {
+    "description": "Title of the synchronization problem 'HistoryIncompatible' shown in sync details and the activity log."
+  },
+  "syncIssueHistoryIncompatibleMessage": "This history needs a compatible CopyPaste version.",
+  "@syncIssueHistoryIncompatibleMessage": {
+    "description": "Explanation of the synchronization problem 'HistoryIncompatible' shown under its title in sync details."
+  },
+  "syncIssueLocalPayloadInvalidTitle": "History data can't be opened",
+  "@syncIssueLocalPayloadInvalidTitle": {
+    "description": "Title of the synchronization problem 'LocalPayloadInvalid' shown in sync details and the activity log."
+  },
+  "syncIssueLocalPayloadInvalidMessage": "Stored clipboard data couldn't be verified or opened.",
+  "@syncIssueLocalPayloadInvalidMessage": {
+    "description": "Explanation of the synchronization problem 'LocalPayloadInvalid' shown under its title in sync details."
+  },
+  "syncIssueEncryptionUnavailableTitle": "Encryption unavailable",
+  "@syncIssueEncryptionUnavailableTitle": {
+    "description": "Title of the synchronization problem 'EncryptionUnavailable' shown in sync details and the activity log."
+  },
+  "syncIssueEncryptionUnavailableMessage": "Secure storage couldn't encrypt clipboard data.",
+  "@syncIssueEncryptionUnavailableMessage": {
+    "description": "Explanation of the synchronization problem 'EncryptionUnavailable' shown under its title in sync details."
+  },
+  "syncIssueMembershipUnavailableTitle": "Device group unavailable",
+  "@syncIssueMembershipUnavailableTitle": {
+    "description": "Title of the synchronization problem 'MembershipUnavailable' shown in sync details and the activity log."
+  },
+  "syncIssueMembershipUnavailableMessage": "Couldn't read or save the paired device group.",
+  "@syncIssueMembershipUnavailableMessage": {
+    "description": "Explanation of the synchronization problem 'MembershipUnavailable' shown under its title in sync details."
+  },
+  "syncIssueMembershipRejectedTitle": "Device group rejected",
+  "@syncIssueMembershipRejectedTitle": {
+    "description": "Title of the synchronization problem 'MembershipRejected' shown in sync details and the activity log."
+  },
+  "syncIssueMembershipRejectedMessage": "The device group update couldn't be verified.",
+  "@syncIssueMembershipRejectedMessage": {
+    "description": "Explanation of the synchronization problem 'MembershipRejected' shown under its title in sync details."
+  },
+  "syncIssueInvalidPeerDataTitle": "Invalid data received",
+  "@syncIssueInvalidPeerDataTitle": {
+    "description": "Title of the synchronization problem 'InvalidPeerData' shown in sync details and the activity log."
+  },
+  "syncIssueInvalidPeerDataMessage": "Data from this device couldn't be validated.",
+  "@syncIssueInvalidPeerDataMessage": {
+    "description": "Explanation of the synchronization problem 'InvalidPeerData' shown under its title in sync details."
+  },
+  "syncIssueProtocolLimitTitle": "Sync limit exceeded",
+  "@syncIssueProtocolLimitTitle": {
+    "description": "Title of the synchronization problem 'ProtocolLimit' shown in sync details and the activity log."
+  },
+  "syncIssueProtocolLimitMessage": "Data from this device exceeds sync limits.",
+  "@syncIssueProtocolLimitMessage": {
+    "description": "Explanation of the synchronization problem 'ProtocolLimit' shown under its title in sync details."
+  },
+  "syncIssueLocalProtocolErrorTitle": "Sync data couldn't be prepared",
+  "@syncIssueLocalProtocolErrorTitle": {
+    "description": "Title of the synchronization problem 'LocalProtocolError' shown in sync details and the activity log."
+  },
+  "syncIssueLocalProtocolErrorMessage": "This device couldn't prepare clips for sync.",
+  "@syncIssueLocalProtocolErrorMessage": {
+    "description": "Explanation of the synchronization problem 'LocalProtocolError' shown under its title in sync details."
+  },
+  "syncIssueItemsTooLargeTitle": "Clips exceed the size limit",
+  "@syncIssueItemsTooLargeTitle": {
+    "description": "Title of the synchronization problem 'ItemsTooLarge' shown in sync details and the activity log."
+  },
+  "syncIssueItemsTooLargeMessage": "These clips exceed the sync size limit.",
+  "@syncIssueItemsTooLargeMessage": {
+    "description": "Explanation of the synchronization problem 'ItemsTooLarge' shown under its title in sync details."
+  },
+  "syncIssueItemsUnavailableTitle": "Some clips are unavailable",
+  "@syncIssueItemsUnavailableTitle": {
+    "description": "Title of the synchronization problem 'ItemsUnavailable' shown in sync details and the activity log."
+  },
+  "syncIssueItemsUnavailableMessage": "Some requested clips weren't sent.",
+  "@syncIssueItemsUnavailableMessage": {
+    "description": "Explanation of the synchronization problem 'ItemsUnavailable' shown under its title in sync details."
+  },
+  "syncIssueItemsRejectedTitle": "Some clips failed validation",
+  "@syncIssueItemsRejectedTitle": {
+    "description": "Title of the synchronization problem 'ItemsRejected' shown in sync details and the activity log."
+  },
+  "syncIssueItemsRejectedMessage": "Some clips couldn't be validated.",
+  "@syncIssueItemsRejectedMessage": {
+    "description": "Explanation of the synchronization problem 'ItemsRejected' shown under its title in sync details."
+  },
+  "syncIssueClockSkewTitle": "Check device time",
+  "@syncIssueClockSkewTitle": {
+    "description": "Title of the synchronization problem 'ClockSkew' shown in sync details and the activity log."
+  },
+  "syncIssueClockSkewMessage": "Some clips are dated in the future. Check both clocks.",
+  "@syncIssueClockSkewMessage": {
+    "description": "Explanation of the synchronization problem 'ClockSkew' shown under its title in sync details."
+  },
+  "syncIssueMorePendingTitle": "More clips pending",
+  "@syncIssueMorePendingTitle": {
+    "description": "Title of the synchronization problem 'MorePending' shown in sync details and the activity log."
+  },
+  "syncIssueMorePendingMessage": "Waiting for the next batch.",
+  "@syncIssueMorePendingMessage": {
+    "description": "Explanation of the synchronization problem 'MorePending' shown under its title in sync details."
+  },
+  "syncIssueUnknownFailureTitle": "Sync interrupted",
+  "@syncIssueUnknownFailureTitle": {
+    "description": "Title of the synchronization problem 'UnknownFailure' shown in sync details and the activity log."
+  },
+  "syncIssueUnknownFailureMessage": "The sync attempt didn't finish. No cause was reported.",
+  "@syncIssueUnknownFailureMessage": {
+    "description": "Explanation of the synchronization problem 'UnknownFailure' shown under its title in sync details."
   },
   "syncHeaderSemanticsLabel": "Sync: {status}",
   "@syncHeaderSemanticsLabel": {
@@ -3362,7 +4115,7 @@
   "@historyTagsErrorLoad": {
     "description": "Error shown in the tags dialog when the list of tags fails to load."
   },
-  "historyTagsErrorSave": "Couldn't save the tag change. Use a unique name of up to 64 characters and select pinned clips.",
+  "historyTagsErrorSave": "Couldn't save the tag change. Use a unique name of up to 64 characters, up to 500 tags, and select pinned clips.",
   "@historyTagsErrorSave": {
     "description": "Error shown in the tags dialog when creating, renaming, deleting, or assigning a tag fails. Only pinned clips can have tags."
   },
@@ -3456,13 +4209,27 @@
   "@historyUnavailableTitle": {
     "description": "Error title shown instead of the History list when it cannot be loaded."
   },
-  "historyEmptyTitle": "No clips found",
+  "historyEmptyTitle": "No clips yet",
   "@historyEmptyTitle": {
-    "description": "Empty-state title when History has no clips or no clips match the search and filters."
+    "description": "Title of the empty History when nothing filters it: nothing was captured yet."
   },
-  "historyEmptyMessage": "Captured clips and matching history appear here.",
+  "historyEmptyMessage": "Copy anything and it shows up here.",
   "@historyEmptyMessage": {
-    "description": "Empty-state message when History has no clips or no clips match the search and filters."
+    "description": "Message of the empty History on a desktop whose Quick Paste shortcut is off."
+  },
+  "historyEmptyQuickPaste": "Copy anything, then press {shortcut} to paste it.",
+  "@historyEmptyQuickPaste": {
+    "description": "Message of the empty History on a desktop: copying fills it, and the Quick Paste shortcut pastes from it.",
+    "placeholders": {
+      "shortcut": {
+        "type": "String",
+        "example": "⌥⌘V"
+      }
+    }
+  },
+  "historyEmptyAndroid": "Copy anything, or share it to CopyPaste.",
+  "@historyEmptyAndroid": {
+    "description": "Message of the empty History on Android: copying or sharing to the app fills it."
   },
   "historySearchNoMatchesTitle": "No clips match “{query}”",
   "@historySearchNoMatchesTitle": {
@@ -3767,6 +4534,14 @@
   "@historyMetadataType": {
     "description": "Clip details row label for the technical content type (MIME type), such as text/plain."
   },
+  "historyMetadataFormats": "Formats",
+  "@historyMetadataFormats": {
+    "description": "Clip details row label for the other forms the clip keeps beside its text, such as HTML, RTF, links or an image."
+  },
+  "historyFormatLinks": "Links",
+  "@historyFormatLinks": {
+    "description": "Name of a clip's link-list form (text/uri-list) in the History row hint and the Formats row, beside HTML, RTF and Image."
+  },
   "historyMetadataPath": "Path",
   "@historyMetadataPath": {
     "description": "Clip details row label for the original location of a file on the source device."
@@ -3808,6 +4583,19 @@
   "@historyDeleteClipTitle": {
     "description": "Title of the confirmation dialog for deleting one clip."
   },
+  "historyDeletedToast": "{count, plural, =1{Clip deleted} other{{count} clips deleted}}",
+  "@historyDeletedToast": {
+    "description": "Toast after clips were deleted from History; it offers Undo for a few seconds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "historyDeletePairedDevices": "Also deleted on your paired devices.",
+  "@historyDeletePairedDevices": {
+    "description": "Line in the confirmation for deleting clips: deletes reach the paired devices through sync."
+  },
   "historyBulkTagTooltip": "Tag selected pinned clips",
   "@historyBulkTagTooltip": {
     "description": "Tooltip of the selection toolbar button that opens the tags dialog for the selected clips. Only pinned clips can have tags."
@@ -3815,6 +4603,10 @@
   "historyBulkExit": "Exit selection",
   "@historyBulkExit": {
     "description": "Tooltip of the selection toolbar button that stops selecting clips."
+  },
+  "historyBulkSelectAll": "Select all",
+  "@historyBulkSelectAll": {
+    "description": "Selection toolbar button that selects every clip the History list shows."
   },
   "historyBulkPin": "Pin selected",
   "@historyBulkPin": {
@@ -4040,6 +4832,14 @@
   "@onboardingQuickPasteShortcutDescription": {
     "description": "Description of the read-only row on the first-run setup step that shows the shortcut opening Quick Paste: the shortcut works while any other app is in front. The row title reuses settingsQuickPasteShortcutTitle."
   },
+  "onboardingTrustLine": "Stored encrypted. Secrets hidden. Exclude apps in Privacy.",
+  "@onboardingTrustLine": {
+    "description": "One line under the title of the first setup step: how copied content is kept and how to keep apps out. Privacy is the Settings section."
+  },
+  "onboardingStartAtLoginDescription": "Captures copies as soon as you sign in.",
+  "@onboardingStartAtLoginDescription": {
+    "description": "Why to turn on Start at login during setup."
+  },
   "onboardingStartAtLoginEnableFailed": "Couldn't enable Start at login. You can continue without it.",
   "@onboardingStartAtLoginEnableFailed": {
     "description": "Non-blocking warning shown when the app could not register itself to start at login."
@@ -4060,9 +4860,33 @@
   "@onboardingAutoPasteEnabled": {
     "description": "Status shown when the macOS Accessibility permission is granted, so the app can paste automatically."
   },
-  "onboardingAutoPasteOptional": "Optional for auto-paste",
+  "onboardingAutoPasteOptional": "Optional. Pastes into the app you were using.",
   "@onboardingAutoPasteOptional": {
     "description": "Description of the macOS Accessibility row when the permission is not granted; it is only needed for automatic pasting."
+  },
+  "sharedPasteAccessTitle": "Paste from other apps",
+  "@sharedPasteAccessTitle": {
+    "description": "Row title on macOS (setup step and Settings) for the per-app system setting that lets CopyPaste read what other apps copy. Mirrors the macOS Privacy & Security pane 'Paste from Other Apps'."
+  },
+  "sharedPasteAccessAllowed": "Allowed: CopyPaste saves every copy",
+  "@sharedPasteAccessAllowed": {
+    "description": "macOS paste access row description when the system setting is Allow (or the macOS version has no such setting)."
+  },
+  "sharedPasteAccessNotAsked": "If macOS asks, choose Allow",
+  "@sharedPasteAccessNotAsked": {
+    "description": "macOS paste access row description before macOS has ever asked: when macOS shows its paste alert for CopyPaste, the user should choose Allow."
+  },
+  "sharedPasteAccessAsk": "macOS asks on each copy. Set CopyPaste to Allow",
+  "@sharedPasteAccessAsk": {
+    "description": "macOS paste access row description when the system setting is Ask: macOS would alert on every copy, so CopyPaste does not read copies until the user sets it to Allow in System Settings."
+  },
+  "sharedPasteAccessDenied": "Copies aren't saved. Set CopyPaste to Allow",
+  "@sharedPasteAccessDenied": {
+    "description": "macOS paste access row description when the system setting is Deny: copies from other apps are not saved until the user sets CopyPaste to Allow in System Settings."
+  },
+  "sharedPasteAccessOpenFailed": "Couldn't open Privacy & Security settings.",
+  "@sharedPasteAccessOpenFailed": {
+    "description": "Error shown on macOS when the Privacy & Security settings page could not be opened from the paste access row."
   },
   "onboardingMacosStartAtLoginUnavailable": "Available in the installed CopyPaste app.",
   "@onboardingMacosStartAtLoginUnavailable": {
@@ -4167,6 +4991,14 @@
   "onboardingLinuxSessionUnsupported": "No supported X11 or Wayland desktop session was detected.",
   "@onboardingLinuxSessionUnsupported": {
     "description": "Status shown when the Linux desktop session type is not supported."
+  },
+  "onboardingLinuxCapture": "Clipboard capture",
+  "@onboardingLinuxCapture": {
+    "description": "Title of the Linux setup row that shows whether CopyPaste can read the system clipboard."
+  },
+  "onboardingLinuxCaptureReady": "Ready.",
+  "@onboardingLinuxCaptureReady": {
+    "description": "Status under the Linux clipboard capture row when the daemon reads the clipboard."
   },
   "onboardingLinuxCompanion": "GNOME or KDE companion",
   "@onboardingLinuxCompanion": {
@@ -4568,6 +5400,34 @@
   "@modulesSmsNotificationDescription": {
     "description": "Description of the SMS notification row. SMS Codes is the module name."
   },
+  "modulesSmsConsent": "One tap per code",
+  "@modulesSmsConsent": {
+    "description": "SMS access drawer row title for the default mode: SMS User Consent, where each code needs one tap and one Allow, with no SMS permission."
+  },
+  "modulesSmsConsentDescription": "Tap SMS code in Quick Settings, then Allow",
+  "@modulesSmsConsentDescription": {
+    "description": "SMS access drawer row description. 'SMS code' is the name of CopyPaste's Quick Settings tile (Android string sms_code_tile_label); 'Allow' is the button on Android's consent sheet."
+  },
+  "modulesSmsConsentListening": "Waiting for the next code for 5 minutes",
+  "@modulesSmsConsentListening": {
+    "description": "SMS access drawer row description while Android waits up to five minutes for the next code."
+  },
+  "modulesSmsConsentUnavailable": "Needs Google Play services. Use CopyPaste SMS.",
+  "@modulesSmsConsentUnavailable": {
+    "description": "SMS access drawer row description on devices without Google Play services; the separate CopyPaste SMS app still works there."
+  },
+  "modulesSmsWaitForCode": "Wait for a code",
+  "@modulesSmsWaitForCode": {
+    "description": "Button that starts a five-minute wait for the next SMS code."
+  },
+  "modulesSmsConsentFailed": "Couldn't start waiting for a code.",
+  "@modulesSmsConsentFailed": {
+    "description": "Error when Android could not start waiting for an SMS code."
+  },
+  "modulesSmsAutomaticOptional": "Optional: copy every code without a tap",
+  "@modulesSmsAutomaticOptional": {
+    "description": "Label above the CopyPaste SMS companion app row: the companion is optional and copies codes automatically."
+  },
   "modulesSmsApp": "CopyPaste SMS",
   "@modulesSmsApp": {
     "description": "Title of the setup row for the separate Android app that alone holds SMS access. Product name; do not translate."
@@ -4633,6 +5493,10 @@
   "modulesCatalogSignatureInvalid": "The module catalog signature is invalid.",
   "@modulesCatalogSignatureInvalid": {
     "description": "Error shown when the downloaded module marketplace list fails its signature check."
+  },
+  "modulesCatalogOutdated": "The module catalog is out of date.",
+  "@modulesCatalogOutdated": {
+    "description": "Error shown when the module marketplace list is older than one already seen or past its signed expiry."
   },
   "modulesMarketplaceConnectFailed": "Couldn't connect to the module marketplace.",
   "@modulesMarketplaceConnectFailed": {
@@ -4829,6 +5693,50 @@
   "@onboardingLinuxWaylandClipboardUnavailable": {
     "description": "Error shown when Linux setup cannot continue because the Wayland session gives no clipboard access. Wayland, GNOME and KDE are product names."
   },
+  "sharedLinuxCaptureWaylandUnreachable": "Can't reach the Wayland display. Restart CopyPaste.",
+  "@sharedLinuxCaptureWaylandUnreachable": {
+    "description": "Linux capture problem shown in setup and Settings: the clipboard service cannot connect to the Wayland display. Wayland is a display server name; CopyPaste is the product name."
+  },
+  "sharedLinuxCaptureXwaylandOnly": "Only XWayland is reachable. Start CopyPaste from the desktop.",
+  "@sharedLinuxCaptureXwaylandOnly": {
+    "description": "Linux capture problem: in a Wayland session CopyPaste only reached the XWayland compatibility server, which misses copies from Wayland apps. XWayland is a product name."
+  },
+  "sharedLinuxCaptureDataControlMissing": "This compositor blocks clipboard access. Use an X11 session.",
+  "@sharedLinuxCaptureDataControlMissing": {
+    "description": "Linux capture problem: the Wayland compositor offers no clipboard-manager protocol (data-control). X11 is a display server name."
+  },
+  "sharedLinuxCaptureCompanionRequired": "Capture needs the desktop companion. Open setup to add it.",
+  "@sharedLinuxCaptureCompanionRequired": {
+    "description": "Linux capture problem: this desktop (GNOME) only shares the clipboard through the CopyPaste desktop companion, which is not running. Shown next to an Open setup action."
+  },
+  "sharedLinuxCaptureCompanionOutdated": "The desktop companion is outdated. Open setup to update it.",
+  "@sharedLinuxCaptureCompanionOutdated": {
+    "description": "Linux capture problem: the installed CopyPaste desktop companion speaks an older protocol version. Shown next to an Open setup action."
+  },
+  "sharedLinuxCaptureNoSeat": "The compositor reports no input seat. Sign out and back in.",
+  "@sharedLinuxCaptureNoSeat": {
+    "description": "Linux capture problem: the Wayland compositor reports no input seat, so there is no clipboard to watch."
+  },
+  "sharedLinuxCaptureSandboxed": "The sandbox hides the clipboard. Install the deb or AppImage.",
+  "@sharedLinuxCaptureSandboxed": {
+    "description": "Linux capture problem: CopyPaste runs in a Flatpak or Snap sandbox that hides clipboard-manager access. deb and AppImage are package format names."
+  },
+  "sharedLinuxCaptureX11Unreachable": "Can't open the X11 display. Restart CopyPaste.",
+  "@sharedLinuxCaptureX11Unreachable": {
+    "description": "Linux capture problem: the clipboard service cannot open or lost the X11 display. X11 is a display server name."
+  },
+  "sharedLinuxCaptureXfixesMissing": "The X server lacks XFixes 2. Update it or use Wayland.",
+  "@sharedLinuxCaptureXfixesMissing": {
+    "description": "Linux capture problem: the X server lacks the XFixes 2 extension that reports clipboard changes. XFixes and Wayland are technical names."
+  },
+  "sharedLinuxCaptureReconnecting": "Clipboard connection lost. Reconnecting…",
+  "@sharedLinuxCaptureReconnecting": {
+    "description": "Linux capture status: the clipboard connection dropped and CopyPaste is reconnecting on its own."
+  },
+  "sharedLinuxCaptureUnavailable": "Clipboard capture is unavailable. Check again.",
+  "@sharedLinuxCaptureUnavailable": {
+    "description": "Linux capture problem without a known cause, for example when the clipboard service did not answer."
+  },
   "historyMoreActions": "More actions",
   "@historyMoreActions": {
     "description": "Tooltip and accessible name of the icon button on a History row that opens a menu with more clip actions."
@@ -4854,6 +5762,27 @@
         "type": "String"
       }
     }
+  },
+  "deviceAuthReasonUnlockApp": "{platform, select, macos{unlock CopyPaste} other{Unlock CopyPaste}}",
+  "@deviceAuthReasonUnlockApp": {
+    "description": "Reason shown in the operating system's identity prompt for opening the locked app. The macos form is a lowercase clause that macOS inserts into its own sentence \"<App> is trying to <reason>.\" in the system language; the other form is a standalone phrase.",
+    "placeholders": {
+      "platform": {
+        "type": "String"
+      }
+    }
+  },
+  "appLockTitle": "CopyPaste is locked",
+  "@appLockTitle": {
+    "description": "Title of the screen shown while the app lock holds."
+  },
+  "appLockMessage": "Unlock to see your clipboard history.",
+  "@appLockMessage": {
+    "description": "Message on the app lock screen."
+  },
+  "appLockUnlock": "Unlock",
+  "@appLockUnlock": {
+    "description": "Button on the app lock screen that asks the device owner to verify."
   },
   "commonOn": "On",
   "@commonOn": {
@@ -5065,6 +5994,20 @@
       }
     }
   },
+  "settingsHistoryLimitConfirmTitle": "Lower the item limit?",
+  "@settingsHistoryLimitConfirmTitle": {
+    "description": "Title of the confirmation shown before a lower item limit deletes history."
+  },
+  "settingsHistoryLimitConfirmMessage": "New limit: {limit}. The oldest unpinned clips over it are deleted permanently.",
+  "@settingsHistoryLimitConfirmMessage": {
+    "description": "Body of the confirmation shown before a lower item limit deletes history. limit is the chosen count, for example '5,000 clips'.",
+    "placeholders": {
+      "limit": {
+        "type": "String",
+        "example": "5,000 clips"
+      }
+    }
+  },
   "settingsLimitConfirmAction": "Apply limit",
   "@settingsLimitConfirmAction": {
     "description": "Button that confirms a stricter history limit which deletes history."
@@ -5103,6 +6046,18 @@
   "@settingsRestoreDoneTitle": {
     "description": "Title of the confirmation shown after history was restored from a backup."
   },
+  "historyImportDoneTitle": "History imported",
+  "@historyImportDoneTitle": {
+    "description": "Title of the confirmation shown after clipboard history was imported."
+  },
+  "historyImportCancelledTitle": "Import stopped",
+  "@historyImportCancelledTitle": {
+    "description": "Title shown after the user stopped a running import."
+  },
+  "historyImportCancelledMessage": "Clips added so far stay in History.",
+  "@historyImportCancelledMessage": {
+    "description": "Explains that clips imported before the user stopped the import are kept."
+  },
   "settingsExportedTextClips": "{count, plural, =1{1 text clip} other{{count} text clips}}",
   "@settingsExportedTextClips": {
     "description": "Message of the confirmation shown after the text history was exported: how many text clips the file holds.",
@@ -5118,6 +6073,36 @@
     "placeholders": {
       "count": {
         "type": "int"
+      }
+    }
+  },
+  "historyImportImportedClips": "{count, plural, =1{Imported 1 clip} other{Imported {count} clips}}",
+  "@historyImportImportedClips": {
+    "description": "Message of the confirmation shown after an import: how many clips were added.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyImportSkippedDuplicates": "{count, plural, =1{1 duplicate skipped} other{{count} duplicates skipped}}",
+  "@historyImportSkippedDuplicates": {
+    "description": "Short addition to the import confirmation: clips left out because History already had them.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      }
+    }
+  },
+  "historyImportSkippedClips": "{count, plural, =1{1 skipped} other{{count} skipped}}",
+  "@historyImportSkippedClips": {
+    "description": "Short addition to the import confirmation: clips left out for any reason, such as duplicates, size limits or content rules.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
       }
     }
   },
@@ -5339,7 +6324,7 @@
       }
     }
   },
-  "trayRecentlySkipped": "Recently skipped ({count})",
+  "trayRecentlySkipped": "{count, plural, other{Recently skipped ({count})}}",
   "@trayRecentlySkipped": {
     "description": "Tray submenu listing captures that content rules did not save, with their number.",
     "placeholders": {
@@ -5558,7 +6543,7 @@
       }
     }
   },
-  "transformsPipelineSteps": "Steps: {count}",
+  "transformsPipelineSteps": "{count, plural, =1{1 step} other{{count} steps}}",
   "@transformsPipelineSteps": {
     "description": "Number of steps of a pipeline.",
     "placeholders": {
@@ -5601,6 +6586,10 @@
   "transformsNotTextMessage": "This clip is an image, a file or a color. Pick a text clip or copy some text.",
   "@transformsNotTextMessage": {
     "description": "Explanation shown when the palette opens on a non-text item."
+  },
+  "transformsPlainTextHint": "The result is plain text without formatting.",
+  "@transformsPlainTextHint": {
+    "description": "One-line note in the transform palette when the clip also keeps formatted forms (HTML, RTF, image) that the transformed result drops."
   },
   "transformsNothingTitle": "Nothing to transform",
   "@transformsNothingTitle": {
@@ -6137,6 +7126,10 @@
   "@quickAccessTierFull": {
     "description": "Capture mode status: background capture granted through Shizuku or ADB saves every copy."
   },
+  "quickAccessTierAccessibility": "Accessibility: saves noticed copies with their app",
+  "@quickAccessTierAccessibility": {
+    "description": "Capture mode status: the separate CopyPaste Access app reports copies, which are saved with the app they came from."
+  },
   "quickAccessTierPanelCollecting": "Clips keyboard: saves every clip while selected",
   "@quickAccessTierPanelCollecting": {
     "description": "Capture mode status: the clips keyboard is the current keyboard and saves each copy."
@@ -6238,7 +7231,19 @@
   "@quickAccessWidgetKeywords": {
     "description": "Space-separated search keywords for the widget row; translate and add local synonyms."
   },
-  "snippetsClipTooLarge": "Too large to edit. This clip opens read-only.",
+  "quickAccessShareTargetTitle": "Paste Queue in Share menu",
+  "@quickAccessShareTargetTitle": {
+    "description": "Setting row title: whether the Android Share menu offers Add to Paste Queue. Keep 'Paste Queue' as the feature name."
+  },
+  "quickAccessShareTargetDescription": "Shows Add to Paste Queue when you share text or images.",
+  "@quickAccessShareTargetDescription": {
+    "description": "Setting row description; quote the Android share entry label 'Add to Paste Queue' as it appears in this language."
+  },
+  "quickAccessShareTargetKeywords": "share sheet menu send paste queue add",
+  "@quickAccessShareTargetKeywords": {
+    "description": "Space-separated search keywords for the Share menu row; translate and add local synonyms."
+  },
+  "snippetsClipTooLarge": "Over 256 KB, so this clip opens read-only.",
   "@snippetsClipTooLarge": {
     "description": "Notice in the clip editor for clips over 256 KB."
   },
@@ -6312,6 +7317,80 @@
   "@quickPasteUnlockSecrets": {
     "description": "Button label in Quick Paste that verifies the device owner to show and paste secret items."
   },
+  "quickPasteSelectedClip": "{position} of {count}, {kind}, {preview}",
+  "@quickPasteSelectedClip": {
+    "description": "Screen-reader announcement when the Quick Paste selection moves to a row. kind is the clip type or a module result title; preview is its first line.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "kind": {
+        "type": "String",
+        "example": "Text"
+      },
+      "preview": {
+        "type": "String",
+        "example": "Meeting at 10"
+      }
+    }
+  },
+  "quickPasteSelectedClipFromApp": "{position} of {count}, {kind} from {app}, {preview}",
+  "@quickPasteSelectedClipFromApp": {
+    "description": "Screen-reader announcement when the Quick Paste selection moves to a clip copied in another application.",
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      },
+      "kind": {
+        "type": "String",
+        "example": "Text"
+      },
+      "app": {
+        "type": "String",
+        "example": "Safari"
+      },
+      "preview": {
+        "type": "String",
+        "example": "Meeting at 10"
+      }
+    }
+  },
+  "quickPasteResultCount": "{count, plural, =0{No results} =1{1 result} other{{count} results}}",
+  "@quickPasteResultCount": {
+    "description": "Screen-reader announcement of how many Quick Paste results match the search.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPasteResultCountMore": "{count, plural, =1{More than 1 result} other{More than {count} results}}",
+  "@quickPasteResultCountMore": {
+    "description": "Screen-reader announcement of Quick Paste results when more pages remain to load.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "quickPasteAutoPasteNeedsAccessibility": "Accessibility permission is off, so Enter only copies",
+  "@quickPasteAutoPasteNeedsAccessibility": {
+    "description": "Quick Paste notice on macOS: auto-paste is on but the Accessibility permission is off, so Enter only copies."
+  },
+  "quickPasteAutoPasteNeedsKeyboard": "Keyboard control is off, so Enter only copies",
+  "@quickPasteAutoPasteNeedsKeyboard": {
+    "description": "Quick Paste notice on Linux: auto-paste is on but keyboard control is not allowed, so Enter only copies."
+  },
+  "quickPasteEnableAutoPaste": "Enable auto-paste",
+  "@quickPasteEnableAutoPaste": {
+    "description": "Action in the Quick Paste notice that asks for the access auto-paste needs."
+  },
   "quickPastePastingWith": "Pasting with: {name}",
   "@quickPastePastingWith": {
     "description": "Chip in Quick Paste naming the transform pipeline that Enter pastes text through.",
@@ -6339,10 +7418,6 @@
   "quickPasteDefaultSkippedMessage": "The original was used instead.",
   "@quickPasteDefaultSkippedMessage": {
     "description": "Toast message when the default paste transform failed and the original item was used."
-  },
-  "quickPastePasteManually": "Paste it manually.",
-  "@quickPastePasteManually": {
-    "description": "Toast message when Quick Paste put content on the clipboard but could not paste it."
   },
   "rulesLoadFailed": "Couldn't load content rules.",
   "@rulesLoadFailed": {
@@ -6706,7 +7781,7 @@
       }
     }
   },
-  "rulesSizeValue": "{count} {unit, select, lines{lines} bytes{bytes} other{characters}}",
+  "rulesSizeValue": "{unit, select, lines{{count, plural, =1{1 line} other{{count} lines}}} bytes{{count, plural, =1{1 byte} other{{count} bytes}}} other{{count, plural, =1{1 character} other{{count} characters}}}}",
   "@rulesSizeValue": {
     "description": "A size with its unit in a rule summary.",
     "placeholders": {
@@ -6774,9 +7849,9 @@
   "@rulesUnknownConditionNotice": {
     "description": "Shown on a condition from a newer version, which this version keeps unchanged."
   },
-  "rulesSourceAppNotice": "On Android, only clips copied with the clips keyboard match.",
+  "rulesSourceAppNotice": "On Android, only keyboard and Accessibility captures match.",
   "@rulesSourceAppNotice": {
-    "description": "Inline notice on a source app condition: Android cannot evaluate it outside the CopyPaste keyboard."
+    "description": "Inline notice on a source app condition: on Android only clips from the CopyPaste keyboard or from Accessibility capture know their source app."
   },
   "rulesPrivacyMarkerNotice": "Not every system reports every marker.",
   "@rulesPrivacyMarkerNotice": {
@@ -6798,7 +7873,7 @@
   "@rulesRemoveAction": {
     "description": "Button that removes an action."
   },
-  "rulesActionType": "{type, select, dont_save{Don't save} mark_secret{Mark as secret} delete_after{Delete after} add_tags{Add tags} transform{Transform} other{Unknown action}}",
+  "rulesActionType": "{type, select, dont_save{Don't save} mark_secret{Mark as secret} hide_from_integrations{Hide from integrations} delete_after{Delete after} add_tags{Add tags} transform{Transform} other{Unknown action}}",
   "@rulesActionType": {
     "description": "Name of a rule action.",
     "placeholders": {
@@ -6994,6 +8069,10 @@
   "@rulesTraceSecret": {
     "description": "Trace result: the copy is saved as secret."
   },
+  "rulesTraceHidden": "Hidden from integrations",
+  "@rulesTraceHidden": {
+    "description": "Rule test result line: modules that read history, such as connected AI tools, will not see the clip."
+  },
   "rulesTraceExpires": "Deleted after {duration}",
   "@rulesTraceExpires": {
     "description": "Trace result: the copy is deleted after a duration.",
@@ -7025,11 +8104,15 @@
   "@rulesTraceOutput": {
     "description": "Heading of the sample text after the rules' transforms."
   },
+  "rulesTraceMatches": "Matched text",
+  "@rulesTraceMatches": {
+    "description": "Rule test heading over the tested sample, with the parts that text conditions matched highlighted."
+  },
   "rulesPreviewTitle": "Apply to existing clips",
   "@rulesPreviewTitle": {
     "description": "Title of the dialog that previews and applies a rule to existing items."
   },
-  "rulesPreviewRunning": "Checking the latest {count} clips…",
+  "rulesPreviewRunning": "{count, plural, =1{Checking the latest clip…} other{Checking the latest {count} clips…}}",
   "@rulesPreviewRunning": {
     "description": "Shown while the preview checks recent clips.",
     "placeholders": {
@@ -7069,6 +8152,15 @@
       }
     }
   },
+  "rulesPreviewHidden": "{count, plural, =1{1 would be hidden from integrations} other{{count} would be hidden from integrations}}",
+  "@rulesPreviewHidden": {
+    "description": "Preview effect: clips that applying would hide from modules that read history, such as connected AI tools.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "rulesPreviewExpiring": "{count, plural, =1{1 would get a deletion time} other{{count} would get a deletion time}}",
   "@rulesPreviewExpiring": {
     "description": "Preview effect: clips that applying would give a deletion time.",
@@ -7087,7 +8179,7 @@
       }
     }
   },
-  "rulesPreviewTruncated": "Only the latest {count} clips were checked.",
+  "rulesPreviewTruncated": "{count, plural, =1{Only the latest clip was checked.} other{Only the latest {count} clips were checked.}}",
   "@rulesPreviewTruncated": {
     "description": "Preview note: older clips past the limit were not checked.",
     "placeholders": {
@@ -7251,6 +8343,14 @@
   "@historyActionKeep": {
     "description": "History clip action that cancels the automatic deletion of an expiring clip."
   },
+  "historyActionHideFromIntegrations": "Hide from integrations",
+  "@historyActionHideFromIntegrations": {
+    "description": "History clip action that hides the clip from modules that read history, such as connected AI tools."
+  },
+  "historyActionShowToIntegrations": "Show to integrations",
+  "@historyActionShowToIntegrations": {
+    "description": "History clip action that lets modules that read history, such as connected AI tools, see a hidden clip again."
+  },
   "historyNewClip": "New clip",
   "@historyNewClip": {
     "description": "Button and tooltip that opens the editor for a new clip the user types."
@@ -7279,6 +8379,10 @@
   "historyKeepFailed": "Couldn't keep this clip.",
   "@historyKeepFailed": {
     "description": "Error toast when an expiring clip could not be kept."
+  },
+  "historyIntegrationsFailed": "Couldn't change what integrations see.",
+  "@historyIntegrationsFailed": {
+    "description": "Error toast when hiding a clip from integrations, or showing it to them again, failed."
   },
   "historyExplainFailed": "Couldn't load the explanation.",
   "@historyExplainFailed": {
@@ -7390,6 +8494,80 @@
   "modulesPromptNotificationBody": "Open CopyPaste to answer.",
   "@modulesPromptNotificationBody": {
     "description": "System notification text for a module question that arrives while the app is hidden."
+  },
+  "clientApprovalTitle": "Allow this request from another app?",
+  "@clientApprovalTitle": {
+    "description": "Title of the question CopyPaste asks when another program on this device, such as the command-line tool, wants to do something only the app may approve."
+  },
+  "clientApprovalImportFile": "Import {file} into History.",
+  "@clientApprovalImportFile": {
+    "description": "Second line of that question: another program wants to import a file into History. {file} is the file name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "clientApprovalDeleteAll": "Delete every unpinned clip.",
+  "@clientApprovalDeleteAll": {
+    "description": "Second line of that question: another program wants to delete all unpinned clips."
+  },
+  "clientApprovalBackup": "Save a backup of History as {file}.",
+  "@clientApprovalBackup": {
+    "description": "Second line of that question: another program wants to save an encrypted backup. {file} is the backup file name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "clientApprovalRestore": "Replace History with the backup {file}.",
+  "@clientApprovalRestore": {
+    "description": "Second line of that question: another program wants to replace History with a backup. {file} is the backup file name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "clientApprovalSendClips": "{count, plural, =1{Send 1 clip to your paired devices.} other{Send {count} clips to your paired devices.}}",
+  "@clientApprovalSendClips": {
+    "description": "Second line of that question: another program wants to send clips to paired devices. {count} is the number of clips.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "clientApprovalRestoreAdd": "Add the clips in the backup {file} to History.",
+  "@clientApprovalRestoreAdd": {
+    "description": "Second line of that question: another program wants to add the clips of a portable backup to History. {file} is the backup file name.",
+    "placeholders": {
+      "file": {
+        "type": "String"
+      }
+    }
+  },
+  "clientApprovalImportHistory": "Import the clipboard history of {app}.",
+  "@clientApprovalImportHistory": {
+    "description": "Second line of that question: another program wants to import the history another clipboard manager keeps. {app} is that app's product name, such as Maccy.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "clientApprovalHint": "Allow only if you started this, e.g. in a terminal.",
+  "@clientApprovalHint": {
+    "description": "Last line of that question, telling the user to allow only a request they started themselves."
+  },
+  "clientApprovalAllow": "Allow",
+  "@clientApprovalAllow": {
+    "description": "Button that approves the request of another program."
+  },
+  "clientApprovalDeny": "Don't allow",
+  "@clientApprovalDeny": {
+    "description": "Button that refuses the request of another program."
   },
   "modulesUnknownDevice": "Unknown device",
   "@modulesUnknownDevice": {
@@ -7504,6 +8682,26 @@
   "@diagnosticsLogLevelDescription": {
     "description": "One-line description of the Diagnostics log level setting."
   },
+  "diagnosticsRecentProblemsTitle": "Recent problems",
+  "@diagnosticsRecentProblemsTitle": {
+    "description": "Heading of the Diagnostics group that lists failures reported since the app started."
+  },
+  "diagnosticsRecentProblemsDescription": "Failures since CopyPaste started, newest first.",
+  "@diagnosticsRecentProblemsDescription": {
+    "description": "One-line description of the Diagnostics recent problems group."
+  },
+  "diagnosticsRecentProblemsEmpty": "No problems since CopyPaste started",
+  "@diagnosticsRecentProblemsEmpty": {
+    "description": "Shown in the Diagnostics recent problems group when nothing has failed."
+  },
+  "diagnosticsTooLargeTitle": "Copies too large to save",
+  "@diagnosticsTooLargeTitle": {
+    "description": "Title of the Diagnostics row counting clipboard copies that were not saved because they exceed the size limit. The count is shown beside it."
+  },
+  "diagnosticsTooLargeDescription": "Refused for the size limit since the last start.",
+  "@diagnosticsTooLargeDescription": {
+    "description": "One-line description of the Diagnostics row counting copies refused for the size limit since CopyPaste last started."
+  },
   "onboardingAndroidCaptureMethod": "Detection method",
   "@onboardingAndroidCaptureMethod": {
     "description": "Heading above the choice of how Android background capture detects copies."
@@ -7532,9 +8730,113 @@
   "@onboardingAndroidOverlayDescription": {
     "description": "Explains why the overlay permission is needed for polling."
   },
+  "onboardingAndroidLogAccess": "Log access",
+  "@onboardingAndroidLogAccess": {
+    "description": "Android setup row title about Android 13+ permission to read system logs, which the log trigger capture method needs."
+  },
+  "onboardingAndroidLogAccessAsking": "When Android asks, allow one-time log access",
+  "@onboardingAndroidLogAccessAsking": {
+    "description": "Android setup row description while Android shows its own dialog asking whether CopyPaste may access all device logs. 'Allow one-time access' is the Android button."
+  },
+  "onboardingAndroidLogAccessDenied": "Declined. The overlay check captures instead.",
+  "@onboardingAndroidLogAccessDenied": {
+    "description": "Android setup row description after the user declined log access; capture continues with the overlay check method. Shown with a Try again button."
+  },
+  "onboardingAndroidRestrictedSettings": "Greyed-out switch?",
+  "@onboardingAndroidRestrictedSettings": {
+    "description": "Android setup row title for apps installed from a file on Android 13+, where some system switches stay greyed out until restricted settings are allowed."
+  },
+  "onboardingAndroidRestrictedSettingsDescription": "App info → ⋮ → Allow restricted settings",
+  "@onboardingAndroidRestrictedSettingsDescription": {
+    "description": "Steps to allow restricted settings in Android: App info, the More (three dots) menu, then 'Allow restricted settings'."
+  },
+  "onboardingAndroidAppInfo": "App info",
+  "@onboardingAndroidAppInfo": {
+    "description": "Button that opens CopyPaste's App info page in Android settings."
+  },
+  "onboardingAndroidAppInfoFailed": "Couldn't open App info.",
+  "@onboardingAndroidAppInfoFailed": {
+    "description": "Error when Android's App info page for CopyPaste could not be opened."
+  },
+  "onboardingAndroidScreenshotAccessFailed": "Couldn't request photo access.",
+  "@onboardingAndroidScreenshotAccessFailed": {
+    "description": "Error when Android setup could not request photo access for saving screenshots."
+  },
   "onboardingAndroidOverlaySettingsFailed": "Couldn't open overlay settings.",
   "@onboardingAndroidOverlaySettingsFailed": {
     "description": "Error when Android overlay permission settings cannot be opened."
+  },
+  "onboardingAndroidAccessibility": "Accessibility (CopyPaste Access)",
+  "@onboardingAndroidAccessibility": {
+    "description": "Background capture method that uses the separate CopyPaste Access app and its Android accessibility service. CopyPaste Access is a product name; do not translate it."
+  },
+  "onboardingAndroidAccessibilityDescription": "No ADB, no polling. Saves noticed copies with their app.",
+  "@onboardingAndroidAccessibilityDescription": {
+    "description": "Description of the Accessibility capture method: it needs no ADB and no timed polling, and saves the copies it notices together with the app they came from."
+  },
+  "onboardingAndroidAccessApp": "CopyPaste Access",
+  "@onboardingAndroidAccessApp": {
+    "description": "Title of the setup row for the separate Android app that alone holds the accessibility service. Product name; do not translate."
+  },
+  "onboardingAndroidAccessAppDescription": "Separate app that alone uses Accessibility",
+  "@onboardingAndroidAccessAppDescription": {
+    "description": "Description of the CopyPaste Access setup row: the main app has no accessibility service, only this separate app uses Android accessibility."
+  },
+  "onboardingAndroidAccessRestricted": "Allow restricted settings",
+  "@onboardingAndroidAccessRestricted": {
+    "description": "Title of the Android 13+ step that allows restricted settings for CopyPaste Access. Use the wording of Android's own menu item in this language."
+  },
+  "onboardingAndroidAccessRestrictedDescription": "If blocked: App info → ⋮ → Allow restricted settings",
+  "@onboardingAndroidAccessRestrictedDescription": {
+    "description": "Path to Android's 'Allow restricted settings' item when Android blocks turning on CopyPaste Access. ⋮ is the overflow menu icon; keep the arrows."
+  },
+  "onboardingAndroidAccessService": "Turn on CopyPaste Access",
+  "@onboardingAndroidAccessService": {
+    "description": "Title of the step that turns on the CopyPaste Access accessibility service in Android settings."
+  },
+  "onboardingAndroidAccessServiceDescription": "Find it in Accessibility settings.",
+  "@onboardingAndroidAccessServiceDescription": {
+    "description": "Where the CopyPaste Access service is turned on."
+  },
+  "onboardingAndroidAccessTurnOn": "Turn on",
+  "@onboardingAndroidAccessTurnOn": {
+    "description": "Verb. Button that shows what CopyPaste Access reads, then opens Android's accessibility settings."
+  },
+  "onboardingAndroidAccessLimits": "Sees the app in front and Copy taps; may miss some copies.",
+  "@onboardingAndroidAccessLimits": {
+    "description": "Honest note under the CopyPaste Access steps: it sees only the app in front and taps on Copy controls, so it can miss some copies."
+  },
+  "onboardingAndroidAccessDisclosureTitle": "What CopyPaste Access reads",
+  "@onboardingAndroidAccessDisclosureTitle": {
+    "description": "Title of the disclosure shown before turning on CopyPaste Access: what the accessibility service reads."
+  },
+  "onboardingAndroidAccessDisclosureApp": "Which app is in front.",
+  "@onboardingAndroidAccessDisclosureApp": {
+    "description": "Disclosure line: CopyPaste Access reads which app is in the foreground."
+  },
+  "onboardingAndroidAccessDisclosureLabels": "The label of a button you tap, to spot Copy.",
+  "@onboardingAndroidAccessDisclosureLabels": {
+    "description": "Disclosure line: CopyPaste Access reads the label of a button the user taps, only to recognize Copy buttons."
+  },
+  "onboardingAndroidAccessDisclosureNotices": "“Copied” notices from Android and from apps.",
+  "@onboardingAndroidAccessDisclosureNotices": {
+    "description": "Disclosure line: CopyPaste Access reads 'copied' notices that Android and apps show."
+  },
+  "onboardingAndroidAccessDisclosureNothingElse": "Nothing else on screen, and it keeps nothing.",
+  "@onboardingAndroidAccessDisclosureNothingElse": {
+    "description": "Disclosure line: CopyPaste Access reads nothing else on screen and keeps nothing."
+  },
+  "onboardingAndroidAccessDisclosureDevice": "Clips stay on this device, except through your own sync.",
+  "@onboardingAndroidAccessDisclosureDevice": {
+    "description": "Disclosure line: captured clips stay on this device; they leave it only through the sync the user set up."
+  },
+  "onboardingAndroidAccessDownloadFailed": "Couldn't open the CopyPaste Access download.",
+  "@onboardingAndroidAccessDownloadFailed": {
+    "description": "Error when the CopyPaste Access download cannot be opened."
+  },
+  "onboardingAndroidAccessSettingsFailed": "Couldn't open settings.",
+  "@onboardingAndroidAccessSettingsFailed": {
+    "description": "Error when Android's App info or Accessibility settings cannot be opened for CopyPaste Access."
   },
   "settingsBackgroundSyncTitle": "Background sync",
   "@settingsBackgroundSyncTitle": {
@@ -7765,6 +9067,46 @@
   "@settingsDownloadUpdatesDescription": {
     "description": "One-line description of Download updates in background."
   },
+  "settingsWhatsNewTitle": "What's new",
+  "@settingsWhatsNewTitle": {
+    "description": "Setting row title in About that opens the release notes of the installed version in the browser."
+  },
+  "settingsWhatsNewDescription": "Release notes for this version",
+  "@settingsWhatsNewDescription": {
+    "description": "One-line description of What's new in About."
+  },
+  "settingsDocumentationTitle": "Documentation",
+  "@settingsDocumentationTitle": {
+    "description": "Setting row title in About that opens the project documentation in the browser."
+  },
+  "settingsDocumentationDescription": "Guides and answers to common questions",
+  "@settingsDocumentationDescription": {
+    "description": "One-line description of Documentation in About."
+  },
+  "settingsReportProblemTitle": "Report a problem",
+  "@settingsReportProblemTitle": {
+    "description": "Setting row title in About that opens a new GitHub issue in the browser."
+  },
+  "settingsReportProblemDescription": "Opens a prefilled GitHub issue; you choose what to add",
+  "@settingsReportProblemDescription": {
+    "description": "One-line description of Report a problem in About. The issue form arrives with the app version filled in; nothing is sent until the user submits it. GitHub is a brand name."
+  },
+  "settingsOpenPageAction": "Open",
+  "@settingsOpenPageAction": {
+    "description": "Button that opens a web page in the browser. Verb."
+  },
+  "settingsReportProblemAction": "Report",
+  "@settingsReportProblemAction": {
+    "description": "Button that opens the GitHub issue form for Report a problem. Verb."
+  },
+  "settingsHelpKeywords": "help feedback bug issue changelog github",
+  "@settingsHelpKeywords": {
+    "description": "Space-separated search keywords that find What's new, Documentation and Report a problem. Translate each word and keep the English words too."
+  },
+  "settingsPageOpenFailed": "Couldn't open the page in your browser.",
+  "@settingsPageOpenFailed": {
+    "description": "Error toast when a web page from About cannot be opened in the browser."
+  },
   "settingsUpdateDownloadedReady": "CopyPaste {available} is downloaded and ready to install.",
   "@settingsUpdateDownloadedReady": {
     "description": "Update row description after a background download. CopyPaste is the product name.",
@@ -7778,6 +9120,14 @@
   "devicesSpaceTitle": "Your space",
   "@devicesSpaceTitle": {
     "description": "Device space UI text."
+  },
+  "devicesLocalNetworkTitle": "Nearby devices",
+  "@devicesLocalNetworkTitle": {
+    "description": "Devices screen card title on Android when the Nearby devices permission (local network access) is not allowed. 'Nearby devices' is the Android permission name."
+  },
+  "devicesLocalNetworkDescription": "Needed to pair and sync on this Wi-Fi",
+  "@devicesLocalNetworkDescription": {
+    "description": "Devices screen card description: why CopyPaste needs the Nearby devices permission. Shown with an Allow button."
   },
   "devicesSpaceSummary": "{count, plural, =1{Only this device} other{{count} devices}}",
   "@devicesSpaceSummary": {
@@ -7795,6 +9145,23 @@
   "devicesSpaceWaitingForKey": "Needs new key",
   "@devicesSpaceWaitingForKey": {
     "description": "Device space UI text."
+  },
+  "devicesNewBadge": "New",
+  "@devicesNewBadge": {
+    "description": "Badge on a device another device or the cloud account added, until the user opens it."
+  },
+  "devicesAddedBy": "Added by {name}",
+  "@devicesAddedBy": {
+    "description": "Which device added a device to the space.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "devicesJoinedWithAccount": "Joined with the cloud account",
+  "@devicesJoinedWithAccount": {
+    "description": "A device that joined the space by signing in to the cloud account."
   },
   "devicesSpaceRemovedTitle": "Not in a space",
   "@devicesSpaceRemovedTitle": {
@@ -7825,11 +9192,15 @@
   "@devicesRemoveDialogMessage": {
     "description": "Device space UI text."
   },
-  "devicesRemoveNewPassphrase": "New sync passphrase (optional)",
+  "devicesRemoveKeepPrompt": "These devices are removed too. Check any to keep.",
+  "@devicesRemoveKeepPrompt": {
+    "description": "Removal dialog: introduces the devices that leave the space with the removed one, because only it confirmed them; each has a checkbox to keep it."
+  },
+  "devicesRemoveNewPassphrase": "New sync passphrase, such as four random words",
   "@devicesRemoveNewPassphrase": {
     "description": "Device space UI text."
   },
-  "devicesRemoveNewPassphraseHint": "The removed device knows the current passphrase. Without a new one, add devices only by invitation.",
+  "devicesRemoveNewPassphraseHint": "The removed device knows your passphrase and session.",
   "@devicesRemoveNewPassphraseHint": {
     "description": "Device space UI text."
   },
@@ -7907,6 +9278,62 @@
   },
   "settingsSectionShortcuts": "Shortcuts",
   "settingsSectionShortcutsSummary": "Global keyboard shortcuts. Switch off any you do not use.",
+  "shortcutsTitle": "Keyboard shortcuts",
+  "@shortcutsTitle": {
+    "description": "Title of the keyboard shortcuts reference and the entry that opens it. Noun."
+  },
+  "shortcutsSettingDescription": "Every app shortcut in one list",
+  "@shortcutsSettingDescription": {
+    "description": "One-line description of the Keyboard shortcuts row in Settings, Shortcuts."
+  },
+  "shortcutsShowAction": "Show",
+  "@shortcutsShowAction": {
+    "description": "Button that opens the keyboard shortcuts reference. Verb."
+  },
+  "shortcutsRefresh": "Refresh",
+  "@shortcutsRefresh": {
+    "description": "Keyboard shortcuts reference: reloads the history list. Verb."
+  },
+  "shortcutsCloseOverlay": "Close panel or page",
+  "@shortcutsCloseOverlay": {
+    "description": "Keyboard shortcuts reference: Escape closes an open side panel or a nested page."
+  },
+  "shortcutsFullScreen": "Full screen",
+  "@shortcutsFullScreen": {
+    "description": "Keyboard shortcuts reference: enters or leaves full screen."
+  },
+  "shortcutsCloseWindow": "Close window",
+  "@shortcutsCloseWindow": {
+    "description": "Keyboard shortcuts reference: closes the window."
+  },
+  "shortcutsMoveSelection": "Previous or next clip",
+  "@shortcutsMoveSelection": {
+    "description": "Keyboard shortcuts reference: the arrow keys select the clip above or below."
+  },
+  "shortcutsFirstLast": "First or last clip",
+  "@shortcutsFirstLast": {
+    "description": "Keyboard shortcuts reference: Home and End select the first or last clip."
+  },
+  "shortcutsPage": "Previous or next page",
+  "@shortcutsPage": {
+    "description": "Keyboard shortcuts reference: Page Up and Page Down move the selection by a page."
+  },
+  "shortcutsSelectAll": "Select all",
+  "@shortcutsSelectAll": {
+    "description": "Keyboard shortcuts reference: selects every clip while selecting several."
+  },
+  "shortcutsInvertPaste": "Copy instead of paste, or the reverse",
+  "@shortcutsInvertPaste": {
+    "description": "Keyboard shortcuts reference for Quick Paste: Option or Alt with Enter only copies when pasting is on, and pastes when it is off."
+  },
+  "shortcutsPickClip": "Paste clip 1 to 9",
+  "@shortcutsPickClip": {
+    "description": "Keyboard shortcuts reference for Quick Paste: the command key with a digit pastes one of the first nine clips."
+  },
+  "shortcutsNextTab": "Next or previous tab",
+  "@shortcutsNextTab": {
+    "description": "Keyboard shortcuts reference for Quick Paste: Control with Tab switches tabs."
+  },
   "settingsShortcutEnabledLabel": "Switch off this shortcut",
   "@settingsSectionShortcuts": {
     "description": "Settings section with global keyboard shortcuts."
@@ -7932,6 +9359,10 @@
   "modulesDetails": "Details",
   "@modulesDetails": {
     "description": "Module details drawer: "
+  },
+  "modulesDetailsInstructions": "How to use",
+  "@modulesDetailsInstructions": {
+    "description": "Module details drawer: heading above the module's setup and usage steps"
   },
   "modulesDetailsFeatures": "What it adds",
   "@modulesDetailsFeatures": {
@@ -8008,6 +9439,10 @@
   "errorRateLimited": "Too many attempts. Wait a moment and try again.",
   "@errorRateLimited": {
     "description": "Failure reason: too many attempts in a short time."
+  },
+  "errorPairingLimit": "Up to 16 devices can be paired. Remove one first.",
+  "@errorPairingLimit": {
+    "description": "Error when pairing would exceed the paired-device limit of this device."
   },
   "devicesSyncFailedWith": "Couldn't sync with {devices}.",
   "@devicesSyncFailedWith": {

@@ -285,24 +285,25 @@ sed 's/"content": "note two"/"content": "AKIAIOSFODNN7EXAMPLE imported"/' "$EXPO
     || fail "imported text was withheld from search"
 ok "imported text is searchable without alteration"
 
-step "Backup and restore — a damaged backup cannot replace a working history"
+step "Backup and restore wait for approval in the CopyPaste app"
+# Another program may replace or copy history only after you choose Allow in
+# CopyPaste. This demo runs no app, so nobody can approve and the daemon says
+# no at once. With CopyPaste open, the same commands ask there first.
 BACKUP="$DATA_DIR/history.backup"
-"$CLI" backup "$BACKUP" >/dev/null || fail "backup failed"
 BEFORE=$("$CLI" status | awk '/^items/{print $2}')
-
+if "$CLI" backup "$BACKUP" 2>"$DATA_DIR/backup.err"; then
+    fail "a backup ran without approval in the app"
+fi
+grep -q "not approved in the CopyPaste app" "$DATA_DIR/backup.err" \
+    || fail "the refusal did not say where to approve"
+[[ ! -e "$BACKUP" ]] || fail "a refused backup wrote a file"
 printf 'not a database at all' > "$DATA_DIR/junk.backup"
 if "$CLI" restore "$DATA_DIR/junk.backup" --yes 2>/dev/null; then
-    fail "a corrupt backup was accepted"
+    fail "a restore ran without approval in the app"
 fi
 AFTER=$("$CLI" status | awk '/^items/{print $2}')
 [[ "$BEFORE" == "$AFTER" ]] || fail "a refused restore changed history: $BEFORE -> $AFTER"
-
-"$CLI" add "written after the backup" >/dev/null
-"$CLI" restore "$BACKUP" --yes >/dev/null || fail "restore failed"
-if "$CLI" search "written after the backup" --json | grep -q "written after the backup"; then
-    fail "the restore did not replace history"
-fi
-ok "corrupt backup refused with history intact; a good one restored"
+ok "refused with history intact; with CopyPaste open, choose Allow when it asks"
 
 step "Watch — a push, not a poll"
 "$CLI" watch > "$DATA_DIR/watch.out" &

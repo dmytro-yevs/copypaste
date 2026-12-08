@@ -25,7 +25,34 @@ pub(super) struct SpaceRound {
     fetch: bool,
     /// Envelopes are published only after the roster or the key changed.
     publish: bool,
+    /// The highest epoch an envelope named when envelopes were last fetched.
+    /// Above the held key it means the space moved on without this device.
+    newest: Option<u64>,
+    /// `row` came from the application, not from the passphrase at start.
+    known: bool,
+    /// What the application made of signed announcements at the last fetch;
+    /// `None` while it or the backend cannot check them.
+    signed: Option<SignedEpochs>,
+    /// The backend keeps announcements.
+    announcements: bool,
+    /// The epoch this device's own announcement is known to be stored for.
+    announced: Option<u64>,
 }
+
+#[derive(Clone, Copy)]
+struct SignedEpochs {
+    /// Every other member of this device's group signed that its key is
+    /// sealed to this device, so only an epoch a member signed stops uploads.
+    required: bool,
+    /// The highest epoch another active member signed.
+    verified: Option<u64>,
+    /// The highest epoch any announcement named, signed or not.
+    named: Option<u64>,
+}
+
+/// How far back a replaced key sends local rows up again: the backend keeps
+/// rows for 24 hours, so older ones reach no device either way.
+const REUPLOAD_WINDOW_MS: i64 = 24 * 60 * 60 * 1000;
 
 impl SpaceRound {
     pub(super) fn new(passphrase: Option<&SyncKey>) -> Self {
@@ -41,7 +68,35 @@ impl SpaceRound {
             cleaned: None,
             fetch: true,
             publish: true,
+            newest: None,
+            known: false,
+            signed: None,
+            announcements: false,
+            announced: None,
         }
+    }
+    /// Any envelope's epoch, or, once the group signs, only a signed one.
+    fn trusted_newest(&self) -> Option<u64> {
+        match self.signed {
+            Some(signed) if signed.required => signed.verified,
+            _ => self.newest,
+        }
+    }
+    fn outdated(&self) -> bool {
+        self.trusted_newest()
+            .is_some_and(|newest| self.row.as_ref().is_some_and(|row| newest > row.epoch))
+    }
+    /// A later epoch that no member signed was named and set aside.
+    fn ignored(&self) -> bool {
+        let (Some(row), Some(signed)) = (&self.row, self.signed) else {
+            return false;
+        };
+        let held = row.epoch.max(signed.verified.unwrap_or(0));
+        signed.required
+            && self
+                .newest
+                .max(signed.named)
+                .is_some_and(|named| named > held)
     }
 }
 
@@ -76,6 +131,19 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
     pub(super) fn space_active(&self) -> bool {
         self.lock_space().active
     }
+    /// The account holds a later epoch than this device's key: one a member
+    /// signed, or any envelope's while the group does not sign. Nothing is
+    /// uploaded under the older key, which a removed device may hold; the
+    /// device needs the current passphrase or one of its devices.
+    pub fn key_outdated(&self) -> bool {
+        self.lock_space().outdated()
+    }
+    /// The account named a later epoch that no member of this device's group
+    /// signed, and this device kept writing under its own key. Whoever wrote
+    /// it holds a session of the account.
+    pub fn unsigned_epoch_ignored(&self) -> bool {
+        self.lock_space().ignored()
+    }
     fn lock_space(&self) -> std::sync::MutexGuard<'_, SpaceRound> {
         self.space.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -83,21 +151,30 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         let fallback = self.key.as_ref().map(SyncKey::to_bytes);
         let current = source.space_key(fallback.as_deref())?;
         let mut round = self.lock_space();
+        let mut replaced = false;
         match current {
             Some(space) => {
                 round.active = space.active;
+                let known = std::mem::replace(&mut round.known, true);
                 if round
                     .row
                     .as_ref()
                     .is_none_or(|row| row.epoch != space.epoch || *row.key.to_bytes() != *space.key)
                 {
+                    replaced = known;
                     round.row = Some(Arc::new(RowKey {
                         epoch: space.epoch,
                         key: SyncKey::from_bytes(*space.key),
                     }));
                     round.publish = true;
-                    // Rows skipped under the old key are read again.
+                    // Rows skipped under the old key are read again, and this
+                    // device's roster goes up again under the new one, also
+                    // when a concurrent rotation of the same epoch won.
                     self.group_downloaded
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner())
+                        .clear();
+                    self.group_uploaded
                         .lock()
                         .unwrap_or_else(|e| e.into_inner())
                         .clear();
@@ -105,6 +182,11 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             }
             // An application without spaces keeps the passphrase key.
             None => round.active = true,
+        }
+        drop(round);
+        if replaced {
+            source
+                .lower_upload_floor(copypaste_clock::now_ms().saturating_sub(REUPLOAD_WINDOW_MS))?;
         }
         Ok(())
     }
@@ -170,12 +252,108 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 }
             }
         }
-        self.refresh_row_key(source)
+        self.refresh_row_key(source)?;
+        let newest = self
+            .execute(|token| async move { self.rest.newest_space_epoch(&token).await })
+            .await?;
+        let signed = self.check_announcements(source).await?;
+        let mut round = self.lock_space();
+        round.newest = newest;
+        round.signed = signed;
+        // A device behind the space looks for the newer key every round.
+        round.fetch |= round.outdated();
+        Ok(())
+    }
+
+    /// Reads the announcements of the held epoch and later ones, has the
+    /// application check them, and stores this device's own when it is
+    /// missing or out of date.
+    async fn check_announcements(
+        &self,
+        source: &dyn CloudSource,
+    ) -> Result<Option<SignedEpochs>, SyncError> {
+        let Some(held) = self.row_key().map(|row| row.epoch) else {
+            return Ok(None);
+        };
+        let fetched = self
+            .execute(|token| async move { self.rest.fetch_space_announcements(&token, held).await })
+            .await?;
+        self.lock_space().announcements = fetched.is_some();
+        let Some(announcements) = fetched else {
+            return Ok(None);
+        };
+        let device_id = source.device_id();
+        let stored = announcements
+            .iter()
+            .any(|own| own.epoch == held && own.signer == device_id);
+        let account = self.inspect_session(|session| session.user_id.clone());
+        let verdict = source.verify_space(&account, &announcements)?;
+        if !stored || verdict.is_some_and(|verdict| verdict.announce) {
+            // Also while behind: it states what this device holds, under no key.
+            self.announce(source, held, stored).await?;
+        } else {
+            self.lock_space().announced = Some(held);
+        }
+        let Some(verdict) = verdict else {
+            return Ok(None);
+        };
+        Ok(Some(SignedEpochs {
+            required: verdict.required,
+            verified: verdict.verified,
+            named: announcements.iter().map(|row| row.epoch).max(),
+        }))
+    }
+
+    /// Stores this device's signed announcement of `epoch`, in place of the
+    /// stored one when `replace`. Best effort: an older application signs
+    /// nothing, and a refused write is tried again at the next check.
+    async fn announce(
+        &self,
+        source: &dyn CloudSource,
+        epoch: u64,
+        replace: bool,
+    ) -> Result<(), SyncError> {
+        let account = self.inspect_session(|session| session.user_id.clone());
+        let Some(own) = source
+            .announce_space(&account)?
+            .filter(|own| own.epoch == epoch && own.is_valid())
+        else {
+            return Ok(());
+        };
+        let own = &own;
+        let removed = if replace {
+            // Rows are never updated, so the older statement goes first.
+            self.execute(|token| async move {
+                self.rest
+                    .delete_space_announcements(&token, &own.signer, epoch.saturating_add(1))
+                    .await
+            })
+            .await
+        } else {
+            Ok(())
+        };
+        let stored = match removed {
+            Ok(()) => {
+                self.execute(|token| async move {
+                    self.rest.insert_space_announcement(&token, own).await
+                })
+                .await
+            }
+            error => error,
+        };
+        match stored {
+            Ok(()) => {
+                self.lock_space().announced = Some(epoch);
+                Ok(())
+            }
+            Err(SyncError::Transport(_)) => Ok(()),
+            Err(error) => Err(error),
+        }
     }
 
     /// Returns whether this round rotated the key.
     pub(super) async fn publish_space(&self, source: &dyn CloudSource) -> Result<bool, SyncError> {
-        if !self.lock_space().supported || !self.space_active() {
+        if !self.lock_space().supported || !self.space_active() || self.key_outdated() {
             return Ok(false);
         }
         let rotated = source.rotate_space()?;
@@ -251,6 +429,14 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         if notice.is_some() {
             source.space_noticed()?;
         }
+        // After the envelopes, so members can take the key it announces.
+        let (announcing, announced) = {
+            let round = self.lock_space();
+            (round.announcements, round.announced)
+        };
+        if announcing && announced != Some(epoch) {
+            self.announce(source, epoch, false).await?;
+        }
         if epoch > 0 && self.lock_space().cleaned != Some(epoch) {
             let sender = device_id.clone();
             self.execute(|token| {
@@ -262,6 +448,15 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 }
             })
             .await?;
+            if announcing {
+                let signer = &device_id;
+                self.execute(|token| async move {
+                    self.rest
+                        .delete_space_announcements(&token, signer, epoch)
+                        .await
+                })
+                .await?;
+            }
             self.lock_space().cleaned = Some(epoch);
         }
         Ok(rotated)
@@ -271,23 +466,47 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::crypto::row_id;
     use crate::rest::{group::GroupVersion, space::SpaceIndexEntry, CloudItem, GroupRow};
     use crate::sync::{
         fakes::{config, item, key, session, FakeAuth, FakeRest},
         transport::TransportFault,
     };
     use copypaste_p2p::{DeviceProfile, Node, PeerStore};
-    use copypaste_sync::{space::SpaceRecovery, Applied, LocalItem, PullCursor};
+    use copypaste_sync::{
+        space::{SpaceAnnouncement, SpaceRecovery, SpaceVerdict},
+        Applied, LocalItem, PullCursor,
+    };
     use std::collections::BTreeMap;
     use std::sync::Mutex;
 
-    /// One account: clipboard rows, roster rows and key envelopes.
-    #[derive(Clone, Default)]
+    /// One account: clipboard rows, roster rows, key envelopes and signed
+    /// announcements.
+    #[derive(Clone)]
     struct Backend {
         items: Arc<FakeRest>,
         groups: Arc<Mutex<BTreeMap<String, GroupRow>>>,
         envelopes: Arc<Mutex<Vec<SpaceEnvelope>>>,
         envelope_reads: Arc<std::sync::atomic::AtomicUsize>,
+        announcements: Arc<Mutex<Vec<SpaceAnnouncement>>>,
+    }
+    impl Default for Backend {
+        /// Positions follow the wall clock, so rows copied now are not
+        /// refused as stamped far ahead of the write.
+        fn default() -> Self {
+            let items = FakeRest::default();
+            items.clock.store(
+                copypaste_clock::now_ms() * 1_000,
+                std::sync::atomic::Ordering::SeqCst,
+            );
+            Self {
+                items: Arc::new(items),
+                groups: Arc::default(),
+                envelopes: Arc::default(),
+                envelope_reads: Arc::default(),
+                announcements: Arc::default(),
+            }
+        }
     }
     impl RestApi for Backend {
         async fn list_since(
@@ -398,6 +617,9 @@ mod tests {
             }
             Ok(())
         }
+        async fn newest_space_epoch(&self, _: &str) -> Result<Option<u64>, TransportFault> {
+            Ok(self.envelopes.lock().unwrap().iter().map(|e| e.epoch).max())
+        }
         async fn delete_space_envelopes(
             &self,
             _: &str,
@@ -410,6 +632,50 @@ mod tests {
                 .retain(|e| e.sender != sender || e.epoch >= before);
             Ok(())
         }
+        async fn fetch_space_announcements(
+            &self,
+            _: &str,
+            from_epoch: u64,
+        ) -> Result<Option<Vec<SpaceAnnouncement>>, TransportFault> {
+            let mut rows: Vec<_> = self
+                .announcements
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|row| row.epoch >= from_epoch)
+                .cloned()
+                .collect();
+            rows.sort_by(|x, y| y.epoch.cmp(&x.epoch).then_with(|| x.signer.cmp(&y.signer)));
+            rows.truncate(copypaste_sync::space::ANNOUNCEMENT_PAGE_SIZE);
+            Ok(Some(rows))
+        }
+        async fn insert_space_announcement(
+            &self,
+            _: &str,
+            row: &SpaceAnnouncement,
+        ) -> Result<(), TransportFault> {
+            assert!(row.is_valid());
+            let mut stored = self.announcements.lock().unwrap();
+            if !stored
+                .iter()
+                .any(|e| (e.epoch, &e.signer) == (row.epoch, &row.signer))
+            {
+                stored.push(row.clone());
+            }
+            Ok(())
+        }
+        async fn delete_space_announcements(
+            &self,
+            _: &str,
+            signer: &str,
+            before: u64,
+        ) -> Result<(), TransportFault> {
+            self.announcements
+                .lock()
+                .unwrap()
+                .retain(|e| e.signer != signer || e.epoch >= before);
+            Ok(())
+        }
     }
 
     /// A device: its group, its history and its cursor.
@@ -419,6 +685,9 @@ mod tests {
         id: String,
         items: Mutex<BTreeMap<String, LocalItem>>,
         cursor: Mutex<PullCursor>,
+        floor: Mutex<i64>,
+        /// An older application, which neither signs nor checks announcements.
+        older: bool,
     }
     fn convert<T: serde::Serialize, U: serde::de::DeserializeOwned>(value: &T) -> U {
         serde_json::from_value(serde_json::to_value(value).unwrap()).unwrap()
@@ -442,6 +711,14 @@ mod tests {
                 id: id.into(),
                 items: Mutex::default(),
                 cursor: Mutex::default(),
+                floor: Mutex::default(),
+                older: false,
+            }
+        }
+        fn older(id: &str) -> Self {
+            Self {
+                older: true,
+                ..Self::new(id)
             }
         }
         fn copy(&self, id: &str, at: i64, text: &str) {
@@ -548,6 +825,38 @@ mod tests {
             self.node.peers().clear_space_removal_notice().unwrap();
             Ok(())
         }
+        fn announce_space(&self, account: &str) -> Result<Option<SpaceAnnouncement>, SyncError> {
+            if self.older {
+                return Ok(None);
+            }
+            Ok(self
+                .node
+                .peers()
+                .announce_space(account)
+                .as_ref()
+                .map(convert))
+        }
+        fn verify_space(
+            &self,
+            account: &str,
+            announcements: &[SpaceAnnouncement],
+        ) -> Result<Option<SpaceVerdict>, SyncError> {
+            if self.older {
+                return Ok(None);
+            }
+            let announcements: Vec<copypaste_p2p::group::SpaceAnnouncement> =
+                announcements.iter().map(convert).collect();
+            Ok(self
+                .node
+                .peers()
+                .verify_space_announcements(account, &announcements)
+                .ok()
+                .map(|verdict| SpaceVerdict {
+                    required: verdict.required,
+                    verified: verdict.verified,
+                    announce: verdict.announce,
+                }))
+        }
         fn device_id(&self) -> String {
             self.id.clone()
         }
@@ -560,6 +869,14 @@ mod tests {
                 .filter(|item| item.origin_device_id == self.id && item.created_at >= since)
                 .cloned()
                 .collect())
+        }
+        fn upload_floor(&self) -> Result<i64, SyncError> {
+            Ok(*self.floor.lock().unwrap())
+        }
+        fn lower_upload_floor(&self, floor_ms: i64) -> Result<(), SyncError> {
+            let mut floor = self.floor.lock().unwrap();
+            *floor = (*floor).min(floor_ms);
+            Ok(())
         }
         fn apply_remote(&self, incoming: LocalItem) -> Result<Applied, SyncError> {
             self.items
@@ -644,6 +961,63 @@ mod tests {
         assert_eq!(stats.applied, 1);
         assert_eq!(device.text("real").as_deref(), Some("genuine"));
         assert_eq!(device.text("forged"), None);
+    }
+
+    /// Two members on epoch 0, then the Mac starts epoch 1 under a new
+    /// passphrase and seals it to the Android.
+    async fn moved_on(backend: &Backend, a: &Device, b: &Device) -> CloudSync<Backend, FakeAuth> {
+        let (da, db) = (driver(backend), driver(backend));
+        for _ in 0..2 {
+            da.sync(a).await.unwrap();
+            db.sync(b).await.unwrap();
+        }
+        assert!(a.node.peers().allow_space_recovery().unwrap());
+        driver_with(backend, 2).sync(a).await.unwrap();
+        db
+    }
+
+    #[tokio::test]
+    async fn a_device_behind_the_space_uploads_nothing_under_its_older_key() {
+        let backend = Backend::default();
+        moved_on(&backend, &Device::new("mac"), &Device::new("android")).await;
+        // A new device signs in with the passphrase the space has replaced.
+        let stale = Device::new("pixel");
+        stale.copy(
+            "secret",
+            copypaste_clock::now_ms() - 1_000,
+            "current members only",
+        );
+        let sync = driver(&backend);
+
+        sync.sync(&stale).await.unwrap();
+
+        assert!(sync.key_outdated());
+        // Row ids are keyed, so look for any row at all.
+        assert!(backend.items.rows.lock().unwrap().is_empty());
+        assert!(!backend.groups.lock().unwrap().contains_key("pixel"));
+    }
+
+    #[tokio::test]
+    async fn a_replaced_key_sends_recent_rows_up_again_under_it() {
+        let backend = Backend::default();
+        let (a, b) = (Device::new("mac"), Device::new("android"));
+        let now = copypaste_clock::now_ms();
+        b.copy("late", now - 1_000, "written just before the change");
+        let db = moved_on(&backend, &a, &b).await;
+        // The row went up under epoch 0 and its round moved the floor on.
+        *b.floor.lock().unwrap() = now;
+        // Each epoch names the row anew.
+        let late = || {
+            let space = b.node.peers().space_key().unwrap();
+            let id = row_id::seal_id(&SyncKey::from_bytes(*space.key), "late").unwrap();
+            backend.items.rows.lock().unwrap()[&id].key_epoch()
+        };
+        assert_eq!(late(), Some(0));
+
+        db.sync(&b).await.unwrap();
+
+        assert_eq!(b.node.peers().space_info().unwrap().epoch, 1);
+        assert_eq!(late(), Some(1));
     }
 
     #[tokio::test]
@@ -743,7 +1117,9 @@ mod tests {
         assert_eq!(a.text("after").as_deref(), Some("only for current members"));
         let _ = dc.sync(&c).await;
         assert_eq!(c.text("after"), None);
-        let row = backend.items.rows.lock().unwrap()["after"].clone();
+        let current = SyncKey::from_bytes(*b.node.peers().space_key().unwrap().key);
+        let row = backend.items.rows.lock().unwrap()[&row_id::seal_id(&current, "after").unwrap()]
+            .clone();
         assert_eq!(row.key_epoch(), Some(1));
         assert!(row.verify_epoch(&key()).is_err());
         assert!(
@@ -759,7 +1135,13 @@ mod tests {
         // What it might still write under the old key is refused.
         c.copy("forged", 3_000, "from the removed device");
         let _ = dc.sync(&c).await;
-        let forged = backend.items.rows.lock().unwrap().get("forged").cloned();
+        let forged = backend
+            .items
+            .rows
+            .lock()
+            .unwrap()
+            .get(&row_id::seal_id(&key(), "forged").unwrap())
+            .cloned();
         if forged.is_none() {
             let mut row = CloudItem::from_sealed_b64(
                 "forged",
@@ -797,5 +1179,212 @@ mod tests {
         // Every remaining member is confirmed on the new key.
         assert!(a.node.peers().space_info().unwrap().waiting.is_empty());
         assert!(b.node.peers().space_info().unwrap().waiting.is_empty());
+    }
+
+    /// Rounds until every device has announced its key and checked the
+    /// others' announcements.
+    async fn settle(devices: &[(&Device, &CloudSync<Backend, FakeAuth>)]) {
+        for _ in 0..3 {
+            for &(device, sync) in devices {
+                sync.sync(device).await.unwrap();
+            }
+        }
+    }
+    fn forged_envelope(epoch: u64, recipient: &str) -> SpaceEnvelope {
+        SpaceEnvelope {
+            epoch,
+            sender: "ghost".into(),
+            recipient: recipient.into(),
+            nonce: "0".repeat(48),
+            ciphertext: "forged".into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn an_epoch_no_member_signed_is_ignored_and_reported() {
+        let backend = Backend::default();
+        let (a, b) = (Device::new("mac"), Device::new("android"));
+        let (da, db) = (driver(&backend), driver(&backend));
+        settle(&[(&a, &da), (&b, &db)]).await;
+        // Any session of the account can write both.
+        backend
+            .envelopes
+            .lock()
+            .unwrap()
+            .push(forged_envelope(999, "mac"));
+        backend
+            .announcements
+            .lock()
+            .unwrap()
+            .push(SpaceAnnouncement {
+                epoch: 999,
+                signer: "android".into(),
+                statement: "{}".into(),
+            });
+        a.copy("after", copypaste_clock::now_ms(), "still goes up");
+        // As a row under a later epoch would.
+        da.note_newer_epoch();
+
+        da.sync(&a).await.unwrap();
+
+        assert!(!da.key_outdated());
+        assert!(da.unsigned_epoch_ignored());
+        db.sync(&b).await.unwrap();
+        assert_eq!(b.text("after").as_deref(), Some("still goes up"));
+    }
+
+    #[tokio::test]
+    async fn members_name_a_device_that_joins_after_they_announced() {
+        let backend = Backend::default();
+        let (a, b, c) = (
+            Device::new("mac"),
+            Device::new("android"),
+            Device::new("windows"),
+        );
+        let (da, db, dc) = (driver(&backend), driver(&backend), driver(&backend));
+        settle(&[(&a, &da), (&b, &db)]).await;
+
+        settle(&[(&a, &da), (&b, &db), (&c, &dc)]).await;
+
+        let stored: Vec<copypaste_p2p::group::SpaceAnnouncement> = backend
+            .announcements
+            .lock()
+            .unwrap()
+            .iter()
+            .map(convert)
+            .collect();
+        let verdict = c
+            .node
+            .peers()
+            .verify_space_announcements("user-1", &stored)
+            .unwrap();
+        assert!(verdict.required);
+    }
+
+    #[tokio::test]
+    async fn an_epoch_signed_by_a_removed_member_is_ignored() {
+        let backend = Backend::default();
+        let (a, b, c) = (
+            Device::new("mac"),
+            Device::new("android"),
+            Device::new("windows"),
+        );
+        let (da, db, dc) = (driver(&backend), driver(&backend), driver(&backend));
+        settle(&[(&a, &da), (&b, &db), (&c, &dc)]).await;
+        // Signed with the Windows device's own key for an epoch it made up.
+        for _ in 0..5 {
+            c.node.peers().allow_space_recovery().unwrap();
+        }
+        let rogue = c.node.peers().announce_space("user-1").unwrap();
+        a.node.revoke(&pairing_of(&a, "windows"), 10).unwrap();
+        da.sync(&a).await.unwrap();
+        backend.announcements.lock().unwrap().push(convert(&rogue));
+        b.copy("kept", copypaste_clock::now_ms(), "for current members");
+        db.note_newer_epoch();
+
+        db.sync(&b).await.unwrap();
+
+        assert_eq!(b.node.peers().space_info().unwrap().epoch, 1);
+        assert!(!db.key_outdated());
+        assert!(db.unsigned_epoch_ignored());
+        da.sync(&a).await.unwrap();
+        assert_eq!(a.text("kept").as_deref(), Some("for current members"));
+    }
+
+    #[tokio::test]
+    async fn a_member_waits_for_a_signed_epoch_until_its_key_arrives() {
+        let backend = Backend::default();
+        let (a, b) = (Device::new("mac"), Device::new("android"));
+        let db = moved_on(&backend, &a, &b).await;
+        let late: Vec<SpaceEnvelope> = {
+            let mut stored = backend.envelopes.lock().unwrap();
+            let (late, kept): (Vec<_>, Vec<_>) = stored
+                .drain(..)
+                .partition(|e| e.recipient == "android" && e.epoch == 1);
+            *stored = kept;
+            late
+        };
+        b.copy("held", copypaste_clock::now_ms(), "waits for the new key");
+        let rows = backend.items.rows.lock().unwrap().len();
+        db.note_newer_epoch();
+
+        db.sync(&b).await.unwrap();
+
+        assert!(db.key_outdated());
+        assert!(!db.unsigned_epoch_ignored());
+        assert_eq!(backend.items.rows.lock().unwrap().len(), rows);
+        backend.envelopes.lock().unwrap().extend(late);
+        db.sync(&b).await.unwrap();
+        assert!(!db.key_outdated());
+        assert_eq!(b.node.peers().space_info().unwrap().epoch, 1);
+        driver_with(&backend, 2).sync(&a).await.unwrap();
+        assert_eq!(a.text("held").as_deref(), Some("waits for the new key"));
+    }
+
+    #[tokio::test]
+    async fn two_members_rotating_at_once_converge_on_one_key() {
+        let backend = Backend::default();
+        let (a, b, c) = (
+            Device::new("mac"),
+            Device::new("android"),
+            Device::new("windows"),
+        );
+        let (da, db, dc) = (driver(&backend), driver(&backend), driver(&backend));
+        settle(&[(&a, &da), (&b, &db), (&c, &dc)]).await;
+        // Both remove the Windows device and rotate before hearing of the other.
+        a.node.revoke(&pairing_of(&a, "windows"), 10).unwrap();
+        b.node.revoke(&pairing_of(&b, "windows"), 10).unwrap();
+        assert!(a.node.peers().rotate_space_if_needed().unwrap());
+        assert!(b.node.peers().rotate_space_if_needed().unwrap());
+        b.copy(
+            "raced",
+            copypaste_clock::now_ms(),
+            "first sealed with the losing key",
+        );
+
+        settle(&[(&b, &db), (&a, &da)]).await;
+
+        // Highest epoch, then the creator's id: the Mac's key on both.
+        let (ka, kb) = (
+            a.node.peers().space_key().unwrap(),
+            b.node.peers().space_key().unwrap(),
+        );
+        assert_eq!((ka.epoch, kb.epoch), (1, 1));
+        assert_eq!(*ka.key, *kb.key);
+        assert!(!da.key_outdated() && !db.key_outdated());
+        assert_eq!(
+            a.text("raced").as_deref(),
+            Some("first sealed with the losing key")
+        );
+    }
+
+    #[tokio::test]
+    async fn a_group_with_an_older_device_keeps_syncing_and_waiting_as_before() {
+        let backend = Backend::default();
+        let (a, older) = (Device::new("mac"), Device::older("android"));
+        let (da, dolder) = (driver(&backend), driver(&backend));
+        settle(&[(&a, &da), (&older, &dolder)]).await;
+        // The older device starts an epoch it does not sign.
+        assert!(older.node.peers().allow_space_recovery().unwrap());
+        let dolder = driver_with(&backend, 2);
+        dolder.sync(&older).await.unwrap();
+        a.copy("mine", copypaste_clock::now_ms(), "for the older device");
+        da.note_newer_epoch();
+
+        da.sync(&a).await.unwrap();
+        dolder.sync(&older).await.unwrap();
+
+        assert_eq!(a.node.peers().space_info().unwrap().epoch, 1);
+        assert_eq!(older.text("mine").as_deref(), Some("for the older device"));
+        // Until every member signs, any later epoch still stops uploads.
+        backend
+            .envelopes
+            .lock()
+            .unwrap()
+            .push(forged_envelope(999, "mac"));
+        da.note_newer_epoch();
+        da.sync(&a).await.unwrap();
+        assert!(da.key_outdated());
+        assert!(!da.unsigned_epoch_ignored());
     }
 }

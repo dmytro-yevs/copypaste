@@ -34,6 +34,28 @@ class HistoryBulkToolbar extends StatelessWidget {
       children: [
         AppTooltip(
           tooltip: (context) =>
+              TooltipContainer(child: Text(context.l10n.historyBulkSelectAll)),
+          child: Semantics(
+            label: context.l10n.historyBulkSelectAll,
+            button: true,
+            child: Button.secondary(
+              key: const ValueKey('history-bulk-select-all'),
+              style: AppTheme.historyToolbarIconStyle,
+              onPressed:
+                  busy ||
+                      controller.bulk.isBulkDragSelecting ||
+                      controller.bulk.allSelected
+                  ? null
+                  : controller.bulk.selectAll,
+              child: const AppIconFrame(
+                size: AppIconSize.md,
+                child: Icon(LucideIcons.listChecks, size: AppIconSize.md),
+              ),
+            ),
+          ),
+        ),
+        AppTooltip(
+          tooltip: (context) =>
               TooltipContainer(child: Text(context.l10n.historyBulkTagTooltip)),
           child: Semantics(
             label: context.l10n.historyBulkTagTooltip,
@@ -194,7 +216,7 @@ class HistoryBulkToolbar extends StatelessWidget {
           context,
           minimum: AppControlSize.large,
         );
-        final buttons = canQueue ? 7 : 6;
+        final buttons = canQueue ? 8 : 7;
         final minimumWidth =
             text.width + extent * buttons + AppSpacing.sm * buttons;
         text.dispose();

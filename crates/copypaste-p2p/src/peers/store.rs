@@ -266,12 +266,25 @@ impl PeerStore {
             }
         }
         let Some(_removed) = guard.peers.remove(pairing_id) else {
+            *guard = previous;
             return Ok(false);
         };
         guard.group_admissions.remove(pairing_id);
         guard.pair_admissions.remove(pairing_id);
-        match self.persist(&guard) {
+        // Devices only the removed one had admitted lose their credentials too.
+        let result = super::group::project(&mut guard, previous.group.as_ref())
+            .and_then(|()| self.persist(&guard));
+        match result {
             Ok(()) => {
+                let gone: Vec<String> = previous
+                    .peers
+                    .keys()
+                    .filter(|id| *id != pairing_id && !guard.peers.contains_key(*id))
+                    .cloned()
+                    .collect();
+                for id in &gone {
+                    tentative::bump(&mut guard, id);
+                }
                 tentative::bump(&mut guard, pairing_id);
                 self.group_changed();
                 tracing::info!(%pairing_id, "paired device removed");

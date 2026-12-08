@@ -81,11 +81,21 @@ pub enum RuleTraceResult {
     Error,
 }
 
+/// A matched part of the tested text, in UTF-16 code units: Dart string
+/// indices.
+#[derive(Debug, Clone, Copy)]
+pub struct RuleMatchRangeView {
+    pub start: u32,
+    pub end: u32,
+}
+
 #[derive(Debug, Clone)]
 pub struct RuleTraceConditionView {
     pub index: u32,
     pub result: RuleTraceResult,
     pub unknown_reason: Option<String>,
+    /// Only a sample test reports where a text condition matched.
+    pub matches: Vec<RuleMatchRangeView>,
 }
 
 #[derive(Debug, Clone)]
@@ -103,6 +113,7 @@ pub struct RuleTraceView {
     pub steps: Vec<RuleTraceStepView>,
     pub skipped: bool,
     pub secret: bool,
+    pub hidden_from_integrations: bool,
     pub expires_after_ms: Option<u64>,
     pub tag_ids: Vec<String>,
     pub transform_ids: Vec<String>,
@@ -113,6 +124,7 @@ pub struct RulePreviewCountsView {
     pub matched: u32,
     pub deleted: u32,
     pub secret: u32,
+    pub hidden_from_integrations: u32,
     pub expiring: u32,
     pub tagged: u32,
 }
@@ -190,6 +202,14 @@ pub(crate) fn rule_trace(trace: ipc::RuleTrace) -> RuleTraceView {
                         index: condition.index,
                         result: trace_result(condition.result),
                         unknown_reason: condition.unknown_reason,
+                        matches: condition
+                            .matches
+                            .into_iter()
+                            .map(|range| RuleMatchRangeView {
+                                start: range.start,
+                                end: range.end,
+                            })
+                            .collect(),
                     })
                     .collect(),
                 actions: step.actions,
@@ -198,6 +218,7 @@ pub(crate) fn rule_trace(trace: ipc::RuleTrace) -> RuleTraceView {
             .collect(),
         skipped: trace.skipped,
         secret: trace.secret,
+        hidden_from_integrations: trace.hidden_from_integrations,
         expires_after_ms: trace.expires_after_ms,
         tag_ids: trace.tag_ids,
         transform_ids: trace.transform_ids,
@@ -373,6 +394,7 @@ pub async fn preview_content_rule(
             matched: preview.counts.matched,
             deleted: preview.counts.deleted,
             secret: preview.counts.secret,
+            hidden_from_integrations: preview.counts.hidden_from_integrations,
             expiring: preview.counts.expiring,
             tagged: preview.counts.tagged,
         },

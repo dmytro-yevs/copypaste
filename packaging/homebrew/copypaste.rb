@@ -42,6 +42,10 @@ cask "copypaste" do
   auto_updates false
 
   app "CopyPaste.app"
+  # The command-line tool in the bundle. Every desktop names it copypaste-cli,
+  # because `copypaste` is the app itself on Linux and Windows. When the
+  # copypaste-cli formula already owns this link, Homebrew leaves it in place.
+  binary "#{appdir}/CopyPaste.app/Contents/MacOS/copypaste-cli"
 
   # ---------------------------------------------------------------------------
   # Quarantine, and the signature
@@ -122,6 +126,7 @@ cask "copypaste" do
         args:         [
           "-c",
           "/usr/bin/security delete-generic-password -s com.copypaste.daemon -a device-secret-key >/dev/null 2>&1; " \
+          "/usr/bin/security delete-generic-password -s com.copypaste.daemon -a device-secret-key-v2 >/dev/null 2>&1; " \
           "/usr/bin/tccutil reset All com.copypaste.app >/dev/null 2>&1; exit 0",
         ],
         must_succeed: false,
@@ -148,7 +153,7 @@ cask "copypaste" do
     CopyPaste requests Accessibility only when auto-paste is enabled. Clipboard
     capture, history, pairing, and ordinary copy continue to work without it.
 
-    The command-line tool is a separate formula:
-      brew install dmytro-yevs/copypaste/copypaste-cli
+    The command-line tool is linked as copypaste-cli and works while the app
+    is running.
   EOS
 end

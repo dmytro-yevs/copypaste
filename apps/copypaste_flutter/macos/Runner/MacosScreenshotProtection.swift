@@ -36,6 +36,10 @@ final class MacosScreenshotProtection {
   private var clients: [Client] = []
   private var closeObserver: NSObjectProtocol?
   private(set) var blocked = UserDefaults.standard.bool(forKey: preferenceKey)
+  // Set while the app shows a revealed secret; never saved. Only the saved
+  // setting reports a failure to protect; this block is best effort.
+  private var temporarilyBlocked = false
+  private var effective: Bool { blocked || temporarilyBlocked }
 
   private init() {
     closeObserver = NotificationCenter.default.addObserver(
@@ -54,7 +58,7 @@ final class MacosScreenshotProtection {
   func register(window: NSWindow, view: NSView) -> Bool {
     pruneClients()
     window.sharingType = .readOnly
-    if let client = clients.first(where: { $0.window === window }) { return client.apply(blocked) }
+    if let client = clients.first(where: { $0.window === window }) { return client.apply(effective) || !blocked }
     view.wantsLayer = true
     guard let layer = view.layer else { return false }
     let client = Client(window: window, layer: layer)
@@ -66,12 +70,12 @@ final class MacosScreenshotProtection {
       WindowLifetime { [weak self] in DispatchQueue.main.async { self?.pruneClients() } },
       .OBJC_ASSOCIATION_RETAIN_NONATOMIC
     )
-    return client.apply(blocked)
+    return client.apply(effective) || !blocked
   }
 
   func applyCurrentPolicy() -> Bool {
     pruneClients()
-    return clients.allSatisfy { $0.apply(blocked) }
+    return clients.map { $0.apply(effective) }.allSatisfy { $0 } || !blocked
   }
 
   func resume(window: NSWindow) {
@@ -86,14 +90,21 @@ final class MacosScreenshotProtection {
     pruneClients()
     let before = blocked
     for client in clients {
-      if !client.apply(value) {
-        for restore in clients { _ = restore.apply(before) }
+      if !client.apply(value || temporarilyBlocked) && value {
+        for restore in clients { _ = restore.apply(before || temporarilyBlocked) }
         return false
       }
     }
     blocked = value
     UserDefaults.standard.set(value, forKey: Self.preferenceKey)
     return true
+  }
+
+  func setTemporarilyBlocked(_ value: Bool) -> Bool {
+    pruneClients()
+    temporarilyBlocked = value
+    if blocked { return true }
+    return clients.map { $0.apply(value) }.allSatisfy { $0 }
   }
 
   private func pruneClients() {

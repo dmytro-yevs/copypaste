@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sms_code_tile_label">SMS 코드</string>
+    <string name="sms_code_tile_waiting">대기 중</string>
+    <string name="sms_code_channel_name">SMS 코드</string>
+    <string name="sms_code_channel_description">새 SMS의 코드를 복사할지 묻습니다.</string>
+    <string name="sms_code_received_title">코드 수신됨</string>
+    <string name="sms_code_received_text">탭하면 CopyPaste가 복사합니다</string>
+</resources>

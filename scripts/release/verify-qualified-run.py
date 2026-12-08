@@ -9,6 +9,9 @@ from typing import Optional, Tuple
 
 
 RELEASE = runpy.run_path(str(Path(__file__).with_name("linux_release_contract.py")))
+# Jobs that only publish already qualified bytes. Their failure leaves the
+# qualification usable for a recovery run.
+PUBLISHERS = ("publish", "Publish relay image")
 
 
 def verify(
@@ -43,10 +46,10 @@ def verify(
     # A failed publisher does not invalidate completed qualification. Every
     # other failed/cancelled job still rejects recovery, including new gates.
     if any(job.get("conclusion") not in ("success", "skipped")
-           for job in entries if job.get("name") != "publish"):
+           for job in entries if job.get("name") not in PUBLISHERS):
         raise ValueError("qualification source contains an unsuccessful required job")
     if run.get("conclusion") in ("failure", "cancelled") and not any(
-        job.get("name") == "publish" and job.get("conclusion") in (
+        job.get("name") in PUBLISHERS and job.get("conclusion") in (
             ("cancelled", "skipped") if run["conclusion"] == "cancelled" else ("failure",)
         ) for job in entries
     ):

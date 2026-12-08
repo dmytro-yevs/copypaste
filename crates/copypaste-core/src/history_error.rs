@@ -37,6 +37,18 @@ pub enum HistoryError {
     InvalidBackup,
     #[error("the restore could not be completed; this device's history is unchanged")]
     Restore,
+    #[error("a backup passphrase needs at least 12 characters")]
+    WeakBackupPassphrase,
+    #[error("the passphrase does not open this backup")]
+    WrongBackupPassphrase,
+    #[error("the backup file is damaged")]
+    DamagedBackup,
+    #[error("that file is not a portable CopyPaste backup")]
+    NotPortableBackup,
+    #[error("the backup was made by a newer version of CopyPaste")]
+    NewerBackup,
+    #[error("the operation was cancelled")]
+    Abandoned,
     #[error("{0}")]
     File(#[from] crate::file_transfer::FileTransferError),
 }
@@ -52,6 +64,11 @@ impl HistoryError {
             | Self::Exists
             | Self::NeedsConfirmation
             | Self::InvalidBackup
+            | Self::WeakBackupPassphrase
+            | Self::WrongBackupPassphrase
+            | Self::DamagedBackup
+            | Self::NotPortableBackup
+            | Self::NewerBackup
             | Self::File(_) => ErrorCode::InvalidRequest,
             _ => ErrorCode::Internal,
         }

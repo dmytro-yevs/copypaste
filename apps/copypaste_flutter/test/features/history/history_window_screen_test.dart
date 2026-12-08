@@ -235,7 +235,7 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byKey(const ValueKey('history-row-new-1')), findsOneWidget);
     expect(find.text('Loading'), findsNothing);
-    expect(find.text('No clips found'), findsNothing);
+    expect(find.byKey(const ValueKey('history-empty')), findsNothing);
   });
 
   testWidgets('retains the visible row position when older pages are evicted', (

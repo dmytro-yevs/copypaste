@@ -231,11 +231,13 @@ dependencies = [
  "hex",
  "hkdf",
  "hmac",
+ "passwords",
  "rand 0.8.8",
  "reqwest",
  "serde",
  "serde_json",
  "sha2",
+ "subtle",
  "thiserror 1.0.69",
  "tokio",
  "tokio-tungstenite",
@@ -276,7 +278,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-module-supabase"
-version = "0.1.32"
+version = "0.1.33"
 dependencies = [
  "backon",
  "copypaste-clock",
@@ -301,6 +303,7 @@ dependencies = [
  "image",
  "serde",
  "serde_json",
+ "zeroize",
 ]
 
 [[package]]
@@ -1120,6 +1123,15 @@ dependencies = [
  "base64ct",
  "rand_core 0.6.4",
  "subtle",
+]
+
+[[package]]
+name = "passwords"
+version = "3.1.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bc8d389fea00a0e01b65c2b628e3f608fc817ee7aa52ef184be81249442f9a9e"
+dependencies = [
+ "rand 0.10.3",
 ]
 
 [[package]]

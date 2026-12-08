@@ -2,6 +2,7 @@ import 'package:copypaste_flutter/app/theme/app_theme.dart';
 import 'package:copypaste_flutter/app/navigation/navigation.dart';
 import 'package:copypaste_flutter/app/shell/app_shell.dart';
 import 'package:copypaste_flutter/shared/state_view.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -238,4 +239,59 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('a state is announced when it replaces content or changes', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(supportsAnnounce: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    final announced = <String>[];
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    messenger.setMockDecodedMessageHandler<Object?>(
+      SystemChannels.accessibility,
+      (message) async {
+        final event = message! as Map<Object?, Object?>;
+        if (event['type'] == 'announce') {
+          final data = event['data']! as Map<Object?, Object?>;
+          announced.add(data['message']! as String);
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => messenger.setMockDecodedMessageHandler<Object?>(
+        SystemChannels.accessibility,
+        null,
+      ),
+    );
+    Future<void> show(Widget state) => tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: state),
+      ),
+    );
+
+    await show(const StateView.empty(title: 'No clips'));
+    await show(const StateView.empty(title: 'No clips'));
+    await show(
+      const StateView.error(
+        title: 'History is unavailable',
+        message: 'Restart the app',
+      ),
+    );
+    expect(announced, ['No clips', 'History is unavailable\nRestart the app']);
+
+    // A compact state inside a page speaks only when it changes.
+    await show(const SizedBox.shrink());
+    announced.clear();
+    await show(const StateView.empty(compact: true, title: 'No rules'));
+    await show(const SizedBox.shrink());
+    await show(const StateView.empty(compact: true, title: 'No rules'));
+    expect(announced, isEmpty);
+    await show(const StateView.empty(compact: true, title: 'No matches'));
+    expect(announced, ['No matches']);
+  });
 }

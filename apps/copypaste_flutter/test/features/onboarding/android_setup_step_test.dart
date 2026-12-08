@@ -277,6 +277,12 @@ class _ScreenAndroidCaptureSetupGateway implements AndroidCaptureSetupGateway {
   Future<AndroidCaptureSetupState> startCapture() async => current;
 
   @override
+  Future<AndroidCaptureSetupState> retryLogAccess() async => current;
+
+  @override
+  Future<bool> openAppInfo() async => true;
+
+  @override
   Future<AndroidCaptureSetupState> state() async => current;
 
   @override

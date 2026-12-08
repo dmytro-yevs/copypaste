@@ -4,9 +4,11 @@ import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../platform/android/local_network_permission.dart';
 import '../../platform/camera/system_pairing_scanner.dart';
 import '../../shared/error_text.dart';
 
+import 'admission_acknowledgements.dart';
 import 'device_presentation.dart';
 import 'devices_gateway.dart';
 import 'pairing_progress.dart';
@@ -67,7 +69,12 @@ class DevicesController extends ChangeNotifier {
     DateTime Function()? now,
     DevicesFreshnessTimerFactory? freshnessTimerFactory,
     SystemPairingScanner? systemScanner,
+    AdmissionAcknowledgementStore? admissionAcknowledgements,
+    LocalNetworkPermission? localNetwork,
   }) : _gateway = gateway,
+       _admissionAcknowledgements =
+           admissionAcknowledgements ?? MemoryAdmissionAcknowledgementStore(),
+       _localNetwork = localNetwork,
        _captureProtection = captureProtection,
        _now = now ?? (() => DateTime.now().toUtc()),
        _systemScanner = systemScanner ?? SystemPairingScanner.forPlatform(),
@@ -75,14 +82,21 @@ class DevicesController extends ChangeNotifier {
            freshnessTimerFactory ?? _SystemDevicesFreshnessTimer.new;
 
   final DevicesGateway _gateway;
+  final AdmissionAcknowledgementStore _admissionAcknowledgements;
+  Set<String>? _acknowledgedAdmissions;
   final PairingCaptureProtection _captureProtection;
   final DateTime Function() _now;
   final DevicesFreshnessTimerFactory _freshnessTimerFactory;
   final SystemPairingScanner? _systemScanner;
+  final LocalNetworkPermission? _localNetwork;
+  LocalNetworkStatus? _localNetworkStatus;
   bool _systemScanInFlight = false;
   String? _systemScanError;
   bool _systemScanCodeInvalid = false;
   bool get usesSystemScanner => _systemScanner != null;
+
+  /// Android blocks pairing and LAN sync until Nearby devices is allowed.
+  bool get localNetworkBlocked => _localNetworkStatus?.blocked ?? false;
   bool get systemScanInFlight => _systemScanInFlight;
 
   /// Set only when this controller owns the app-wide runtime gateway.
@@ -199,6 +213,7 @@ class DevicesController extends ChangeNotifier {
       latency.trust == DeviceObservationTrust.authenticated &&
       _isFresh(latency.freshUntil);
   Future<void> start() async {
+    unawaited(_readLocalNetwork());
     _changesSubscription ??= _gateway.changes.listen(
       (_) => unawaited(_changed()),
       onError: _setError,
@@ -217,10 +232,55 @@ class DevicesController extends ChangeNotifier {
       _freshnessTimer = null;
       return;
     }
+    unawaited(_readLocalNetwork());
     if (_changedWhileInactive || _snapshot != null) {
       _changedWhileInactive = false;
       unawaited(refresh());
     }
+  }
+
+  Future<void> _readLocalNetwork() async {
+    final access = _localNetwork;
+    if (access == null) return;
+    try {
+      _localNetworkStatus = await access.status();
+    } catch (_) {
+      _localNetworkStatus = LocalNetworkStatus.unrestricted;
+      return;
+    }
+    _notify();
+  }
+
+  /// Asks Android for Nearby devices, which lets pairing and LAN sync work.
+  Future<void> requestLocalNetwork() async {
+    final access = _localNetwork;
+    if (access == null) return;
+    try {
+      _localNetworkStatus = await access.request();
+    } catch (_) {
+      return;
+    }
+    _notify();
+  }
+
+  /// Pairing reaches the other device over the local network. A platform
+  /// that cannot answer is not blocked here; Android enforces its own rule.
+  Future<bool> _ensureLocalNetwork() async {
+    final access = _localNetwork;
+    if (access == null || _localNetworkStatus?.required == false) return true;
+    final LocalNetworkStatus status;
+    try {
+      status = await access.request();
+    } catch (_) {
+      return true;
+    }
+    _localNetworkStatus = status;
+    if (!status.blocked) return true;
+    _pendingAddress = null;
+    _errorMessage = AppStrings.current.pairingLocalNetworkDenied;
+    _errorIsPairingFailure = false;
+    _notify();
+    return false;
   }
 
   Future<void> _changed() async {
@@ -252,6 +312,9 @@ class DevicesController extends ChangeNotifier {
     }
     try {
       _snapshot = await _gateway.load();
+      _acknowledgedAdmissions ??= await _admissionAcknowledgements
+          .load()
+          .catchError((Object _) => <String>{});
       _reconcileDeviceDetailsTarget(_snapshot!);
       _loadState = DevicesLoadState.ready;
       // The runtime reports every pairing state change, a failure included,
@@ -392,21 +455,23 @@ class DevicesController extends ChangeNotifier {
   DeviceSpace? get space => _snapshot?.space;
   bool get supportsSpace => _gateway is SpaceGateway;
 
-  /// Removes [peerId] on every member; the runtime rotates the cloud key. A
-  /// new passphrase then protects passphrase recovery of the new key.
+  /// Removes [peerId] on every member; the runtime rotates the cloud key.
+  /// Other sessions end first, so the removed device's session goes even when
+  /// the new passphrase is refused; the passphrase then protects recovery.
   Future<bool> removeFromSpace(
     String peerId, {
+    List<String> keep = const [],
     String? newPassphrase,
     bool signOutOthers = false,
   }) => _removePeer(peerId, () async {
-    await _gateway.revoke(peerId);
+    await _gateway.revoke(peerId, keep: keep);
     final gateway = _gateway;
     if (gateway is! SpaceGateway) return;
     final space = gateway as SpaceGateway;
+    if (signOutOthers) await space.signOutOtherDevices();
     if (newPassphrase case final passphrase? when passphrase.isNotEmpty) {
       await space.changeSyncPassphrase(passphrase);
     }
-    if (signOutOthers) await space.signOutOtherDevices();
   });
 
   Future<bool> leaveSpace() => _runAndRefresh(() async {
@@ -439,8 +504,41 @@ class DevicesController extends ChangeNotifier {
   void openThisDeviceDetails() =>
       _openDeviceDetails(const DeviceDetailsTarget.thisDevice());
 
-  void openPeerDetails(String peerId) =>
-      _openDeviceDetails(DeviceDetailsTarget.peer(peerId));
+  void openPeerDetails(String peerId) {
+    _openDeviceDetails(DeviceDetailsTarget.peer(peerId));
+    unawaited(_acknowledgeAdmission(peerId));
+  }
+
+  /// Whether another device, or the account, admitted [peer] and the user
+  /// has not looked at it here yet.
+  bool isNewAdmission(DevicePeer peer) {
+    final key = peer.admissionKey;
+    final acknowledged = _acknowledgedAdmissions;
+    return key != null && acknowledged != null && !acknowledged.contains(key);
+  }
+
+  /// Peers admitted elsewhere that the user has not looked at yet.
+  List<DevicePeer> get newAdmissions =>
+      _snapshot?.peers.where(isNewAdmission).toList(growable: false) ??
+      const [];
+
+  Future<void> _acknowledgeAdmission(String peerId) async {
+    final peers = _snapshot?.peers ?? const <DevicePeer>[];
+    final peer = peers.where((candidate) => candidate.id == peerId).firstOrNull;
+    final acknowledged = _acknowledgedAdmissions;
+    if (peer == null || acknowledged == null || !isNewAdmission(peer)) return;
+    // Only current admissions are kept, which bounds the stored set.
+    final current = peers
+        .map((candidate) => candidate.admissionKey)
+        .nonNulls
+        .toSet();
+    final next = {...acknowledged.where(current.contains), peer.admissionKey!};
+    _acknowledgedAdmissions = next;
+    _notify();
+    await _admissionAcknowledgements
+        .save(next)
+        .ignoreFailure('saving acknowledged device admissions');
+  }
 
   void closeDeviceDetails() {
     if (_deviceDetailsTarget == null) return;
@@ -571,6 +669,7 @@ class DevicesController extends ChangeNotifier {
     bool showInspector = true,
   }) async {
     if (!canChangePairingMode) return false;
+    if (!_captureProtectionActive && !await _ensureLocalNetwork()) return false;
     if (!_captureProtectionActive) {
       if (_captureProtectionInFlight) return false;
       final epoch = _pairingEpoch;

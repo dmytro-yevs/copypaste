@@ -8,10 +8,14 @@
 #![cfg(target_os = "android")]
 
 use std::ffi::c_void;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use jni::{
-    objects::{GlobalRef, JByteArray, JClass, JLongArray, JObject, JObjectArray, JString, JValue},
+    objects::{
+        GlobalRef, JByteArray, JClass, JIntArray, JLongArray, JObject, JObjectArray, JString,
+        JValue,
+    },
     sys::{jboolean, jint, jlong, JNI_FALSE, JNI_TRUE},
     JNIEnv, JavaVM,
 };
@@ -34,6 +38,8 @@ pub(crate) static INFERENCE_HOST_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 /// The home-screen widget provider, told when what it shows changed.
 static WIDGET_PROVIDER_CLASS: OnceLock<GlobalRef> = OnceLock::new();
 static RUNTIME: OnceLock<Arc<copypaste_runtime::Runtime>> = OnceLock::new();
+/// Copies the Android host refused for their size, reported by `status`.
+static REJECTED_TOO_LARGE: AtomicU64 = AtomicU64::new(0);
 
 /// Initializes the context required by `android-native-keyring-store`.
 ///
@@ -151,7 +157,7 @@ pub extern "system" fn Java_com_copypaste_app_MainActivity_initializeNdkContext(
 ///
 /// Kotlin resolves the path rather than Rust guessing a shared or external
 /// location. The runtime is process-global by design: a second activity must
-/// reuse the same encrypted store and P2P listener.
+/// reuse the same encrypted store and P2P listener. Returns whether it is open.
 #[allow(non_snake_case)]
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_com_copypaste_app_MainActivity_initializeRuntime(
@@ -162,22 +168,22 @@ pub extern "system" fn Java_com_copypaste_app_MainActivity_initializeRuntime(
     model: JObject,
     os_version: JObject,
     device_class: JObject,
-) {
+) -> jboolean {
     if RUNTIME.get().is_some() {
-        return;
+        return JNI_TRUE;
     }
     let Ok(data_dir) = env.get_string((&data_dir).into()) else {
-        return;
+        return JNI_FALSE;
     };
     let Ok(device_name) = env.get_string((&device_name).into()) else {
-        return;
+        return JNI_FALSE;
     };
     let (Ok(model), Ok(os_version), Ok(device_class)) = (
         env.get_string((&model).into()),
         env.get_string((&os_version).into()),
         env.get_string((&device_class).into()),
     ) else {
-        return;
+        return JNI_FALSE;
     };
     let data_dir = std::path::PathBuf::from(data_dir.to_string_lossy().into_owned());
     crate::runtime_log::init(&data_dir);
@@ -199,7 +205,7 @@ pub extern "system" fn Java_com_copypaste_app_MainActivity_initializeRuntime(
     ) {
         Ok(runtime) => {
             let (Some(vm), Some(host)) = (JAVA_VM.get(), INFERENCE_HOST_CLASS.get()) else {
-                return;
+                return JNI_FALSE;
             };
             // Modules are optional: their failures must not keep history,
             // capture and sync from starting.
@@ -216,9 +222,14 @@ pub extern "system" fn Java_com_copypaste_app_MainActivity_initializeRuntime(
             if runtime.attach_module_services().is_err() {
                 tracing::error!("could not attach the module host services");
             }
+            // A concurrent caller that won the race also left it open.
             let _ = RUNTIME.set(runtime);
+            JNI_TRUE
         }
-        Err(error) => tracing::error!(%error, "could not open Android runtime"),
+        Err(error) => {
+            tracing::error!(%error, "could not open Android runtime");
+            JNI_FALSE
+        }
     }
 }
 
@@ -339,27 +350,115 @@ pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_begin(
     let Some(runtime) = RUNTIME.get() else {
         return 0;
     };
-    let Ok(callback) = env.new_global_ref(cancellation) else {
+    let Some(cancel) = cancellation_callback(&env, cancellation) else {
         return 0;
     };
     runtime
         .capture_admission()
-        .begin(
-            host as u64,
-            Arc::new(move || {
-                if let Some(vm) = JAVA_VM.get() {
-                    if let Ok(mut env) = vm.attach_current_thread() {
-                        if env
-                            .call_method(callback.as_obj(), "run", "()V", &[])
-                            .is_err()
-                        {
-                            let _ = env.exception_clear();
-                        }
-                    }
-                }
-            }),
-        )
+        .begin(host as u64, cancel)
         .unwrap_or(0) as jlong
+}
+
+#[allow(non_snake_case)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_openAttributedHost(
+    _env: JNIEnv,
+    _class: JClass,
+) -> jlong {
+    RUNTIME
+        .get()
+        .and_then(|runtime| {
+            runtime
+                .capture_admission()
+                .open_host(copypaste_runtime::capture_admission::CaptureKind::Attributed)
+        })
+        .unwrap_or(0) as jlong
+}
+
+/// Admission checks the named source app against the exclusions before any read.
+#[allow(non_snake_case)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_beginAttributed(
+    mut env: JNIEnv,
+    _class: JClass,
+    host: jlong,
+    package_name: JObject,
+    name: JObject,
+    icon: JByteArray,
+    cancellation: JObject,
+) -> jlong {
+    if host <= 0 {
+        return 0;
+    }
+    let Some(runtime) = RUNTIME.get() else {
+        return 0;
+    };
+    let Some(source) = source_app(&mut env, &package_name, &name, &icon) else {
+        return 0;
+    };
+    let Some(cancel) = cancellation_callback(&env, cancellation) else {
+        return 0;
+    };
+    runtime
+        .capture_admission()
+        .begin_attributed(host as u64, source, cancel)
+        .unwrap_or(0) as jlong
+}
+
+fn cancellation_callback(
+    env: &JNIEnv,
+    cancellation: JObject,
+) -> Option<Arc<dyn Fn() + Send + Sync>> {
+    let callback = env.new_global_ref(cancellation).ok()?;
+    Some(Arc::new(move || {
+        if let Some(vm) = JAVA_VM.get() {
+            if let Ok(mut env) = vm.attach_current_thread() {
+                if env
+                    .call_method(callback.as_obj(), "run", "()V", &[])
+                    .is_err()
+                {
+                    let _ = env.exception_clear();
+                }
+            }
+        }
+    }))
+}
+
+/// A valid package name is required; the name and icon are optional metadata.
+fn source_app(
+    env: &mut JNIEnv,
+    package_name: &JObject,
+    name: &JObject,
+    icon: &JByteArray,
+) -> Option<copypaste_runtime::CaptureSourceApp> {
+    let package_name = env.get_string(package_name.into()).ok()?;
+    let package_name = package_name.to_string_lossy().into_owned();
+    if package_name.is_empty()
+        || package_name.len() > 255
+        || !package_name
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b"._".contains(&byte))
+    {
+        return None;
+    }
+    let name = env
+        .get_string(name.into())
+        .ok()
+        .map(|name| name.to_string_lossy().into_owned())
+        .filter(|name| !name.is_empty() && name.len() <= 1024 && !name.contains('\0'));
+    let icon = env
+        .get_array_length(icon)
+        .ok()
+        .filter(|length| {
+            *length > 0 && *length as usize <= copypaste_ipc::MAX_SOURCE_APP_ICON_BYTES
+        })
+        .and_then(|_| env.convert_byte_array(icon).ok())
+        .and_then(|png| copypaste_core::SourceAppIconMetadata::new(&png, 64, 64));
+    Some(copypaste_runtime::CaptureSourceApp {
+        bundle_id: package_name,
+        name,
+        icon,
+    })
 }
 
 /// Rust keeps the owned permit through Java execution and every exception path.
@@ -447,13 +546,18 @@ pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_abandon(
     }
 }
 
+/// Every form of one copy the Android host read: parallel arrays of content
+/// types and bytes, where only the first `lengths[i]` bytes are data. The
+/// runtime picks the primary and the extras exactly as for desktop copies.
 #[allow(non_snake_case)]
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_ingestText(
+pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_ingestRepresentations(
     mut env: JNIEnv,
     _class: JClass,
     token: jlong,
-    text: JObject,
+    types: JObjectArray,
+    payloads: JObjectArray,
+    lengths: JIntArray,
 ) -> jint {
     // Mirrors NativeRuntimeCapture.INGEST_* in Kotlin.
     const REFUSED: jint = 0;
@@ -471,15 +575,86 @@ pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_ingestText(
     ) else {
         return REFUSED;
     };
-    let Ok(text) = env.get_string((&text).into()) else {
+    let forms = representations(&mut env, &types, &payloads, &lengths);
+    drop(read);
+    let Some(forms) = forms else {
+        if env.exception_check().unwrap_or(false) {
+            let _ = env.exception_clear();
+        }
         return REFUSED;
     };
-    let text = text.to_string_lossy().into_owned();
-    drop(read);
-    match runtime.capture_text_operation(token as u64, &text) {
+    match runtime.capture_representations_operation(token as u64, forms) {
         Ok(privacy) if privacy.secret => SAVED_SECRET,
         Ok(_) => SAVED,
         Err(_) => REFUSED,
+    }
+}
+
+/// The forms Kotlin read: text, HTML and image types only, each within the
+/// inline content limit, and no more than a primary and its extras.
+fn representations(
+    env: &mut JNIEnv,
+    types: &JObjectArray,
+    payloads: &JObjectArray,
+    lengths: &JIntArray,
+) -> Option<Vec<copypaste_core::Representation>> {
+    use copypaste_ipc::content_type::{HTML, TEXT};
+    let count = env.get_array_length(types).ok()?;
+    if count <= 0
+        || usize::try_from(count).ok()? > copypaste_ipc::MAX_REPRESENTATIONS + 1
+        || env.get_array_length(payloads).ok()? != count
+        || env.get_array_length(lengths).ok()? != count
+    {
+        return None;
+    }
+    let mut sizes = vec![0; usize::try_from(count).ok()?];
+    env.get_int_array_region(lengths, 0, &mut sizes).ok()?;
+    (0..count)
+        .zip(sizes)
+        .map(|(index, length)| {
+            let content_type = JString::from(env.get_object_array_element(types, index).ok()?);
+            let name = env
+                .get_string(&content_type)
+                .ok()?
+                .to_string_lossy()
+                .into_owned();
+            let _ = env.delete_local_ref(content_type);
+            if name != TEXT
+                && name != HTML
+                && !copypaste_core::representations::IMAGE_TYPES.contains(&name.as_str())
+            {
+                return None;
+            }
+            let bytes = JByteArray::from(env.get_object_array_element(payloads, index).ok()?);
+            let length = usize::try_from(length)
+                .ok()
+                .filter(|length| *length > 0 && *length <= copypaste_ipc::MAX_CONTENT_BYTES)?;
+            if length > usize::try_from(env.get_array_length(&bytes).ok()?).ok()? {
+                return None;
+            }
+            let mut payload = vec![0u8; length];
+            // JNI represents byte arrays as signed bytes; the representation is identical.
+            let signed = unsafe {
+                std::slice::from_raw_parts_mut(payload.as_mut_ptr().cast::<i8>(), payload.len())
+            };
+            env.get_byte_array_region(&bytes, 0, signed).ok()?;
+            let _ = env.delete_local_ref(bytes);
+            Some(copypaste_core::Representation::new(&name, payload))
+        })
+        .collect()
+}
+
+/// Counts a copy Kotlin refused for its size and tells status subscribers,
+/// which read the grown counter and say the copy was not saved.
+#[allow(non_snake_case)]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_noteRejectedTooLarge(
+    _env: JNIEnv,
+    _class: JClass,
+) {
+    REJECTED_TOO_LARGE.fetch_add(1, Ordering::Relaxed);
+    if let Some(runtime) = RUNTIME.get() {
+        runtime.note_capture_state_changed();
     }
 }
 
@@ -671,36 +846,7 @@ pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_ingestBinary(
     let filename = filename.to_string_lossy().into_owned();
     let source_reference = source_reference.to_string_lossy().into_owned();
     // Optional metadata cannot prevent the image from being saved.
-    let source_app = (|| {
-        let package_name = env.get_string((&source_package_name).into()).ok()?;
-        let package_name = package_name.to_string_lossy().into_owned();
-        if package_name.is_empty()
-            || package_name.len() > 255
-            || !package_name
-                .bytes()
-                .all(|byte| byte.is_ascii_alphanumeric() || b"._".contains(&byte))
-        {
-            return None;
-        }
-        let name = env
-            .get_string((&source_name).into())
-            .ok()
-            .map(|name| name.to_string_lossy().into_owned())
-            .filter(|name| !name.is_empty() && name.len() <= 1024 && !name.contains('\0'));
-        let icon = env
-            .get_array_length(&source_icon)
-            .ok()
-            .filter(|length| {
-                *length > 0 && *length as usize <= copypaste_ipc::MAX_SOURCE_APP_ICON_BYTES
-            })
-            .and_then(|_| env.convert_byte_array(&source_icon).ok())
-            .and_then(|png| copypaste_core::SourceAppIconMetadata::new(&png, 64, 64));
-        Some(copypaste_runtime::CaptureSourceApp {
-            bundle_id: package_name,
-            name,
-            icon,
-        })
-    })();
+    let source_app = source_app(&mut env, &source_package_name, &source_name, &source_icon);
     drop(read);
     if runtime
         .capture_binary_operation(
@@ -1001,6 +1147,52 @@ impl copypaste_runtime::ClipboardWriter for AndroidClipboard {
         self.write_native(payload, content_type, false, options)
     }
 
+    /// Plain text or an image offered with HTML and one image in one clip
+    /// item. Android has no clipboard convention for RTF or link lists, so
+    /// those extras stay in history only.
+    fn write_with_extras(
+        &self,
+        payload: &copypaste_core::ClipboardPayload,
+        content_type: &str,
+        extras: &[copypaste_core::Representation],
+        options: copypaste_runtime::WriteOptions,
+    ) -> Result<(), copypaste_core::ClipboardWriteError> {
+        let html = extras
+            .iter()
+            .find(|rep| rep.content_type == copypaste_ipc::content_type::HTML)
+            .and_then(copypaste_core::Representation::text);
+        let image = extras
+            .iter()
+            .find(|rep| rep.content_type.starts_with("image/"))
+            .map(|rep| (rep.content_type.as_str(), rep.bytes.as_slice()));
+        let (text, image) = match payload {
+            copypaste_core::ClipboardPayload::Text(text)
+                if content_type == copypaste_ipc::content_type::TEXT
+                    && (html.is_some() || image.is_some()) =>
+            {
+                (Some(text.as_str()), image)
+            }
+            copypaste_core::ClipboardPayload::Image {
+                content_type,
+                bytes,
+            } if html.is_some() => (None, Some((content_type.as_str(), bytes.as_slice()))),
+            _ => return self.write(payload, content_type, options),
+        };
+        let vm = JAVA_VM
+            .get()
+            .ok_or(copypaste_core::ClipboardWriteError::Failed)?;
+        let mut env = vm
+            .attach_current_thread()
+            .map_err(|_| copypaste_core::ClipboardWriteError::Failed)?;
+        call_forms(&mut env, text, html, image, options)
+            .then_some(())
+            .ok_or(copypaste_core::ClipboardWriteError::Failed)
+    }
+
+    fn rejected_too_large_count(&self) -> u64 {
+        REJECTED_TOO_LARGE.load(Ordering::Relaxed)
+    }
+
     fn write_received(
         &self,
         payload: &copypaste_core::ClipboardPayload,
@@ -1087,11 +1279,7 @@ impl AndroidClipboard {
             } => call_binary(
                 &mut env,
                 bytes,
-                match content_type.as_str() {
-                    "image/png" => "copypaste-image.png",
-                    "image/tiff" => "copypaste-image.tiff",
-                    _ => "copypaste-image",
-                },
+                image_filename(content_type),
                 content_type,
                 received,
                 options,
@@ -1195,6 +1383,78 @@ fn string_array<'local>(
 
 fn jni_bool(value: bool) -> JValue<'static, 'static> {
     JValue::Bool(if value { JNI_TRUE } else { JNI_FALSE })
+}
+
+/// The name an image is published under, so receiving apps see its type.
+fn image_filename(content_type: &str) -> &'static str {
+    use copypaste_ipc::content_type::{
+        IMAGE_BMP, IMAGE_GIF, IMAGE_JPEG, IMAGE_PNG, IMAGE_TIFF, IMAGE_WEBP,
+    };
+    match content_type {
+        IMAGE_PNG => "copypaste-image.png",
+        IMAGE_JPEG => "copypaste-image.jpg",
+        IMAGE_GIF => "copypaste-image.gif",
+        IMAGE_WEBP => "copypaste-image.webp",
+        IMAGE_TIFF => "copypaste-image.tiff",
+        IMAGE_BMP => "copypaste-image.bmp",
+        _ => "copypaste-image",
+    }
+}
+
+fn optional_string<'local>(
+    env: &JNIEnv<'local>,
+    value: Option<&str>,
+) -> jni::errors::Result<JObject<'local>> {
+    value.map_or(Ok(JObject::null()), |value| {
+        env.new_string(value).map(JObject::from)
+    })
+}
+
+/// One clip item with plain text, HTML and an image; absent forms are null.
+fn call_forms(
+    env: &mut JNIEnv,
+    text: Option<&str>,
+    html: Option<&str>,
+    image: Option<(&str, &[u8])>,
+    options: copypaste_runtime::WriteOptions,
+) -> bool {
+    let Some(class) = CLIPBOARD_HOST_CLASS.get() else {
+        return false;
+    };
+    let image_type = image.map(|(content_type, _)| content_type);
+    let (Ok(text), Ok(html), Ok(name), Ok(image_type)) = (
+        optional_string(env, text),
+        optional_string(env, html),
+        optional_string(env, image_type.map(image_filename)),
+        optional_string(env, image_type),
+    ) else {
+        return false;
+    };
+    let bytes = match image.map(|(_, bytes)| env.byte_array_from_slice(bytes)) {
+        Some(Ok(bytes)) => JObject::from(bytes),
+        Some(Err(_)) => return false,
+        None => JObject::null(),
+    };
+    let written = env
+        .call_static_method(
+            class,
+            "writeClipboardForms",
+            "(Ljava/lang/String;Ljava/lang/String;[BLjava/lang/String;Ljava/lang/String;ZZ)Z",
+            &[
+                JValue::Object(&text),
+                JValue::Object(&html),
+                JValue::Object(&bytes),
+                JValue::Object(&name),
+                JValue::Object(&image_type),
+                jni_bool(options.secret),
+                jni_bool(options.transient),
+            ],
+        )
+        .and_then(|value| value.z());
+    if written.is_err() {
+        let _ = env.exception_clear();
+    }
+    written.unwrap_or(false)
 }
 
 fn call_text(

@@ -1,10 +1,11 @@
 {
-  "schema_version": 7,
+  "schema_version": 8,
   "api_version": 1,
   "id": "copypaste.snippets",
   "title": "Snippets",
   "description": "Browse, organize and edit snippets and collections.",
-  "version": "0.1.1",
+  "instructions": "Open Settings → Snippets to write and organize snippets.\nAdd an abbreviation to find a snippet fast in Quick Paste.\nTurn on Template to use {{date}}, {{clipboard}} and fields.\nIn History, Save as snippet turns a text clip into a snippet.",
+  "version": "0.1.2",
   "app_versions": ">=0.1.7, <2.0.0",
   "supported_platforms": [
     "macos",
@@ -648,6 +649,7 @@
     "de": {
       "title": "Textbausteine",
       "description": "Textbausteine und Sammlungen durchsuchen, ordnen und bearbeiten.",
+      "instructions": "Einstellungen → Textbausteine öffnen, um sie zu schreiben und zu ordnen.\nEin Kürzel hinzufügen, um ihn in Quick Paste schnell zu finden.\nVorlage aktivieren, um {{date}}, {{clipboard}} und Felder zu nutzen.\nIm Verlauf übernimmt Als Textbaustein speichern einen Texteintrag.",
       "commands/library/title": "Textbaustein-Bibliothek",
       "commands/library/description": "Textbausteine und Sammlungen durchsuchen, ordnen und bearbeiten.",
       "commands/new/title": "Neuer Textbaustein",
@@ -661,6 +663,7 @@
     "es": {
       "title": "Fragmentos",
       "description": "Explora, organiza y edita fragmentos y colecciones.",
+      "instructions": "Abre Ajustes → Fragmentos para escribir y organizar fragmentos.\nAñade una abreviatura para encontrarlo rápido en Quick Paste.\nActiva Plantilla para usar {{date}}, {{clipboard}} y campos.\nEn el Historial, usa Guardar como fragmento en un recorte de texto.",
       "commands/library/title": "Biblioteca de fragmentos",
       "commands/library/description": "Explora, organiza y edita fragmentos y colecciones.",
       "commands/new/title": "Nuevo fragmento",
@@ -674,6 +677,7 @@
     "fr": {
       "title": "Extraits",
       "description": "Parcourez, organisez et modifiez extraits et collections.",
+      "instructions": "Ouvrez Paramètres → Extraits pour rédiger et organiser vos extraits.\nAjoutez une abréviation pour trouver vite un extrait dans Quick Paste.\nActivez Modèle pour utiliser {{date}}, {{clipboard}} et des champs.\nDans l’Historique, Enregistrer comme extrait garde un texte copié.",
       "commands/library/title": "Bibliothèque d'extraits",
       "commands/library/description": "Parcourez, organisez et modifiez extraits et collections.",
       "commands/new/title": "Nouvel extrait",
@@ -687,6 +691,7 @@
     "it": {
       "title": "Frammenti",
       "description": "Sfoglia, organizza e modifica frammenti e raccolte.",
+      "instructions": "Apri Impostazioni → Frammenti per scrivere e organizzare frammenti.\nAggiungi un'abbreviazione per trovarlo subito in Quick Paste.\nAttiva Modello per usare {{date}}, {{clipboard}} e campi.\nNella Cronologia, Salva come frammento crea un frammento dal testo.",
       "commands/library/title": "Libreria dei frammenti",
       "commands/library/description": "Sfoglia, organizza e modifica frammenti e raccolte.",
       "commands/new/title": "Nuovo frammento",
@@ -700,6 +705,7 @@
     "ja": {
       "title": "スニペット",
       "description": "スニペットとコレクションを閲覧、整理、編集します。",
+      "instructions": "設定 → スニペット で、スニペットを作成・整理します。\n略語を付けると、Quick Paste でスニペットをすぐに見つけられます。\n「テンプレート」をオンにすると {{date}}、{{clipboard}}、フィールドを使えます。\n履歴の「スニペットとして保存」で、テキストのクリップをスニペットにできます。",
       "commands/library/title": "スニペットライブラリ",
       "commands/library/description": "スニペットとコレクションを閲覧、整理、編集します。",
       "commands/new/title": "新しいスニペット",
@@ -713,6 +719,7 @@
     "ko": {
       "title": "스니펫",
       "description": "스니펫과 컬렉션을 둘러보고, 정리하고, 편집합니다.",
+      "instructions": "설정 → 스니펫에서 스니펫을 작성하고 정리하세요.\n약어를 추가하면 Quick Paste에서 스니펫을 빠르게 찾을 수 있습니다.\n'템플릿'을 켜면 {{date}}, {{clipboard}}, 필드를 쓸 수 있습니다.\n기록에서 '스니펫으로 저장'을 누르면 텍스트 클립이 스니펫이 됩니다.",
       "commands/library/title": "스니펫 라이브러리",
       "commands/library/description": "스니펫과 컬렉션을 둘러보고, 정리하고, 편집합니다.",
       "commands/new/title": "새 스니펫",
@@ -726,6 +733,7 @@
     "pl": {
       "title": "Fragmenty",
       "description": "Przeglądaj, porządkuj i edytuj fragmenty oraz kolekcje.",
+      "instructions": "Otwórz Ustawienia → Fragmenty, aby pisać i porządkować fragmenty.\nDodaj skrót, aby szybko znaleźć fragment w Quick Paste.\nWłącz Szablon, aby używać {{date}}, {{clipboard}} i pól.\nW Historii Zapisz jako fragment zamienia wycinek tekstu we fragment.",
       "commands/library/title": "Biblioteka fragmentów",
       "commands/library/description": "Przeglądaj, porządkuj i edytuj fragmenty oraz kolekcje.",
       "commands/new/title": "Nowy fragment",
@@ -739,6 +747,7 @@
     "pt": {
       "title": "Trechos",
       "description": "Navegue, organize e edite trechos e coleções.",
+      "instructions": "Abra Configurações → Trechos para escrever e organizar trechos.\nAdicione uma abreviação para achar um trecho rápido no Quick Paste.\nAtive Modelo para usar {{date}}, {{clipboard}} e campos.\nNo Histórico, Salvar como trecho cria um trecho a partir do texto.",
       "commands/library/title": "Biblioteca de trechos",
       "commands/library/description": "Navegue, organize e edite trechos e coleções.",
       "commands/new/title": "Novo trecho",
@@ -752,6 +761,7 @@
     "tr": {
       "title": "Parçacıklar",
       "description": "Parçacıklara ve koleksiyonlara göz atın, bunları düzenleyin.",
+      "instructions": "Parçacık yazmak ve düzenlemek için Ayarlar → Parçacıklar'ı açın.\nQuick Paste'te hızlı bulmak için parçacığa kısaltma ekleyin.\n{{date}}, {{clipboard}} ve alanlar için Şablon'u açın.\nGeçmiş'te Parçacık olarak kaydet, metin öğesini parçacığa dönüştürür.",
       "commands/library/title": "Parçacık kitaplığı",
       "commands/library/description": "Parçacıklara ve koleksiyonlara göz atın, bunları düzenleyin.",
       "commands/new/title": "Yeni parçacık",
@@ -765,6 +775,7 @@
     "uk": {
       "title": "Фрагменти",
       "description": "Переглядайте, впорядковуйте й редагуйте фрагменти та колекції.",
+      "instructions": "Відкрийте Налаштування → Фрагменти, щоб писати й упорядковувати їх.\nДодайте скорочення, щоб швидко знаходити фрагмент у Quick Paste.\nУвімкніть «Шаблон», щоб використовувати {{date}}, {{clipboard}} і поля.\nВ Історії «Зберегти як фрагмент» робить із текстового кліпу фрагмент.",
       "commands/library/title": "Бібліотека фрагментів",
       "commands/library/description": "Переглядайте, впорядковуйте й редагуйте фрагменти та колекції.",
       "commands/new/title": "Новий фрагмент",
@@ -778,6 +789,7 @@
     "zh": {
       "title": "片段",
       "description": "浏览、整理和编辑片段与收藏夹。",
+      "instructions": "打开 设置 → 片段，编写和整理片段。\n添加缩写，即可在 Quick Paste 中快速找到片段。\n开启“模板”即可使用 {{date}}、{{clipboard}} 和字段。\n在历史记录中，“存为片段”可将文本剪贴转为片段。",
       "commands/library/title": "片段库",
       "commands/library/description": "浏览、整理和编辑片段与收藏夹。",
       "commands/new/title": "新建片段",

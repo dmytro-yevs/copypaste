@@ -28,6 +28,9 @@ use copypaste_sync_model::protocol::{check_count, check_id, check_len, check_sum
 /// with an ordinary sync message.
 const FILE_CHUNK_MAGIC: [u8; 4] = *b"CPF1";
 const FILE_CHUNK_HEADER_BYTES: usize = 16;
+/// Longest relay address a hello may offer: twice the local setting's bound,
+/// since re-encoding the token can lengthen it.
+const MAX_RELAY_ADDRESS_BYTES: usize = 4096;
 
 impl SyncMessage {
     /// Serialises items and file chunks to their binary envelopes and other
@@ -168,6 +171,7 @@ impl SyncMessage {
                 protocol_version,
                 max_protocol_version,
                 snapshot,
+                endorsements,
             } => {
                 check_protocol_version(*protocol_version, *max_protocol_version)?;
                 snapshot
@@ -176,6 +180,13 @@ impl SyncMessage {
                 snapshot
                     .encode()
                     .map_err(|_| ProtocolError::Decode("invalid device group".into()))?;
+                if endorsements.len() > crate::group::MAX_ENDORSEMENTS
+                    || endorsements
+                        .iter()
+                        .any(|endorsement| endorsement.validate().is_err())
+                {
+                    return Err(ProtocolError::Decode("invalid device group".into()));
+                }
             }
             Self::Probe {
                 protocol_version,
@@ -202,6 +213,7 @@ impl SyncMessage {
                 profile,
                 listen_addr,
                 since_ms,
+                relay,
             } => {
                 // The version check precedes all fields because a mismatch
                 // means those fields may not have the semantics assumed here.
@@ -219,6 +231,9 @@ impl SyncMessage {
                     if addr.parse::<SocketAddr>().is_err() {
                         return Err(ProtocolError::InvalidListenAddr);
                     }
+                }
+                if let Some(relay) = relay {
+                    check_len("relay", relay, MAX_RELAY_ADDRESS_BYTES)?;
                 }
             }
             Self::Offer {
@@ -256,6 +271,16 @@ impl SyncMessage {
                     return Err(ProtocolError::BatchTooLarge {
                         bytes: total,
                         max: MAX_ITEM_BYTES_PER_MESSAGE,
+                    });
+                }
+                let extras = items
+                    .iter()
+                    .map(super::SyncItem::representation_bytes)
+                    .fold(0usize, usize::saturating_add);
+                if extras > copypaste_ipc::MAX_REPRESENTATION_BYTES {
+                    return Err(ProtocolError::BatchTooLarge {
+                        bytes: extras,
+                        max: copypaste_ipc::MAX_REPRESENTATION_BYTES,
                     });
                 }
             }
@@ -454,6 +479,7 @@ mod tests {
 
     fn item(id: &str, content: &str) -> SyncItem {
         SyncItem {
+            representations: Vec::new(),
             item_id: id.into(),
             content: content.into(),
             binary_content: Vec::new(),
@@ -527,6 +553,7 @@ mod tests {
                 profile: Some(profile.clone()),
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Probe {
                 protocol_version: PROTOCOL_VERSION,
@@ -552,6 +579,20 @@ mod tests {
             };
             assert!(matches!(profile.platform, OldDevicePlatform::Unknown));
         }
+    }
+
+    #[test]
+    fn a_hello_relay_offer_is_optional_and_ignored_by_older_peers() {
+        let plain = hello().encode().unwrap();
+        assert!(!std::str::from_utf8(&plain).unwrap().contains("relay"));
+        let mut offered = hello();
+        if let SyncMessage::Hello { relay, .. } = &mut offered {
+            *relay = Some("wss://relay.example.com/?token=t".into());
+        }
+        let bytes = offered.encode().unwrap();
+        assert_eq!(SyncMessage::decode(&bytes).unwrap(), offered);
+        serde_json::from_slice::<OldProfileMessage>(&bytes)
+            .expect("older peers ignore the relay offer");
     }
 
     #[test]
@@ -604,6 +645,7 @@ mod tests {
             profile: Some(DeviceProfile::current()),
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         }
     }
 
@@ -612,6 +654,7 @@ mod tests {
         let bytes = vec![0, 0xff, 7, 0x80];
         let message = SyncMessage::Items {
             items: vec![SyncItem {
+                representations: Vec::new(),
                 item_id: "binary".into(),
                 content: String::new(),
                 binary_content: bytes.clone(),
@@ -805,6 +848,7 @@ mod tests {
             }),
             listen_addr: Some("192.0.2.1:47654".into()),
             since_ms: 5_000,
+            relay: None,
         };
         let offer = SyncMessage::Offer {
             protocol_version: 11,
@@ -871,6 +915,7 @@ mod tests {
                     protocol_version: 11,
                     max_protocol_version: None,
                     snapshot: snapshot.clone(),
+                    endorsements: Vec::new(),
                 },
                 format!(
                     r#"{{"t":"group","protocol_version":11,"snapshot":{}}}"#,
@@ -920,6 +965,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         };
         let bytes = hello.encode().unwrap();
         assert_eq!(
@@ -1116,6 +1162,7 @@ mod tests {
         let content = "\0".repeat(MAX_CONTENT_BYTES);
         let message = SyncMessage::Items {
             items: vec![SyncItem {
+                representations: Vec::new(),
                 item_id: "nul-text".into(),
                 content_hash: plaintext_content_hash(content.as_bytes()),
                 content,
@@ -1254,6 +1301,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
         ] {
             assert!(
@@ -1292,6 +1340,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         }
         .validate()
         .unwrap_err();
@@ -1333,6 +1382,7 @@ mod tests {
             profile: None,
             listen_addr: Some("not-an-endpoint".into()),
             since_ms: 0,
+            relay: None,
         };
         assert_eq!(malformed.validate(), Err(ProtocolError::InvalidListenAddr));
 
@@ -1344,6 +1394,7 @@ mod tests {
             profile: None,
             listen_addr: Some("1".repeat(MAX_LISTEN_ADDR_BYTES + 1)),
             since_ms: 0,
+            relay: None,
         };
         assert!(matches!(
             oversized.validate(),

@@ -84,6 +84,7 @@ class _QuickAccessSettingsViewState extends State<QuickAccessSettingsView>
             ..._keyboardRows(context, state),
             ..._tileRows(context, state),
             _widgetRow(context, state),
+            _shareTargetRow(context, state),
             if (state.shortcutPinSupported)
               for (final (index, shortcut)
                   in AndroidLauncherShortcut.values.indexed)
@@ -159,6 +160,8 @@ class _QuickAccessSettingsViewState extends State<QuickAccessSettingsView>
               ? l10n.quickAccessTierPaused
               : switch (QuickAccessCaptureTier.of(state)) {
                   QuickAccessCaptureTier.full => l10n.quickAccessTierFull,
+                  QuickAccessCaptureTier.accessibility =>
+                    l10n.quickAccessTierAccessibility,
                   QuickAccessCaptureTier.panelCollecting =>
                     l10n.quickAccessTierPanelCollecting,
                   QuickAccessCaptureTier.panelCatchUp =>
@@ -286,6 +289,23 @@ class _QuickAccessSettingsViewState extends State<QuickAccessSettingsView>
         key: ValueKey<String>('quick-access-add-shortcut-${shortcut.wire}'),
         onPressed: () =>
             unawaited(widget.controller.requestPinShortcut(shortcut)),
+      ),
+    );
+  }
+
+  Widget _shareTargetRow(BuildContext context, AndroidQuickAccessState state) {
+    final l10n = context.l10n;
+    return SettingRow(
+      key: widget.targets.shareTarget,
+      highlighted: _highlighted(QuickAccessSettingsTargets.shareTargetId),
+      title: l10n.quickAccessShareTargetTitle,
+      description: l10n.quickAccessShareTargetDescription,
+      trailing: Switch(
+        key: const ValueKey<String>('quick-access-share-target'),
+        value: state.shareTargetEnabled,
+        onChanged: _idle
+            ? (enabled) => unawaited(widget.controller.setShareTarget(enabled))
+            : null,
       ),
     );
   }

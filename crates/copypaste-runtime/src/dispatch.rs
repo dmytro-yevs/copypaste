@@ -32,7 +32,7 @@ use copypaste_modules::{ModuleCaller, ModuleError};
 
 /// Ceiling on one `reorder_pinned` request. The frame cap bounds the bytes;
 /// this bounds the work one write transaction may hold. It is above any
-/// plausible pinned section, because the history cap itself is 10 000 items.
+/// plausible pinned section.
 pub const MAX_REORDER_IDS: usize = 10_000;
 
 /// Where a host runs one request.
@@ -91,13 +91,15 @@ impl Runtime {
             // A settings change waits for admitted native writes; keep that
             // wait off the reactor.
             let runtime = Arc::clone(self);
-            return tokio::task::spawn_blocking(move || runtime.request_blocking(id, method))
-                .await
-                .unwrap_or_else(|_| {
-                    Response::err(id, ErrorCode::Internal, SettingsError::Store.to_string())
-                });
+            return tokio::task::spawn_blocking(move || {
+                runtime.request_blocking_as(id, method, &mut || caller == ModuleCaller::App)
+            })
+            .await
+            .unwrap_or_else(|_| {
+                Response::err(id, ErrorCode::Internal, SettingsError::Store.to_string())
+            });
         }
-        let response = self.request_blocking(id, method);
+        let response = self.request_blocking_as(id, method, &mut || caller == ModuleCaller::App);
         drop(admission);
         response
     }
@@ -105,7 +107,7 @@ impl Runtime {
     async fn request_async(&self, id: u64, method: Method, caller: ModuleCaller) -> Response {
         // Named before the pairing is gone, so hosts can drop what it sent.
         let removed_device = match &method {
-            Method::Unpair { pairing_id } | Method::Revoke { pairing_id } => self
+            Method::Unpair { pairing_id } | Method::Revoke { pairing_id, .. } => self
                 .p2p
                 .peers()
                 .get(pairing_id)
@@ -116,7 +118,7 @@ impl Runtime {
         // Taken with their keys before removal: telling the other device
         // needs the very pairing this one is about to drop.
         let removed_peers: Vec<Peer> = match &method {
-            Method::Unpair { pairing_id } | Method::Revoke { pairing_id } => {
+            Method::Unpair { pairing_id } | Method::Revoke { pairing_id, .. } => {
                 self.p2p.peers().get(pairing_id).into_iter().collect()
             }
             Method::SpaceLeave => self.p2p.peers().list(),
@@ -202,7 +204,10 @@ impl Runtime {
             },
             // Succeeds even when no peer was removed: barring an id this
             // device has not seen yet is what revoking a lost device needs.
-            Method::Revoke { pairing_id } => match self.p2p.node().revoke(&pairing_id, now_ms()) {
+            Method::Revoke { pairing_id, keep } => match self
+                .keep_at_removal(&keep)
+                .and_then(|()| self.p2p.node().revoke(&pairing_id, now_ms()))
+            {
                 Ok(removed) => {
                     self.rotate_space_key();
                     self.on_device_removed(&removed_device);
@@ -251,20 +256,34 @@ impl Runtime {
             }
             method @ (Method::CloudSignIn { .. }
             | Method::CloudSignUp { .. }
-            | Method::CloudSetEndpoint { .. }
             | Method::CloudSignOut
             | Method::CloudChangePassphrase { .. }
             | Method::CloudSignOutOthers
             | Method::CloudStatus
             | Method::CloudSyncNow) => self.modules.cloud_request(id, method, caller).await,
-            method => self.request_blocking(id, method),
+            method => self.request_blocking_as(id, method, &mut || caller == ModuleCaller::App),
         }
     }
 
-    /// The blocking half of the dispatch: SQLite, AEAD and the native
-    /// clipboard. Exhaustive over `Method` by design.
+    /// The blocking half of the dispatch for the app: SQLite, AEAD and the
+    /// native clipboard.
     pub fn request_blocking(&self, id: u64, method: Method) -> Response {
+        self.request_blocking_as(id, method, &mut || true)
+    }
+
+    /// [`Self::request_blocking`] for a sender that may not be the app.
+    /// `is_app` settles that, and runs only when a secret or a protected
+    /// setting is at stake. Exhaustive over `Method` by design.
+    pub fn request_blocking_as(
+        &self,
+        id: u64,
+        method: Method,
+        is_app: &mut dyn FnMut() -> bool,
+    ) -> Response {
         self.note_activity();
+        if let Some(refused) = self.client_gate(id, &method, is_app) {
+            return refused;
+        }
         match method {
             Method::Status => Response::ok(id, ResponseData::Status(self.status_data())),
             Method::SetDeviceName { name } => self.set_device_name(id, &name),
@@ -316,21 +335,22 @@ impl Runtime {
                     ),
                 }
             }
-            Method::GetSpoilerState => spoiler_reply(
-                id,
-                self.spoilers
-                    .snapshot(self.settings.get().secret_unlock, Instant::now()),
-            ),
+            Method::GetSpoilerState => {
+                // Bound first: the reply reads the settings again.
+                let unlock = self.settings.get().secret_unlock;
+                self.spoiler_reply(id, self.spoilers.snapshot(unlock, Instant::now()))
+            }
             Method::SetSpoilerRevealed {
                 id: item_id,
                 revealed,
             } => self.set_spoiler_revealed(id, item_id.as_deref(), revealed),
             Method::UnlockSecrets => self.unlock_spoilers(id),
             Method::LockSecrets => self.lock_spoilers(id),
+            Method::AppLock { action } => self.app_lock(id, action),
             Method::Copy { id: item_id } => self.copy(id, &item_id, false),
             Method::CopyPlainText { id: item_id } => self.copy(id, &item_id, true),
             Method::CopyText { id: item_id, text } => self.copy_text(id, &item_id, &text),
-            Method::Get { id: item_id } => self.get(id, &item_id),
+            Method::Get { id: item_id } => self.with_formats(self.get(id, &item_id)),
             Method::ImagePreview {
                 id: item_id,
                 max_edge,
@@ -447,7 +467,7 @@ impl Runtime {
                             Instant::now(),
                         );
                         self.note_local_change_since(started);
-                        self.mutated_item(id, &item_id)
+                        self.with_formats(self.mutated_item(id, &item_id))
                     }
                     Ok(false) => Response::err(id, ErrorCode::NotFound, MSG_NOT_FOUND),
                     Err(error) => storage_error(id, "set_secret", &error),
@@ -456,13 +476,22 @@ impl Runtime {
             Method::ReorderPinned { ids } => self.reorder_pinned(id, &ids),
             Method::Export { limit } => export_reply(
                 id,
-                copypaste_core::transfer::export(&self.store, &self.keyring, limit),
+                copypaste_core::transfer::export(
+                    &self.store,
+                    &self.keyring,
+                    limit,
+                    self.export_secrets(is_app),
+                ),
             ),
             Method::Import { items } => self.import(id, items),
             Method::Backup { dest_path } => self.backup(id, &dest_path, |_| true),
-            Method::ExportStream | Method::BackupStream { .. } => {
+            Method::ExportStream
+            | Method::BackupStream { .. }
+            | Method::PortableBackupStream { .. }
+            | Method::PortableRestoreStream { .. } => {
                 Response::err(id, ErrorCode::InvalidRequest, MSG_TRANSPORT_ONLY)
             }
+            Method::BackupSchedule { change } => self.backup_schedule(id, change),
             Method::Restore { src_path, confirm } => {
                 let started = now_ms();
                 match copypaste_core::history_backup::restore(
@@ -505,6 +534,7 @@ impl Runtime {
             Method::Transforms { op } => self.transforms(id, op),
             Method::Rules { op } => self.rules(id, op),
             Method::Storage { op } => self.storage(id, op),
+            Method::ImportSources { op } => self.import_sources(id, op, &mut |_| true),
             Method::Watch
             | Method::WatchRuntime
             | Method::WatchEvents { .. }
@@ -531,7 +561,6 @@ impl Runtime {
             | Method::SpaceLeave
             | Method::CloudSignIn { .. }
             | Method::CloudSignUp { .. }
-            | Method::CloudSetEndpoint { .. }
             | Method::CloudSignOut
             | Method::CloudChangePassphrase { .. }
             | Method::CloudSignOutOthers
@@ -543,26 +572,57 @@ impl Runtime {
         }
     }
 
-    /// Answer a streamed method, handing each interim frame to `emit`, which
-    /// returns `false` to abandon the operation. Blocking, like
-    /// [`Self::request_blocking`], which answers every other method.
+    /// [`Self::request_stream_as`] for the app.
     pub fn request_stream(
         &self,
         id: u64,
         method: Method,
         emit: &mut dyn FnMut(Response) -> bool,
     ) -> Response {
+        self.request_stream_as(id, method, emit, &mut || true)
+    }
+
+    /// Answer a streamed method, handing each interim frame to `emit`, which
+    /// returns `false` to abandon the operation. Blocking, like
+    /// [`Self::request_blocking_as`], which answers every other method.
+    pub fn request_stream_as(
+        &self,
+        id: u64,
+        method: Method,
+        emit: &mut dyn FnMut(Response) -> bool,
+        is_app: &mut dyn FnMut() -> bool,
+    ) -> Response {
         match method {
             Method::ExportStream => export_reply(
                 id,
-                copypaste_core::transfer::export_chunks(&self.store, &self.keyring, |chunk| {
-                    emit(Response::ok(id, ResponseData::ExportChunk(chunk)))
-                }),
+                copypaste_core::transfer::export_chunks(
+                    &self.store,
+                    &self.keyring,
+                    self.export_secrets(is_app),
+                    |chunk| emit(Response::ok(id, ResponseData::ExportChunk(chunk))),
+                ),
             ),
             Method::BackupStream { dest_path } => self.backup(id, &dest_path, |progress| {
                 emit(Response::ok(id, ResponseData::Progress(progress)))
             }),
-            method => self.request_blocking(id, method),
+            Method::PortableBackupStream {
+                dest_path,
+                passphrase,
+            } => self.portable_backup(
+                id,
+                &dest_path,
+                &passphrase,
+                self.export_secrets(is_app),
+                |progress| emit(Response::ok(id, ResponseData::Progress(progress))),
+            ),
+            Method::PortableRestoreStream {
+                src_path,
+                passphrase,
+            } => self.portable_restore(id, &src_path, &passphrase, is_app, |progress| {
+                emit(Response::ok(id, ResponseData::Progress(progress)))
+            }),
+            Method::ImportSources { op } => self.import_sources(id, op, emit),
+            method => self.request_blocking_as(id, method, is_app),
         }
     }
 
@@ -976,7 +1036,10 @@ impl Runtime {
                     _ => unreachable!("only fatal import errors can be partial"),
                 }
             }
-            Err(error @ copypaste_core::ImportError::Crypto(_)) => {
+            Err(
+                error @ (copypaste_core::ImportError::Crypto(_)
+                | copypaste_core::ImportError::Source(_)),
+            ) => {
                 tracing::warn!(?error, "import failed to encrypt an item");
                 Response::err(id, ErrorCode::Internal, MSG_ENCRYPT)
             }
@@ -1169,7 +1232,7 @@ impl Runtime {
         if changed {
             self.note_remote_change();
         }
-        spoiler_reply(id, snapshot)
+        self.spoiler_reply(id, snapshot)
     }
 
     /// The app verified the device owner. A timed unlock locks itself again,
@@ -1190,7 +1253,27 @@ impl Runtime {
                 }
             });
         }
-        spoiler_reply(id, snapshot)
+        self.spoiler_reply(id, snapshot)
+    }
+
+    /// The spoiler state with the app lock read under the current setting.
+    pub(crate) fn spoiler_reply(
+        &self,
+        id: u64,
+        snapshot: copypaste_core::spoiler::SpoilerSnapshot,
+    ) -> Response {
+        let app_locked = self
+            .spoilers
+            .app_locked(self.settings.get().app_lock, Instant::now());
+        Response::ok(
+            id,
+            ResponseData::SpoilerState {
+                revision: snapshot.revision,
+                revealed_ids: snapshot.revealed_ids,
+                locked: snapshot.locked,
+                app_locked,
+            },
+        )
     }
 
     fn lock_spoilers(&self, id: u64) -> Response {
@@ -1200,7 +1283,7 @@ impl Runtime {
         if changed {
             self.note_remote_change();
         }
-        spoiler_reply(id, snapshot)
+        self.spoiler_reply(id, snapshot)
     }
 
     /// An own write of a stored item: written, then promoted (K33).
@@ -1251,7 +1334,7 @@ impl Runtime {
         }
     }
 
-    fn set_config(&self, id: u64, patch: &ConfigPatch) -> Response {
+    pub(crate) fn set_config(&self, id: u64, patch: &ConfigPatch) -> Response {
         self.set_config_with(id, patch, |_| {})
     }
 
@@ -1363,6 +1446,12 @@ impl Runtime {
             self.spoilers.reset();
             self.note_remote_change();
         }
+        if transition.before.app_lock == copypaste_ipc::AppLock::Off
+            && transition.config().app_lock != copypaste_ipc::AppLock::Off
+        {
+            // The owner is at the open app turning the lock on.
+            self.spoilers.unlock_app(Instant::now());
+        }
         if let Some(enabled) = transition.sync_enabled_changed() {
             self.p2p.sync_enabled_changed(enabled);
             self.modules.sync_enabled_changed(enabled);
@@ -1448,12 +1537,42 @@ impl Runtime {
         let discovered = node.find(&peer.pairing_id);
         let authenticated = node.authenticated_profile(&peer.pairing_id);
         let reachability = node.authenticated_reachability(&peer.pairing_id);
-        p2p_contract::peer_info(
+        let mut info = p2p_contract::peer_info(
             peer,
             discovered.as_ref(),
             authenticated.as_ref(),
             reachability.as_ref(),
-        )
+        );
+        // Devices this one did not pair with itself carry who admitted them,
+        // so a device added elsewhere is visible on every device.
+        info.admitted_by = peer.device_id.as_deref().and_then(|id| {
+            let admitted = node.peers().admitted_members().remove(id)?;
+            Some(copypaste_ipc::PeerAdmission {
+                admission: admitted.admission,
+                by: admitted.by_name,
+            })
+        });
+        info.removes_with = peer
+            .device_id
+            .as_deref()
+            .map(|id| node.peers().removal_cascade(id))
+            .unwrap_or_default();
+        info
+    }
+
+    /// Confirms `keep` from this device before a removal could take them.
+    fn keep_at_removal(&self, keep: &[String]) -> Result<(), NodeError> {
+        if keep.is_empty() {
+            return Ok(());
+        }
+        self.p2p
+            .peers()
+            .keep_members(keep)
+            .map(drop)
+            .map_err(|error| {
+                tracing::warn!(%error, "could not keep devices at a removal");
+                NodeError::PeerStore
+            })
     }
 
     /// LAN devices, paired or not. `paired` is resolved locally, because
@@ -1611,6 +1730,7 @@ impl Runtime {
                 None => page.skipped_undecryptable += 1,
             }
         }
+        self.name_formats(&mut page.items);
         self.attach_pinned_tags(&mut page.items);
         page
     }
@@ -1668,6 +1788,7 @@ impl Runtime {
                 }
             }
         }
+        self.name_formats(&mut page.items);
         self.attach_pinned_tags(&mut page.items);
         page
     }
@@ -1709,17 +1830,6 @@ fn changed_settings(before: &ConfigData, after: &ConfigData) -> Vec<&'static str
         .map(|(field, _)| *field)
         .filter(|field| before.get(*field) != after.get(*field))
         .collect()
-}
-
-fn spoiler_reply(id: u64, snapshot: copypaste_core::spoiler::SpoilerSnapshot) -> Response {
-    Response::ok(
-        id,
-        ResponseData::SpoilerState {
-            revision: snapshot.revision,
-            revealed_ids: snapshot.revealed_ids,
-            locked: snapshot.locked,
-        },
-    )
 }
 
 fn settings_error(id: u64, error: &SettingsError) -> Response {

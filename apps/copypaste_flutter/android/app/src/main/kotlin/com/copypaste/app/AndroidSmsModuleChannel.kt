@@ -72,20 +72,26 @@ internal class AndroidSmsModuleChannel(private val activity: MainActivity, messe
         "notificationGranted" to AndroidCaptureState.notificationGranted(activity),
         "adbCommands" to AndroidSmsAccess.commands(activity).joinToString("\n") { "adb shell " + it.joinToString(" ") },
         "shizuku" to shizuku.facts().asMap(),
+        "consentAvailable" to SmsCodeConsent.available(activity),
+        "consentEnabled" to SmsCodeConsent.enabled(activity),
+        "consentListening" to SmsCodeConsent.listening(activity),
     )
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "state" -> result.success(state())
+            "waitForCode" -> SmsCodeConsent.start(activity) { started ->
+                if (started) result.success(state()) else result.error("consent_unavailable", null, null)
+            }
             "configure" -> activity.requestCaptureNotificationPermission { notifications ->
-                if (!notifications) result.error("notifications_required", "Allow notifications to keep SMS Codes active in the background.", null)
+                if (!notifications) result.error("notifications_required", null, null)
                 else if (AndroidSmsAccess.granted(activity)) result.success(state())
-                else if (!AndroidSmsAccess.companionInstalled(activity)) result.error("sms_app_missing", "Install CopyPaste SMS first.", null)
-                else if (!shizuku.facts().running) result.error("shizuku_unavailable", "Start Shizuku, or use the ADB setup commands.", null)
+                else if (!AndroidSmsAccess.companionInstalled(activity)) result.error("sms_app_missing", null, null)
+                else if (!shizuku.facts().running) result.error("shizuku_unavailable", null, null)
                 else shizuku.requestAndApply {
                     activity.runOnUiThread {
                         if (AndroidSmsAccess.granted(activity)) result.success(state())
-                        else result.error("sms_access_denied", "SMS access was not granted. Check the installer permissions or use ADB setup.", null)
+                        else result.error("sms_access_denied", null, null)
                     }
                 }
             }
@@ -98,7 +104,7 @@ internal class AndroidSmsModuleChannel(private val activity: MainActivity, messe
                     activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     result.success(null)
                 } catch (_: Exception) {
-                    result.error("sms_app_download_failed", "Could not open the CopyPaste SMS download.", null)
+                    result.error("sms_app_download_failed", null, null)
                 }
             }
             "synchronize" -> worker.execute {

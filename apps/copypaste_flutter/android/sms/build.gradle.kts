@@ -28,6 +28,8 @@ android {
     defaultConfig {
         applicationId = "com.copypaste.app.sms"
         minSdk = 24
+        // Android 17 withholds standard OTP SMS for three hours from apps that
+        // target API 37; the release check keeps this below 37.
         targetSdk = 36
         versionCode = flutterProperties.getProperty("flutter.versionCode", "1").toInt()
         versionName = flutterProperties.getProperty("flutter.versionName", "0.0.0")

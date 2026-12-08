@@ -104,7 +104,7 @@ impl Runtime {
             .ok_or(RuntimeError::CaptureRefused)
             .and_then(|token| {
                 let result = self
-                    .capture_text_item(token, content, TextOrigin::Clipboard)
+                    .capture_text_item(token, content, TextOrigin::Clipboard, &[])
                     .map(|(id, _)| id);
                 self.capture_admission().abandon(token);
                 result
@@ -120,8 +120,29 @@ impl Runtime {
         token: u64,
         content: &str,
     ) -> Result<copypaste_ipc::ClipboardPrivacy, RuntimeError> {
-        self.capture_text_item(token, content, TextOrigin::Clipboard)
+        self.capture_text_item(token, content, TextOrigin::Clipboard, &[])
             .map(|(_, privacy)| privacy)
+    }
+
+    /// Records one clipboard copy from every form the host read, through the
+    /// selection every platform shares: the primary is stored and synced,
+    /// the other forms ride along. Returns the committed privacy.
+    pub fn capture_representations_operation(
+        &self,
+        token: u64,
+        read: Vec<copypaste_core::Representation>,
+    ) -> Result<copypaste_ipc::ClipboardPrivacy, RuntimeError> {
+        let limits = copypaste_core::representations::Limits::new(&self.settings.config());
+        let copypaste_core::representations::Assembled {
+            primary, extras, ..
+        } = copypaste_core::representations::assemble(read, limits)
+            .ok_or(RuntimeError::CaptureRefused)?;
+        if let Some(text) = primary.text() {
+            return self
+                .capture_text_item(token, text, TextOrigin::Clipboard, &extras)
+                .map(|(_, privacy)| privacy);
+        }
+        self.capture_image_item(token, &primary.bytes, &primary.content_type, None, &extras)
     }
 
     /// Content rules run on clipboard captures; a module's capture skips them.
@@ -130,21 +151,27 @@ impl Runtime {
         token: u64,
         content: &str,
         origin: TextOrigin,
+        extras: &[copypaste_core::Representation],
     ) -> Result<(String, copypaste_ipc::ClipboardPrivacy), RuntimeError> {
         let mut permit = self
             .capture_admission()
             .acquire(token, CaptureScope::Commit)
             .ok_or(RuntimeError::CaptureRefused)?;
+        let source = permit.source.clone();
+        let source_app = source.as_deref().map(|source| source.bundle_id.as_str());
+        let source_app_name = source.as_deref().and_then(|source| source.name.as_deref());
+        let source_app_icon = source.as_deref().and_then(|source| source.icon.clone());
         let created_at = now_ms();
         let plan = match origin {
             TextOrigin::Clipboard => match self.evaluate_capture(&CaptureSubject {
                 text: Some(content),
                 content_type: copypaste_ipc::content_type::TEXT,
                 byte_len: content.len() as u64,
-                source_app: None,
-                source_app_name: None,
+                source_app,
+                source_app_name,
                 privacy: permit.privacy,
                 created_at,
+                formatted: copypaste_core::representations::carries_formatting(extras),
             }) {
                 CaptureDecision::Skip => return Err(RuntimeError::CaptureRefused),
                 CaptureDecision::Store(plan) => plan,
@@ -159,25 +186,29 @@ impl Runtime {
             copypaste_core::classify_credentials(copypaste_ipc::content_type::TEXT, content)
                 .unwrap_or_default();
         let settings = &permit.config;
-        let privacy_metadata = plan.metadata((!permit.privacy.is_empty()).then_some(
-            copypaste_core::PayloadMetadata {
-                secret_override: None,
-                privacy: permit.privacy,
-                ..Default::default()
-            },
-        ));
+        let privacy_metadata = plan.metadata(
+            (!permit.privacy.is_empty() || source_app_icon.is_some()).then(|| {
+                copypaste_core::PayloadMetadata {
+                    secret_override: None,
+                    privacy: permit.privacy,
+                    source_app_icon,
+                    ..Default::default()
+                }
+            }),
+        );
         let ingested = copypaste_core::ingest::ingest_text_with_rules(
             &self.store,
             &self.keyring,
             content,
             copypaste_ipc::content_type::TEXT,
             created_at,
-            None,
-            None,
+            source_app,
+            source_app_name,
             privacy_metadata.as_ref(),
             settings,
             || self.settings.config(),
             plan.effects(),
+            plan.extras(extras),
         )
         .map_err(|_| RuntimeError::Capture)?;
         let privacy = permit.privacy.union(detected);
@@ -232,7 +263,7 @@ impl Runtime {
     }
 
     fn publish_sms_code(&self, token: u64, code: &str) -> Result<(), RuntimeError> {
-        let (item_id, privacy) = self.capture_text_item(token, code, TextOrigin::SmsCode)?;
+        let (item_id, privacy) = self.capture_text_item(token, code, TextOrigin::SmsCode, &[])?;
         let completion = self
             .capture_admission()
             .acquire(token, CaptureScope::Completion)
@@ -326,10 +357,25 @@ impl Runtime {
                 source_app,
             );
         }
+        self.capture_image_item(token, bytes, content_type, source_app, &[])
+            .map(|_| ())
+    }
+
+    fn capture_image_item(
+        &self,
+        token: u64,
+        bytes: &[u8],
+        content_type: &str,
+        source_app: Option<&CaptureSourceApp>,
+        extras: &[copypaste_core::Representation],
+    ) -> Result<copypaste_ipc::ClipboardPrivacy, RuntimeError> {
         let mut permit = self
             .capture_admission()
             .acquire(token, CaptureScope::Commit)
             .ok_or(RuntimeError::CaptureRefused)?;
+        // The source admission checked outranks one the host reports at commit.
+        let admitted = permit.source.clone();
+        let source_app = admitted.as_deref().or(source_app);
         let created_at = now_ms();
         let plan = match self.evaluate_capture(&CaptureSubject {
             text: None,
@@ -339,6 +385,7 @@ impl Runtime {
             source_app_name: source_app.and_then(|source| source.name.as_deref()),
             privacy: permit.privacy,
             created_at,
+            formatted: copypaste_core::representations::carries_formatting(extras),
         }) {
             CaptureDecision::Skip => return Err(RuntimeError::CaptureRefused),
             CaptureDecision::Store(plan) => plan,
@@ -368,13 +415,18 @@ impl Runtime {
             metadata.as_ref(),
             settings,
             Some(plan.effects()),
+            Some(extras),
         )
         .map_err(|_| RuntimeError::Capture)?;
         let item = ingested.into_item();
         self.note_capture(item.created_at, &item.id);
+        let privacy = permit.privacy;
         permit.committed();
         self.finish_capture(&item.id, &plan);
-        Ok(())
+        Ok(copypaste_ipc::ClipboardPrivacy {
+            secret: privacy.secret || plan.secret(),
+            ..privacy
+        })
     }
 
     pub fn capture_file_operation(
@@ -409,6 +461,8 @@ impl Runtime {
             .capture_admission()
             .acquire(token, CaptureScope::Commit)
             .ok_or(RuntimeError::CaptureRefused)?;
+        let admitted = permit.source.clone();
+        let source_app = admitted.as_deref().or(source_app);
         let (first, more) = files.split_first().ok_or(RuntimeError::Capture)?;
         let file_metadata = |file: &CaptureFile<'_>| {
             copypaste_core::FileMetadata::with_source_reference(
@@ -445,6 +499,7 @@ impl Runtime {
             source_app_name: source_app.and_then(|source| source.name.as_deref()),
             privacy: permit.privacy,
             created_at,
+            formatted: false,
         }) {
             CaptureDecision::Skip => return Err(RuntimeError::CaptureRefused),
             CaptureDecision::Store(plan) => plan,
@@ -1017,6 +1072,38 @@ mod tests {
             runtime.capture_explicit_text("private"),
             Err(RuntimeError::CaptureRefused)
         ));
+        assert_eq!(runtime.store.count().unwrap(), 1);
+    }
+
+    #[test]
+    fn attributed_text_keeps_its_source_and_skips_only_an_excluded_app() {
+        let (runtime, _dir) = fixture();
+        runtime
+            .settings
+            .apply(&copypaste_ipc::ConfigPatch {
+                excluded_app_bundle_ids: Some(vec!["com.example.vault".into()]),
+                ..Default::default()
+            })
+            .unwrap();
+        let admission = runtime.capture_admission();
+        let host = admission.open_host(CaptureKind::Attributed).unwrap();
+        let source = |id: &str| CaptureSourceApp {
+            bundle_id: id.into(),
+            name: Some("Notes".into()),
+            icon: None,
+        };
+        assert!(admission
+            .begin_attributed(host, source("com.example.vault"), Arc::new(|| {}))
+            .is_none());
+        let token = admission
+            .begin_attributed(host, source("com.example.notes"), Arc::new(|| {}))
+            .unwrap();
+        runtime
+            .capture_text_operation(token, "from an allowed app")
+            .unwrap();
+        let row = runtime.store.list(1, 0).unwrap().pop().unwrap();
+        assert_eq!(row.app_bundle_id.as_deref(), Some("com.example.notes"));
+        assert_eq!(row.app_name.as_deref(), Some("Notes"));
         assert_eq!(runtime.store.count().unwrap(), 1);
     }
 }

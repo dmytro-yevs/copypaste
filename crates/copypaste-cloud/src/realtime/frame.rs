@@ -58,6 +58,14 @@ pub(super) fn parse_frame(text: &str) -> Result<Frame, RealtimeError> {
     })
 }
 
+/// Both readings of one inbound frame: a channel reply and a socket event.
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub fn read_frame(text: &str) {
+    let _ = parse_frame(text);
+    let _ = dispatch(text);
+}
+
 /// What one inbound frame means to us.
 pub(super) enum Dispatch {
     Event(Box<RealtimeEvent>),

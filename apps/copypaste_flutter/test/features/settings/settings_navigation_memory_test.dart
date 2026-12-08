@@ -11,6 +11,61 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import 'settings_test_support.dart';
 
 void main() {
+  test('every settings section is listed under exactly one heading', () {
+    final grouped = [
+      for (final group in SettingsSectionGroup.values) ...group.sections,
+    ];
+    expect(grouped.toSet(), SettingsSectionId.values.toSet());
+    expect(grouped, hasLength(SettingsSectionId.values.length));
+  });
+
+  testWidgets('group headings list sections but not search results', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final controller = SettingsController(
+      repository: FakeSettingsRepository(),
+      filePicker: FakeSettingsFilePicker(),
+      notifications: FakeCaptureNotificationPort(),
+      screenshotProtection: FakeScreenshotProtection(),
+      captureRefreshInterval: Duration.zero,
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: SettingsScreen(controller: controller)),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    final capture = find.byKey(const ValueKey('settings-group-capture'));
+    expect(capture, findsOneWidget);
+    expect(
+      tester.getTopLeft(capture).dy,
+      lessThan(
+        tester
+            .getTopLeft(
+              find.descendant(
+                of: find.byKey(const ValueKey('settings-section-privacy')),
+                matching: find.text('Privacy'),
+              ),
+            )
+            .dy,
+      ),
+    );
+
+    await tester.enterText(
+      find.byKey(const ValueKey('settings-search')),
+      'Screen',
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(capture, findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
   testWidgets('settings search and category survive presentation unloading', (
     tester,
   ) async {

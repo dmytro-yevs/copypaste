@@ -26,6 +26,7 @@ jobs:
       compositor: ${{ steps.changes.outputs.compositor }}
       signer: ${{ steps.changes.outputs.signer }}
       linux_release: ${{ steps.changes.outputs.linux_release }}
+      relay: ${{ steps.changes.outputs.relay }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -117,6 +118,81 @@ jobs:
         run: ./scripts/ci/test-ocr-dictionary.sh
       - run: ./supabase/dev/verify-schema.sh
 
+  # Line coverage of the workspace suite on the default branch, reported in
+  # the job summary and as an lcov artifact. No threshold gates anything, so
+  # CI required does not wait for it.
+  rust-coverage:
+    if: needs.changes.outputs.native == 'true' && github.event_name == 'push'
+    needs: changes
+    name: Rust coverage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.96"
+          components: llvm-tools-preview
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: ./scripts/ci/install-postgresql-server.sh
+      - name: Install the pinned cargo-llvm-cov
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/cargo-llvm-cov.tar.gz"
+          curl --fail --location --output "$archive" \
+            https://github.com/taiki-e/cargo-llvm-cov/releases/download/v0.9.2/cargo-llvm-cov-x86_64-unknown-linux-gnu.tar.gz
+          printf '%s  %s\n' 1e0ed5c64f11e9217f7b9d7c776b3125eab26f27d49313919c909881a2fc7cff "$archive" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/cargo-llvm-cov"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/cargo-llvm-cov"
+          echo "$RUNNER_TEMP/cargo-llvm-cov" >> "$GITHUB_PATH"
+      - name: Measure workspace test coverage
+        run: cargo +1.96 llvm-cov --workspace --locked --lcov --output-path "$RUNNER_TEMP/rust-lcov.info"
+      - name: Summarize Rust coverage
+        run: python3 scripts/ci/coverage-summary.py "$RUNNER_TEMP/rust-lcov.info" --title "Rust line coverage" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 30
+          name: rust-coverage
+          if-no-files-found: error
+          path: ${{ runner.temp }}/rust-lcov.info
+
+  # The cloud client against the real GoTrue, PostgREST and Realtime services
+  # of a disposable local Supabase stack; the Rust job above covers only SQL.
+  supabase-contract:
+    if: needs.changes.outputs.native == 'true'
+    needs: changes
+    name: Supabase stack contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.96"
+      - uses: Swatinem/rust-cache@eedcf2fb1c22f010a0eb66b92f378c110977f266 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Install the pinned Supabase CLI
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/supabase.tar.gz"
+          curl --fail --location --output "$archive" \
+            https://github.com/supabase/cli/releases/download/v3.5.0/supabase_linux_amd64.tar.gz
+          printf '%s  %s\n' bde26c74b368a8f564e931fd2094c1549405ed62e047e42238eb8e38a9fa869c "$archive" | sha256sum --check --status
+          mkdir -p "$RUNNER_TEMP/supabase-cli"
+          tar -xzf "$archive" -C "$RUNNER_TEMP/supabase-cli" supabase
+          echo "$RUNNER_TEMP/supabase-cli" >> "$GITHUB_PATH"
+      - name: Real Supabase contract
+        env:
+          RUSTUP_TOOLCHAIN: "1.96"
+        run: ./supabase/tests/real-supabase.sh
+
   macos-core:
     if: needs.changes.outputs.native == 'true'
     needs: changes
@@ -137,11 +213,15 @@ jobs:
           workspaces: |
             .
             modules/ocr
+      # Every crate's ordinary tests, macOS-only modules included, before the
+      # opt-in passes below drive the real Keychain and pasteboard. The target
+      # matches the daemon pass, which reuses this test binary.
+      - name: Workspace tests
+        run: cargo +1.96 test --workspace --locked --target aarch64-apple-darwin
       # Optional modules share this job's Rust toolchain and dependency cache.
-      - name: Module lifecycle and OCR contracts
+      - name: OCR module contracts
         run: |
           set -euo pipefail
-          cargo +1.96 test -p copypaste-modules --locked
           cargo +1.96 test --manifest-path modules/ocr/Cargo.toml --locked
           cargo +1.96 clippy --manifest-path modules/ocr/Cargo.toml --locked --all-targets -- -D warnings
           ./scripts/ci/test-ocr-dictionary.sh
@@ -233,7 +313,11 @@ jobs:
           workspaces: |
             .
             modules/ocr
-      - name: Clipboard, source application and keystore tests
+      # Every crate's ordinary tests, Windows-only modules included, before the
+      # opt-in passes below drive the real clipboard and shell.
+      - name: Workspace tests
+        run: cargo +1.96 test --workspace --locked
+      - name: Real clipboard, source application and keystore tests
         run: |
           set -euo pipefail
           checked() {
@@ -242,14 +326,13 @@ jobs:
             grep -qE 'test result: ok\. [1-9][0-9]* passed' <<<"$out"
             ! grep -q 'SKIPPED' <<<"$out"
           }
-          checked cargo +1.96 test -p copypaste-daemon --locked clipboard::windows:: -- --include-ignored --test-threads=1 --nocapture
-          checked cargo +1.96 test -p copypaste-source-app --locked -- --include-ignored --test-threads=1 --nocapture
+          checked cargo +1.96 test -p copypaste-daemon --locked clipboard::windows:: -- --ignored --test-threads=1 --nocapture
+          checked cargo +1.96 test -p copypaste-source-app --locked -- --ignored --test-threads=1 --nocapture
           checked cargo +1.96 test -p copypaste-core --locked crypto::keystore:: -- --nocapture
       # Optional modules share this job's Rust toolchain and dependency cache.
-      - name: Module lifecycle and OCR contracts
+      - name: OCR module contracts
         run: |
           set -euo pipefail
-          cargo +1.96 test -p copypaste-modules --locked
           cargo +1.96 test --manifest-path modules/ocr/Cargo.toml --locked
           cargo +1.96 clippy --manifest-path modules/ocr/Cargo.toml --locked --all-targets -- -D warnings
           ./scripts/ci/test-ocr-dictionary.sh
@@ -272,8 +355,9 @@ jobs:
       matrix:
         include:
           - { name: macos, platform: macos, runner: macos-15, target: macos, tests: host-io, static: "0" }
-          # One ABI proves the Android toolchain; release builds every ABI.
-          - { name: android, platform: android, runner: ubuntu-24.04, target: apk, tests: none, static: "0", abi: android-arm64 }
+          # arm64 proves the shipping toolchain and hosts the Kotlin tests;
+          # x86_64 runs on the emulator. Release builds every ABI.
+          - { name: android, platform: android, runner: ubuntu-24.04, target: apk, tests: none, static: "0", abi: android-arm64, build_abis: "android-arm64,android-x64" }
           - { name: windows, platform: windows, runner: windows-2022, target: windows, tests: host-io, static: "0" }
           - { name: Linux x86_64, platform: linux, runner: ubuntu-24.04, target: linux, tests: all, static: "1" }
     steps:
@@ -308,9 +392,27 @@ jobs:
       - run: ./scripts/ci/verify-flutter-foundation.sh
         env:
           COPYPASTE_FLUTTER_BUILD_TARGET: ${{ matrix.target }}
-          COPYPASTE_FLUTTER_BUILD_ARGUMENTS: ${{ matrix.abi && format('--target-platform {0}', matrix.abi) || '' }}
+          COPYPASTE_FLUTTER_BUILD_ARGUMENTS: ${{ matrix.build_abis && format('--target-platform {0}', matrix.build_abis) || '' }}
           COPYPASTE_FLUTTER_STATIC_CHECKS: ${{ matrix.static }}
           COPYPASTE_FLUTTER_TESTS: ${{ matrix.tests == 'host-io' && github.event_name == 'push' && 'all' || matrix.tests }}
+          # Measured on the default branch only, where every suite runs anyway.
+          COPYPASTE_FLUTTER_COVERAGE: ${{ matrix.tests == 'all' && github.event_name == 'push' && '1' || '0' }}
+      # Debug builds are unsigned: this lists every PE file and fails on one that
+      # packaging/windows/signing.json does not classify, so the release signs it.
+      - name: Report Windows binary signing coverage
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          ./scripts/release/windows-signature-inventory.ps1 -Root apps/copypaste_flutter/build/windows/x64/runner/Debug -Output "$env:RUNNER_TEMP/windows-signing-inventory.json"
+          python scripts/release/windows_signing_coverage.py --manifest packaging/windows/signing.json --set application --inventory "$env:RUNNER_TEMP/windows-signing-inventory.json" --mode unsigned --summary "$env:GITHUB_STEP_SUMMARY"
+      # Play Protect blocks sideloaded APKs that ask for SMS, a notification
+      # listener or accessibility; the target SDK decides local network access.
+      - name: Check the Android manifest policy
+        if: matrix.platform == 'android'
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print apps/copypaste_flutter/build/app/outputs/flutter-apk/app-debug.apk > "$RUNNER_TEMP/android-manifest.xml"
+          python3 scripts/ci/android_manifest_policy.py main "$RUNNER_TEMP/android-manifest.xml"
       # The debug build above generated the Gradle wrapper and compiled the
       # Rust bridge for this ABI; the unit tests reuse both.
       - name: Android Kotlin unit tests
@@ -318,7 +420,62 @@ jobs:
         working-directory: apps/copypaste_flutter/android
         env:
           TARGET_PLATFORM: ${{ matrix.abi }}
-        run: ./gradlew :app:testDebugUnitTest -Ptarget-platform="$TARGET_PLATFORM"
+        run: ./gradlew :app:testDebugUnitTest :access:testDebugUnitTest -Ptarget-platform="$TARGET_PLATFORM"
+      # The same emulator setup the module workflow qualifies modules on.
+      - name: Enable emulator acceleration
+        if: matrix.platform == 'android'
+        run: sudo chmod 666 /dev/kvm
+      - name: Start the debug application on an emulator
+        if: matrix.platform == 'android'
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 36
+          arch: x86_64
+          target: default
+          disable-animations: true
+          script: python3 scripts/ci/android-app-smoke.py --apk apps/copypaste_flutter/build/app/outputs/flutter-apk/app-debug.apk
+      # The Swift host tests reuse the debug build's derived data; some of
+      # them need a Keychain that is not the runner's login Keychain.
+      - name: Create disposable test keychain
+        id: keychain
+        if: matrix.platform == 'macos'
+        run: bash scripts/ci/macos-test-keychain.sh create
+      - name: Native macOS runner tests
+        if: matrix.platform == 'macos'
+        working-directory: apps/copypaste_flutter
+        run: |
+          set -euo pipefail
+          build="$PWD/build/macos"
+          xcodebuild test -workspace macos/Runner.xcworkspace -scheme Runner -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath "$build" \
+            "OBJROOT=$build/Build/Intermediates.noindex" "SYMROOT=$build/Build/Products" \
+            -resultBundlePath "$RUNNER_TEMP/runner-tests.xcresult"
+      - name: Restore test keychain
+        if: always() && matrix.platform == 'macos' && steps.keychain.outcome != 'skipped'
+        run: bash scripts/ci/macos-test-keychain.sh restore
+      # Re-configures the debug build tree with the opt-in GoogleTest target.
+      - name: Native Windows runner tests
+        if: matrix.platform == 'windows'
+        run: |
+          set -euo pipefail
+          build=apps/copypaste_flutter/build/windows/x64
+          cache_value() { sed -n "s/^$1:INTERNAL=//p" "$build/CMakeCache.txt" | tr -d '\r'; }
+          cmake_command="$(cache_value CMAKE_COMMAND)"
+          ctest_command="$(cache_value CMAKE_CTEST_COMMAND)"
+          [[ -n "$cmake_command" && -n "$ctest_command" ]]
+          "$cmake_command" -DCOPYPASTE_RUNNER_TESTS=ON "$build"
+          "$cmake_command" --build "$build" --config Debug --target runner_tests
+          "$ctest_command" --test-dir "$build" -C Debug --output-on-failure --no-tests=error
+      - name: Summarize Flutter coverage
+        if: matrix.tests == 'all' && github.event_name == 'push'
+        run: python3 scripts/ci/coverage-summary.py apps/copypaste_flutter/coverage/lcov.info --title "Flutter line coverage" --root apps/copypaste_flutter --depth 3 >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.tests == 'all' && github.event_name == 'push'
+        with:
+          retention-days: 30
+          name: flutter-coverage
+          if-no-files-found: error
+          path: apps/copypaste_flutter/coverage/lcov.info
 
   linux-native-fixtures:
     if: needs.changes.outputs.native == 'true'
@@ -507,6 +664,73 @@ jobs:
       - name: Install and remove the RPM fixture through Fedora DNF
         run: scripts/release/test-linux-rpm.sh "$RUNNER_TEMP/linux-package-fixtures/CopyPaste-v1.2.3-linux-x86_64.rpm" 1.2.3
 
+  # Builds the release relay archive and image natively per architecture, then
+  # starts the image with the production hardening and waits for its health check.
+  relay-image:
+    if: needs.changes.outputs.relay == 'true'
+    needs: changes
+    name: Relay image (${{ matrix.architecture }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { architecture: x86_64, platform: linux/amd64, runner: ubuntu-24.04 }
+          - { architecture: aarch64, platform: linux/arm64, runner: ubuntu-24.04-arm }
+    env:
+      ARCHITECTURE: ${{ matrix.architecture }}
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.96"
+          targets: ${{ matrix.architecture }}-unknown-linux-musl
+      - name: Install the musl C toolchain
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends musl-tools
+      - name: Build the static relay archive
+        run: |
+          set -euo pipefail
+          read -r version _ _ _ < <(python3 scripts/release/version.py values)
+          scripts/release/build-relay.sh "$version" "$ARCHITECTURE"
+          mkdir -p "$RUNNER_TEMP/relay-dist/linux-${PLATFORM#linux/}"
+          tar -xzf "dist/copypaste-relay-v$version-linux-$ARCHITECTURE.tar.gz" -O \
+            "copypaste-relay-v$version-linux-$ARCHITECTURE/copypaste-relay" > "$RUNNER_TEMP/relay-dist/linux-${PLATFORM#linux/}/copypaste-relay"
+          chmod 0755 "$RUNNER_TEMP/relay-dist/linux-${PLATFORM#linux/}/copypaste-relay"
+      - name: Build the release image and pass its health check
+        run: |
+          set -euo pipefail
+          docker buildx build --file crates/copypaste-relay/Dockerfile --target release \
+            --build-context dist="$RUNNER_TEMP/relay-dist" --platform "$PLATFORM" \
+            --load --tag copypaste-relay:ci .
+          docker run --detach --name relay --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true --env COPYPASTE_RELAY_TOKEN=ci \
+            --health-interval 2s --health-start-period 1s copypaste-relay:ci
+          for _ in $(seq 30); do
+            [[ "$(docker inspect --format '{{.State.Health.Status}}' relay)" == healthy ]] && break
+            sleep 2
+          done
+          docker logs relay
+          [[ "$(docker inspect --format '{{.State.Health.Status}}' relay)" == healthy ]]
+          [[ "$(docker inspect --format '{{.Config.User}}' relay)" == nonroot:nonroot ]]
+          docker rm --force relay
+      - name: Validate the one-command setup
+        if: matrix.architecture == 'x86_64'
+        run: |
+          set -euo pipefail
+          shellcheck --shell=sh packaging/relay/install.sh
+          shellcheck scripts/release/build-relay.sh
+          RELAY_DOMAIN=relay.example.com RELAY_TOKEN=ci docker compose --file packaging/relay/docker-compose.yml config --quiet
+          docker run --rm --env RELAY_DOMAIN=relay.example.com \
+            --volume "$PWD/packaging/relay/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+
   # Runs the release signing script with a throwaway key and no secret, so a
   # stale lockfile hash or a platform fault fails here instead of in a release.
   updater-signer:
@@ -540,7 +764,7 @@ jobs:
 
   required:
     name: CI required
-    needs: [changes, compositor-runtime-metadata, compositor-runtime-producer, rust-and-supabase, macos-core, windows-core, flutter-foundation, linux-native-fixtures, linux-mutter-bridges, linux-pr-release-candidate, linux-package-fixtures, updater-signer]
+    needs: [changes, compositor-runtime-metadata, compositor-runtime-producer, rust-and-supabase, supabase-contract, macos-core, windows-core, flutter-foundation, linux-native-fixtures, linux-mutter-bridges, linux-pr-release-candidate, linux-package-fixtures, updater-signer, relay-image]
     if: ${{ always() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -555,6 +779,7 @@ jobs:
           COMPOSITOR: ${{ needs.changes.outputs.compositor }}
           SIGNER: ${{ needs.changes.outputs.signer }}
           LINUX_RELEASE: ${{ needs.changes.outputs.linux_release }}
+          RELAY: ${{ needs.changes.outputs.relay }}
           IS_PR: ${{ github.event_name == 'pull_request' }}
           TRUSTED_PR: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
         run: python3 scripts/ci/changes.py --verify

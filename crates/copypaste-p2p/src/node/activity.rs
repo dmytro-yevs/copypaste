@@ -256,6 +256,7 @@ impl SyncActivity {
             log: state.journal.snapshot(&peers),
             peers,
             relay: copypaste_ipc::RelayState::Off,
+            relay_offer: None,
         }
     }
 }

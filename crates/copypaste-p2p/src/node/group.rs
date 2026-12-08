@@ -1,7 +1,7 @@
 //! The transport-independent membership seam and P2P roster exchange.
 use super::{Node, NodeError, NoiseChannel};
 use crate::{
-    group::GroupSnapshot,
+    group::{EndorsedGroup, Endorsement, GroupSnapshot},
     protocol::{SyncMessage, VersionRange},
     sync::{SyncChannel, SyncSource},
 };
@@ -83,15 +83,19 @@ impl Node {
                     protocol_version: VersionRange::SUPPORTED.min,
                     max_protocol_version: VersionRange::SUPPORTED.wire_max(),
                     snapshot,
+                    endorsements: self.peers.group_endorsements(),
                 })
                 .await
                 .map_err(super::dial::session_error)?;
-            let SyncMessage::Group { snapshot, .. } =
-                channel.recv().await.map_err(super::dial::session_error)?
+            let SyncMessage::Group {
+                snapshot,
+                endorsements,
+                ..
+            } = channel.recv().await.map_err(super::dial::session_error)?
             else {
                 return Err(NodeError::InvalidData);
             };
-            self.apply_group(&snapshot, Some(&peer.pairing_id), false)
+            self.apply_group(&snapshot, &endorsements, Some(&peer.pairing_id), false)
                 .map_err(group_error)?;
             channel.wait_for_close().await;
             Ok::<_, NodeError>(())
@@ -132,6 +136,7 @@ impl Node {
                         protocol_version: VersionRange::SUPPORTED.min,
                         max_protocol_version: VersionRange::SUPPORTED.wire_max(),
                         snapshot: snapshot.clone(),
+                        endorsements: Vec::new(),
                     })
                     .await
                     .map_err(super::dial::session_error)?;
@@ -171,19 +176,68 @@ impl Node {
             NodeError::Diagnostic(copypaste_ipc::sync_issue::SyncIssueCode::LocalProtocolError)
         })
     }
+    /// This device's roster with the signatures it holds, for the cloud row
+    /// named with [`crate::group::ENDORSED_ROW_SUFFIX`]. `None` when there is
+    /// nothing to publish.
+    pub fn export_endorsed_group<S: SyncSource>(
+        &self,
+        source: &S,
+    ) -> Result<Option<String>, NodeError> {
+        let snapshot = self.prepare_group(source)?;
+        if !self.peers.group_exportable() {
+            return Ok(None);
+        }
+        let mut endorsements = self.peers.group_endorsements();
+        endorsements.truncate(crate::group::MAX_ENDORSEMENTS);
+        let json = serde_json::to_string(&EndorsedGroup {
+            snapshot,
+            endorsements,
+        })
+        .ok()
+        .filter(|json| json.len() <= crate::group::MAX_GROUP_BYTES);
+        json.map(Some).ok_or(NodeError::Diagnostic(
+            copypaste_ipc::sync_issue::SyncIssueCode::LocalProtocolError,
+        ))
+    }
     /// The cloud provider calls this only after account authentication and
-    /// ciphertext authentication with the existing sync passphrase.
+    /// ciphertext authentication with the existing sync passphrase. A row
+    /// named with [`crate::group::ENDORSED_ROW_SUFFIX`] carries the roster
+    /// with its signatures; older versions reject it and read the plain row.
     pub fn import_cloud_group(
         &self,
         device_id: &str,
         json: &str,
     ) -> Result<bool, crate::group::GroupImportError> {
         use crate::{group::GroupImportError, PeerStoreError};
-        let snapshot = GroupSnapshot::decode(json).map_err(|_| GroupImportError::Rejected)?;
-        if snapshot.roster.issuer != device_id {
-            return Err(GroupImportError::Rejected);
-        }
-        self.apply_group(&snapshot, None, false)
+        let (snapshot, endorsements) =
+            match device_id.strip_suffix(crate::group::ENDORSED_ROW_SUFFIX) {
+                Some(issuer) => {
+                    if json.len() > crate::group::MAX_GROUP_BYTES {
+                        return Err(GroupImportError::Rejected);
+                    }
+                    let endorsed: EndorsedGroup =
+                        serde_json::from_str(json).map_err(|_| GroupImportError::Rejected)?;
+                    endorsed
+                        .snapshot
+                        .validate()
+                        .map_err(|_| GroupImportError::Rejected)?;
+                    if endorsed.snapshot.roster.issuer != issuer
+                        || endorsed.endorsements.len() > crate::group::MAX_ENDORSEMENTS
+                    {
+                        return Err(GroupImportError::Rejected);
+                    }
+                    (endorsed.snapshot, endorsed.endorsements)
+                }
+                None => {
+                    let snapshot =
+                        GroupSnapshot::decode(json).map_err(|_| GroupImportError::Rejected)?;
+                    if snapshot.roster.issuer != device_id {
+                        return Err(GroupImportError::Rejected);
+                    }
+                    (snapshot, Vec::new())
+                }
+            };
+        self.apply_group(&snapshot, &endorsements, None, false)
             .map_err(|error| match error {
                 PeerStoreError::Invalid(_) | PeerStoreError::Revoked => GroupImportError::Rejected,
                 _ => GroupImportError::Persistence,
@@ -192,10 +246,14 @@ impl Node {
     fn apply_group(
         &self,
         snapshot: &GroupSnapshot,
+        endorsements: &[Endorsement],
         pairing_id: Option<&str>,
         explicit: bool,
     ) -> Result<bool, crate::PeerStoreError> {
-        self.change_group(|| self.peers.merge_group(snapshot, pairing_id, explicit))
+        self.change_group(|| {
+            self.peers
+                .merge_group(snapshot, endorsements, pairing_id, explicit)
+        })
     }
     pub(super) fn confirm_group_admission(&self, pairing_id: &str) -> Result<(), NodeError> {
         self.change_group(|| {
@@ -253,17 +311,22 @@ impl Node {
                 protocol_version: VersionRange::SUPPORTED.min,
                 max_protocol_version: VersionRange::SUPPORTED.wire_max(),
                 snapshot: self.prepare_group(source)?,
+                endorsements: self.peers.group_endorsements(),
             })
             .await
             .map_err(super::dial::session_error)?;
-        let SyncMessage::Group { snapshot, .. } = channel
+        let SyncMessage::Group {
+            snapshot,
+            endorsements,
+            ..
+        } = channel
             .recv()
             .await
             .map_err(|error| self.first_reply_error(pairing_id, error))?
         else {
             return Err(NodeError::InvalidData);
         };
-        self.apply_group(&snapshot, Some(pairing_id), explicit)
+        self.apply_group(&snapshot, &endorsements, Some(pairing_id), explicit)
             .map_err(group_error)?;
         self.sync_activity.evidence(
             pairing_id,
@@ -280,10 +343,11 @@ impl Node {
         source: &S,
         pairing_id: &str,
         snapshot: GroupSnapshot,
+        endorsements: Vec<Endorsement>,
         explicit: bool,
     ) -> Result<(), NodeError> {
         self.prepare_group(source)?;
-        self.apply_group(&snapshot, Some(pairing_id), explicit)
+        self.apply_group(&snapshot, &endorsements, Some(pairing_id), explicit)
             .map_err(group_error)?;
         self.sync_activity.evidence(
             pairing_id,
@@ -295,6 +359,7 @@ impl Node {
                 protocol_version: VersionRange::SUPPORTED.min,
                 max_protocol_version: VersionRange::SUPPORTED.wire_max(),
                 snapshot: self.prepare_group(source)?,
+                endorsements: self.peers.group_endorsements(),
             })
             .await
             .map_err(super::dial::session_error)?;
@@ -656,10 +721,13 @@ mod tests {
         let b = Device::new("android").await;
         let c = Device::new("windows").await;
         old_pair(&a, &b);
+        // Mac and Windows confirmed each other, so neither leaves with Android.
+        old_pair(&a, &c);
         a.sync(&b).await;
         old_pair(&b, &c);
         b.sync(&c).await;
         a.sync(&b).await;
+        a.sync(&c).await;
         let old = a
             .node
             .peers()
@@ -707,10 +775,14 @@ mod tests {
         let b = Device::new("android").await;
         let c = Device::new("windows").await;
         old_pair(&a, &b);
+        // Mac and Windows confirmed each other, so unpairing Android and
+        // Windows does not remove Mac with it.
+        old_pair(&a, &c);
         a.sync(&b).await;
         old_pair(&b, &c);
         b.sync(&c).await;
         a.sync(&b).await;
+        a.sync(&c).await;
         let bc = b
             .node
             .peers()
@@ -781,5 +853,37 @@ mod tests {
         );
         a.stop().await;
         b.stop().await;
+    }
+
+    #[tokio::test]
+    async fn only_the_endorsed_cloud_row_admits_a_device_the_issuer_relays() {
+        let a = Device::new("a").await;
+        let b = Device::new("b").await;
+        let c = Device::new("c").await;
+        old_pair(&b, &c);
+        b.sync(&c).await;
+        a.node.prepare_group(a.source.as_ref()).unwrap();
+        let knows_c = |device: &Device| {
+            device
+                .node
+                .peers()
+                .list()
+                .iter()
+                .any(|peer| peer.device_id.as_deref() == Some("c"))
+        };
+        let plain = b.node.export_group(b.source.as_ref()).unwrap().unwrap();
+        a.node.import_cloud_group("b", &plain).unwrap();
+        assert!(!knows_c(&a), "an unsigned relayed admission was accepted");
+        let endorsed = b
+            .node
+            .export_endorsed_group(b.source.as_ref())
+            .unwrap()
+            .unwrap();
+        let row = format!("b{}", crate::group::ENDORSED_ROW_SUFFIX);
+        assert!(a.node.import_cloud_group(&row, &endorsed).unwrap());
+        assert!(knows_c(&a));
+        a.stop().await;
+        b.stop().await;
+        c.stop().await;
     }
 }

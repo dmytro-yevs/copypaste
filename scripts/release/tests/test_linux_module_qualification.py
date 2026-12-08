@@ -53,6 +53,10 @@ class LinuxModuleQualificationTest(unittest.TestCase):
                     "package": package, "receipt_path": receipt,
                     "receipt": {}, "manifest": {"id": module_id, "title": module_id.upper()},
                 }
+            packages["copypaste.semantic-search"]["manifest"].update({
+                "search_provider": {"language_field": "languages"},
+                "preferences": [{"id": "languages", "options": [{"id": "en", "title": "Manifest English"}]}],
+            })
             titles = {package["manifest"]["title"]: module_id for module_id, package in packages.items()}
             state = {}
             socket_operations = []
@@ -123,7 +127,7 @@ class LinuxModuleQualificationTest(unittest.TestCase):
             self.assertEqual(final_socket, "socket-3")
             self.assertEqual(len(restarts), 3)
             self.assertEqual(set(socket_operations), {"list", "invoke"})
-            self.assertIn(("set_preferences", "copypaste.semantic-search", ("English",)), ui_calls)
+            self.assertIn(("set_preferences", "copypaste.semantic-search", ("Manifest English",)), ui_calls)
             for module_id in qualification.MODULES:
                 operations = [call[0] for call in ui_calls if call[1] == module_id]
                 toggles = 3 if module_id == "copypaste.ocr" else 2

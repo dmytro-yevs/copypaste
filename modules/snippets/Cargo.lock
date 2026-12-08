@@ -157,11 +157,10 @@ dependencies = [
 
 [[package]]
 name = "copypaste-module-snippets"
-version = "0.1.1"
+version = "0.1.2"
 dependencies = [
- "argon2",
- "chacha20poly1305",
  "copypaste-module-sdk",
+ "copypaste-seal",
  "copypaste-template",
  "copypaste-transform",
  "csv",
@@ -175,6 +174,16 @@ dependencies = [
  "sha2",
  "unicode-segmentation",
  "uuid",
+ "zeroize",
+]
+
+[[package]]
+name = "copypaste-seal"
+version = "0.1.7"
+dependencies = [
+ "argon2",
+ "chacha20poly1305",
+ "rand",
  "zeroize",
 ]
 

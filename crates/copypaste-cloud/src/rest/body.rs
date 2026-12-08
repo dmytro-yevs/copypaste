@@ -103,6 +103,19 @@ pub(crate) async fn read_row_page(mut response: Response) -> Result<RowPage, Res
     reader.finish()
 }
 
+/// [`read_row_page`] over a body that arrives in `chunk`-byte pieces.
+#[cfg(feature = "fuzzing")]
+#[doc(hidden)]
+pub fn split_row_page(body: &[u8], chunk: usize) -> Result<RowPage, RestError> {
+    let mut reader = RowPageReader::default();
+    for piece in body.chunks(chunk.max(1)) {
+        if !reader.feed(piece)? {
+            return reader.into_cut_page();
+        }
+    }
+    reader.finish()
+}
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum State {
     Start,

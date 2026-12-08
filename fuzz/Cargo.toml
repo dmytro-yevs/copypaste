@@ -1,0 +1,83 @@
+[package]
+name = "copypaste-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "MIT OR Apache-2.0"
+
+[package.metadata]
+cargo-fuzz = true
+
+# One target per decoder of bytes another device, a relay, a LAN host or the
+# cloud backend controls. Seed inputs live in seeds/<target>; cargo-fuzz keeps
+# its growing corpus and crash artifacts in the ignored corpus/ and artifacts/.
+[dependencies]
+libfuzzer-sys = "0.4"
+serde_json = "1"
+zeroize = "1.7"
+copypaste-p2p = { path = "../crates/copypaste-p2p" }
+copypaste-relay = { path = "../crates/copypaste-relay" }
+copypaste-cloud = { path = "../crates/copypaste-cloud", default-features = false, features = ["fuzzing"] }
+copypaste-payload = { path = "../crates/copypaste-payload" }
+
+[workspace]
+members = ["."]
+
+[profile.release]
+debug = 1
+
+[[bin]]
+name = "sync_message"
+path = "fuzz_targets/sync_message.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "group_snapshot"
+path = "fuzz_targets/group_snapshot.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "mdns_txt"
+path = "fuzz_targets/mdns_txt.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "relay_control"
+path = "fuzz_targets/relay_control.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cloud_row_page"
+path = "fuzz_targets/cloud_row_page.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cloud_realtime_frame"
+path = "fuzz_targets/cloud_realtime_frame.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "cloud_sealed_row"
+path = "fuzz_targets/cloud_sealed_row.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "payload_metadata"
+path = "fuzz_targets/payload_metadata.rs"
+test = false
+doc = false
+bench = false

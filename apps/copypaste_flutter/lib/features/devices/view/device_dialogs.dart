@@ -40,8 +40,9 @@ Future<void> renameThisDevice(
   }
 }
 
-/// Asks before [peer] leaves the space, with the passphrase change and
-/// sign-out a signed-in cloud account offers.
+/// Asks before [peer] leaves the space. With a signed-in cloud account the
+/// removed device still knows the passphrase and may hold a session, so a new
+/// passphrase is required and other sessions end unless the user opts out.
 Future<void> confirmPeerRemoval(
   BuildContext context,
   DevicesController controller,
@@ -52,10 +53,20 @@ Future<void> confirmPeerRemoval(
   final cloud = await controller.cloudSignedIn();
   if (!context.mounted) return;
   final passphrase = TextEditingController();
-  final signOutOthers = ValueNotifier<bool>(false);
+  final signOutOthers = ValueNotifier<bool>(true);
+  final keep = ValueNotifier<Set<String>>(const {});
+  // Devices only the removed one confirmed, by id, with the names shown.
+  final leaving = {
+    for (final id in peer.removesWith)
+      id:
+          controller.snapshot?.peers
+              .where((other) => other.deviceId == id)
+              .firstOrNull
+              ?.name ??
+          id,
+  };
   bool passphraseValid() =>
-      passphrase.text.isEmpty ||
-      passphrase.text.characters.length >= _minPassphraseLength;
+      !cloud || passphrase.text.characters.length >= _minPassphraseLength;
   try {
     await AppOverlays.showActionDialog(
       context,
@@ -63,15 +74,18 @@ Future<void> confirmPeerRemoval(
       title: Text(l10n.devicesRemoveDialogTitle(peer.name)),
       content: _SpaceRemovalContent(
         cloud: cloud,
+        leaving: leaving,
+        keep: keep,
         passphrase: passphrase,
         signOutOthers: signOutOthers,
         passphraseValid: passphraseValid,
       ),
       actionLabel: l10n.devicesRemoveFromSpace,
-      changes: Listenable.merge([controller, passphrase, signOutOthers]),
+      changes: Listenable.merge([controller, passphrase, signOutOthers, keep]),
       canConfirm: () => !controller.actionInFlight && passphraseValid(),
       onConfirm: () => controller.removeFromSpace(
         peer.id,
+        keep: keep.value.toList(),
         newPassphrase: cloud ? passphrase.text : null,
         signOutOthers: cloud && signOutOthers.value,
       ),
@@ -81,6 +95,7 @@ Future<void> confirmPeerRemoval(
   } finally {
     passphrase.dispose();
     signOutOthers.dispose();
+    keep.dispose();
   }
 }
 
@@ -110,12 +125,21 @@ Future<void> confirmLeaveSpace(
 class _SpaceRemovalContent extends StatelessWidget {
   const _SpaceRemovalContent({
     required this.cloud,
+    required this.leaving,
+    required this.keep,
     required this.passphrase,
     required this.signOutOthers,
     required this.passphraseValid,
   });
 
   final bool cloud;
+
+  /// Devices only the removed one confirmed, which leave with it unless
+  /// kept: names by device id.
+  final Map<String, String> leaving;
+
+  /// The ids of [leaving] that this device confirms itself, so they stay.
+  final ValueNotifier<Set<String>> keep;
   final TextEditingController passphrase;
   final ValueNotifier<bool> signOutOthers;
   final bool Function() passphraseValid;
@@ -128,6 +152,30 @@ class _SpaceRemovalContent extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(l10n.devicesRemoveDialogMessage),
+        if (leaving.isNotEmpty) ...[
+          const Gap(AppSpacing.md),
+          Text(l10n.devicesRemoveKeepPrompt),
+          ValueListenableBuilder<Set<String>>(
+            valueListenable: keep,
+            builder: (context, kept, _) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final MapEntry(key: id, value: name) in leaving.entries)
+                  Checkbox(
+                    key: ValueKey<String>('device-removal-keep-$id'),
+                    state: kept.contains(id)
+                        ? CheckboxState.checked
+                        : CheckboxState.unchecked,
+                    onChanged: (state) => keep.value = {
+                      ...kept.where((other) => other != id),
+                      if (state == CheckboxState.checked) id,
+                    },
+                    trailing: Text(name),
+                  ),
+              ],
+            ),
+          ),
+        ],
         if (cloud) ...[
           const Gap(AppSpacing.lg),
           TextField(
@@ -140,7 +188,7 @@ class _SpaceRemovalContent extends StatelessWidget {
           ListenableBuilder(
             listenable: passphrase,
             builder: (context, _) => Text(
-              passphraseValid()
+              passphrase.text.isEmpty || passphraseValid()
                   ? l10n.devicesRemoveNewPassphraseHint
                   : l10n.devicesPassphraseTooShort,
               style: Theme.of(context).typography.xSmall,

@@ -306,7 +306,7 @@ class _TransformsSettingsViewState extends State<TransformsSettingsView> {
               builder: (context, app, label) => _listRow(
                 leading: label,
                 title: app.name,
-                subtitle: [
+                subtitle: l10n.joinDetails([
                   if (entry.pipelineId case final id?)
                     _controller.pipeline(id)?.name ??
                         l10n.transformsRemovedPipeline
@@ -316,7 +316,7 @@ class _TransformsSettingsViewState extends State<TransformsSettingsView> {
                     l10n.transformsOtherPlatform(
                       l10n.transformPlatform(entry.platform),
                     ),
-                ].join(' · '),
+                ]),
                 actions: [
                   _iconButton(
                     l10n.transformsRemove,

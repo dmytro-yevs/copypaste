@@ -1,11 +1,15 @@
 name: Publish module marketplace
 
 on:
+  # Re-signs the live catalog weekly, well inside its 90-day signed expiry.
+  schedule:
+    - cron: "41 3 * * 2"
   workflow_dispatch:
     inputs:
       module_release_tag:
-        description: Published, qualified module release (module-copypaste.<id>-v<version>)
-        required: true
+        description: Published, qualified module release (module-copypaste.<id>-v<version>); empty re-signs the live catalog
+        required: false
+        default: ""
         type: string
 
 concurrency:

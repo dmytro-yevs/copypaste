@@ -45,6 +45,7 @@ pub(crate) fn summary(id: &str, created_at: i64, hash: &str, deleted: bool) -> I
 
 pub(crate) fn item(id: &str, created_at: i64, content: &str, origin: &str) -> SyncItem {
     SyncItem {
+        representations: Vec::new(),
         item_id: id.into(),
         content: content.into(),
         binary_content: Vec::new(),
@@ -69,6 +70,7 @@ pub(crate) const LIBRARY_CONTENT_TYPE: &str = "test/library";
 
 pub(crate) fn library_item(id: &str, created_at: i64, origin: &str) -> SyncItem {
     SyncItem {
+        representations: Vec::new(),
         content_type: LIBRARY_CONTENT_TYPE.into(),
         ..item(id, created_at, id, origin)
     }
@@ -76,6 +78,7 @@ pub(crate) fn library_item(id: &str, created_at: i64, origin: &str) -> SyncItem 
 
 pub(super) fn tombstone(id: &str, created_at: i64, hash: &str, origin: &str) -> SyncItem {
     SyncItem {
+        representations: Vec::new(),
         item_id: id.into(),
         content: String::new(),
         binary_content: Vec::new(),
@@ -258,11 +261,34 @@ impl SyncSource for TestSource {
         self.profile.clone()
     }
 
+    /// Like the store, extras are read on their own, only for a peer that
+    /// reads them.
     fn fetch(&self, ids: &[String]) -> Result<Vec<SyncItem>, SyncError> {
         let items = self.items.lock().unwrap();
-        let mut out: Vec<_> = ids.iter().filter_map(|id| items.get(id)).cloned().collect();
+        let mut out: Vec<_> = ids
+            .iter()
+            .filter_map(|id| items.get(id))
+            .cloned()
+            .map(|mut item| {
+                item.representations.clear();
+                item
+            })
+            .collect();
         out.extend(self.smuggle.lock().unwrap().iter().cloned());
         Ok(out)
+    }
+
+    fn representations(
+        &self,
+        id: &str,
+    ) -> Result<Vec<copypaste_payload::Representation>, SyncError> {
+        Ok(self
+            .items
+            .lock()
+            .unwrap()
+            .get(id)
+            .map(|item| item.representations.clone())
+            .unwrap_or_default())
     }
 
     fn apply(&self, incoming: SyncItem) -> Result<bool, SyncError> {

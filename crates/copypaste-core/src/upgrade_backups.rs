@@ -13,6 +13,9 @@ use rusqlite::Connection;
 pub const DIR_NAME: &str = "upgrade-backups";
 /// Copies kept; the oldest beyond this are deleted after each new copy.
 pub const KEEP: usize = 5;
+/// A copy older than this is deleted when the history next opens: it would
+/// restore clips the user has deleted since.
+pub const MAX_AGE_MS: i64 = 14 * 24 * 60 * 60 * 1000;
 const EXTENSION: &str = "copypaste-backup";
 
 /// One copy, newest first in [`list`].
@@ -84,9 +87,23 @@ pub fn list(dir: &Path) -> Vec<UpgradeBackup> {
     backups
 }
 
+/// Deletes copies past [`KEEP`] or older than [`MAX_AGE_MS`].
+pub(crate) fn prune_stale(dir: &Path) {
+    prune(dir, KEEP);
+}
+
+/// Deletes every copy, after the history was cleared.
+pub(crate) fn remove_all(dir: &Path) {
+    prune(dir, 0);
+}
+
 fn prune(dir: &Path, keep: usize) {
-    for stale in list(dir).into_iter().skip(keep) {
-        if let Err(error) = std::fs::remove_file(&stale.path) {
+    let oldest = crate::now_ms().saturating_sub(MAX_AGE_MS);
+    for (index, backup) in list(dir).into_iter().enumerate() {
+        if index < keep && backup.created_at_ms >= oldest {
+            continue;
+        }
+        if let Err(error) = std::fs::remove_file(&backup.path) {
             tracing::warn!(?error, "could not remove an old pre-upgrade backup");
         }
     }
@@ -116,16 +133,24 @@ mod tests {
     }
 
     #[test]
-    fn pruning_keeps_the_newest_copies() {
+    fn pruning_keeps_only_the_newest_recent_copies() {
         let dir = tempfile::tempdir().unwrap();
-        for at in 0..(KEEP as i64 + 2) {
-            std::fs::write(dir.path().join(file_name(at, 1)), b"x").unwrap();
+        let now = crate::now_ms();
+        for age in 0..(KEEP as i64 + 2) {
+            std::fs::write(dir.path().join(file_name(now - age, 1)), b"x").unwrap();
         }
-
-        prune(dir.path(), KEEP);
-
+        prune_stale(dir.path());
         let kept = list(dir.path());
         assert_eq!(kept.len(), KEEP);
-        assert_eq!(kept.last().unwrap().created_at_ms, 2);
+        assert_eq!(kept.last().unwrap().created_at_ms, now - (KEEP as i64 - 1));
+
+        let aged = tempfile::tempdir().unwrap();
+        std::fs::write(aged.path().join(file_name(now, 1)), b"x").unwrap();
+        std::fs::write(aged.path().join(file_name(now - MAX_AGE_MS - 1, 1)), b"x").unwrap();
+        prune_stale(aged.path());
+        assert_eq!(list(aged.path()).len(), 1, "a copy past its age was kept");
+
+        remove_all(dir.path());
+        assert!(list(dir.path()).is_empty());
     }
 }

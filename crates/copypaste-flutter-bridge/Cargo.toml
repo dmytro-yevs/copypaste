@@ -20,6 +20,7 @@ copypaste-runtime-log = { path = "../copypaste-runtime-log" }
 flutter_rust_bridge = "=2.13.0-beta.5"
 threadpool.workspace = true
 futures-util.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
@@ -29,9 +30,6 @@ uuid.workspace = true
 image.workspace = true
 qrcode.workspace = true
 zeroize.workspace = true
-# A stable, pathless digest names the per-data-directory socket.
-sha2.workspace = true
-hex.workspace = true
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 copypaste-source-app = { path = "../copypaste-source-app" }
@@ -44,3 +42,7 @@ libc.workspace = true
 [dev-dependencies]
 copypaste-runtime-log = { path = "../copypaste-runtime-log", features = ["test-support"] }
 tempfile.workspace = true
+
+[lints.rust]
+# `#[frb(sync)]` expands under this cfg during binding generation.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(frb_expand)"] }

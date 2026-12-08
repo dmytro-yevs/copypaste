@@ -18,6 +18,7 @@ use tracing::{debug, error};
 
 use super::listener::WireLease;
 use super::messages::{MSG_FORBIDDEN, MSG_INTERNAL, MSG_MALFORMED, MSG_NOT_READY};
+use super::peer_identity::PeerIdentity;
 use crate::AppState;
 use copypaste_runtime::Route;
 
@@ -221,15 +222,19 @@ impl std::ops::Deref for AdmittedResponse {
     }
 }
 
+/// `peer` is lent to `work`, which may settle it, and handed back with the
+/// reply; a panicked worker loses it, and the peer is then not the app.
 async fn blocking_work<F>(
     pool: Arc<Semaphore>,
     units: u32,
     wire_lease: Option<WireLease>,
+    peer: &mut PeerIdentity,
     work: F,
 ) -> Result<AdmittedResponse, tokio::task::JoinError>
 where
-    F: FnOnce() -> Response + Send + 'static,
+    F: FnOnce(&mut PeerIdentity) -> Response + Send + 'static,
 {
+    let mut lent = peer.lend();
     let lease = if units == 0 {
         None
     } else {
@@ -241,12 +246,18 @@ where
     };
     // The closure owns the lease even if the awaiting connection is cancelled.
     // It returns the lease with the response, retaining it through the write.
-    tokio::task::spawn_blocking(move || AdmittedResponse {
-        response: work(),
-        _lease: lease,
-        _wire_lease: wire_lease,
+    let (admitted, lent) = tokio::task::spawn_blocking(move || {
+        let response = work(&mut lent);
+        let admitted = AdmittedResponse {
+            response,
+            _lease: lease,
+            _wire_lease: wire_lease,
+        };
+        (admitted, lent)
     })
-    .await
+    .await?;
+    peer.take_back(lent);
+    Ok(admitted)
 }
 
 /// Route one request to the shared runtime.
@@ -258,14 +269,14 @@ where
 pub(super) async fn dispatch_request(
     state: &Arc<AppState>,
     request: Request,
-    caller: CallerIdentity,
+    peer: &mut PeerIdentity,
     wire_lease: Option<WireLease>,
 ) -> AdmittedResponse {
     let id = request.id;
     let method = request.method;
     let admission = match state.runtime.route(&method).await {
         Route::Reactor => {
-            let caller = if caller.is_app {
+            let caller = if peer.settled_caller().is_app {
                 copypaste_modules::ModuleCaller::App
             } else {
                 copypaste_modules::ModuleCaller::Client
@@ -282,9 +293,11 @@ pub(super) async fn dispatch_request(
     let units = policy.blocking_weight;
     let pool = payload_pool(policy.interactive);
     let state = Arc::clone(state);
-    match blocking_work(pool, units, wire_lease, move || {
+    match blocking_work(pool, units, wire_lease, peer, move |peer| {
         let _admission = admission;
-        dispatch_store(&state, id, method)
+        state
+            .runtime
+            .request_blocking_as(id, method, &mut || peer.settle_blocking())
     })
     .await
     {
@@ -306,6 +319,7 @@ pub(super) async fn dispatch_request(
 pub(super) async fn dispatch_stream(
     state: &Arc<AppState>,
     request: Request,
+    peer: &mut PeerIdentity,
     wire_lease: Option<WireLease>,
     frames: tokio::sync::mpsc::Sender<Response>,
 ) -> AdmittedResponse {
@@ -313,9 +327,11 @@ pub(super) async fn dispatch_stream(
     let method = request.method;
     let units = method.policy().blocking_weight;
     let state = Arc::clone(state);
-    match blocking_work(payload_pool(false), units, wire_lease, move || {
+    match blocking_work(payload_pool(false), units, wire_lease, peer, move |peer| {
         let mut emit = |frame| frames.blocking_send(frame).is_ok();
-        state.runtime.request_stream(id, method, &mut emit)
+        state
+            .runtime
+            .request_stream_as(id, method, &mut emit, &mut || peer.settle_blocking())
     })
     .await
     {
@@ -331,7 +347,8 @@ pub(super) async fn dispatch_stream(
     }
 }
 
-/// The blocking half of [`dispatch_request`].
+/// The blocking half of [`dispatch_request`], on behalf of the app.
+#[cfg(test)]
 pub(crate) fn dispatch_store(state: &AppState, id: u64, method: Method) -> Response {
     state.request_blocking(id, method)
 }
@@ -401,14 +418,15 @@ mod tests {
         assert!(privileged_gate(&unhide, CallerIdentity { is_app: true }).is_none());
         assert!(privileged_gate(&hidden(true), CallerIdentity::default()).is_none());
 
-        // Repointing cloud sync at another backend is the app's alone.
-        let endpoint = request(Method::CloudSetEndpoint {
-            url: "https://attacker.example".into(),
-            anon_key: "anon".into(),
+        // Choosing the sync account is the app's alone.
+        let sign_in = request(Method::CloudSignIn {
+            email: "a@example.com".into(),
+            password: "pw".into(),
+            passphrase: "a long passphrase".into(),
         });
-        let refused = privileged_gate(&endpoint, CallerIdentity::default()).expect("refused");
+        let refused = privileged_gate(&sign_in, CallerIdentity::default()).expect("refused");
         assert_eq!(refused.error_code, Some(ErrorCode::Forbidden));
-        assert!(privileged_gate(&endpoint, CallerIdentity { is_app: true }).is_none());
+        assert!(privileged_gate(&sign_in, CallerIdentity { is_app: true }).is_none());
         let status = request(Method::CloudStatus);
         assert!(privileged_gate(&status, CallerIdentity::default()).is_none());
     }
@@ -456,7 +474,7 @@ mod tests {
         let occupied = Arc::clone(&pool).acquire_owned().await.unwrap();
         let response = tokio::time::timeout(
             std::time::Duration::from_secs(2),
-            blocking_work(Arc::clone(&pool), 0, None, || {
+            blocking_work(Arc::clone(&pool), 0, None, &mut PeerIdentity::app(), |_| {
                 Response::ok(1, copypaste_ipc::ResponseData::Empty {})
             }),
         )
@@ -485,7 +503,8 @@ mod tests {
             Arc::clone(&bulk),
             blocking_weight(&export_method),
             None,
-            move || dispatch_store(&export_state, 1, export_method),
+            &mut PeerIdentity::app(),
+            move |_| dispatch_store(&export_state, 1, export_method),
         )
         .await
         .unwrap();
@@ -504,9 +523,13 @@ mod tests {
         let copy_units = blocking_weight(&copy_method);
         let copy = tokio::time::timeout(
             Duration::from_secs(2),
-            blocking_work(Arc::clone(&actions), copy_units, None, move || {
-                dispatch_store(&copy_state, 2, copy_method)
-            }),
+            blocking_work(
+                Arc::clone(&actions),
+                copy_units,
+                None,
+                &mut PeerIdentity::app(),
+                move |_| dispatch_store(&copy_state, 2, copy_method),
+            ),
         )
         .await
         .unwrap()
@@ -515,9 +538,13 @@ mod tests {
         let status_state = Arc::clone(&state);
         let status = tokio::time::timeout(
             Duration::from_secs(2),
-            blocking_work(Arc::clone(&bulk), 0, None, move || {
-                dispatch_store(&status_state, 3, Method::Status)
-            }),
+            blocking_work(
+                Arc::clone(&bulk),
+                0,
+                None,
+                &mut PeerIdentity::app(),
+                move |_| dispatch_store(&status_state, 3, Method::Status),
+            ),
         )
         .await
         .unwrap()
@@ -540,13 +567,18 @@ mod tests {
         let worker_pool = Arc::clone(&pool);
         static WIRE_USED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let wire = WireLease::reserve(&WIRE_USED, 100, 80).unwrap();
-        let task = tokio::spawn(blocking_work(Arc::clone(&pool), 1, Some(wire), move || {
-            let payload = "x".repeat(MIB);
-            assert_eq!(worker_pool.available_permits(), 0);
-            let _ = started_tx.send(());
-            release_rx.recv().unwrap();
-            Response::ok(1, copypaste_ipc::ResponseData::Modules { json: payload })
-        }));
+        let running_pool = Arc::clone(&pool);
+        let task = tokio::spawn(async move {
+            let mut peer = PeerIdentity::app();
+            blocking_work(running_pool, 1, Some(wire), &mut peer, move |_| {
+                let payload = "x".repeat(MIB);
+                assert_eq!(worker_pool.available_permits(), 0);
+                let _ = started_tx.send(());
+                release_rx.recv().unwrap();
+                Response::ok(1, copypaste_ipc::ResponseData::Modules { json: payload })
+            })
+            .await
+        });
         started_rx.await.unwrap();
         task.abort();
         let _ = task.await;
@@ -556,9 +588,14 @@ mod tests {
             "running closure must retain the lease"
         );
         assert_eq!(WIRE_USED.load(std::sync::atomic::Ordering::Acquire), 80);
-        let queued = tokio::spawn(blocking_work(Arc::clone(&pool), 1, None, || {
-            Response::ok(2, copypaste_ipc::ResponseData::Empty {})
-        }));
+        let queued_pool = Arc::clone(&pool);
+        let queued = tokio::spawn(async move {
+            let mut peer = PeerIdentity::app();
+            blocking_work(queued_pool, 1, None, &mut peer, |_| {
+                Response::ok(2, copypaste_ipc::ResponseData::Empty {})
+            })
+            .await
+        });
         tokio::task::yield_now().await;
         queued.abort();
         let _ = queued.await;
@@ -590,7 +627,7 @@ mod tests {
     #[tokio::test]
     async fn blocking_response_retains_its_permit_until_dropped() {
         let pool = Arc::new(Semaphore::new(1));
-        let result = blocking_work(Arc::clone(&pool), 1, None, || {
+        let result = blocking_work(Arc::clone(&pool), 1, None, &mut PeerIdentity::app(), |_| {
             Response::ok(1, copypaste_ipc::ResponseData::Empty {})
         })
         .await
@@ -628,12 +665,8 @@ mod tests {
                 bounds: None,
             },
         };
-        let mut preview = Box::pin(dispatch_request(
-            &state,
-            request,
-            CallerIdentity::default(),
-            None,
-        ));
+        let (mut first, mut second) = (PeerIdentity::unknown(), PeerIdentity::unknown());
+        let mut preview = Box::pin(dispatch_request(&state, request, &mut first, None));
         assert!(
             tokio::time::timeout(Duration::from_millis(50), &mut preview)
                 .await
@@ -646,7 +679,7 @@ mod tests {
         };
         let response = tokio::time::timeout(
             Duration::from_secs(2),
-            dispatch_request(&state, status, CallerIdentity::default(), None),
+            dispatch_request(&state, status, &mut second, None),
         )
         .await
         .expect("queued preview must not block status");
@@ -687,7 +720,8 @@ mod tests {
             pairing_id: "x".into()
         }));
         assert!(requires_ready(&Method::Revoke {
-            pairing_id: "x".into()
+            pairing_id: "x".into(),
+            keep: Vec::new(),
         }));
         assert!(requires_ready(&Method::Peers));
         assert!(requires_ready(&Method::SyncNow { pairing_id: None }));
@@ -703,10 +737,6 @@ mod tests {
             email: "a@example.com".into(),
             password: "pw".into(),
             passphrase: "a long passphrase".into(),
-        }));
-        assert!(requires_ready(&Method::CloudSetEndpoint {
-            url: "https://example.supabase.co".into(),
-            anon_key: "anon".into(),
         }));
         assert!(requires_ready(&Method::List {
             limit: 10,

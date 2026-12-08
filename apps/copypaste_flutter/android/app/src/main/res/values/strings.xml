@@ -15,6 +15,4 @@
     <string name="chooser_open_file">Open CopyPaste file</string>
     <string name="pairing_invalid_qr">Scan a CopyPaste pairing QR code.</string>
     <string name="pairing_scanner_unavailable">Google scanner could not open. Enter the pairing code instead.</string>
-    <string name="files_read_failed">The selected file could not be read. Check file access and available disk space.</string>
-    <string name="files_picker_closed">The file picker was closed.</string>
 </resources>

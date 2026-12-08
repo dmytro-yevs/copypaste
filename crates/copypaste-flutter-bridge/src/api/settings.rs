@@ -20,6 +20,8 @@ pub struct RuntimeSettingsData {
     pub skip_secret: bool,
     pub skip_transient: bool,
     pub retention_days: u32,
+    /// Zero keeps every item.
+    pub history_limit: u32,
     pub storage_quota_bytes: u64,
     pub excluded_app_ids: Vec<String>,
     pub lan_visibility: bool,
@@ -38,6 +40,7 @@ pub struct RuntimeSettingsData {
     pub restore_clipboard_on_start: bool,
     pub log_level: RuntimeLogLevel,
     pub secret_unlock: RuntimeSecretUnlock,
+    pub app_lock: RuntimeAppLock,
     /// Absent when the runtime did not report it; never an estimate.
     pub storage_usage: Option<RuntimeStorageUsage>,
 }
@@ -143,6 +146,45 @@ impl From<RuntimeSecretUnlock> for copypaste_ipc::SecretUnlock {
     }
 }
 
+/// When opening the app or Quick Paste asks the device owner to verify.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RuntimeAppLock {
+    Off,
+    Immediately,
+    OneMinute,
+    FiveMinutes,
+    FifteenMinutes,
+    OneHour,
+}
+
+impl From<copypaste_ipc::AppLock> for RuntimeAppLock {
+    fn from(lock: copypaste_ipc::AppLock) -> Self {
+        use copypaste_ipc::AppLock as L;
+        match lock {
+            L::Off => Self::Off,
+            L::Immediately => Self::Immediately,
+            L::OneMinute => Self::OneMinute,
+            L::FiveMinutes => Self::FiveMinutes,
+            L::FifteenMinutes => Self::FifteenMinutes,
+            L::OneHour => Self::OneHour,
+        }
+    }
+}
+
+impl From<RuntimeAppLock> for copypaste_ipc::AppLock {
+    fn from(lock: RuntimeAppLock) -> Self {
+        use RuntimeAppLock as R;
+        match lock {
+            R::Off => Self::Off,
+            R::Immediately => Self::Immediately,
+            R::OneMinute => Self::OneMinute,
+            R::FiveMinutes => Self::FiveMinutes,
+            R::FifteenMinutes => Self::FifteenMinutes,
+            R::OneHour => Self::OneHour,
+        }
+    }
+}
+
 /// History weighed against the storage quota, from one settings reply.
 /// Pinned clips are outside the quota and outside these values.
 #[derive(Debug, Clone)]
@@ -158,6 +200,7 @@ pub struct RuntimeSettingsPatch {
     pub skip_secret: Option<bool>,
     pub skip_transient: Option<bool>,
     pub retention_days: Option<u32>,
+    pub history_limit: Option<u32>,
     pub storage_quota_bytes: Option<u64>,
     pub excluded_app_ids: Option<Vec<String>>,
     pub lan_visibility: Option<bool>,
@@ -175,6 +218,7 @@ pub struct RuntimeSettingsPatch {
     pub restore_clipboard_on_start: Option<bool>,
     pub log_level: Option<RuntimeLogLevel>,
     pub secret_unlock: Option<RuntimeSecretUnlock>,
+    pub app_lock: Option<RuntimeAppLock>,
 }
 
 pub async fn get_runtime_settings() -> Result<RuntimeSettingsData, RuntimeError> {
@@ -191,6 +235,7 @@ pub async fn update_runtime_settings(
     let response = client::request(Method::SetConfig {
         patch: copypaste_ipc::ConfigPatch {
             retention_days: patch.retention_days,
+            history_limit: patch.history_limit,
             storage_quota_bytes: patch.storage_quota_bytes,
             max_file_size_bytes: patch.max_file_size_bytes,
             skip_secret: patch.skip_secret,
@@ -210,6 +255,7 @@ pub async fn update_runtime_settings(
             restore_clipboard_on_start: patch.restore_clipboard_on_start,
             log_level: patch.log_level.map(Into::into),
             secret_unlock: patch.secret_unlock.map(Into::into),
+            app_lock: patch.app_lock.map(Into::into),
             ..Default::default()
         },
     })
@@ -234,6 +280,7 @@ fn runtime_settings(applied: copypaste_ipc::ConfigApplied) -> RuntimeSettingsDat
         skip_secret: config.skip_secret,
         skip_transient: config.skip_transient,
         retention_days: config.retention_days,
+        history_limit: config.history_limit,
         storage_quota_bytes: config.storage_quota_bytes,
         excluded_app_ids: config.excluded_app_bundle_ids,
         lan_visibility: config.lan_visibility,
@@ -250,6 +297,7 @@ fn runtime_settings(applied: copypaste_ipc::ConfigApplied) -> RuntimeSettingsDat
         restore_clipboard_on_start: config.restore_clipboard_on_start,
         log_level: config.log_level.into(),
         secret_unlock: config.secret_unlock.into(),
+        app_lock: config.app_lock.into(),
     }
 }
 

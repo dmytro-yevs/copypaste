@@ -128,9 +128,10 @@ impl DaemonHost {
         item_id: &str,
         payload: &ClipboardPayload,
         content_type: &str,
+        extras: &[copypaste_core::Representation],
         options: WriteOptions,
     ) -> Result<(), ClipboardWriteError> {
-        let written = clipboard.write_payload(item_id, payload, content_type, options);
+        let written = clipboard.write_payload(item_id, payload, content_type, extras, options);
         let held = if written.is_ok() {
             Held::of_payload(clipboard.generation(), payload, content_type)
         } else {
@@ -154,6 +155,25 @@ impl RuntimeHost for DaemonHost {
             item_id,
             payload,
             content_type,
+            &[],
+            options,
+        )
+    }
+
+    fn write_with_extras(
+        &self,
+        item_id: &str,
+        payload: &ClipboardPayload,
+        content_type: &str,
+        extras: &[copypaste_core::Representation],
+        options: WriteOptions,
+    ) -> Result<(), ClipboardWriteError> {
+        self.write_with(
+            &mut **lock(&self.clipboard),
+            item_id,
+            payload,
+            content_type,
+            extras,
             options,
         )
     }
@@ -187,6 +207,7 @@ impl RuntimeHost for DaemonHost {
             item_id,
             payload,
             content_type,
+            &[],
             WriteOptions::copy(secret),
         )
     }
@@ -226,8 +247,6 @@ impl RuntimeHost for DaemonHost {
         for kind in [
             PlatformCapability::GlobalShortcuts,
             PlatformCapability::QuickPaste,
-            PlatformCapability::DesktopIntegration,
-            PlatformCapability::Updates,
         ] {
             capabilities.insert(kind, unprobed.clone());
         }

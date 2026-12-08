@@ -54,32 +54,36 @@ fn requirement_text(signature: &[u8]) -> Result<String, CryptoError> {
         .ok_or_else(unavailable)
 }
 
+/// The daemon keeps its release signature, which the helper checks against
+/// the bundle's release-signed manifest. The app carries the local signing
+/// identity, and the helper is signed with it under the daemon's former
+/// identifier, which protocol v1 requires while v2 moves its key.
 pub(super) fn path() -> Result<Option<PathBuf>, CryptoError> {
     let executable = std::env::current_exe().map_err(|_| unavailable())?;
-    let bundled = executable
-        .parent()
-        .ok_or_else(unavailable)?
-        .join("copypaste-keychain");
+    let binaries = executable.parent().ok_or_else(unavailable)?;
+    let bundled = binaries.join("copypaste-keychain");
     if !bundled.is_file() {
         // Standalone CLI/daemon releases and isolated Rust tests retain their
         // existing Keychain backend. Production app bundles carry the helper.
         return Ok(None);
     }
-    let own = designated_requirement(&executable)?;
-    if own.starts_with("cdhash ") {
+    let bundle = binaries
+        .parent()
+        .filter(|contents| contents.ends_with("Contents"))
+        .and_then(std::path::Path::parent)
+        .ok_or_else(unavailable)?;
+    let app = designated_requirement(bundle)?;
+    if app.starts_with("cdhash ") {
         // Explicit developer ad-hoc installs cannot retain grants across
         // updates. Ordinary installations require the stable local identity.
         return Ok(None);
     }
-    let identifier = "identifier \"com.copypaste.copypaste-daemon\"";
-    if !own.contains(identifier) || !own.contains("certificate root = H\"") {
+    let identifier = "identifier \"com.copypaste.app\"";
+    if !app.contains(identifier) || !app.contains("certificate root = H\"") {
         return Err(unavailable());
     }
-    let requirement: SecRequirement = own
-        .replace(
-            identifier,
-            "identifier \"com.copypaste.copypaste-keychain\"",
-        )
+    let requirement: SecRequirement = app
+        .replace(identifier, "identifier \"com.copypaste.copypaste-daemon\"")
         .parse()
         .map_err(|_| unavailable())?;
     verify(&bundled, &requirement)?;
@@ -96,7 +100,7 @@ pub(super) fn path() -> Result<Option<PathBuf>, CryptoError> {
     let directory = std::str::from_utf8(&directory)
         .map_err(|_| unavailable())?
         .trim_end();
-    let path = PathBuf::from(directory).join("signing/copypaste-keychain-v1");
+    let path = PathBuf::from(directory).join("signing/copypaste-keychain-v2");
     if !path.is_absolute()
         || std::fs::symlink_metadata(&path)
             .map_err(|_| unavailable())?

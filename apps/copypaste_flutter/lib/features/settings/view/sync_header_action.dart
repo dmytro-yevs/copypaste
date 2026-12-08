@@ -382,8 +382,10 @@ class _SyncPeerRow extends StatelessWidget {
       for (final issue in peer.issues)
         (
           label: issue.title,
-          value:
-              '${issue.code} · ${formatSystemDateTime(context, issue.since)}',
+          value: l10n.joinDetails([
+            issue.message,
+            formatSystemDateTime(context, issue.since),
+          ]),
         ),
       if (peer.skippedTooLarge > 0)
         (

@@ -107,9 +107,6 @@ class QuickPasteModuleForm {
 }
 
 enum QuickPasteNoticeKind {
-  /// The output is on the clipboard but could not be pasted.
-  copiedOnly,
-
   /// The default paste transform failed; the original was used.
   defaultSkipped,
   addedToQueue,
@@ -337,6 +334,10 @@ class QuickPasteController extends ChangeNotifier {
 
   bool get autoPaste => _preferences.autoPaste;
   bool get accessibilityGranted => _accessibilityGranted;
+
+  /// Auto-paste is on but this desktop does not allow it, so Enter copies
+  /// and the panel closes for a manual paste.
+  bool get autoPasteBlocked => _preferences.autoPaste && !_accessibilityGranted;
   bool get activating => _activating;
   double? transferProgressFor(String id) =>
       history.transfers.downloadProgressFor(id);
@@ -846,7 +847,7 @@ class QuickPasteController extends ChangeNotifier {
     _activeAction = actionDone.future;
     notifyListeners();
     try {
-      if (clip.secret && !await _requestSecret(clip.id)) return;
+      if (clip.masked && !await _requestSecret(clip.id)) return;
       if (!current()) return;
       await history.selection.select(clip.id);
       if (!current()) return;
@@ -1304,12 +1305,8 @@ class QuickPasteController extends ChangeNotifier {
       paste: paste,
     );
     if (!_isCurrent(presentationId)) return;
+    // Closing hands focus back to the target for a manual paste.
     if (!paste) {
-      if (wantPaste) {
-        _moduleForm = null;
-        _announce(const QuickPasteNotice(QuickPasteNoticeKind.copiedOnly));
-        return;
-      }
       await _closePresentation(presentationId);
       return;
     }
@@ -1323,10 +1320,7 @@ class QuickPasteController extends ChangeNotifier {
     }
     if (!pasted) {
       // The text stays on the clipboard and is not restored.
-      if (_isCurrent(presentationId)) {
-        _moduleForm = null;
-        _announce(const QuickPasteNotice(QuickPasteNoticeKind.copiedOnly));
-      }
+      if (_isCurrent(presentationId)) await _closePresentation(presentationId);
       return;
     }
     final host = _host;
@@ -1370,7 +1364,7 @@ class QuickPasteController extends ChangeNotifier {
         : null;
     if (clip == null) return;
     // Secrets join the queue only after an unlock.
-    if (clip.secret && !await _requestSecret(clip.id)) return;
+    if (clip.masked && !await _requestSecret(clip.id)) return;
     final queue = _ensureQueue();
     if (queue == null) return;
     final added = await queue.add([PasteQueueSource.clip(clip.id)]);
@@ -1436,8 +1430,12 @@ class QuickPasteController extends ChangeNotifier {
     if (_tab != QuickPasteTab.history) return null;
     final clip = _focusedClip ?? items.firstOrNull;
     if (clip == null) return null;
-    if (clip.secret && !await _requestSecret(clip.id)) return null;
-    return TransformSource.clip(clip.id, text: clip.contentKind.isTextual);
+    if (clip.masked && !await _requestSecret(clip.id)) return null;
+    return TransformSource.clip(
+      clip.id,
+      text: clip.contentKind.isTextual,
+      formatted: clip.formats.isNotEmpty,
+    );
   }
 
   /// Pastes a transform result the palette put on the clipboard.
@@ -1450,6 +1448,7 @@ class QuickPasteController extends ChangeNotifier {
       return PasteOutcome.copiedOnly;
     }
     if (!_isCurrent(id) || !_accessibilityGranted) {
+      if (_isCurrent(id)) await _closePresentation(id);
       return PasteOutcome.copiedOnly;
     }
     try {
@@ -1583,6 +1582,9 @@ class QuickPasteController extends ChangeNotifier {
     return _disposed ? Future.value() : _host.openSettings();
   }
 
+  /// Whether a presentation is open.
+  bool get presented => _presentationId != null;
+
   Future<void> close() async {
     _cancelInspectorHover();
     final id = _presentationId;
@@ -1610,6 +1612,15 @@ class QuickPasteController extends ChangeNotifier {
 
   Future<void> _refreshAccessibility() async {
     _accessibilityGranted = await _host.accessibilityGranted();
+  }
+
+  /// Asks for what auto-paste needs: the Accessibility prompt on macOS, the
+  /// Quick Paste settings elsewhere.
+  Future<void> enableAutoPaste() async {
+    if (_disposed) return;
+    if (defaultTargetPlatform != TargetPlatform.macOS) return openSettings();
+    _accessibilityGranted = await _host.requestAccessibility();
+    if (!_disposed) notifyListeners();
   }
 
   Future<void> _prepareAccessibilityForPaste(int presentationId) async {

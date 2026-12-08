@@ -29,6 +29,15 @@ internal enum class RuntimeLogEvent(val code: Int) {
 internal object NativeRuntimeCapture {
     @JvmStatic external fun fileSourceRetained(reference: String): Boolean
     @JvmStatic external fun openHost(explicit: Boolean): Long
+    // Implicit capture that names each copy's source app; exclusions skip only that app.
+    @JvmStatic external fun openAttributedHost(): Long
+    @JvmStatic external fun beginAttributed(
+        host: Long,
+        packageName: String,
+        name: String,
+        icon: ByteArray,
+        cancellation: Runnable,
+    ): Long
     // Short metadata revocation; drain is worker-only.
     @JvmStatic external fun revokeHost(host: Long): Boolean
     @JvmStatic external fun drainHost(host: Long): Boolean
@@ -41,11 +50,20 @@ internal object NativeRuntimeCapture {
     ): Boolean
     @JvmStatic external fun classify(token: Long, secret: Boolean, transient: Boolean): Boolean
     @JvmStatic external fun abandon(token: Long)
-    // Results of ingestText; SAVED_SECRET covers OS hints and detected credentials.
+    // Results of ingestRepresentations; SAVED_SECRET covers OS hints and detected credentials.
     const val INGEST_REFUSED = 0
     const val INGEST_SAVED = 1
     const val INGEST_SAVED_SECRET = 2
-    @JvmStatic external fun ingestText(token: Long, text: String): Int
+    // Parallel arrays, one entry per form of one copy (copypaste_ipc content
+    // types); only the first lengths[i] bytes of payloads[i] are data.
+    @JvmStatic external fun ingestRepresentations(
+        token: Long,
+        types: Array<String>,
+        payloads: Array<ByteArray>,
+        lengths: IntArray,
+    ): Int
+    // A copy refused for its size: counted in the status the app reads.
+    @JvmStatic external fun noteRejectedTooLarge()
     @JvmStatic external fun ingestFile(token: Long, sizeBytes: Long, filename: String, mimeType: String, sourceReference: String): Boolean
     // Parallel arrays, one entry per file in clipboard order.
     @JvmStatic external fun ingestFiles(

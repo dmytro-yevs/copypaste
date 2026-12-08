@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Помічає, коли ви копіюєте і в якому застосунку перебуваєте, щоб CopyPaste зберігав кожну копію з її застосунком. Читає лише застосунок на передньому плані, підпис елемента, який ви торкнулися, і системні сповіщення «скопійовано». Більше нічого не читає й нічого не зберігає. Працює лише тоді, коли захоплення в CopyPaste увімкнено.</string>
+    <!-- Words on copy controls and copy toasts, matched as whole words where words are spaced. -->
+    <string-array name="copy_words">
+        <item>копіювати</item>
+        <item>скопіювати</item>
+        <item>скопійовано</item>
+    </string-array>
+</resources>

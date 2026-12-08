@@ -93,6 +93,15 @@ fn is_peer_reachable(ip: &IpAddr) -> bool {
     }
 }
 
+/// Whether traffic to `ip` stays on this host or its local network: loopback,
+/// private IPv4, link-local, or IPv6 unique-local.
+pub(crate) fn is_local_network(ip: IpAddr) -> bool {
+    match to_canonical(ip) {
+        IpAddr::V4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local(),
+        IpAddr::V6(ip) => ip.is_loopback() || ip.is_unique_local() || ip.is_unicast_link_local(),
+    }
+}
+
 /// Map `::ffff:a.b.c.d` to its IPv4 equivalent so classification uses
 /// the richer IPv4 checks (broadcast, link-local, etc.).
 fn to_canonical(ip: IpAddr) -> IpAddr {

@@ -18,6 +18,7 @@ mod tests {
         let peer = Arc::clone(state.source());
         let cloud = state.source().without_version_hook();
         let remote = |stamp| RemoteVersion {
+            representations: &[],
             item_id: "remote-text",
             content: "received text",
             binary_content: None,

@@ -48,6 +48,7 @@ pub static FLUTTER_RUST_BRIDGE_HANDLER: LazyLock<DefaultHandler<SimpleThreadPool
 
 /// The runtime behind every async bridge call. Native callers may `block_on`
 /// it only from threads that are not its own workers.
+#[cfg(target_os = "android")]
 pub(crate) fn async_runtime() -> &'static tokio::runtime::Runtime {
     &FLUTTER_RUST_BRIDGE_HANDLER.async_runtime().0
 }

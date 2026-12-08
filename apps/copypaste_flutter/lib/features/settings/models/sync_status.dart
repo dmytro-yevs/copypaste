@@ -23,24 +23,135 @@ extension SyncPhaseLabel on SyncPhase {
   }
 }
 
-/// The backend owns classification and recovery. UI never parses error text.
+enum SyncIssueCode {
+  versionMismatch,
+  connectionLost,
+  secureChannelInterrupted,
+  timedOut,
+  historyBusy,
+  resourcesUnavailable,
+  historyUnavailable,
+  storageFull,
+  storagePermissionDenied,
+  historyLocked,
+  historyCorrupt,
+  historyIncompatible,
+  localPayloadInvalid,
+  encryptionUnavailable,
+  membershipUnavailable,
+  membershipRejected,
+  invalidPeerData,
+  protocolLimit,
+  localProtocolError,
+  itemsTooLarge,
+  itemsUnavailable,
+  itemsRejected,
+  clockSkew,
+  morePending,
+  unknownFailure,
+}
+
+extension SyncIssueCodeText on SyncIssueCode {
+  String get title {
+    final strings = AppStrings.current;
+    return switch (this) {
+      SyncIssueCode.versionMismatch => strings.syncIssueVersionMismatchTitle,
+      SyncIssueCode.connectionLost => strings.syncIssueConnectionLostTitle,
+      SyncIssueCode.secureChannelInterrupted =>
+        strings.syncIssueSecureChannelInterruptedTitle,
+      SyncIssueCode.timedOut => strings.syncIssueTimedOutTitle,
+      SyncIssueCode.historyBusy => strings.syncIssueHistoryBusyTitle,
+      SyncIssueCode.resourcesUnavailable =>
+        strings.syncIssueResourcesUnavailableTitle,
+      SyncIssueCode.historyUnavailable =>
+        strings.syncIssueHistoryUnavailableTitle,
+      SyncIssueCode.storageFull => strings.syncIssueStorageFullTitle,
+      SyncIssueCode.storagePermissionDenied =>
+        strings.syncIssueStoragePermissionDeniedTitle,
+      SyncIssueCode.historyLocked => strings.syncIssueHistoryLockedTitle,
+      SyncIssueCode.historyCorrupt => strings.syncIssueHistoryCorruptTitle,
+      SyncIssueCode.historyIncompatible =>
+        strings.syncIssueHistoryIncompatibleTitle,
+      SyncIssueCode.localPayloadInvalid =>
+        strings.syncIssueLocalPayloadInvalidTitle,
+      SyncIssueCode.encryptionUnavailable =>
+        strings.syncIssueEncryptionUnavailableTitle,
+      SyncIssueCode.membershipUnavailable =>
+        strings.syncIssueMembershipUnavailableTitle,
+      SyncIssueCode.membershipRejected =>
+        strings.syncIssueMembershipRejectedTitle,
+      SyncIssueCode.invalidPeerData => strings.syncIssueInvalidPeerDataTitle,
+      SyncIssueCode.protocolLimit => strings.syncIssueProtocolLimitTitle,
+      SyncIssueCode.localProtocolError =>
+        strings.syncIssueLocalProtocolErrorTitle,
+      SyncIssueCode.itemsTooLarge => strings.syncIssueItemsTooLargeTitle,
+      SyncIssueCode.itemsUnavailable => strings.syncIssueItemsUnavailableTitle,
+      SyncIssueCode.itemsRejected => strings.syncIssueItemsRejectedTitle,
+      SyncIssueCode.clockSkew => strings.syncIssueClockSkewTitle,
+      SyncIssueCode.morePending => strings.syncIssueMorePendingTitle,
+      SyncIssueCode.unknownFailure => strings.syncIssueUnknownFailureTitle,
+    };
+  }
+
+  String get message {
+    final strings = AppStrings.current;
+    return switch (this) {
+      SyncIssueCode.versionMismatch => strings.syncIssueVersionMismatchMessage,
+      SyncIssueCode.connectionLost => strings.syncIssueConnectionLostMessage,
+      SyncIssueCode.secureChannelInterrupted =>
+        strings.syncIssueSecureChannelInterruptedMessage,
+      SyncIssueCode.timedOut => strings.syncIssueTimedOutMessage,
+      SyncIssueCode.historyBusy => strings.syncIssueHistoryBusyMessage,
+      SyncIssueCode.resourcesUnavailable =>
+        strings.syncIssueResourcesUnavailableMessage,
+      SyncIssueCode.historyUnavailable =>
+        strings.syncIssueHistoryUnavailableMessage,
+      SyncIssueCode.storageFull => strings.syncIssueStorageFullMessage,
+      SyncIssueCode.storagePermissionDenied =>
+        strings.syncIssueStoragePermissionDeniedMessage,
+      SyncIssueCode.historyLocked => strings.syncIssueHistoryLockedMessage,
+      SyncIssueCode.historyCorrupt => strings.syncIssueHistoryCorruptMessage,
+      SyncIssueCode.historyIncompatible =>
+        strings.syncIssueHistoryIncompatibleMessage,
+      SyncIssueCode.localPayloadInvalid =>
+        strings.syncIssueLocalPayloadInvalidMessage,
+      SyncIssueCode.encryptionUnavailable =>
+        strings.syncIssueEncryptionUnavailableMessage,
+      SyncIssueCode.membershipUnavailable =>
+        strings.syncIssueMembershipUnavailableMessage,
+      SyncIssueCode.membershipRejected =>
+        strings.syncIssueMembershipRejectedMessage,
+      SyncIssueCode.invalidPeerData => strings.syncIssueInvalidPeerDataMessage,
+      SyncIssueCode.protocolLimit => strings.syncIssueProtocolLimitMessage,
+      SyncIssueCode.localProtocolError =>
+        strings.syncIssueLocalProtocolErrorMessage,
+      SyncIssueCode.itemsTooLarge => strings.syncIssueItemsTooLargeMessage,
+      SyncIssueCode.itemsUnavailable =>
+        strings.syncIssueItemsUnavailableMessage,
+      SyncIssueCode.itemsRejected => strings.syncIssueItemsRejectedMessage,
+      SyncIssueCode.clockSkew => strings.syncIssueClockSkewMessage,
+      SyncIssueCode.morePending => strings.syncIssueMorePendingMessage,
+      SyncIssueCode.unknownFailure => strings.syncIssueUnknownFailureMessage,
+    };
+  }
+}
+
+/// The backend owns classification and recovery; the interface owns wording.
 class SyncIssue {
   const SyncIssue({
     required this.code,
     this.scope = 'unknown',
-    required this.title,
-    required this.message,
     required this.severity,
     required this.blocking,
     required this.pending,
     required this.since,
     this.count = 0,
   });
-  final String code;
+  final SyncIssueCode code;
   final String scope;
   bool get transportRelated => scope == 'connection';
-  final String title;
-  final String message;
+  String get title => code.title;
+  String get message => code.message;
   final String severity;
   final bool blocking;
   final bool pending;
@@ -56,24 +167,14 @@ class SyncIssue {
       other is SyncIssue &&
       code == other.code &&
       scope == other.scope &&
-      title == other.title &&
-      message == other.message &&
       severity == other.severity &&
       blocking == other.blocking &&
       pending == other.pending &&
       since == other.since &&
       count == other.count;
   @override
-  int get hashCode => Object.hash(
-    code,
-    title,
-    message,
-    severity,
-    blocking,
-    pending,
-    since,
-    count,
-  );
+  int get hashCode =>
+      Object.hash(code, scope, severity, blocking, pending, since, count);
 }
 
 class PeerSyncStatus {
@@ -199,7 +300,7 @@ class SyncLogEntry {
     this.error,
     this.sent = 0,
     this.received = 0,
-    this.issueTitle,
+    this.issueCode,
     this.issueSeverity,
     this.resolved,
   });
@@ -209,7 +310,7 @@ class SyncLogEntry {
   final String? error;
   final int sent;
   final int received;
-  final String? issueTitle;
+  final SyncIssueCode? issueCode;
   final String? issueSeverity;
 
   /// When the problem cleared; null while it is still active.
@@ -228,7 +329,7 @@ class SyncLogEntry {
       error == other.error &&
       sent == other.sent &&
       received == other.received &&
-      issueTitle == other.issueTitle &&
+      issueCode == other.issueCode &&
       issueSeverity == other.issueSeverity &&
       resolved == other.resolved;
   @override
@@ -239,7 +340,7 @@ class SyncLogEntry {
     error,
     sent,
     received,
-    issueTitle,
+    issueCode,
     issueSeverity,
     resolved,
   );
@@ -248,7 +349,7 @@ class SyncLogEntry {
     return switch (kind) {
       'offline' => strings.syncLogDeviceOffline,
       'online' => strings.syncLogConnectionRestored,
-      'problem_detected' => issueTitle ?? strings.syncLogProblemDetected,
+      'problem_detected' => issueCode?.title ?? strings.syncLogProblemDetected,
       'problem_resolved' => error ?? strings.syncLogProblemResolved,
       'failed' => error ?? strings.syncLogFailed,
       'recovered' => strings.syncLogRecovered,
@@ -265,9 +366,13 @@ class SyncStatus {
     this.log = const [],
     this.diagnosticsAvailable = true,
     this.relay = RelayState.off,
+    this.relayOffer,
   });
   final int revision;
   final RelayState relay;
+
+  /// The relay address a paired device uses, while this device has none.
+  final String? relayOffer;
   final SyncPhase phase;
   final List<PeerSyncStatus> peers;
   final List<SyncLogEntry> log;

@@ -463,6 +463,22 @@ fn renaming_an_abbreviation_can_rewrite_the_templates_that_insert_it() {
 }
 
 #[test]
+fn the_editor_drops_removed_clipboard_history_placeholders() {
+    let (mut module, fake, _) = module();
+    let id = save(&mut module, &fake, "Reply", "", "Hi {{date}}");
+    let key = format!("body/{id}");
+    let mut body = fake.record(&key).unwrap();
+    body["text"] = json!("Hi {{clipboard index=2}}{{date}}");
+    fake.state().records.insert(key, body.to_string());
+    let editor = view(invoke(&mut module, "edit", json!({"id": id})));
+    let ViewItem::Form(form) = &editor.sections[0].items[0] else {
+        panic!("the editor expected");
+    };
+    assert_eq!(form.values["body"], "Hi {{date}}");
+    assert!(form.errors.is_empty(), "{:?}", form.errors);
+}
+
+#[test]
 fn an_encrypted_export_imports_back_under_the_chosen_policies() {
     let (mut module, fake, dir) = module();
     save(&mut module, &fake, "One", "one", "first");

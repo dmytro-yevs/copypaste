@@ -13,15 +13,38 @@ where
     u32::deserialize(deserializer).map(Some)
 }
 
+/// Skips capability kinds this build does not know, so a daemon that still
+/// reports a retired kind, or one added later, keeps its status readable.
+fn deserialize_known_capabilities<'de, D>(
+    deserializer: D,
+) -> Result<BTreeMap<PlatformCapability, CapabilityStatus>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    use serde::de::{value, IntoDeserializer};
+    let reported = BTreeMap::<String, CapabilityStatus>::deserialize(deserializer)?;
+    Ok(reported
+        .into_iter()
+        .filter_map(|(kind, status)| {
+            let kind: value::StringDeserializer<value::Error> = kind.into_deserializer();
+            PlatformCapability::deserialize(kind)
+                .ok()
+                .map(|kind| (kind, status))
+        })
+        .collect())
+}
+
 mod cloud;
 mod device;
+mod rich_text;
 
 pub use cloud::{CloudStatusData, CloudSyncData};
 pub use device::{
     DeviceClass, DeviceDetails, DeviceEndpointObservation, DeviceLatencyObservation,
     DeviceObservationProvenance, DeviceObservationTrust, DevicePlatform, DevicePresence,
-    DevicePresenceObservation, DeviceProfileObservation, ExternalNetworkObservation,
+    DevicePresenceObservation, DeviceProfileObservation, ExternalNetworkObservation, PeerAdmission,
 };
+pub use rich_text::{RichRun, RichStyle, MAX_RICH_PREVIEW_RUNS, MAX_RICH_PREVIEW_TEXT_BYTES};
 
 use crate::health::SettingsHealth;
 
@@ -251,7 +274,7 @@ pub struct ExportItem {
 
 /// What an export contains, and everything it left out.
 ///
-/// The three skip counts are always present, including when they are zero. A
+/// The skip counts are always present, including when they are zero. A
 /// count that only appears when it is non-zero is one nobody knows to look for,
 /// and a silent export that dropped items is worse than one that says so.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -260,6 +283,9 @@ pub struct ExportData {
     /// Items whose `content_type` is not text.
     pub skipped_non_text: u32,
     pub skipped_undecryptable: u32,
+    /// Secret items left out for a client while secrets are locked.
+    #[serde(default)]
+    pub skipped_secret: u32,
 }
 
 /// One interim frame of [`crate::Method::ExportStream`]: the next exported
@@ -304,6 +330,13 @@ pub struct ImportData {
     /// Items larger than the user's configured per-item size limit.
     #[serde(default)]
     pub skipped_too_large: u32,
+    /// Items a content rule said not to save.
+    #[serde(default)]
+    pub skipped_by_rule: u32,
+    /// Items another manager's store kept in a form that cannot be read: a
+    /// damaged row, an unsupported format or a file that no longer exists.
+    #[serde(default)]
+    pub skipped_unreadable: u32,
     /// Items that landed but whose pinned state could not be written.
     ///
     /// Reported rather than logged: an import that answered success with a pin
@@ -424,6 +457,12 @@ pub struct PeerInfo {
     /// convenience, so `false` means "not seen", never "unreachable".
     pub online: bool,
     pub details: Option<DeviceDetails>,
+    /// Set when another device, or the account, admitted this peer rather
+    /// than a pairing confirmed on this device.
+    pub admitted_by: Option<PeerAdmission>,
+    /// Device ids of the devices that removing this peer also removes,
+    /// because only it confirmed them.
+    pub removes_with: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -497,8 +536,6 @@ pub enum PlatformCapability {
     GlobalShortcuts,
     QuickPaste,
     SecureStorage,
-    DesktopIntegration,
-    Updates,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -547,7 +584,11 @@ pub struct StatusData {
     #[serde(default)]
     pub capture_revision: u64,
     /// Current platform probes. Empty means an older daemon did not report them.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(
+        default,
+        skip_serializing_if = "BTreeMap::is_empty",
+        deserialize_with = "deserialize_known_capabilities"
+    )]
     pub platform_capabilities: BTreeMap<PlatformCapability, CapabilityStatus>,
     #[serde(default)]
     pub sync_status: crate::SyncStatus,
@@ -716,6 +757,15 @@ pub struct Item {
     /// Rule, expiry, integration visibility and provenance state. Absent when nothing applies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub annotations: Option<ItemAnnotations>,
+    /// Content types of the other forms the clip keeps beside its primary
+    /// payload, in offer order. A secret row of a page leaves them out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub formats: Vec<String>,
+    /// The clip's HTML, else RTF, form as styled text. Only a full item
+    /// carries it, and only when that form reads within
+    /// [`MAX_RICH_PREVIEW_TEXT_BYTES`]; otherwise clients show `content`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rich_preview: Option<Vec<RichRun>>,
 }
 
 /// An empty text item; producers set what they know with struct update
@@ -745,6 +795,8 @@ impl Default for Item {
             truncated: false,
             line_count: None,
             annotations: None,
+            formats: Vec::new(),
+            rich_preview: None,
         }
     }
 }

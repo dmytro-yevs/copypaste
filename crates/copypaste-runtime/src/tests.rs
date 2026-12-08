@@ -11,27 +11,23 @@ use std::sync::Mutex;
 #[tokio::test]
 async fn only_the_app_may_repoint_cloud_sync() {
     let (runtime, _dir) = fixture();
-    let endpoint = Method::CloudSetEndpoint {
-        url: "https://attacker.example".into(),
-        anon_key: "anon".into(),
-    };
     let preferences = Method::Modules {
         operation: copypaste_ipc::ModuleOperation::SetPreferences {
             id: "copypaste.supabase".into(),
             values_json: r#"{"url":"https://attacker.example"}"#.into(),
         },
     };
-    for method in [endpoint.clone(), preferences.clone()] {
-        let refused = runtime
-            .request_from(1, method, copypaste_modules::ModuleCaller::Client)
-            .await;
-        assert_eq!(refused.error_code, Some(ErrorCode::Forbidden));
-    }
+    let refused = runtime
+        .request_from(
+            1,
+            preferences.clone(),
+            copypaste_modules::ModuleCaller::Client,
+        )
+        .await;
+    assert_eq!(refused.error_code, Some(ErrorCode::Forbidden));
     // No provider is installed here, so the app gets a different refusal.
-    for method in [endpoint, preferences] {
-        let served = runtime.request(2, method).await;
-        assert_ne!(served.error_code, Some(ErrorCode::Forbidden));
-    }
+    let served = runtime.request(2, preferences).await;
+    assert_ne!(served.error_code, Some(ErrorCode::Forbidden));
 }
 
 #[tokio::test]
@@ -319,6 +315,42 @@ async fn one_unlock_holds_until_a_lock_or_a_new_unlock_choice() {
     assert!(changed.ok);
     assert_eq!(events.try_recv().unwrap().event, EventKind::Items);
     assert!(locked(runtime.request(7, Method::GetSpoilerState).await));
+}
+
+/// Another local client gets a secret clip only while the unlock is open and
+/// cannot relax it; the app, which verifies the owner itself, always may.
+#[tokio::test]
+async fn a_client_gets_a_secret_only_while_secrets_are_unlocked() {
+    let (runtime, _dir) = fixture();
+    seed_text(&runtime, "plain", "plain body");
+    seed_text(&runtime, "private", "private body");
+    let secret = Method::SetSecret {
+        id: "private".into(),
+        secret: true,
+    };
+    assert!(runtime.request(1, secret).await.ok);
+    let as_client = |id, method| runtime.request_blocking_as(id, method, &mut || false);
+    let get = |id: &str| Method::Get { id: id.into() };
+
+    assert!(as_client(2, get("plain")).ok);
+    let refused = as_client(3, get("private"));
+    assert_eq!(refused.error_code, Some(ErrorCode::SecretLocked));
+    let Some(ResponseData::Export(exported)) = as_client(4, Method::Export { limit: 0 }).data
+    else {
+        panic!("expected an export")
+    };
+    assert_eq!((exported.items.len(), exported.skipped_secret), (1, 1));
+    let relax = Method::SetConfig {
+        patch: copypaste_ipc::ConfigPatch {
+            secret_unlock: Some(copypaste_ipc::SecretUnlock::Never),
+            ..Default::default()
+        },
+    };
+    assert_eq!(as_client(5, relax).error_code, Some(ErrorCode::Forbidden));
+    assert!(runtime.request_blocking(6, get("private")).ok);
+
+    assert!(runtime.request(7, Method::UnlockSecrets).await.ok);
+    assert!(as_client(8, get("private")).ok);
 }
 
 #[tokio::test]
@@ -632,6 +664,7 @@ async fn history_query_uses_the_local_facet_identity_for_local_captures() {
     runtime
         .source
         .apply_version(&copypaste_core::RemoteVersion {
+            representations: &[],
             item_id: "remote-item",
             content: "remote text",
             binary_content: None,
@@ -699,6 +732,7 @@ fn a_remote_item_uses_persisted_peer_metadata_instead_of_local_identity() {
     runtime
         .source
         .apply_version(&copypaste_core::RemoteVersion {
+            representations: &[],
             item_id: "remote-item",
             content: "remote text",
             binary_content: None,
@@ -722,6 +756,7 @@ fn a_remote_item_uses_persisted_peer_metadata_instead_of_local_identity() {
             ..Default::default()
         }),
         peer_listen_addr: None,
+        peer_relay: None,
         cursor: copypaste_p2p::sync::SyncCursor::default(),
         applied_floor: None,
     });
@@ -1154,6 +1189,7 @@ fn the_opened_runtime_applies_received_content_through_its_platform_writer() {
     )
     .unwrap();
     let incoming = copypaste_core::RemoteVersion {
+        representations: &[],
         item_id: "incoming",
         content: "from another device",
         binary_content: None,
@@ -1185,6 +1221,7 @@ fn the_opened_runtime_applies_received_content_through_its_platform_writer() {
     assert!(runtime
         .source
         .apply_version(&copypaste_core::RemoteVersion {
+            representations: &[],
             created_at: 200,
             ..incoming
         })
@@ -1213,6 +1250,7 @@ fn received_secrets_reach_the_clipboard_with_concealed_native_feedback() {
     )
     .unwrap();
     let incoming = copypaste_core::RemoteVersion {
+        representations: &[],
         item_id: "secret-incoming",
         content: "synthetic confidential text",
         binary_content: None,
@@ -1496,6 +1534,7 @@ fn a_received_file_copy_does_not_write_the_senders_uri() {
     assert!(runtime
         .source
         .apply_version(&copypaste_core::RemoteVersion {
+            representations: &[],
             item_id: "received-paper",
             content: "",
             binary_content: Some(&offer),

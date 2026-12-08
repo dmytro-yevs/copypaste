@@ -7,8 +7,8 @@ import '../frb_generated.dart';
 import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `device_class`, `device_details`, `device_endpoint`, `device_latency`, `device_observation_provenance`, `device_observation_trust`, `device_platform`, `device_presence_state`, `device_presence`, `device_profile`, `discovered_response`, `issue_severity`, `runtime_sync_status`, `sync_outcomes`, `this_device`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These functions are ignored because they are not marked as `pub`: `device_class`, `device_details`, `device_endpoint`, `device_latency`, `device_observation_provenance`, `device_observation_trust`, `device_platform`, `device_presence_state`, `device_presence`, `device_profile`, `discovered_response`, `issue_severity`, `runtime_sync_status`, `sync_issue_code`, `sync_outcomes`, `this_device`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 Future<List<Peer>> listPeers() =>
     RustLib.instance.api.crateApiDevicesListPeers();
@@ -35,8 +35,15 @@ Future<List<SyncOutcome>> sendClipsToDevices({
 Future<void> unpairDevice({required String pairingId}) =>
     RustLib.instance.api.crateApiDevicesUnpairDevice(pairingId: pairingId);
 
-Future<void> revokeDevice({required String pairingId}) =>
-    RustLib.instance.api.crateApiDevicesRevokeDevice(pairingId: pairingId);
+/// Removes a device; `keep` names devices that would leave with it which
+/// this device confirms itself, so they stay.
+Future<void> revokeDevice({
+  required String pairingId,
+  required List<String> keep,
+}) => RustLib.instance.api.crateApiDevicesRevokeDevice(
+  pairingId: pairingId,
+  keep: keep,
+);
 
 Future<ThisDevice> thisDeviceName() =>
     RustLib.instance.api.crateApiDevicesThisDeviceName();
@@ -307,6 +314,12 @@ class Peer {
   final bool online;
   final DeviceDetails? details;
 
+  /// Set when another device, or the account, admitted this peer.
+  final PeerAdmission? admittedBy;
+
+  /// Device ids of the devices that removing this peer also removes.
+  final List<String> removesWith;
+
   const Peer({
     required this.pairingId,
     this.deviceId,
@@ -314,6 +327,8 @@ class Peer {
     required this.lastSeenMs,
     required this.online,
     this.details,
+    this.admittedBy,
+    required this.removesWith,
   });
 
   @override
@@ -323,7 +338,9 @@ class Peer {
       name.hashCode ^
       lastSeenMs.hashCode ^
       online.hashCode ^
-      details.hashCode;
+      details.hashCode ^
+      admittedBy.hashCode ^
+      removesWith.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -335,7 +352,31 @@ class Peer {
           name == other.name &&
           lastSeenMs == other.lastSeenMs &&
           online == other.online &&
-          details == other.details;
+          details == other.details &&
+          admittedBy == other.admittedBy &&
+          removesWith == other.removesWith;
+}
+
+/// Who admitted a peer this device did not pair with itself.
+class PeerAdmission {
+  /// The admission generation; a later admission of the device is new.
+  final BigInt admission;
+
+  /// The admitting device's name; `None` when it joined through the account.
+  final String? by;
+
+  const PeerAdmission({required this.admission, this.by});
+
+  @override
+  int get hashCode => admission.hashCode ^ by.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PeerAdmission &&
+          runtimeType == other.runtimeType &&
+          admission == other.admission &&
+          by == other.by;
 }
 
 /// The relay presence connection, for the sync settings.
@@ -415,10 +456,8 @@ class RuntimePeerSyncStatus {
 }
 
 class RuntimeSyncIssue {
-  final String code;
+  final SyncIssueCode code;
   final String scope;
-  final String title;
-  final String message;
   final String severity;
   final bool blocking;
   final bool pending;
@@ -428,8 +467,6 @@ class RuntimeSyncIssue {
   const RuntimeSyncIssue({
     required this.code,
     required this.scope,
-    required this.title,
-    required this.message,
     required this.severity,
     required this.blocking,
     required this.pending,
@@ -441,8 +478,6 @@ class RuntimeSyncIssue {
   int get hashCode =>
       code.hashCode ^
       scope.hashCode ^
-      title.hashCode ^
-      message.hashCode ^
       severity.hashCode ^
       blocking.hashCode ^
       pending.hashCode ^
@@ -456,8 +491,6 @@ class RuntimeSyncIssue {
           runtimeType == other.runtimeType &&
           code == other.code &&
           scope == other.scope &&
-          title == other.title &&
-          message == other.message &&
           severity == other.severity &&
           blocking == other.blocking &&
           pending == other.pending &&
@@ -472,7 +505,7 @@ class RuntimeSyncLogEntry {
   final String? error;
   final BigInt sent;
   final BigInt received;
-  final String? issueTitle;
+  final SyncIssueCode? issueCode;
   final String? issueSeverity;
 
   /// When the problem cleared; absent while it is still active.
@@ -485,7 +518,7 @@ class RuntimeSyncLogEntry {
     this.error,
     required this.sent,
     required this.received,
-    this.issueTitle,
+    this.issueCode,
     this.issueSeverity,
     this.resolvedMs,
   });
@@ -498,7 +531,7 @@ class RuntimeSyncLogEntry {
       error.hashCode ^
       sent.hashCode ^
       received.hashCode ^
-      issueTitle.hashCode ^
+      issueCode.hashCode ^
       issueSeverity.hashCode ^
       resolvedMs.hashCode;
 
@@ -513,7 +546,7 @@ class RuntimeSyncLogEntry {
           error == other.error &&
           sent == other.sent &&
           received == other.received &&
-          issueTitle == other.issueTitle &&
+          issueCode == other.issueCode &&
           issueSeverity == other.issueSeverity &&
           resolvedMs == other.resolvedMs;
 }
@@ -526,6 +559,9 @@ class RuntimeSyncStatus {
   final bool diagnosticsAvailable;
   final RelayConnectionState relay;
 
+  /// The relay address a paired device uses, while this device has none.
+  final String? relayOffer;
+
   const RuntimeSyncStatus({
     required this.revision,
     required this.phase,
@@ -533,6 +569,7 @@ class RuntimeSyncStatus {
     required this.log,
     required this.diagnosticsAvailable,
     required this.relay,
+    this.relayOffer,
   });
 
   @override
@@ -542,7 +579,8 @@ class RuntimeSyncStatus {
       peers.hashCode ^
       log.hashCode ^
       diagnosticsAvailable.hashCode ^
-      relay.hashCode;
+      relay.hashCode ^
+      relayOffer.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -554,7 +592,37 @@ class RuntimeSyncStatus {
           peers == other.peers &&
           log == other.log &&
           diagnosticsAvailable == other.diagnosticsAvailable &&
-          relay == other.relay;
+          relay == other.relay &&
+          relayOffer == other.relayOffer;
+}
+
+/// A synchronization condition. The interface owns its wording.
+enum SyncIssueCode {
+  versionMismatch,
+  connectionLost,
+  secureChannelInterrupted,
+  timedOut,
+  historyBusy,
+  resourcesUnavailable,
+  historyUnavailable,
+  storageFull,
+  storagePermissionDenied,
+  historyLocked,
+  historyCorrupt,
+  historyIncompatible,
+  localPayloadInvalid,
+  encryptionUnavailable,
+  membershipUnavailable,
+  membershipRejected,
+  invalidPeerData,
+  protocolLimit,
+  localProtocolError,
+  itemsTooLarge,
+  itemsUnavailable,
+  itemsRejected,
+  clockSkew,
+  morePending,
+  unknownFailure,
 }
 
 class SyncOutcome {

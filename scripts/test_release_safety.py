@@ -159,7 +159,7 @@ class ReleaseSafetyTest(unittest.TestCase):
     def test_optimized_capture_contract_requires_both_ingest_methods(self):
         verify = runpy.run_path(str(ROOT / "scripts/release/verify-capture-jni.py"))["verify"]
         callback = ".method public abstract run(J)V"
-        text = ".method public static final native ingestText(JLjava/lang/String;)I"
+        text = ".method public static final native ingestRepresentations(J[Ljava/lang/String;[[B[I)I"
         binary = ".method public static final native ingestBinary(J[BILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;[B)Z"
         verify(callback, text + "\n" + binary)
         with self.assertRaisesRegex(ValueError, "ingestBinary"):
@@ -174,19 +174,20 @@ class ReleaseSafetyTest(unittest.TestCase):
     def test_optimized_capture_descriptor_matches_the_production_kotlin_api(self):
         verify = runpy.run_path(str(ROOT / "scripts/release/verify-capture-jni.py"))["verify"]
         source = (ROOT / "apps/copypaste_flutter/android/app/src/main/kotlin/com/copypaste/app/NativeRuntimeCapture.kt").read_text()
-        descriptors = {"Long": "J", "ByteArray": "[B", "Int": "I", "String": "Ljava/lang/String;", "Boolean": "Z"}
+        descriptors = {"Long": "J", "ByteArray": "[B", "Int": "I", "String": "Ljava/lang/String;", "Boolean": "Z",
+                       "IntArray": "[I", "Array<String>": "[Ljava/lang/String;", "Array<ByteArray>": "[[B"}
 
         def native(name):
             parameters, result = re.search(
                 rf"external fun {name}\((.*?)\): (\w+)", source, re.DOTALL,
             ).groups()
-            kinds = re.findall(r"\w+:\s*(\w+)", parameters)
+            kinds = re.findall(r"\w+:\s*([\w<>]+)", parameters)
             descriptor = "".join(descriptors[kind] for kind in kinds)
             return kinds, f".method public static final native {name}({descriptor}){descriptors[result]}"
 
         binary_kinds, binary = native("ingestBinary")
         self.assertEqual(binary_kinds[:3], ["Long", "ByteArray", "Int"])
-        verify(".method public abstract run(J)V", native("ingestText")[1] + "\n" + binary)
+        verify(".method public abstract run(J)V", native("ingestRepresentations")[1] + "\n" + binary)
 
     def qualification(self):
         return (
@@ -611,6 +612,20 @@ class ReleaseSafetyTest(unittest.TestCase):
         self.assertLess(search_list, launch)
         self.assertNotIn("--force", script)
 
+    def test_macos_updates_keep_the_daemon_the_keychain_helper_trusts(self):
+        build = (ROOT / "scripts/release/build-macos-flutter.sh").read_text(encoding="utf-8")
+        daemon = build.index('"$SOURCE_APP/Contents/MacOS/copypaste-daemon"\n')
+        manifest = build.index("keychain_trust.py\" manifest")
+        sealed = build.index('--entitlements "$APP_ROOT/macos/Runner/Release.entitlements"')
+        self.assertLess(daemon, manifest)
+        self.assertLess(manifest, sealed)
+        self.assertNotIn("copypaste-daemon", (ROOT / "packaging/macos/selfsign.sh").read_text(
+            encoding="utf-8").split("sign_bundle() (")[1].split("\n)\n")[0])
+        updater = (ROOT / "apps/copypaste_flutter/macos/Runner/MacosBundleUpdater.swift").read_text(
+            encoding="utf-8")
+        self.assertLess(updater.index("Contents/Resources/selfsign.sh"),
+                        updater.index("try validate(staged"))
+
     def test_release_workflow_builds_only_release_artifacts(self):
         workflow = (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
         self.assertIn("flutter build macos --release", (ROOT / "scripts/release/build-macos-flutter.sh").read_text(encoding="utf-8"))
@@ -700,23 +715,40 @@ class ReleaseSafetyTest(unittest.TestCase):
 
     def test_windows_installer_ships_only_signed_project_binaries(self):
         build = (ROOT / "scripts/release/build-windows-flutter.ps1").read_text(encoding="utf-8")
-        staged = re.search(r"\$projectBinaries = @\((.*?)\)", build, re.S).group(1)
-        names = set(re.findall(r'"([^"]+)"', staged))
-        self.assertIn("$uninstallerName", staged)
-        names.add(re.search(r'\$uninstallerName = "([^"]+)"', build).group(1))
-        signed = re.findall(
-            r'<pe-file path="([^"]+)">',
-            (ROOT / "packaging/windows/signpath/application.xml").read_text(encoding="utf-8"),
-        )
-        self.assertEqual(set(signed), names)
+        # One manifest drives external staging, SignPath and the coverage gate.
+        self.assertIn("sets.application.own", build)
+        self.assertIn('Assert-SigningCoverage "application" $releaseDirectory', build)
+        self.assertIn('Assert-SigningCoverage "installer" $outputRoot', build)
+        manifest = json.loads((ROOT / "packaging/windows/signing.json").read_text(encoding="utf-8"))
+        uninstaller = re.search(r'\$uninstallerName = "([^"]+)"', build).group(1)
+        self.assertIn(uninstaller, manifest["sets"]["application"]["own"])
+        for name, configuration in (("application", "application"), ("installer", "installer")):
+            signed = re.findall(
+                r'<pe-file path="([^"]+)">',
+                (ROOT / f"packaging/windows/signpath/{configuration}.xml").read_text(encoding="utf-8"),
+            )
+            self.assertEqual(signed, manifest["sets"][name]["own"])
+        module = (ROOT / "packaging/windows/signpath/module.xml").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r'<pe-file path="([^"]+)">', module), ["copypaste_module_*.dll"])
+        workflow = (ROOT / ".github/workflows/module.yml").read_text(encoding="utf-8")
+        self.assertIn("artifact-configuration-slug: module", workflow)
+        self.assertIn('"--set", "module"', workflow)
+        self.assertIn("windows-sign.ps1 -Operation Sign -File", workflow)
 
         script = (ROOT / "packaging/windows/copypaste.nsi").read_text(encoding="utf-8")
         generator, installer = script.split("\n!else\n")
         self.assertIn("WriteUninstaller", generator)
         self.assertNotIn("WriteUninstaller", installer)
         self.assertIn('File "${SOURCE_DIR}\\Uninstall.exe"', installer)
+        self.assertIn("Call un.RemoveInstallDirFromUserPath", generator)
+        self.assertIn("Call AddInstallDirToUserPath", installer)
+        user_path = (ROOT / "packaging/windows/user-path.nsh").read_text(encoding="utf-8")
+        self.assertIn('!include "${__FILEDIR__}\\user-path.nsh"', script)
+        # The PATH keeps its expandable type, so other entries still expand.
+        self.assertNotIn("WriteRegStr", user_path)
         # A plugin call unpacks its DLL into the temporary directory at run time.
-        self.assertNotIn("::", script)
+        for text in (script, user_path):
+            self.assertNotIn("::", text)
 
     def test_linux_tray_menu_patch_stops_tracking_items_the_menu_has_freed(self):
         root = ROOT / "apps/copypaste_flutter/linux"
@@ -760,6 +792,30 @@ class ReleaseSafetyTest(unittest.TestCase):
         self.assertNotIn("COPYPASTE_CLOUD_URL", release)
         self.assertNotIn("SUPABASE_URL", release)
 
+    def test_release_notes_must_change_since_the_previous_tag(self):
+        require = runpy.run_path(str(ROOT / "scripts/release/render-release-notes.py"))["require_new_notes"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args],
+                               cwd=root, check=True, capture_output=True)
+            notes = root / "packaging/release-notes.md"
+            notes.parent.mkdir()
+            git("init", "-q")
+            notes.write_text("- First release\n")
+            git("add", ".")
+            git("commit", "-qm", "first")
+            git("tag", "v1.0.0")
+            (root / "other.txt").write_text("unrelated\n")
+            git("add", ".")
+            git("commit", "-qm", "second")
+            git("tag", "v1.0.1")
+            with self.assertRaisesRegex(ValueError, "not updated since v1.0.0"):
+                require("1.0.1", "HEAD", root)
+            notes.write_text("- Second release\n")
+            git("commit", "-qam", "notes")
+            require("1.0.2", "HEAD", root)
+
     def test_release_table_resolves_every_asset_for_future_versions(self):
         render = runpy.run_path(str(ROOT / "scripts/release/render-release-notes.py"))["render"]
         for version in ("1.0.2", "2.3.4"):
@@ -770,6 +826,7 @@ class ReleaseSafetyTest(unittest.TestCase):
                     f"CopyPaste-v{version}-android.apk",
                     f"CopyPaste-v{version}-android-arm64.apk",
                     f"CopyPaste-v{version}-android-armv7.apk",
+                    f"CopyPaste-v{version}-android-access.apk",
                     f"CopyPaste-v{version}-windows-x86_64-setup.exe",
                     *(f"CopyPaste-v{version}-linux-{architecture}.{extension}"
                       for architecture in ("x86_64", "aarch64")
@@ -778,7 +835,7 @@ class ReleaseSafetyTest(unittest.TestCase):
                     (artifacts / name).touch()
                 notes = render(version, "dmytro-yevs/copypaste", artifacts)
                 links = re.findall(r"https://github.com/[^\s)]+", notes)
-                self.assertEqual(len(links), 8)
+                self.assertEqual(len(links), 9)
                 self.assertTrue(all(f"/download/v{version}/" in link for link in links))
                 self.assertNotIn("{{", notes)
                 rows = [line for line in notes.splitlines() if line.startswith("|")]
@@ -786,10 +843,10 @@ class ReleaseSafetyTest(unittest.TestCase):
                 self.assertEqual(rows[0], "| macOS | Windows | Linux | Android |")
                 self.assertEqual(
                     [column.count("](") for column in rows[2].split("|")[1:-1]],
-                    [1, 1, 3, 3],
+                    [1, 1, 3, 4],
                 )
                 self.assertTrue(all(link.endswith((".dmg", ".apk", ".exe", ".AppImage", ".deb", ".rpm")) for link in links))
-                for suffix in ("", "-arm64", "-armv7"):
+                for suffix in ("", "-arm64", "-armv7", "-access"):
                     artifact = artifacts / f"CopyPaste-v{version}-android{suffix}.apk"
                     artifact.unlink()
                     with self.assertRaisesRegex(ValueError, "artifact is missing"):
@@ -864,7 +921,7 @@ class AndroidReleaseArtifactsTest(unittest.TestCase):
             ("macos", ["app.dmg"]),
             ("windows", ["app.exe"]),
             ("android", [f"CopyPaste-v1.2.3-android{suffix}.apk"
-                         for suffix in (("",) if legacy else ("", "-arm64", "-armv7", "-sms"))]),
+                         for suffix in (("",) if legacy else ("", "-arm64", "-armv7", "-sms", "-access"))]),
         ):
             directory = root / platform
             directory.mkdir()
@@ -883,7 +940,7 @@ class AndroidReleaseArtifactsTest(unittest.TestCase):
             root = Path(directory)
             self.write_receipts(root)
             verify(root, "1.2.3", "a" * 40, "123")
-            for suffix in ("", "-arm64", "-armv7", "-sms"):
+            for suffix in ("", "-arm64", "-armv7", "-sms", "-access"):
                 artifact = root / "android" / f"CopyPaste-v1.2.3-android{suffix}.apk"
                 artifact.write_bytes(b"corrupted")
                 with self.assertRaisesRegex(ValueError, "digest changed"):

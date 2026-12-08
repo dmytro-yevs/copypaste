@@ -58,6 +58,7 @@ impl Node {
         let source = ActiveSyncSource {
             source,
             state: std::sync::Arc::clone(&active.state),
+            relay: None,
         };
         let operation = async {
             let mut channel = NoiseChannel::new(session);
@@ -94,6 +95,7 @@ impl Node {
         let source = ActiveSyncSource {
             source,
             state: std::sync::Arc::clone(&active.state),
+            relay: None,
         };
         let (stats, floor) = tokio::select! {
             biased;

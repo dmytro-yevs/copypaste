@@ -1,7 +1,10 @@
 import 'package:copypaste_flutter/app/app.dart';
 import 'package:copypaste_flutter/app/navigation/navigation.dart';
+import 'package:copypaste_flutter/features/settings/controller/settings_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+
+import '../features/settings/settings_test_support.dart';
 
 void main() {
   testWidgets('root navigates through the approved destinations', (
@@ -41,6 +44,37 @@ void main() {
     );
     expect(find.text('History is unavailable'), findsNothing);
     expect(find.text('Try again'), findsNothing);
+  });
+
+  testWidgets('a started runtime replaces the loading destinations', (
+    tester,
+  ) async {
+    final navigation = AppNavigationController();
+    addTearDown(navigation.dispose);
+    final settings = SettingsController(
+      repository: FakeSettingsRepository(),
+      filePicker: FakeSettingsFilePicker(),
+      screenshotProtection: FakeScreenshotProtection(),
+      notifications: FakeCaptureNotificationPort(),
+      captureRefreshInterval: Duration.zero,
+    );
+    addTearDown(settings.dispose);
+    await settings.initialize();
+
+    await tester.pumpWidget(
+      CopyPasteApp(navigation: navigation, runtimeStarting: true),
+    );
+    await tester.pump();
+    await tester.pumpWidget(
+      CopyPasteApp(navigation: navigation, settingsController: settings),
+    );
+    await tester.pump();
+
+    expect(
+      find.text('CopyPaste is waiting for protected history access.'),
+      findsNothing,
+    );
+    expect(find.text('History is unavailable'), findsOneWidget);
   });
 
   testWidgets('runtime failure keeps the shell usable and retryable', (

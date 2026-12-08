@@ -288,6 +288,7 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
       lastSeenMs: 10,
       online: false,
       details: _details(),
+      removesWith: const [],
     ),
   ];
 
@@ -342,7 +343,10 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
       '123456';
 
   @override
-  Future<void> revokeDevice({required String pairingId}) async {
+  Future<void> revokeDevice({
+    required String pairingId,
+    List<String> keep = const [],
+  }) async {
     revokedIds.add(pairingId);
   }
 

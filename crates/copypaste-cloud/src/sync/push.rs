@@ -9,7 +9,11 @@ use super::driver::CloudSync;
 use super::outcome::{SyncError, SyncStats};
 use super::source::{CloudSource, LocalItem};
 use super::transport::{AuthApi, RestApi};
-use crate::crypto::{seal_item, SealedMetadata, SEALED_CONTENT_TYPE};
+use crate::crypto::representations::content_hash;
+use crate::crypto::{
+    representations_item_id, row_id, seal_item, seal_padded_item, seal_representations,
+    ParentVersion, SealedMetadata, SyncKey, REPRESENTATIONS_CONTENT_TYPE, SEALED_CONTENT_TYPE,
+};
 use crate::rest::item::validate_payload_metadata;
 use crate::rest::CloudItem;
 
@@ -53,6 +57,12 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         let mut rows: Vec<CloudItem> = Vec::new();
 
         for mut item in source.local_changes_after(since, after_item_id.as_deref())? {
+            // A client older than row ids stores a row id it cannot open as an
+            // item id; sending that back would only nest another row id.
+            if row_id::is_row_id(&item.item_id) {
+                continue;
+            }
+            let opaque = row_id::seal_id(&row_key.key, &item.item_id);
             // Preserve the original origin across hops; restamping it breaks
             // the ordering's final tie-break. Taken rather than cloned because
             // both branches below consume the rest of `item`.
@@ -69,10 +79,32 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 // path is gone, because a partial write cannot sign the columns
                 // it does not send.
                 stats.tombstoned += 1;
+                // The clip's other forms leave the relay with it.
+                let companion = if carries_representations(&item.content_type) {
+                    companion_id(&row_key.key, &item.item_id, opaque.is_some())
+                } else {
+                    None
+                };
                 rows.push(self.signed(
                     &row_key,
-                    CloudItem::tombstone(item.item_id, item.content_type, item.created_at, origin),
+                    CloudItem::tombstone(
+                        opaque.unwrap_or(item.item_id),
+                        item.content_type,
+                        item.created_at,
+                        origin.clone(),
+                    ),
                 ));
+                if let Some(companion) = companion {
+                    rows.push(self.signed(
+                        &row_key,
+                        CloudItem::tombstone(
+                            companion,
+                            REPRESENTATIONS_CONTENT_TYPE,
+                            item.created_at,
+                            origin,
+                        ),
+                    ));
+                }
                 continue;
             }
 
@@ -93,6 +125,9 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 continue;
             }
 
+            let companion = representations_row(&item, &origin, &row_key.key, opaque.is_some())
+                .map(|companion| self.signed(&row_key, companion));
+
             // The content type, payload metadata and source app travel inside
             // the ciphertext, so the checks the backend made on them are made
             // here; the backend sees only the sealed marker.
@@ -104,9 +139,19 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             };
             validate_payload_metadata(&metadata.content_type, metadata.payload_metadata.as_deref())
                 .map_err(|_| SyncError::Encrypt)?;
-            let (nonce, ciphertext) =
-                seal_item(&metadata, &item.content, &row_key.key, &item.item_id)
-                    .map_err(|_| SyncError::Encrypt)?;
+            // An id too long for a row id keeps the unpadded format under its
+            // own id, which every reader opens.
+            let (item_id, sealed) = match opaque {
+                Some(row_id) => {
+                    let sealed = seal_padded_item(&metadata, &item.content, &row_key.key, &row_id);
+                    (row_id, sealed)
+                }
+                None => {
+                    let sealed = seal_item(&metadata, &item.content, &row_key.key, &item.item_id);
+                    (item.item_id, sealed)
+                }
+            };
+            let (nonce, ciphertext) = sealed.map_err(|_| SyncError::Encrypt)?;
 
             stats.uploaded += 1;
             // `from_sealed_b64` sets `deleted: false` explicitly, never
@@ -114,7 +159,7 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             rows.push(self.signed(
                 &row_key,
                 CloudItem::from_sealed_b64(
-                    item.item_id,
+                    item_id,
                     ciphertext,
                     nonce,
                     SEALED_CONTENT_TYPE,
@@ -122,6 +167,8 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                     origin,
                 ),
             ));
+            // After its clip, so a receiver has the clip when it reads them.
+            rows.extend(companion);
         }
 
         for batch in rows.chunks(UPLOAD_BATCH) {
@@ -143,6 +190,67 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         row.sign_epoch(&key.key, key.epoch);
         row
     }
+}
+
+/// Only text and images keep other forms beside them.
+fn carries_representations(content_type: &str) -> bool {
+    matches!(
+        copypaste_ipc::content_type::classify(content_type),
+        copypaste_ipc::ContentClass::Text | copypaste_ipc::ContentClass::Image
+    )
+}
+
+/// The row id of a clip's companion: opaque beside a clip under a row id, so
+/// the server never sees the clip id through it.
+fn companion_id(key: &SyncKey, item_id: &str, opaque: bool) -> Option<String> {
+    let id = representations_item_id(item_id)?;
+    if opaque {
+        row_id::seal_id(key, &id)
+    } else {
+        Some(id)
+    }
+}
+
+/// The companion row of a live item's other forms, unsigned, or `None` when
+/// it has none or they cannot travel. The item itself still uploads.
+fn representations_row(
+    item: &LocalItem,
+    origin: &str,
+    key: &SyncKey,
+    opaque: bool,
+) -> Option<CloudItem> {
+    if item.representations.is_empty() || !carries_representations(&item.content_type) {
+        return None;
+    }
+    let parent = ParentVersion {
+        item_id: &item.item_id,
+        created_at: item.created_at,
+        origin_device_id: origin,
+    };
+    let sealed = companion_id(key, &item.item_id, opaque).zip(
+        seal_representations(
+            parent,
+            &content_hash(&item.content),
+            &item.representations,
+            key,
+        )
+        .ok(),
+    );
+    let Some((id, (nonce, ciphertext))) = sealed else {
+        tracing::warn!(
+            item_id = %item.item_id,
+            "withholding an item's other forms that cannot travel with it"
+        );
+        return None;
+    };
+    Some(CloudItem::from_sealed_b64(
+        id,
+        ciphertext,
+        nonce,
+        REPRESENTATIONS_CONTENT_TYPE,
+        item.created_at,
+        origin,
+    ))
 }
 
 /// The cap this item exceeded, or `None` if it fits.
@@ -176,13 +284,84 @@ fn upload_limit(content_type: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::super::fakes::{driver, item, key, tombstone, FakeAuth, FakeRest, FakeSource};
-    use super::super::source::CloudSource;
+    use super::super::source::{CloudSource, LocalRepresentation};
     use super::*;
-    use crate::crypto::{decrypt_row, open_item};
+    use crate::crypto::{decrypt_row, open_item, open_padded_item};
+
+    fn rich(id: &str, created_at: i64, text: &str) -> LocalItem {
+        let mut clip = item(id, created_at, text);
+        clip.representations = vec![LocalRepresentation {
+            content_type: "text/html".into(),
+            bytes: zeroize::Zeroizing::new(format!("<b>{text}</b>").into_bytes()),
+        }];
+        clip
+    }
+
+    /// A clip's other forms travel in a signed companion row after it. A
+    /// client before companions reads its marker as a format-1 type and fails
+    /// to open it under the format-1 AAD, so it skips the row as undecryptable
+    /// and its history never sees it.
+    #[tokio::test]
+    async fn a_released_client_skips_a_companion_without_touching_history() {
+        let source = FakeSource::with_outgoing(vec![rich("a", 1_000, "Hello")]);
+        let sync = driver(FakeRest::default(), FakeAuth::default());
+
+        assert_eq!(sync.push(&source).await.unwrap().uploaded, 1);
+
+        let rows = sync.rest.rows.lock().unwrap();
+        let clip = row_id::seal_id(&key(), "a").unwrap();
+        let companion_id = row_id::seal_id(&key(), "reps_a").unwrap();
+        assert_eq!(rows.len(), 2);
+        assert!(rows.contains_key(&clip));
+        assert_eq!(row_id::open_id(&key(), &companion_id).unwrap(), "reps_a");
+        let companion = &rows[&companion_id];
+        companion
+            .verify_epoch(&key())
+            .expect("a companion is signed like every row");
+        assert_eq!(companion.content_type, REPRESENTATIONS_CONTENT_TYPE);
+        assert_eq!(
+            (companion.created_at, companion.origin_device_id.as_str()),
+            (1_000, "device-a")
+        );
+        assert_eq!(
+            decrypt_row(
+                &companion.ciphertext,
+                &companion.nonce,
+                &key(),
+                &companion_id
+            ),
+            Err(crate::crypto::CloudCryptoError::AuthFailed)
+        );
+    }
+
+    /// Deleting a clip takes its other forms off the relay too, not only
+    /// after the retention window.
+    #[tokio::test]
+    async fn a_tombstone_also_tombstones_the_clips_other_forms() {
+        let sync = driver(FakeRest::default(), FakeAuth::default());
+        sync.push(&FakeSource::with_outgoing(vec![rich("a", 1_000, "Hello")]))
+            .await
+            .unwrap();
+
+        let stats = sync
+            .push(&FakeSource::with_outgoing(vec![tombstone("a", 3_000)]))
+            .await
+            .unwrap();
+
+        assert_eq!(stats.tombstoned, 1, "a companion is not a clip");
+        let rows = sync.rest.rows.lock().unwrap();
+        let companion = &rows[&row_id::seal_id(&key(), "reps_a").unwrap()];
+        assert!(companion.deleted && companion.ciphertext.is_empty());
+        assert_eq!(
+            (companion.content_type.as_str(), companion.created_at),
+            (REPRESENTATIONS_CONTENT_TYPE, 3_000)
+        );
+        companion.verify(&key()).expect("signed like every row");
+    }
 
     /// The payload of an uploaded row, opened as a receiving device does.
     fn opened(row: &CloudItem) -> Vec<u8> {
-        open_item(&row.ciphertext, &row.nonce, &key(), &row.item_id)
+        open_padded_item(&row.ciphertext, &row.nonce, &key(), &row.item_id)
             .unwrap()
             .1
             .to_vec()
@@ -196,15 +375,42 @@ mod tests {
         let stats = sync.push(&source).await.unwrap();
         assert_eq!(stats.uploaded, 1);
 
-        let rows = sync.rest.rows.lock().unwrap();
-        let row = &rows["a"];
+        let row = sync.rest.row("a");
         assert!(!row.ciphertext.contains("hunter2"));
         assert!(!row.nonce.is_empty());
         assert!(!row.deleted, "`deleted` must always be explicit (T-5)");
 
         // And it is the *cloud* key that opens it, bound to this item id.
-        assert_eq!(opened(row), b"hunter2 in the clear");
-        assert!(open_item(&row.ciphertext, &row.nonce, &key(), "b").is_err());
+        assert_eq!(opened(&row), b"hunter2 in the clear");
+        let other = row_id::seal_id(&key(), "b").unwrap();
+        assert!(open_padded_item(&row.ciphertext, &row.nonce, &key(), &other).is_err());
+    }
+
+    #[tokio::test]
+    async fn content_derived_ids_reach_the_backend_only_as_row_ids() {
+        let image = "0b9d2f7e-4c1a-4f0e-9a51-6f2c1d3e4b5a";
+        let mut png = item(image, 1_000, "\u{89}PNG");
+        png.content_type = "image/png".into();
+        let source = FakeSource::with_outgoing(vec![png, tombstone("gone", 2_000)]);
+        let sync = driver(FakeRest::default(), FakeAuth::default());
+        sync.push(&source).await.unwrap();
+
+        let wire = serde_json::to_string(&sync.rest.sorted_rows()).unwrap();
+        assert!(!wire.contains(&image[..8]) && !wire.contains("gone"));
+
+        let receiver = FakeSource::default();
+        driver(
+            FakeRest::seeded(sync.rest.sorted_rows()),
+            FakeAuth::default(),
+        )
+        .pull(&receiver)
+        .await
+        .unwrap();
+        assert_eq!(
+            receiver.get(image).unwrap().content.as_slice(),
+            "\u{89}PNG".as_bytes()
+        );
+        assert!(receiver.get("gone").unwrap().deleted);
     }
 
     #[tokio::test]
@@ -249,8 +455,8 @@ mod tests {
             row.verify(&key()).unwrap();
         }
         let sealed = |id: &str| {
-            let row = rows.iter().find(|row| row.item_id == id).unwrap();
-            open_item(&row.ciphertext, &row.nonce, &key(), id)
+            let row = sync.rest.row(id);
+            open_padded_item(&row.ciphertext, &row.nonce, &key(), &row.item_id)
                 .unwrap()
                 .0
         };
@@ -266,18 +472,22 @@ mod tests {
     #[tokio::test]
     async fn a_client_before_sealed_rows_verifies_a_sealed_row_and_cannot_open_it() {
         // 0.1.4 verifies the signature, then opens the payload under the
-        // format-1 AAD. That fails, so it skips the row as undecryptable and
-        // moves its cursor past it; nothing reaches its store.
+        // format-1 AAD, and 0.1.7 under the unpadded one. Both fail, so they
+        // skip the row as undecryptable and move their cursor past it.
         let source = FakeSource::with_outgoing(vec![item("a", 1_000, "new client")]);
         let sync = driver(FakeRest::default(), FakeAuth::default());
         sync.push(&source).await.unwrap();
 
-        let row = &sync.rest.rows.lock().unwrap()["a"];
+        let row = sync.rest.row("a");
         row.verify_epoch(&key())
             .expect("the signature is unchanged");
         assert_eq!(
-            decrypt_row(&row.ciphertext, &row.nonce, &key(), "a"),
+            decrypt_row(&row.ciphertext, &row.nonce, &key(), &row.item_id),
             Err(crate::crypto::CloudCryptoError::AuthFailed)
+        );
+        assert_eq!(
+            open_item(&row.ciphertext, &row.nonce, &key(), &row.item_id).unwrap_err(),
+            crate::crypto::CloudCryptoError::AuthFailed
         );
     }
 
@@ -306,22 +516,17 @@ mod tests {
         let sync = driver(FakeRest::default(), FakeAuth::default());
         sync.push(&source).await.unwrap();
 
-        let rows = sync.rest.rows.lock().unwrap();
-        let row = &rows["a"];
+        let row = sync.rest.row("a");
 
         // The nonce column holds exactly 24 bytes; the ciphertext column holds
-        // the framed header and plaintext plus a 16-byte tag. Neither length is
-        // a coincidence, so a transposition fails here even for a 24-byte
-        // plaintext.
+        // the framed plaintext padded to its 256-byte bucket plus a 16-byte
+        // tag. Neither length is a coincidence, so a transposition fails here
+        // even for a 24-byte plaintext.
         use base64::engine::general_purpose::STANDARD as B64;
         use base64::Engine as _;
         assert_eq!(B64.decode(&row.nonce).unwrap().len(), 24);
-        let header = br#"{"content_type":"text"}"#.len();
-        assert_eq!(
-            B64.decode(&row.ciphertext).unwrap().len(),
-            4 + header + "round trip".len() + 16
-        );
-        assert_eq!(opened(row), b"round trip");
+        assert_eq!(B64.decode(&row.ciphertext).unwrap().len(), 256 + 16);
+        assert_eq!(opened(&row), b"round trip");
     }
 
     #[tokio::test]
@@ -350,8 +555,7 @@ mod tests {
         let sync = driver(FakeRest::default(), FakeAuth::default());
         sync.push(&source).await.unwrap();
 
-        let rows = sync.rest.rows.lock().unwrap();
-        let row = &rows["a"];
+        let row = sync.rest.row("a");
         assert!(row.deleted);
         assert_eq!(
             row.created_at, stamped,
@@ -400,8 +604,10 @@ mod tests {
         let stats = sync.push(&source).await.unwrap();
 
         assert_eq!(stats.uploaded, 1);
-        let row = &sync.rest.rows.lock().unwrap()["credential-shaped"];
-        assert_eq!(opened(row), b"AKIAIOSFODNN7EXAMPLE");
+        assert_eq!(
+            opened(&sync.rest.row("credential-shaped")),
+            b"AKIAIOSFODNN7EXAMPLE"
+        );
     }
 
     #[tokio::test]
@@ -418,8 +624,7 @@ mod tests {
         assert_eq!(stats.uploaded, 1);
         assert_eq!(stats.tombstoned, 1);
 
-        let rows = sync.rest.rows.lock().unwrap();
-        let row = &rows["a"];
+        let row = sync.rest.row("a");
         assert!(row.deleted, "the tombstone did not propagate");
         assert!(row.ciphertext.is_empty(), "a tombstone carried ciphertext");
     }
@@ -466,16 +671,17 @@ mod tests {
             let stats = sync.push(&source).await.unwrap();
 
             assert_eq!((stats.uploaded, stats.skipped_too_large), (2, 1), "{name}");
+            let id = |local: &str| row_id::seal_id(&key(), local).unwrap();
             let rows = sync.rest.rows.lock().unwrap();
-            let row = rows.get("at-limit").expect("exact cap uploaded");
+            let row = rows.get(&id("at-limit")).expect("exact cap uploaded");
             row.verify(&key())
                 .expect("exact-cap row has a valid signature");
             assert!(
-                rows.contains_key("valid"),
+                rows.contains_key(&id("valid")),
                 "{name} blocked the following item"
             );
             assert!(
-                !rows.contains_key("over-limit"),
+                !rows.contains_key(&id("over-limit")),
                 "{name} over-cap row reached backend"
             );
             drop(rows);
@@ -537,7 +743,7 @@ mod tests {
             stats.uploaded, 1,
             "a local item was stranded below the cursor"
         );
-        assert!(sync.rest.rows.lock().unwrap().contains_key("a"));
+        assert!(!sync.rest.row("a").deleted);
 
         // Once the round is over and the owner advances the floor past it, the
         // same item stops being re-offered.

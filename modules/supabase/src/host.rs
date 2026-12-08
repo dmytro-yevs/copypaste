@@ -5,10 +5,10 @@ use copypaste_sync::{
     host::SyncHostRequest,
     scan::Scan,
     space::{
-        SpaceEnvelope, SpaceKey, SpaceKeyReply, SpaceNotice, SpaceNoticeReply, SpaceRecovery,
-        SpaceRecoveryReply,
+        SpaceAnnouncement, SpaceEnvelope, SpaceKey, SpaceKeyReply, SpaceNotice, SpaceNoticeReply,
+        SpaceRecovery, SpaceRecoveryReply, SpaceVerdict,
     },
-    Applied, CloudSource, LocalItem, PullCursor, SyncError,
+    Applied, CloudSource, LocalItem, PullCursor, SyncError, VersionRepresentations,
 };
 use std::collections::BTreeMap;
 use zeroize::Zeroizing;
@@ -101,6 +101,14 @@ impl CloudSource for HostStore {
         self.0
             .request(&SyncHostRequest::GroupSnapshot)
             .map_err(source_error)
+    }
+    fn group_endorsed(&self) -> Result<Option<String>, SyncError> {
+        // An older application refuses the request: publish the plain row.
+        Ok(self
+            .0
+            .request::<_, Option<String>>(&SyncHostRequest::GroupEndorsed)
+            .ok()
+            .flatten())
     }
     fn apply_group(&self, device_id: &str, snapshot: &str) -> Result<(), SyncError> {
         self.0
@@ -211,6 +219,32 @@ impl CloudSource for HostStore {
             .request(&SyncHostRequest::SpaceDeparted)
             .map_err(source_error)
     }
+    fn announce_space(&self, account: &str) -> Result<Option<SpaceAnnouncement>, SyncError> {
+        // An older application refuses the request: nothing is announced.
+        Ok(self
+            .0
+            .request::<_, Option<SpaceAnnouncement>>(&SyncHostRequest::SpaceAnnounce {
+                account: account.into(),
+            })
+            .ok()
+            .flatten())
+    }
+    fn verify_space(
+        &self,
+        account: &str,
+        announcements: &[SpaceAnnouncement],
+    ) -> Result<Option<SpaceVerdict>, SyncError> {
+        // An older application refuses the request: later epochs then stop
+        // uploads as they did before.
+        Ok(self
+            .0
+            .request::<_, Option<SpaceVerdict>>(&SyncHostRequest::SpaceVerify {
+                account: account.into(),
+                announcements: announcements.to_vec(),
+            })
+            .ok()
+            .flatten())
+    }
     fn device_id(&self) -> String {
         self.0
             .request(&SyncHostRequest::DeviceId)
@@ -283,11 +317,27 @@ impl CloudSource for HostStore {
         self.state(CloudStateKey::UploadFloorItemId.as_str())
             .map_err(source_error)
     }
+    fn lower_upload_floor(&self, floor_ms: i64) -> Result<(), SyncError> {
+        let floor_ms = floor_ms.max(0);
+        if self.upload_floor()? <= floor_ms {
+            return Ok(());
+        }
+        self.set_state_all(&[
+            (CloudStateKey::UploadFloorMs.as_str(), &floor_ms.to_string()),
+            (CloudStateKey::UploadFloorItemId.as_str(), ""),
+        ])
+        .map_err(source_error)
+    }
     fn requeue_local_winner(&self, incoming: &LocalItem) -> Result<bool, SyncError> {
         self.0
             .request(&SyncHostRequest::Requeue {
                 incoming: incoming.clone(),
             })
+            .map_err(source_error)
+    }
+    fn attach_representations(&self, set: VersionRepresentations) -> Result<bool, SyncError> {
+        self.0
+            .request(&SyncHostRequest::AttachRepresentations { set })
             .map_err(source_error)
     }
     fn set_pull_cursor(&self, cursor: &PullCursor) -> Result<(), SyncError> {

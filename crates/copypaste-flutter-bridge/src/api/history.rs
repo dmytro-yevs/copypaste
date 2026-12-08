@@ -278,6 +278,8 @@ pub struct SpoilerState {
     /// Revealing or using a secret clip that is not revealed asks the device
     /// owner first.
     pub locked: bool,
+    /// Opening the app or Quick Paste asks the device owner first.
+    pub app_locked: bool,
 }
 
 fn spoiler_state(response: copypaste_ipc::Response) -> Result<SpoilerState, RuntimeError> {
@@ -286,13 +288,36 @@ fn spoiler_state(response: copypaste_ipc::Response) -> Result<SpoilerState, Runt
             revision,
             revealed_ids,
             locked,
+            app_locked,
         }) => Ok(SpoilerState {
             revision,
             revealed_ids,
             locked,
+            app_locked,
         }),
         _ => Err(RuntimeError::internal()),
     }
+}
+
+/// What the app reports about its lock.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AppLockAction {
+    /// The device owner just verified.
+    Unlock,
+    /// The app is in use.
+    Activity,
+    /// Lock now.
+    Lock,
+}
+
+/// Reports the app lock and answers the state every surface reads.
+pub async fn app_lock(action: AppLockAction) -> Result<SpoilerState, RuntimeError> {
+    let action = match action {
+        AppLockAction::Unlock => copypaste_ipc::AppLockAction::Unlock,
+        AppLockAction::Activity => copypaste_ipc::AppLockAction::Activity,
+        AppLockAction::Lock => copypaste_ipc::AppLockAction::Lock,
+    };
+    spoiler_state(crate::client::request(Method::AppLock { action }).await?)
 }
 
 /// Records that the device owner just verified.

@@ -6,6 +6,18 @@ use zeroize::Zeroizing;
 pub const RECOVERY_RECIPIENT: &str = "recovery";
 /// Room for a removal notice: a whole signed roster, as in roster rows.
 pub const MAX_ENVELOPE_CIPHERTEXT: usize = 1_048_600;
+/// Longest signed announcement a provider stores or passes on.
+pub const MAX_ANNOUNCEMENT_BYTES: usize = 4096;
+/// Most announcements one check reads and hands to the application.
+pub const ANNOUNCEMENT_PAGE_SIZE: usize = 64;
+
+fn valid_id(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 128
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
 
 /// One epoch key sealed for one recipient. Member envelopes are sealed by the
 /// application; the recovery envelope by the provider with its passphrase key.
@@ -21,15 +33,8 @@ pub struct SpaceEnvelope {
 
 impl SpaceEnvelope {
     pub fn is_valid(&self) -> bool {
-        fn id(value: &str) -> bool {
-            !value.is_empty()
-                && value.len() <= 128
-                && value
-                    .bytes()
-                    .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
-        }
-        id(&self.sender)
-            && id(&self.recipient)
+        valid_id(&self.sender)
+            && valid_id(&self.recipient)
             && self.epoch < 1 << 53
             && (32..=48).contains(&self.nonce.len())
             && self
@@ -39,6 +44,40 @@ impl SpaceEnvelope {
             && !self.ciphertext.is_empty()
             && self.ciphertext.len() <= MAX_ENVELOPE_CIPHERTEXT
     }
+}
+
+/// A member's signed statement of the space key epoch it holds. Providers
+/// store and return it; only the application signs and checks `statement`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpaceAnnouncement {
+    pub epoch: u64,
+    pub signer: String,
+    pub statement: String,
+}
+
+impl SpaceAnnouncement {
+    pub fn is_valid(&self) -> bool {
+        valid_id(&self.signer)
+            && self.epoch < 1 << 53
+            && !self.statement.is_empty()
+            && self.statement.len() <= MAX_ANNOUNCEMENT_BYTES
+    }
+}
+
+/// Wire reply of [`crate::host::SyncHostRequest::SpaceVerify`]. Unknown fields
+/// are ignored, so a later application can add some.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SpaceVerdict {
+    /// Every other member signed that its key is sealed to this device, so
+    /// an epoch none of them signed does not stop uploads.
+    pub required: bool,
+    /// The highest epoch another active member signed.
+    pub verified: Option<u64>,
+    /// This device's own announcement is missing or out of date: the
+    /// provider replaces it.
+    #[serde(default)]
+    pub announce: bool,
 }
 
 /// The key a provider writes and reads cloud data with.
@@ -103,4 +142,16 @@ pub trait SpaceHost: Send + Sync {
     fn departed(&self) -> Result<(), String>;
     fn notice(&self) -> Result<Option<SpaceNotice>, String>;
     fn noticed(&self) -> Result<(), String>;
+    /// This device's signed announcement of the key it holds, for `account`.
+    fn announce(&self, _account: &str) -> Result<Option<SpaceAnnouncement>, String> {
+        Ok(None)
+    }
+    /// What the application makes of announcements of its epoch and later.
+    fn verify(
+        &self,
+        _account: &str,
+        _announcements: &[SpaceAnnouncement],
+    ) -> Result<SpaceVerdict, String> {
+        Ok(SpaceVerdict::default())
+    }
 }

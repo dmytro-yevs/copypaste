@@ -50,11 +50,13 @@ class AndroidQuickAccessState {
     required this.keyboardEnabled,
     required this.keyboardSelected,
     required this.backgroundCapture,
+    this.accessibilityCapture = false,
     required this.tileRequestSupported,
     required this.widgetPinSupported,
     required this.widgetCount,
     this.shortcutPinSupported = false,
     required this.panelOptions,
+    this.shareTargetEnabled = true,
   });
 
   /// The clips keyboard is turned on in the system keyboard settings.
@@ -66,6 +68,9 @@ class AndroidQuickAccessState {
   /// Shizuku- or ADB-granted background capture is running.
   final bool backgroundCapture;
 
+  /// Background capture uses CopyPaste Access instead of Shizuku or ADB.
+  final bool accessibilityCapture;
+
   /// Android 13+ can prompt to place a Quick Settings tile.
   final bool tileRequestSupported;
   final bool widgetPinSupported;
@@ -74,6 +79,9 @@ class AndroidQuickAccessState {
   /// The launcher accepts pinned shortcut requests.
   final bool shortcutPinSupported;
   final Map<AndroidPanelOption, bool> panelOptions;
+
+  /// The share sheet offers "Add to Paste Queue".
+  final bool shareTargetEnabled;
 
   bool option(AndroidPanelOption option) =>
       panelOptions[option] ?? option.defaultValue;
@@ -100,6 +108,8 @@ abstract interface class AndroidQuickAccessGateway {
     AndroidPanelOption option,
     bool enabled,
   );
+
+  Future<AndroidQuickAccessState> setShareTarget(bool enabled);
 }
 
 class MethodChannelAndroidQuickAccessGateway
@@ -147,6 +157,10 @@ class MethodChannelAndroidQuickAccessGateway
     bool enabled,
   ) => _state('setPanelOption', {'option': option.wire, 'enabled': enabled});
 
+  @override
+  Future<AndroidQuickAccessState> setShareTarget(bool enabled) =>
+      _state('setShareTarget', {'enabled': enabled});
+
   Future<AndroidQuickAccessState> _state(
     String method, [
     Map<String, Object?>? arguments,
@@ -167,6 +181,7 @@ class MethodChannelAndroidQuickAccessGateway
       keyboardEnabled: raw['keyboardEnabled'] as bool? ?? false,
       keyboardSelected: raw['keyboardSelected'] as bool? ?? false,
       backgroundCapture: raw['backgroundCapture'] as bool? ?? false,
+      accessibilityCapture: raw['accessibilityCapture'] as bool? ?? false,
       tileRequestSupported: raw['tileRequestSupported'] as bool? ?? false,
       widgetPinSupported: raw['widgetPinSupported'] as bool? ?? false,
       widgetCount: (raw['widgetCount'] as num?)?.toInt() ?? 0,
@@ -175,6 +190,7 @@ class MethodChannelAndroidQuickAccessGateway
         for (final option in AndroidPanelOption.values)
           option: options[option.wire] as bool? ?? option.defaultValue,
       }),
+      shareTargetEnabled: raw['shareTargetEnabled'] as bool? ?? true,
     );
   }
 }

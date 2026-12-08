@@ -85,6 +85,7 @@ class AppUpdateChannel(
                 }
             }
             "openReleasePage" -> openReleasePage(call, result)
+            "openProjectPage" -> openReleasePage(call, result, projectPages = true)
             else -> result.notImplemented()
         }
     }
@@ -198,11 +199,22 @@ class AppUpdateChannel(
         return null
     }
 
-    private fun openReleasePage(call: MethodCall, result: MethodChannel.Result) {
+    /** [projectPages] also allows the repository's README and new-issue form. */
+    private fun openReleasePage(
+        call: MethodCall,
+        result: MethodChannel.Result,
+        projectPages: Boolean = false,
+    ) {
         val uri = Uri.parse(call.argument<String>("url") ?: "")
+        val repository = "/dmytro-yevs/copypaste"
+        val path = uri.path.orEmpty()
+        val trusted = path.startsWith("$repository/releases/") || path == installGuidePath ||
+            (projectPages && (path == repository || path == "$repository/issues/new"))
         if (uri.scheme != "https" ||
             uri.host != "github.com" ||
-            !uri.path.orEmpty().startsWith("/dmytro-yevs/copypaste/releases/")
+            uri.port != -1 ||
+            uri.userInfo != null ||
+            !trusted
         ) {
             result.error("invalid_arguments", null, null)
             return
@@ -252,5 +264,6 @@ class AppUpdateChannel(
         private const val channelName = "com.copypaste.app/app_update"
         private const val updateDirectory = "copypaste-updates"
         private val sha256Pattern = Regex("^[a-f0-9]{64}$")
+        private const val installGuidePath = "/dmytro-yevs/copypaste/blob/main/packaging/android/INSTALL.md"
     }
 }

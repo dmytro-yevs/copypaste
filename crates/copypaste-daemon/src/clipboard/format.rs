@@ -34,10 +34,9 @@ pub fn supports(content_type: &str) -> bool {
         content_type::TEXT
             | content_type::RICH_TEXT
             | content_type::HTML
-            | content_type::IMAGE_PNG
-            | content_type::IMAGE_TIFF
+            | content_type::URI_LIST
             | content_type::FILE
-    )
+    ) || copypaste_core::representations::IMAGE_TYPES.contains(&content_type)
 }
 
 #[cfg(test)]

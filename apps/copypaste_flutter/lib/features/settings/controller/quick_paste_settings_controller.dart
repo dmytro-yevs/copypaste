@@ -48,6 +48,7 @@ class QuickPasteSettingsController extends ChangeNotifier
   bool get autoPaste => _preferences.autoPaste;
   bool get maskPasswordFields => _preferences.maskPasswordFields;
   bool get queueTab => _preferences.queueTab;
+  QuickPastePlacement get placement => _preferences.placement;
   DesktopShortcut get shortcut => _preferences.shortcut;
   bool get shortcutEnabled => _preferences.shortcutEnabled;
 
@@ -57,6 +58,9 @@ class QuickPasteSettingsController extends ChangeNotifier
       _supported ? _registeredShortcut : null;
   bool get accessibilityGranted => _accessibilityGranted;
   LinuxIntegrationStatus? get linuxIntegration => _linuxIntegration;
+
+  /// Whether this controller reads the Linux desktop integration status.
+  bool get tracksLinuxIntegration => _linuxIntegrationPort != null;
   String? get registeredShortcutDescription => switch (_registrar) {
     LinuxPortalDesktopShortcutRegistrar registrar =>
       registrar.registeredTriggerDescription(DesktopShortcutId.quickPaste),
@@ -177,6 +181,26 @@ class QuickPasteSettingsController extends ChangeNotifier
     _errorMessage = null;
     notifyListeners();
     final next = _preferences.copyWith(queueTab: value);
+    try {
+      await _store.write(next);
+      _preferences = next;
+      return true;
+    } catch (_) {
+      _errorMessage = AppStrings.current.settingsRuntimeChangeFailed;
+      return false;
+    } finally {
+      _busy = false;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// Applies from the next opening.
+  Future<bool> setPlacement(QuickPastePlacement value) async {
+    if (_disposed || _busy || value == _preferences.placement) return false;
+    _busy = true;
+    _errorMessage = null;
+    notifyListeners();
+    final next = _preferences.copyWith(placement: value);
     try {
       await _store.write(next);
       _preferences = next;
@@ -388,7 +412,7 @@ class QuickPasteSettingsController extends ChangeNotifier
   Future<void> _openWindow() async {
     if (_disposed) return;
     try {
-      await _windowHost.open();
+      await _windowHost.open(placement: _preferences.placement);
       if (_disposed) return;
       _errorMessage = null;
     } catch (_) {

@@ -23,6 +23,7 @@ mod staging_cleanup;
 mod sync;
 #[cfg(feature = "test-support")]
 pub mod test_support;
+mod verified_code;
 pub use copypaste_module_sdk::{
     ModuleCommand, ModuleField, ModuleFieldValue, ModuleOutput, ModuleTarget,
 };

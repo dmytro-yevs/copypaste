@@ -122,12 +122,18 @@ mixin _ForegroundPasteChannel implements ForegroundPasteHost {
   }
 }
 
+/// Where Quick Paste opens. Without a text caret to find, [caret] opens at
+/// the pointer.
+enum QuickPastePlacement { caret, pointer, center }
+
 abstract interface class QuickPasteWindowHost {
   Future<bool> isSupported();
 
   Future<void> prepare();
 
-  Future<void> open();
+  Future<void> open({
+    QuickPastePlacement placement = QuickPastePlacement.caret,
+  });
 
   Future<bool> accessibilityGranted();
 
@@ -182,8 +188,12 @@ class MethodChannelQuickPasteWindowHost
   }
 
   @override
-  Future<void> open() async {
-    final result = await _channel.invokeMethod<bool>('open');
+  Future<void> open({
+    QuickPastePlacement placement = QuickPastePlacement.caret,
+  }) async {
+    final result = await _channel.invokeMethod<bool>('open', {
+      'placement': placement.name,
+    });
     if (result != true) {
       throw PlatformException(code: 'window_unavailable');
     }
@@ -196,6 +206,16 @@ class MethodChannelQuickPasteWindowHost
   @override
   Future<bool> requestAccessibility() async =>
       await _channel.invokeMethod<bool>('requestAccessibility') ?? false;
+
+  /// Returns focus to the application in front before the main window, once
+  /// that window has hidden. A failure leaves the paste to report no target.
+  Future<void> activatePreviousApp() async {
+    try {
+      await _channel.invokeMethod<bool>('activatePreviousApp');
+    } on Exception {
+      // Best effort: the paste that follows reports when no app has focus.
+    }
+  }
 
   @override
   void setOpenSettingsHandler(VoidCallback? handler) {

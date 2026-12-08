@@ -36,12 +36,12 @@ port = 54323
 api_url = "http://127.0.0.1"
 
 # Captures outbound mail (sign-up confirmations) instead of sending it.
-[inbucket]
+[local_smtp]
 enabled = true
 port = 54324
 
 [storage]
-enabled = false
+enabled = true
 
 [analytics]
 enabled = false
@@ -65,6 +65,12 @@ double_confirm_changes = true
 # Local only. The hosted project should require confirmation; without it an
 # unverified address can hold an account.
 enable_confirmations = false
+
+# The app has no web page to land on, so the reset mail carries the code the
+# user types into "Reset password". A hosted project needs the same template.
+[auth.email.template.recovery]
+subject = "Your CopyPaste password reset code"
+content_path = "./supabase/templates/recovery.html"
 
 [auth.sms]
 enable_signup = false

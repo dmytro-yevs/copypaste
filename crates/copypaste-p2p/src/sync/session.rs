@@ -56,7 +56,7 @@ pub async fn run_initiator<C: SyncChannel, S: SyncSource>(
 
     let requested = receive_request(chan).await?;
     let (workspace, advertised, requested) = prepare_requested(workspace, requested).await?;
-    serve_items(chan, source, &advertised, requested, &mut stats).await?;
+    serve_items(chan, source, &advertised, requested, peer.5, &mut stats).await?;
     let since_ms = finish_watermark(workspace, cursor.since_ms, wanted, applied.attempted).await?;
 
     Ok(SyncOutcome {
@@ -65,6 +65,7 @@ pub async fn run_initiator<C: SyncChannel, S: SyncSource>(
         peer_device_name: peer.1,
         peer_profile: peer.2,
         peer_listen_addr: peer.3,
+        peer_relay: peer.6,
         cursor: SyncCursor {
             since_ms,
             relay_floor_ms: None,
@@ -121,7 +122,7 @@ pub async fn run_responder_from_first<C: SyncChannel, S: SyncSource>(
 
     let requested = receive_request(chan).await?;
     let (workspace, advertised, requested) = prepare_requested(workspace, requested).await?;
-    serve_items(chan, source, &advertised, requested, &mut stats).await?;
+    serve_items(chan, source, &advertised, requested, peer.5, &mut stats).await?;
 
     let (workspace, wanted, mut stats) = prepare_plan(workspace, stats).await?;
     chan.send(SyncMessage::Request {
@@ -137,6 +138,7 @@ pub async fn run_responder_from_first<C: SyncChannel, S: SyncSource>(
         peer_device_name: peer.1,
         peer_profile: peer.2,
         peer_listen_addr: peer.3,
+        peer_relay: peer.6,
         cursor: SyncCursor {
             since_ms,
             relay_floor_ms: None,
@@ -212,11 +214,13 @@ fn local_hello<S: SyncSource>(source: &S, listen_addr: Option<&str>, since_ms: i
         profile: Some(source.device_profile()),
         listen_addr: listen_addr.map(str::to_owned),
         since_ms,
+        relay: source.relay_offer(),
     }
 }
 
-/// The last field is the negotiated protocol version: the newest one both
+/// The sixth field is the negotiated protocol version: the newest one both
 /// halves speak, and what anything after the hello exchange may branch on.
+/// The last is the relay the peer offers.
 type PeerHello = (
     String,
     String,
@@ -224,6 +228,7 @@ type PeerHello = (
     Option<std::net::SocketAddr>,
     i64,
     u32,
+    Option<crate::relay::RelayConfig>,
 );
 
 /// Reads the peer's hello and fails closed on anything unexpected. The version
@@ -249,6 +254,7 @@ fn parse_hello<S: SyncSource>(msg: SyncMessage, source: &S) -> Result<PeerHello,
             profile,
             listen_addr,
             since_ms,
+            relay,
         } => {
             let version = VersionRange::SUPPORTED.negotiate(VersionRange::from_wire(
                 protocol_version,
@@ -268,6 +274,8 @@ fn parse_hello<S: SyncSource>(msg: SyncMessage, source: &S) -> Result<PeerHello,
                     .filter(crate::netif::is_dialable),
                 since_ms,
                 version,
+                // An address this device would refuse to use is not offered.
+                relay.and_then(|relay| crate::relay::RelayConfig::parse(&relay).ok()),
             ))
         }
         other => Err(SyncError::Unexpected {
@@ -364,6 +372,7 @@ mod tests {
         let b = TestSource::new("dev-b", vec![old.clone()]);
 
         a.apply(SyncItem {
+            representations: Vec::new(),
             pinned: true,
             pin_order: Some(1.0),
             pin_updated_at: 6_000,
@@ -403,6 +412,7 @@ mod tests {
     #[tokio::test]
     async fn a_blocked_kind_neither_leaves_nor_enters_and_does_not_stall_the_cursor() {
         let image = |id: &str, at: i64, origin: &str| SyncItem {
+            representations: Vec::new(),
             content_type: "image/png".into(),
             ..item(id, at, id, origin)
         };
@@ -813,6 +823,58 @@ mod tests {
         );
     }
 
+    /// Extra formats reach a peer that reads them; a released v11 build gets
+    /// the clip itself in the envelope it has always read.
+    #[tokio::test]
+    async fn extra_formats_reach_a_current_peer_and_a_v11_peer_still_gets_the_clip() {
+        let mut rich = item("rich", 100, "Hello", "dev-a");
+        rich.representations = vec![copypaste_payload::Representation::new(
+            "text/html",
+            b"<b>Hello</b>".to_vec(),
+        )];
+        let a = TestSource::new("dev-a", vec![rich.clone()]);
+
+        let current = TestSource::new("dev-b", vec![]);
+        session(&a, &current).await;
+        assert_eq!(current.get("rich").unwrap(), rich);
+
+        let mut chan = ScriptChannel::new(vec![
+            SyncMessage::Hello {
+                protocol_version: 11,
+                max_protocol_version: None,
+                device_id: "dev-v11".into(),
+                device_name: "Released".into(),
+                profile: None,
+                listen_addr: None,
+                since_ms: 0,
+                relay: None,
+            },
+            SyncMessage::Summary {
+                items: vec![],
+                more: false,
+            },
+            SyncMessage::Request {
+                item_ids: vec!["rich".into()],
+            },
+            SyncMessage::Done,
+        ]);
+        run_responder(&mut chan, &a, None, SyncCursor::default())
+            .await
+            .unwrap();
+        let sent = chan
+            .sent
+            .iter()
+            .find_map(|message| match message {
+                SyncMessage::Items { items } => Some(items.clone()),
+                _ => None,
+            })
+            .expect("the clip was served");
+        assert_eq!(sent[0].content, "Hello");
+        assert!(sent[0].representations.is_empty());
+        let encoded = SyncMessage::Items { items: sent }.encode().unwrap();
+        assert!(!encoded.windows(8).any(|window| window == b"\"extras\""));
+    }
+
     #[tokio::test]
     async fn an_item_that_does_not_match_its_summary_is_dropped() {
         // The merge decision was made against the summary; the payload has to be
@@ -831,6 +893,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Summary {
                 items: vec![promised],
@@ -869,6 +932,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Summary {
                 items: vec![promised],
@@ -907,6 +971,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Summary {
                 items: vec![grave.summary()],
@@ -936,6 +1001,7 @@ mod tests {
                 profile: None,
                 listen_addr: None,
                 since_ms: 0,
+                relay: None,
             },
             SyncMessage::Summary {
                 items: vec![],
@@ -963,6 +1029,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         }];
         script.extend(
             (0..=MAX_SUMMARY_PAGES_PER_SESSION).map(|_| SyncMessage::Summary {
@@ -989,6 +1056,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         };
 
         let mut chan = ScriptChannel::new(vec![stale.clone()]);
@@ -1018,6 +1086,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         };
         assert_eq!(parse_hello(newer, &a).unwrap().5, PROTOCOL_VERSION);
     }
@@ -1033,6 +1102,7 @@ mod tests {
             profile: None,
             listen_addr: None,
             since_ms: 0,
+            relay: None,
         }]);
         assert_eq!(
             run_initiator(&mut chan, &a, None, SyncCursor::default()).await,
@@ -1101,6 +1171,7 @@ mod tests {
         let items: Vec<_> = ["binary-a", "binary-b", "binary-c"]
             .into_iter()
             .map(|id| SyncItem {
+                representations: Vec::new(),
                 item_id: id.into(),
                 content: String::new(),
                 binary_content: bytes.clone(),

@@ -63,6 +63,7 @@ class RuleEditorController extends ChangeNotifier {
   bool _testing = false;
   int _test = 0;
   RuleTrace? _trace;
+  String? _tested;
   String? _transformed;
   String? _testError;
 
@@ -90,6 +91,9 @@ class RuleEditorController extends ChangeNotifier {
   bool get fullSet => _fullSet;
   bool get testing => _testing;
   RuleTrace? get trace => _trace;
+
+  /// The sample [trace] was made from; editing the sample keeps it.
+  String? get testedSample => _tested;
   String? get transformedOutput => _transformed;
   String? get testError => _testError;
 
@@ -304,6 +308,7 @@ class RuleEditorController extends ChangeNotifier {
   Future<void> runTest() async {
     if (!canTest) return;
     final generation = ++_test;
+    final sample = _sample;
     _testing = true;
     _testError = null;
     notifyListeners();
@@ -311,7 +316,7 @@ class RuleEditorController extends ChangeNotifier {
       final trace = await _repository.test(
         definitionJson: _readOnly ? null : _definition.toJson(),
         ruleId: _rule?.id,
-        sampleText: _sample,
+        sampleText: sample,
         fullSet: _fullSet,
       );
       final transforms = [
@@ -319,13 +324,15 @@ class RuleEditorController extends ChangeNotifier {
       ];
       final output = trace.secret || trace.skipped
           ? null
-          : await _repository.transformOutput(_sample, transforms);
+          : await _repository.transformOutput(sample, transforms);
       if (_disposed || generation != _test) return;
       _trace = trace;
+      _tested = sample;
       _transformed = output;
     } on Object catch (error) {
       if (_disposed || generation != _test) return;
       _trace = null;
+      _tested = null;
       _transformed = null;
       _testError =
           ErrorText.reason(error) ?? AppStrings.current.rulesTestFailed;

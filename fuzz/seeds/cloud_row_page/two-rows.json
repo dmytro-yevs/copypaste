@@ -1,0 +1,1 @@
+[{"item_id": "item-1", "ciphertext": "QUJD", "nonce": "bm9uY2U=", "content_type": "text", "created_at": 1000, "deleted": false, "origin_device_id": "device-b", "signature": "E1+c2ln"}, {"item_id": "item-2", "ciphertext": "", "nonce": "bm9uY2U=", "content_type": "text", "created_at": 1000, "deleted": true, "origin_device_id": "device-b", "signature": "c2ln"}]

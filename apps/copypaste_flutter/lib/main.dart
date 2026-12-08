@@ -4,8 +4,11 @@ import 'dart:io';
 import 'app/localization/app_language.dart';
 import 'l10n/l10n.dart';
 
+import 'platform/accessibility_display.dart';
 import 'platform/lifecycle/application_restarter.dart';
 
+import 'features/app_lock/controller/app_lock_controller.dart';
+import 'features/app_lock/repository/app_lock_repository.dart';
 import 'features/modules/controller/module_prompt_controller.dart';
 import 'features/modules/repository/runtime_module_prompts_repository.dart';
 import 'features/modules/repository/system_module_prompt_notifier.dart';
@@ -20,6 +23,7 @@ import 'features/modules/repository/file_selector_module_input_picker.dart';
 import 'features/modules/repository/github_module_marketplace_repository.dart';
 import 'platform/modules/module_marketplace_platform.dart';
 import 'platform/modules/android_module_access.dart';
+import 'platform/android/local_network_permission.dart';
 
 import 'features/transfers/file_operations_controller.dart';
 import 'features/transfers/runtime_file_operations_repository.dart';
@@ -44,6 +48,7 @@ import 'features/content_rules/controller/content_rules_controller.dart';
 import 'features/content_rules/repository/runtime_content_rule_repository.dart';
 import 'features/diagnostics/controller/diagnostics_controller.dart';
 import 'features/diagnostics/repository/diagnostics_repository.dart';
+import 'features/devices/admission_acknowledgements.dart';
 import 'features/devices/devices.dart';
 import 'features/notifications/notifications_controller.dart';
 import 'platform/notifications/pairing_notification_port.dart';
@@ -80,6 +85,7 @@ import 'features/transforms/repository/transform_recents_store.dart';
 import 'features/transforms/repository/transform_repository.dart';
 import 'features/tray/controller/tray_menu_controller.dart';
 import 'platform/security/device_authenticator.dart';
+import 'platform/security/screenshot_protection.dart';
 import 'features/settings/controller/quick_paste_settings_controller.dart';
 import 'features/settings/controller/settings_navigation_state.dart';
 import 'features/settings/controller/settings_controller.dart';
@@ -134,6 +140,7 @@ Future<void> main([List<String> arguments = const []]) async {
     themeMode: devicePreferences.themeMode,
     accent: devicePreferences.accent,
     systemAccent: MethodChannelSystemAccentHost(),
+    accessibilityDisplay: MethodChannelAccessibilityDisplayHost(),
   );
   await appearance.start();
   final windowMaterial = _startWindowMaterial(
@@ -222,7 +229,10 @@ Future<void> quickPasteMain() async {
           repository: RuntimePasteQueueRepository(),
           pasteHost: host,
           requestAccessibility: host.requestAccessibility,
-          hideWindow: hideWindow,
+          hideWindow: () async {
+            await hideWindow();
+            return true;
+          },
         );
         unawaited(
           SharedPreferencesPasteQueueShortcutsStore().read().then(
@@ -242,11 +252,18 @@ Future<void> quickPasteMain() async {
     themeMode: themeMode,
     accent: DevicePreferences.accentPreference(),
     systemAccent: MethodChannelSystemAccentHost(),
+    accessibilityDisplay: MethodChannelAccessibilityDisplayHost(),
   );
   await Future.wait([appearance.start(), confirmSingleDelete.load()]);
+  final controller = createController();
   runApp(
     QuickPasteApp(
-      controller: createController(),
+      controller: controller,
+      appLock: AppLockController(
+        repository: const RuntimeAppLockRepository(),
+        authenticator: MethodChannelDeviceAuthenticator(),
+        visible: QuickPastePresentation(controller),
+      ),
       language: language,
       appearance: appearance,
       windowMaterial: _startWindowMaterial(
@@ -351,6 +368,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
   AppFeatures? _features;
   SettingsController? _settingsController;
   StorageMaintenanceController? _storage;
+  AppLockController? _appLock;
   ModulesController? _modulesController;
 
   /// What module views in this window use from the app.
@@ -527,6 +545,9 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
         _devicesController = DevicesController(
           gateway: _devicesGateway!,
           captureProtection: MethodChannelPairingCaptureProtection(),
+          admissionAcknowledgements:
+              SharedPreferencesAdmissionAcknowledgementStore(),
+          localNetwork: LocalNetworkPermission.forPlatform(),
         )..setPresentationActive(_visibility.value);
         _onboarding?.attachPairing(
           DevicesOnboardingPairing(_devicesController!),
@@ -572,6 +593,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
           fileDownloader: const FileSelectorHistoryFileDownloader(),
           filePicker: const SystemHistoryFilePicker(),
           confirmSingleDelete: widget.devicePreferences?.confirmSingleDelete,
+          captureProtection: const MethodChannelScreenshotProtection(),
           moduleActions: HistoryModuleActions(
             modules: _modulesController!,
             services: _moduleServices,
@@ -595,6 +617,11 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
         );
         _storage = StorageMaintenanceController(
           repository: RuntimeStorageMaintenanceRepository(),
+        );
+        _appLock = AppLockController(
+          repository: const RuntimeAppLockRepository(),
+          authenticator: MethodChannelDeviceAuthenticator(),
+          visible: _visibility,
         );
         _createQuickPaste();
         _features = _createFeatures();
@@ -687,6 +714,12 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
       return;
     }
     _pendingPairingUri = null;
+    if (uri.startsWith('copypaste://relay/')) {
+      // Shown for confirmation on the Sync page; nothing is saved yet.
+      _settingsController?.relaySetup.openLink(uri);
+      _openSettings(SettingsSectionId.sync);
+      return;
+    }
     _navigation.selectDestination(AppDestination.devices);
     await controller.joinPairingUri(uri);
   }
@@ -760,6 +793,8 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
     settingsController?.dispose();
     _storage?.dispose();
     _storage = null;
+    _appLock?.dispose();
+    _appLock = null;
     _desktopWindow?.setCaptureToggle(null);
     unawaited(
       _desktopWindow?.updateCaptureState(
@@ -888,13 +923,20 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
     final host = _quickPasteHost;
     final registrar = _shortcutRegistrar;
     final desktopWindow = _desktopWindow;
-    // Without hideWindow, deliveries from this window only copy; the global
-    // shortcuts paste into the foreground application.
+    // Deliveries from this window hide it and paste into the application
+    // that was in front before; Android has no such target and only copies.
     final pasteQueue = PasteQueueController(
       repository: RuntimePasteQueueRepository(),
       pasteHost: host ?? const _ClipboardOnlyPasteHost(),
       notifier: desktop ? SystemPasteQueueNotifier() : null,
       requestAccessibility: host?.requestAccessibility,
+      hideWindow: host == null || desktopWindow == null
+          ? null
+          : () async {
+              if (!await desktopWindow.hideToTray()) return false;
+              await host.activatePreviousApp();
+              return true;
+            },
     );
     return AppFeatures(
       pasteQueue: pasteQueue,
@@ -1062,6 +1104,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
       modulePrompts: _modulePrompts,
       appUpdateController: _appUpdateController,
       desktopWindow: _desktopWindow,
+      appLock: _appLock,
       runtimeStarting:
           _runtimeState == _RuntimeState.starting ||
           _runtimeState == _RuntimeState.idle,
@@ -1075,6 +1118,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
           ? _reopenOnboardingSetup
           : null,
       onShowWelcomeTour: _onboarding == null ? null : _replayOnboarding,
+      onOpenQuickPaste: _quickPasteHost?.open,
     );
   }
 }

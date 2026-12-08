@@ -26,6 +26,38 @@ String desktopShortcutLabel(LogicalKeyboardKey key) =>
     ? '⌘${key.keyLabel}'
     : 'Ctrl+${key.keyLabel}';
 
+/// A key's legend as the platform writes it: glyphs on macOS, names
+/// elsewhere. For `KeyboardShortcutDisplayMapper`.
+Widget desktopKeyLegend(BuildContext context, LogicalKeyboardKey key) {
+  final macOS = defaultTargetPlatform == TargetPlatform.macOS;
+  return Text(switch (key) {
+    LogicalKeyboardKey.enter => macOS ? '↵' : 'Enter',
+    LogicalKeyboardKey.shift ||
+    LogicalKeyboardKey.shiftLeft ||
+    LogicalKeyboardKey.shiftRight => macOS ? '⇧' : 'Shift',
+    LogicalKeyboardKey.alt ||
+    LogicalKeyboardKey.altLeft ||
+    LogicalKeyboardKey.altRight => macOS ? '⌥' : 'Alt',
+    LogicalKeyboardKey.control ||
+    LogicalKeyboardKey.controlLeft ||
+    LogicalKeyboardKey.controlRight => macOS ? '⌃' : 'Ctrl',
+    LogicalKeyboardKey.meta ||
+    LogicalKeyboardKey.metaLeft ||
+    LogicalKeyboardKey.metaRight => macOS ? '⌘' : 'Win',
+    LogicalKeyboardKey.backspace => macOS ? '⌫' : 'Backspace',
+    LogicalKeyboardKey.delete => macOS ? '⌦' : 'Delete',
+    LogicalKeyboardKey.tab => macOS ? '⇥' : 'Tab',
+    LogicalKeyboardKey.escape => 'Esc',
+    LogicalKeyboardKey.arrowUp => '↑',
+    LogicalKeyboardKey.arrowDown => '↓',
+    LogicalKeyboardKey.arrowLeft => '←',
+    LogicalKeyboardKey.arrowRight => '→',
+    LogicalKeyboardKey.pageUp => 'PgUp',
+    LogicalKeyboardKey.pageDown => 'PgDn',
+    _ => key.keyLabel,
+  });
+}
+
 Map<ShortcutActivator, VoidCallback> desktopWindowBindings({
   Future<void> Function()? onClose,
   Future<void> Function()? onQuit,

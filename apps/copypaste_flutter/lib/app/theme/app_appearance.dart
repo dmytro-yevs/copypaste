@@ -2,27 +2,35 @@ import 'dart:async';
 
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
+import '../../platform/accessibility_display.dart';
 import '../../platform/system_accent.dart';
 import '../../shared/preference_choice.dart';
 import 'app_accent.dart';
 import 'app_theme.dart';
 
-/// The theme mode and accent every application root of one engine follows.
+/// The theme mode, accent and system display settings every application
+/// root of one engine follows.
 class AppAppearance extends ChangeNotifier {
   AppAppearance({
     required this.themeMode,
     required this.accent,
     SystemAccentHost? systemAccent,
-  }) : _systemAccent = systemAccent;
+    AccessibilityDisplayHost? accessibilityDisplay,
+  }) : _systemAccent = systemAccent,
+       _accessibilityDisplay = accessibilityDisplay;
 
   final PreferenceChoice<ThemeMode> themeMode;
   final PreferenceChoice<AppAccent> accent;
   final SystemAccentHost? _systemAccent;
+  final AccessibilityDisplayHost? _accessibilityDisplay;
   AppLifecycleListener? _lifecycle;
   Color? _systemColor;
+  AccessibilityDisplay _display = const AccessibilityDisplay();
   Color? _themedAccent;
   ThemeData? _light;
   ThemeData? _dark;
+  ThemeData? _lightContrast;
+  ThemeData? _darkContrast;
   bool _started = false;
   bool _disposed = false;
 
@@ -35,22 +43,29 @@ class AppAppearance extends ChangeNotifier {
     final preset => preset.color!,
   };
 
-  ThemeData get light {
-    _rebuildThemes();
-    return _light!;
-  }
+  /// What the system asks of motion and contrast where the engine does not
+  /// report it.
+  AccessibilityDisplay get display => _display;
 
-  ThemeData get dark {
-    _rebuildThemes();
-    return _dark!;
-  }
+  ThemeData get light => themes(highContrast: false).light;
 
-  void _rebuildThemes() {
+  ThemeData get dark => themes(highContrast: false).dark;
+
+  /// The high-contrast pair is built only once contrast is first asked for.
+  ({ThemeData light, ThemeData dark}) themes({required bool highContrast}) {
     final color = accentColor;
-    if (color == _themedAccent) return;
-    _themedAccent = color;
-    _light = AppTheme.lightWith(color);
-    _dark = AppTheme.darkWith(color);
+    if (color != _themedAccent) {
+      _themedAccent = color;
+      _light = AppTheme.lightWith(color);
+      _dark = AppTheme.darkWith(color);
+      _lightContrast = null;
+      _darkContrast = null;
+    }
+    if (!highContrast) return (light: _light!, dark: _dark!);
+    return (
+      light: _lightContrast ??= AppTheme.lightWith(color, highContrast: true),
+      dark: _darkContrast ??= AppTheme.darkWith(color, highContrast: true),
+    );
   }
 
   Future<void> start() async {
@@ -60,8 +75,9 @@ class AppAppearance extends ChangeNotifier {
     if (_disposed) return;
     themeMode.addListener(notifyListeners);
     accent.addListener(notifyListeners);
-    if (_systemAccent case final host?) {
-      host.onChanged = _setSystemColor;
+    _systemAccent?.onChanged = _setSystemColor;
+    _accessibilityDisplay?.onChanged = _setDisplay;
+    if (_systemAccent != null || _accessibilityDisplay != null) {
       // A platform that reports no change is read again on return.
       _lifecycle = AppLifecycleListener(
         onResume: () => unawaited(_readSystem()),
@@ -72,9 +88,16 @@ class AppAppearance extends ChangeNotifier {
   }
 
   Future<void> _readSystem() async {
-    final host = _systemAccent;
-    if (host == null) return;
-    _setSystemColor(await host.read());
+    final accent = _systemAccent?.read();
+    final display = _accessibilityDisplay?.read();
+    if (accent != null) _setSystemColor(await accent);
+    if (display != null) _setDisplay(await display);
+  }
+
+  void _setDisplay(AccessibilityDisplay display) {
+    if (_disposed || display == _display) return;
+    _display = display;
+    notifyListeners();
   }
 
   void _setSystemColor(Color? color) {
@@ -91,6 +114,7 @@ class AppAppearance extends ChangeNotifier {
       themeMode.removeListener(notifyListeners);
       accent.removeListener(notifyListeners);
       _systemAccent?.onChanged = null;
+      _accessibilityDisplay?.onChanged = null;
     }
     super.dispose();
   }

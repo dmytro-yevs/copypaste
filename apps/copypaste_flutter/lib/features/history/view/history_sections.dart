@@ -98,7 +98,7 @@ class HistorySectionHeader extends StatelessWidget {
         header: true,
         button: true,
         expanded: !collapsed,
-        label: [label, ?detail, ?count].join(', '),
+        label: context.l10n.joinList([label, ?detail, ?count]),
         child: Button.ghost(
           key: ValueKey<String>('history-section-${section.key}'),
           style: AppTheme.historySectionButtonStyle,

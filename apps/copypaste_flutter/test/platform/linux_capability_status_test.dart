@@ -65,6 +65,58 @@ void main() {
     );
   });
 
+  test('capture blocker follows the daemon reason code', () {
+    LinuxIntegrationStatus withCapture(
+      LinuxCapabilityState state, {
+      String? reason,
+      bool clipboard = false,
+    }) => LinuxIntegrationStatus(
+      session: LinuxDesktopSession.wayland,
+      globalShortcuts: false,
+      remoteDesktop: LinuxRemoteDesktopState.unsupported,
+      companion: LinuxCompanionState.unavailable,
+      clipboard: clipboard,
+      quickPaste: false,
+      screenshotProtection: false,
+      capabilities: {
+        LinuxCapabilityKind.clipboardCapture: LinuxCapabilityStatus(
+          state: state,
+          backend: 'linux-wayland-data-control',
+          guarantee: state == LinuxCapabilityState.available
+              ? LinuxCapabilityGuarantee.verified
+              : LinuxCapabilityGuarantee.none,
+          reason: reason,
+        ),
+      },
+    );
+
+    expect(
+      withCapture(
+        LinuxCapabilityState.needsCompanion,
+        reason: 'linux-companion-required',
+      ).captureBlocker,
+      LinuxCaptureBlocker.companionRequired,
+    );
+    expect(
+      withCapture(LinuxCapabilityState.error, reason: 'gone').captureBlocker,
+      LinuxCaptureBlocker.unknown,
+    );
+    expect(
+      withCapture(
+        LinuxCapabilityState.needsCompanion,
+        clipboard: true,
+      ).captureBlocker,
+      LinuxCaptureBlocker.exclusionsNeedCompanion,
+    );
+    expect(
+      withCapture(
+        LinuxCapabilityState.available,
+        clipboard: true,
+      ).captureBlocker,
+      isNull,
+    );
+  });
+
   test('wire guarantee uses the shared snake case spelling', () {
     final status = LinuxCapabilityStatus.fromMap({
       'state': 'available',

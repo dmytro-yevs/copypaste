@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/physics.dart';
+import 'package:flutter/scheduler.dart' show Ticker, TickerCallback;
 import 'package:flutter_animate/flutter_animate.dart';
 
 /// Canonical timing, easing, and reusable effects for application-owned motion.
@@ -30,6 +31,9 @@ abstract final class AppMotion {
   /// How long a pointer rests on a control before its tooltip opens.
   static const Duration tooltipDelay = Duration(milliseconds: 500);
   static const Duration toastHold = Duration(seconds: 5);
+
+  /// The stock toast entrance and exit.
+  static const Duration toastEntry = Duration(milliseconds: 500);
 
   /// A failure is reported nowhere else, so its toast stays long enough to
   /// read.
@@ -181,6 +185,23 @@ abstract final class AppMotion {
   static Duration resolveDisabled(bool disabled, Duration duration) =>
       disabled ? instant : duration;
 
+  /// The shortest step of a library animation that only finishes its work,
+  /// such as removing a closed toast, when a frame completes it.
+  static const Duration settle = Duration(milliseconds: 1);
+
+  /// [duration], or [settle] when motion is reduced.
+  static Duration resolveSettled(BuildContext context, Duration duration) =>
+      reducedMotionOf(context) ? settle : duration;
+
+  /// A controller already at its end, for a library transition that reduced
+  /// motion shows in place; it closes in one [settle] step. The caller
+  /// disposes it.
+  static AnimationController settledController() => AnimationController(
+    vsync: const _FrameTickerProvider(),
+    duration: settle,
+    value: 1,
+  );
+
   static List<Effect<dynamic>> resolveEffects(
     BuildContext context,
     List<Effect<dynamic>> effects,
@@ -191,6 +212,14 @@ abstract final class AppMotion {
     Animate.defaultDuration = standard;
     Animate.defaultCurve = standardCurve;
   }
+}
+
+/// Ticks with frames for a controller that no widget owns.
+class _FrameTickerProvider implements TickerProvider {
+  const _FrameTickerProvider();
+
+  @override
+  Ticker createTicker(TickerCallback onTick) => Ticker(onTick);
 }
 
 /// Owns the canonical spring animations used by the compact navigation surface.

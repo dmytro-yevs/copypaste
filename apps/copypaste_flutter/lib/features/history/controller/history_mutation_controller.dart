@@ -6,6 +6,7 @@ import 'history_errors.dart';
 import 'history_media_cache.dart';
 import 'history_scope.dart';
 import 'history_spoiler_controller.dart';
+import 'history_window_controller.dart';
 
 /// Single-clip secret, pin and delete changes, and deleting unpinned history,
 /// with their pending state.
@@ -31,6 +32,13 @@ class HistoryMutationController {
   bool _isDeletingAll = false;
 
   bool get isDeletingAll => _isDeletingAll;
+
+  /// Whether there may be history to clear; a filter can hide what it
+  /// holds, so a filtered list counts as holding some.
+  bool get canDeleteAll =>
+      !_isDeletingAll &&
+      (!_history.window.hasUnfilteredQuery ||
+          _history.window.state != HistoryLoadState.empty);
   bool get hasPending =>
       _secretMutations.isNotEmpty ||
       _pinMutations.isNotEmpty ||
@@ -117,8 +125,13 @@ class HistoryMutationController {
     return id == null ? false : deleteClip(id);
   }
 
-  Future<bool> deleteClip(String id) async {
+  /// [undoable] hides the clip and deletes it once the view's Undo offer
+  /// ends, where a view makes one.
+  Future<bool> deleteClip(String id, {bool undoable = false}) async {
     if (_locked) return false;
+    if (undoable && _history.deletions.available) {
+      return await _history.deletions.delete([id]) != null;
+    }
     if (!_deleteMutations.add(id)) {
       return false;
     }
@@ -163,6 +176,7 @@ class HistoryMutationController {
     _isDeletingAll = true;
     _scope.notify();
     try {
+      await _history.deletions.flush();
       await _scope.repository.deleteAll();
       if (window.hasEvictedPages || window.canLoadMore) {
         final selected = selection.selectedClip;

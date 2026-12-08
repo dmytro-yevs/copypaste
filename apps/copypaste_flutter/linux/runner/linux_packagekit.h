@@ -9,6 +9,7 @@ enum class LinuxPackageKind { kUnavailable, kDeb, kRpm };
 struct LinuxPackageInstallation {
   LinuxPackageKind kind = LinuxPackageKind::kUnavailable;
   std::string architecture;
+  // A stable code; the Flutter side owns the wording the user sees.
   std::string reason;
 
   bool available() const { return kind != LinuxPackageKind::kUnavailable; }

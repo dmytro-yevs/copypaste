@@ -58,6 +58,12 @@ add_subdirectory("runner")
 include(flutter/generated_plugins.cmake)
 include(cmake/native_menu_icons.cmake)
 
+# Off for application builds; CI re-configures a built tree to run the tests.
+option(COPYPASTE_RUNNER_TESTS "Build the native runner unit tests" OFF)
+if(COPYPASTE_RUNNER_TESTS)
+  include(cmake/runner_tests.cmake)
+endif()
+
 
 # === Installation ===
 # Support files are copied into place next to the executable, so that it can

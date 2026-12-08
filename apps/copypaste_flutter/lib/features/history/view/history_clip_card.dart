@@ -694,6 +694,9 @@ class _ClipMeta extends StatelessWidget {
       annotations.provenance,
     );
     final expiresAt = annotations.keep ? null : annotations.expiresAt;
+    final formats = clip.masked
+        ? null
+        : HistoryClipPresentation.formats(context.l10n, clip.formats);
     final cutLines = HistoryClipPresentation.cutLineCount(clip);
     // A clip captured here does not repeat this device's name.
     final origin = controller.window.facets.namesOtherDevice(clip.origin)
@@ -718,6 +721,7 @@ class _ClipMeta extends StatelessWidget {
                         ),
                 ),
                 if (showKindLabel) TextSpan(text: ' ${clip.contentKind.label}'),
+                if (formats != null) ...[_gap, TextSpan(text: formats)],
                 if (expiresAt != null) ...[
                   _gap,
                   WidgetSpan(
@@ -776,7 +780,7 @@ class _ClipMeta extends StatelessWidget {
                       child: icon(LucideIcons.tag),
                     ),
                   ),
-                  TextSpan(text: ' ${tags.join(', ')}'),
+                  TextSpan(text: ' ${context.l10n.joinList(tags)}'),
                 ],
                 if (cutLines != null) ...[
                   // Last, so it yields first; the preview is already read

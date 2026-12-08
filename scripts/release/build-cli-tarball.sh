@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
-# build-cli-tarball.sh — build, ad-hoc sign and archive the CLI + daemon.
+# build-cli-tarball.sh — build, ad-hoc sign and archive the CLI for the
+# Homebrew formula, with its shell completions and man page.
 #
 #   Usage: scripts/release/build-cli-tarball.sh <version> [arch] [--reuse-build]
 #
 # Output: dist/copypaste-cli-v<version>-macos-<arch>.tar.gz  (+ .sha256)
 #
-# macOS only. Never executed on a Mac by its author.
+# macOS only. The CLI uses the daemon the CopyPaste app runs, so no daemon
+# ships here. Completions and the man page come from the built binary, so the
+# build must be runnable on this Mac.
 #
 # The signing here is not about Gatekeeper. macOS on Apple Silicon will not
 # execute an unsigned Mach-O at all — the kernel requires at least an ad-hoc
@@ -51,26 +54,37 @@ if [[ "$REUSE_BUILD" == "--reuse-build" ]]; then
 else
     echo "==> Building for $TRIPLE"
     rustup target add "$TRIPLE" >/dev/null 2>&1 || true
-    cargo build --release --locked --target "$TRIPLE" -p copypaste-daemon -p copypaste-cli
+    cargo build --release --locked --target "$TRIPLE" -p copypaste-cli
     BUILD_DIR="target/${TRIPLE}/release"
 fi
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
 
-for bin in copypaste copypaste-daemon; do
-    src="${BUILD_DIR}/${bin}"
-    [[ -f "$src" ]] || { echo "ERROR: $src missing" >&2; exit 1; }
-    cp "$src" "$STAGE/"
-    # A stable --identifier so the signature is not derived from the filename
-    # plus a build hash. Under ad-hoc the cdhash still moves every build; the
-    # identifier not moving is what keeps anything keyed on it deterministic.
-    codesign --force --sign - \
-        --identifier "com.copypaste.${bin}" \
-        --timestamp=none \
-        "$STAGE/${bin}"
-    codesign --verify --strict "$STAGE/${bin}"
-    echo "    signed $bin"
+# Cargo names the binary `copypaste`; every package ships it as copypaste-cli.
+src="${BUILD_DIR}/copypaste"
+[[ -f "$src" ]] || { echo "ERROR: $src missing" >&2; exit 1; }
+CLI="$STAGE/copypaste-cli"
+cp "$src" "$CLI"
+# A stable --identifier so the signature is not derived from the filename
+# plus a build hash. Under ad-hoc the cdhash still moves every build; the
+# identifier not moving is what keeps anything keyed on it deterministic.
+# Hardened runtime as in the app bundle.
+codesign --force --sign - \
+    --identifier "com.copypaste.copypaste-cli" \
+    --timestamp=none \
+    --options runtime \
+    "$CLI"
+codesign --verify --strict "$CLI"
+echo "    signed copypaste-cli"
+
+mkdir "$STAGE/completions" "$STAGE/man"
+"$CLI" completions bash > "$STAGE/completions/copypaste-cli.bash"
+"$CLI" completions zsh > "$STAGE/completions/_copypaste-cli"
+"$CLI" completions fish > "$STAGE/completions/copypaste-cli.fish"
+"$CLI" man > "$STAGE/man/copypaste-cli.1"
+for generated in "$STAGE"/completions/* "$STAGE/man/copypaste-cli.1"; do
+    [[ -s "$generated" ]] || { echo "ERROR: $generated is empty" >&2; exit 1; }
 done
 
 # Licences travel with the binaries — the formula declares
@@ -79,8 +93,8 @@ done
 cp LICENSE-MIT LICENSE-APACHE "$STAGE/"
 
 echo "==> Archiving"
-# Flat archive: the formula's `bin.install "copypaste"` expects the binaries at
-# the archive root, not under a version-named directory.
+# Archive root is the formula's install root: `copypaste-cli`, `completions/`
+# and `man/`, not a version-named directory.
 #
 # --no-mac-metadata / COPYFILE_DISABLE stop bsdtar writing ._AppleDouble
 # entries for extended attributes. Without it the archive carries resource

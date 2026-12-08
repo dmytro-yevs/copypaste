@@ -6,11 +6,17 @@ use std::collections::BTreeMap;
 pub const UPLOAD_FLOOR: &str = "cloud_upload_floor_ms";
 pub const UPLOAD_FLOOR_ITEM: &str = "cloud_upload_floor_item_id";
 pub const UNREADABLE_UPLOADS: &str = "cloud_unreadable_uploads";
+/// Suffix of the roster row that also carries admission signatures.
+pub const ENDORSED_GROUP_ROW_SUFFIX: &str = "__endorsed";
 
 #[derive(Serialize, Deserialize)]
 #[serde(tag = "operation", rename_all = "snake_case", deny_unknown_fields)]
 pub enum SyncHostRequest {
     GroupSnapshot,
+    /// The roster with the admission signatures this device holds, for a
+    /// second row older versions ignore. Answers `Option<String>`; an older
+    /// host refuses the request.
+    GroupEndorsed,
     GroupApply {
         device_id: String,
         snapshot: String,
@@ -36,6 +42,19 @@ pub enum SyncHostRequest {
     SpaceDeparted,
     SpaceNotice,
     SpaceNoticed,
+    /// This device's signed announcement of the space key it holds, for a
+    /// table older versions never read. Answers `Option<SpaceAnnouncement>`;
+    /// an older host refuses the request.
+    SpaceAnnounce {
+        account: String,
+    },
+    /// Checks announcements of the held epoch and later ones against the
+    /// device group. Answers `Option<SpaceVerdict>`; an older host refuses
+    /// the request.
+    SpaceVerify {
+        account: String,
+        announcements: Vec<crate::space::SpaceAnnouncement>,
+    },
     Active,
     DeviceId,
     SyncEnabled,
@@ -58,6 +77,11 @@ pub enum SyncHostRequest {
     },
     Requeue {
         incoming: LocalItem,
+    },
+    /// Give a clip already here the other forms of its current version.
+    /// Answers `bool`: whether they were attached.
+    AttachRepresentations {
+        set: crate::VersionRepresentations,
     },
     CommitUpload {
         started_ms: i64,

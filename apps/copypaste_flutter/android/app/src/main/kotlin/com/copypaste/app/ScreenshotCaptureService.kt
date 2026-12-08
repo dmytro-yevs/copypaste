@@ -70,7 +70,8 @@ class ScreenshotCaptureBootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             if (intent.action == Intent.ACTION_BOOT_COMPLETED && !StartupPreferences.enabled(context)) return
-            if (intent.action == Intent.ACTION_BOOT_COMPLETED) ClipboardCaptureService.restoreIfEnabled(context)
+            // Both broadcasts may start a foreground service from the background.
+            ClipboardCaptureService.restoreIfEnabled(context)
             ScreenshotCaptureService.restoreIfEnabled(context)
             BackgroundSyncService.restoreIfEnabled(context)
         }

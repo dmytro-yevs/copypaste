@@ -18,8 +18,6 @@ enum LinuxCapabilityKind {
   globalShortcuts,
   quickPaste,
   secureStorage,
-  desktopIntegration,
-  updates,
 }
 
 enum LinuxCapabilityState {
@@ -31,6 +29,36 @@ enum LinuxCapabilityState {
 }
 
 enum LinuxCapabilityGuarantee { none, bestEffort, verified }
+
+/// Why Linux clipboard capture cannot run. The daemon reports the cause as a
+/// stable code in the clipboard capability's `reason`.
+enum LinuxCaptureBlocker {
+  noDisplay('linux-no-display'),
+  waylandUnreachable('linux-wayland-unreachable'),
+  xwaylandOnly('linux-xwayland-only'),
+  dataControlMissing('linux-data-control-missing'),
+  companionRequired('linux-companion-required'),
+  companionOutdated('linux-companion-outdated'),
+  noSeat('linux-no-seat'),
+  sandboxed('linux-sandboxed'),
+  x11Unreachable('linux-x11-unreachable'),
+  xfixesMissing('linux-xfixes-missing'),
+  disconnected('linux-disconnected'),
+
+  /// Source exclusions pause capture until the companion attributes copies.
+  exclusionsNeedCompanion(null),
+  unknown(null);
+
+  const LinuxCaptureBlocker(this.code);
+
+  final String? code;
+
+  /// Whether the desktop companion setup is the fix.
+  bool get companionFixes =>
+      this == companionRequired ||
+      this == companionOutdated ||
+      this == exclusionsNeedCompanion;
+}
 
 class LinuxCapabilityStatus {
   const LinuxCapabilityStatus({
@@ -137,6 +165,27 @@ class LinuxIntegrationStatus {
         guarantee: LinuxCapabilityGuarantee.none,
         reason: 'Native capability probe unavailable.',
       );
+
+  /// Why clipboard capture cannot run, or null while it works.
+  LinuxCaptureBlocker? get captureBlocker {
+    if (session == LinuxDesktopSession.unsupported) {
+      return LinuxCaptureBlocker.noDisplay;
+    }
+    final capture = capability(LinuxCapabilityKind.clipboardCapture);
+    if (clipboard &&
+        (capabilities.isEmpty ||
+            capture.state == LinuxCapabilityState.available)) {
+      return null;
+    }
+    for (final blocker in LinuxCaptureBlocker.values) {
+      if (blocker.code != null && blocker.code == capture.reason) {
+        return blocker;
+      }
+    }
+    return clipboard && capture.state == LinuxCapabilityState.needsCompanion
+        ? LinuxCaptureBlocker.exclusionsNeedCompanion
+        : LinuxCaptureBlocker.unknown;
+  }
 
   factory LinuxIntegrationStatus.fromMap(Map<String, Object?> values) {
     return LinuxIntegrationStatus(
@@ -352,8 +401,6 @@ class MethodChannelLinuxIntegrationPort implements LinuxIntegrationPort {
           'global_shortcuts' => LinuxCapabilityKind.globalShortcuts,
           'quick_paste' => LinuxCapabilityKind.quickPaste,
           'secure_storage' => LinuxCapabilityKind.secureStorage,
-          'desktop_integration' => LinuxCapabilityKind.desktopIntegration,
-          'updates' => LinuxCapabilityKind.updates,
           _ => null,
         };
         // An unknown or invalid entry is skipped without losing the report.

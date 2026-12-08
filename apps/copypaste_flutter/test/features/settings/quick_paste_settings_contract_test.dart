@@ -56,6 +56,17 @@ void main() {
     },
   );
 
+  test('the saved placement is where the shortcut opens Quick Paste', () async {
+    await registrar.callback!();
+    expect(host.openedAt, QuickPastePlacement.caret);
+
+    expect(await controller.setPlacement(QuickPastePlacement.center), isTrue);
+    await registrar.callback!();
+
+    expect(host.openedAt, QuickPastePlacement.center);
+    expect(store.value.placement, QuickPastePlacement.center);
+  });
+
   test(
     'unchanged shortcut outside recording does not replace registration',
     () async {
@@ -460,6 +471,7 @@ class _Registrar implements DesktopShortcutRegistrar {
 
 class _WindowHost implements QuickPasteWindowHost {
   int openCalls = 0;
+  QuickPastePlacement? openedAt;
   bool failOpen = false;
   Completer<void>? openGate;
 
@@ -470,8 +482,11 @@ class _WindowHost implements QuickPasteWindowHost {
   Future<void> prepare() async {}
 
   @override
-  Future<void> open() async {
+  Future<void> open({
+    QuickPastePlacement placement = QuickPastePlacement.caret,
+  }) async {
     openCalls += 1;
+    openedAt = placement;
     await openGate?.future;
     if (failOpen) throw PlatformException(code: 'window_unavailable');
   }

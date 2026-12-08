@@ -51,6 +51,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get commonClear => 'Wyczyść';
 
   @override
+  String get commonUndo => 'Cofnij';
+
+  @override
   String get commonPin => 'Przypnij';
 
   @override
@@ -58,6 +61,12 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get commonChoose => 'Wybierz';
+
+  @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
 
   @override
   String get settingsLanguageTitle => 'Język';
@@ -168,6 +177,10 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get settingsRuntimeEncryptedBackupFileType =>
       'Zaszyfrowana kopia zapasowa CopyPaste';
+
+  @override
+  String get settingsPortableBackupFileType =>
+      'Przenośna kopia zapasowa CopyPaste';
 
   @override
   String get settingsRuntimeNotificationImage => 'Obraz';
@@ -284,6 +297,28 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get updateInstallationBlocked =>
       'Ochrona urządzenia (Play Protect, Auto Blocker) zablokowała tę aktualizację. Zezwól na nią tam, a następnie sprawdź ponownie.';
+
+  @override
+  String get updateDeveloperUnverified =>
+      'Android zablokował tę aktualizację: niezweryfikowany deweloper.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android nie mógł zweryfikować tej aktualizacji. Spróbuj ponownie online.';
+
+  @override
+  String get updateUnverifiedAllowTitle =>
+      'Zezwalaj na aplikacje niezweryfikowanych deweloperów';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      'W Opcjach programisty. Android raz czeka 24 godziny.';
+
+  @override
+  String get updateInstallGuideAction => 'Instrukcja';
+
+  @override
+  String get updateAdbInstallTitle => 'Zainstaluj z komputera';
 
   @override
   String get updateInstallationConflict =>
@@ -416,7 +451,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get quickPasteClearHistoryMessage =>
-      'Przypięte wpisy pozostaną w historii.';
+      'Przypięte wpisy zostaną. Historia zniknie też na sparowanych urządzeniach.';
 
   @override
   String get quickPasteClearHistoryFailed => 'Nie można usunąć historii.';
@@ -696,6 +731,9 @@ class AppLocalizationsPl extends AppLocalizations {
       'Do CopyPaste dodano nowy wpis.';
 
   @override
+  String get captureTooLargeTitle => 'Kopia niezapisana: zbyt duża';
+
+  @override
   String get platformPairingNotificationTitle => 'Prośba o parowanie';
 
   @override
@@ -721,6 +759,31 @@ class AppLocalizationsPl extends AppLocalizations {
   String get platformFilesOnlyRegular => 'Można importować tylko zwykłe pliki.';
 
   @override
+  String get platformFilePickerBusy => 'Okno wyboru plików jest już otwarte.';
+
+  @override
+  String get platformFilePickerClosed =>
+      'Okno wyboru plików zostało zamknięte.';
+
+  @override
+  String get platformFolderSelectionFailed => 'Nie można wybrać folderu.';
+
+  @override
+  String get platformFolderUnavailable => 'Nie można użyć wybranego folderu.';
+
+  @override
+  String get platformFileOverSizeLimit =>
+      'Plik przekracza limit rozmiaru ustawiony w Ustawieniach.';
+
+  @override
+  String get platformFileReadFailed =>
+      'Nie można odczytać pliku. Sprawdź dostęp i wolne miejsce.';
+
+  @override
+  String get platformSelectedFilesUnreadable =>
+      'Nie można odczytać wybranych plików.';
+
+  @override
   String get platformModulesUnavailable =>
       'Moduły są niedostępne na tym urządzeniu.';
 
@@ -731,6 +794,21 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get platformSmsAccessVerifyFailed =>
       'Nie można zweryfikować dostępu do SMS-ów.';
+
+  @override
+  String get platformSmsAppMissing => 'Najpierw zainstaluj CopyPaste SMS.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Uruchom Shizuku lub użyj poleceń konfiguracji ADB.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'Nie przyznano dostępu do SMS-ów. Sprawdź uprawnienia lub użyj ADB.';
+
+  @override
+  String get platformSmsAppDownloadFailed =>
+      'Nie można otworzyć pobierania CopyPaste SMS.';
 
   @override
   String get platformUpdatesUnavailableHere =>
@@ -755,6 +833,34 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       'Ta instalacja systemu macOS nie może aktualizować się automatycznie.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      'Zainstaluj podpisaną wersję CopyPaste, aby aktualizować ją tutaj.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      'Zainstaluj CopyPaste jako zapisywalny AppImage, aby aktualizować go tutaj.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      'Automatyczne aktualizacje są niedostępne dla tej architektury.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      'Ta instalacja nie ma zaufanego źródła pakietu.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid =>
+      'Dane pakietu tej instalacji są nieprawidłowe.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'Usługa PackageKit jest niedostępna.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      'PackageKit nie może instalować lokalnych pakietów w tym systemie.';
 
   @override
   String get platformUpdateStartFailed =>
@@ -860,6 +966,24 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settingsSectionTransforms => 'Przekształcenia tekstu';
+
+  @override
+  String get settingsGroupApp => 'Aplikacja';
+
+  @override
+  String get settingsGroupCapture => 'Przechwytywanie';
+
+  @override
+  String get settingsGroupPasting => 'Wklejanie';
+
+  @override
+  String get settingsGroupSyncAndData => 'Synchronizacja i dane';
+
+  @override
+  String get settingsGroupExtensions => 'Rozszerzenia';
+
+  @override
+  String get settingsGroupSupport => 'Pomoc';
 
   @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
@@ -1464,6 +1588,10 @@ class AppLocalizationsPl extends AppLocalizations {
       'Wstrzymuj lub wznawiaj przechwytywanie schowka.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'Pozwól CopyPaste zapisywać kopie z innych aplikacji.';
+
+  @override
   String get settingsCaptureStateUnavailable => 'Stan niedostępny';
 
   @override
@@ -1474,6 +1602,15 @@ class AppLocalizationsPl extends AppLocalizations {
       'CopyPaste nie odbiera obecnie zmian schowka na tym urządzeniu.';
 
   @override
+  String get settingsLinuxClipboardAccessTitle => 'Dostęp do schowka';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => 'Gotowy.';
+
+  @override
+  String get settingsCaptureCheckAgain => 'Sprawdź ponownie';
+
+  @override
   String get settingsRetentionTitle => 'Przechowywanie';
 
   @override
@@ -1482,6 +1619,47 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settingsRetentionForever => 'Zachowuj na zawsze';
+
+  @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return 'Nieprzypięte wpisy są usuwane dopiero po przekroczeniu $quota.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return 'Nieprzypięte wpisy są usuwane dopiero po przekroczeniu $quota lub $items.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => 'Limit wpisów';
+
+  @override
+  String get settingsHistoryLimitDescription =>
+      'Maksymalna liczba wpisów w historii.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      'wpisy liczba maksimum items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => 'Bez limitu';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString wpisu',
+      many: '$countString wpisów',
+      few: '$countString wpisy',
+      one: '$countString wpis',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get settingsStorageQuotaTitle => 'Limit miejsca';
@@ -1609,7 +1787,213 @@ class AppLocalizationsPl extends AppLocalizations {
       'Kopia zapasowa zastąpi historię na tym urządzeniu. Ustawienia zostaną zachowane.';
 
   @override
+  String get settingsClearHistoryTitle => 'Wyczyść historię';
+
+  @override
+  String get settingsClearHistoryDescription =>
+      'Usuń wszystkie nieprzypięte wpisy.';
+
+  @override
   String get settingsRestoreFailed => 'Nie można przywrócić kopii zapasowej.';
+
+  @override
+  String get settingsImportHistoryTitle => 'Importuj historię';
+
+  @override
+  String get settingsImportHistoryDescription =>
+      'Dodaj wpisy z innej aplikacji schowka lub z eksportu.';
+
+  @override
+  String get settingsImportHistoryAndroidDescription =>
+      'Dodaj wpisy z eksportu tekstowego CopyPaste.';
+
+  @override
+  String get settingsImportAction => 'Importuj';
+
+  @override
+  String get historyImportChooseFile => 'Wybierz plik…';
+
+  @override
+  String get historyImportNoSources =>
+      'Nie znaleziono innych aplikacji schowka';
+
+  @override
+  String get historyImportReading => 'Odczytywanie wpisów…';
+
+  @override
+  String historyImportClipCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString wpisu',
+      many: '$countString wpisów',
+      few: '$countString wpisy',
+      one: '$countString wpis',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyImportNothing => 'Brak wpisów do zaimportowania';
+
+  @override
+  String historyImportProgress(int processed, int total) {
+    final intl.NumberFormat processedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String processedString = processedNumberFormat.format(processed);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$processedString z $totalString';
+  }
+
+  @override
+  String get historyImportFailed => 'Nie można zaimportować historii';
+
+  @override
+  String get historyImportNotFound => 'Nie znaleziono tej historii schowka.';
+
+  @override
+  String get historyImportUnsupported =>
+      'CopyPaste nie może zaimportować tego pliku.';
+
+  @override
+  String get historyImportPermission =>
+      'Zezwól CopyPaste na odczyt danych innych aplikacji i spróbuj ponownie.';
+
+  @override
+  String get historyImportFileType => 'Historia schowka';
+
+  @override
+  String get settingsPortableBackupTitle => 'Przenośna kopia zapasowa';
+
+  @override
+  String get settingsPortableBackupDescription =>
+      'Chroniona hasłem; przywracana na dowolnym urządzeniu.';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      'przenośna hasło przenieść przenosiny nowe urządzenie przywróć harmonogram portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => 'Przywróć przenośną kopię';
+
+  @override
+  String get settingsPortableRestoreDescription =>
+      'Dodaj wpisy z przenośnej kopii do tego urządzenia.';
+
+  @override
+  String get settingsPortableBackupDialogTitle => 'Ustaw hasło kopii';
+
+  @override
+  String get settingsPortableBackupDialogMessage =>
+      'Jest potrzebne do przywrócenia. Nie da się go odzyskać.';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => 'Wpisz hasło kopii';
+
+  @override
+  String get settingsPassphraseField => 'Hasło';
+
+  @override
+  String get settingsPassphraseRepeatField => 'Powtórz hasło';
+
+  @override
+  String get settingsPassphraseMismatch => 'Hasła nie są zgodne.';
+
+  @override
+  String get settingsPortableBackupFailed =>
+      'Nie można utworzyć przenośnej kopii.';
+
+  @override
+  String get settingsPortableRestoreFailed =>
+      'Nie można przywrócić przenośnej kopii.';
+
+  @override
+  String get settingsPortableWrongPassphrase =>
+      'To hasło nie otwiera tej kopii.';
+
+  @override
+  String get settingsPortableDamaged => 'Plik kopii jest uszkodzony.';
+
+  @override
+  String get settingsPortableNotBackup =>
+      'To nie jest przenośna kopia CopyPaste.';
+
+  @override
+  String get settingsPortableNewer =>
+      'Utworzona w nowszym CopyPaste. Zaktualizuj, by ją przywrócić.';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Dodano $countString elementu',
+      many: 'Dodano $countString elementów',
+      few: 'Dodano $countString elementy',
+      one: 'Dodano $countString element',
+      zero: 'Nic nowego do dodania',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => 'Zaplanowane kopie';
+
+  @override
+  String get settingsBackupScheduleDescription =>
+      'Przenośne kopie w wybranym folderze.';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return 'Ostatnia kopia: $date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => 'Brak kopii';
+
+  @override
+  String get settingsBackupScheduleFailed =>
+      'Ostatnia kopia nie powiodła się. Sprawdź folder.';
+
+  @override
+  String get settingsBackupIntervalOff => 'Wyłączone';
+
+  @override
+  String get settingsBackupIntervalDaily => 'Codziennie';
+
+  @override
+  String get settingsBackupIntervalWeekly => 'Co tydzień';
+
+  @override
+  String get settingsBackupFolderTitle => 'Folder kopii';
+
+  @override
+  String get settingsBackupKeepTitle => 'Liczba zachowanych kopii';
+
+  @override
+  String get settingsBackupKeepDescription =>
+      'Starsze zaplanowane kopie są usuwane.';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => 'Włącz zaplanowane kopie';
+
+  @override
+  String get settingsBackupScheduleDialogMessage =>
+      'Kopie używają tego hasła. Jest potrzebne do przywrócenia.';
+
+  @override
+  String get settingsBackupScheduleAction => 'Włącz';
 
   @override
   String get settingsSyncSwitchTitle => 'Synchronizacja';
@@ -1649,11 +2033,22 @@ class AppLocalizationsPl extends AppLocalizations {
       'sieć lokalna wykrywanie local network discovery';
 
   @override
-  String get settingsRelayTitle => 'Serwer przekaźnikowy';
+  String get settingsAwayTitle => 'Poza domem';
+
+  @override
+  String get settingsAwayDescription =>
+      'Jak synchronizować urządzenia w różnych sieciach.';
+
+  @override
+  String get settingsAwayKeywords =>
+      'poza domem internet zdalnie sieć przekaźnik chmura router away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => 'Własny przekaźnik';
 
   @override
   String get settingsRelayDescription =>
-      'Synchronizuj między sieciami przez własny przekaźnik. Puste pole wyłącza.';
+      'Mały serwer, który uruchamiasz. Wklej jego adres lub link.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1674,6 +2069,63 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get settingsRelayUnreachable =>
       'Nie można połączyć się z przekaźnikiem.';
+
+  @override
+  String get settingsRelayTest => 'Testuj';
+
+  @override
+  String get settingsRelayScan => 'Skanuj kod QR';
+
+  @override
+  String get settingsRelayTesting => 'Testowanie przekaźnika…';
+
+  @override
+  String get settingsRelayWorks => 'Przekaźnik działa.';
+
+  @override
+  String get settingsRelayInvalid =>
+      'Wpisz adres wss:// lub link do przekaźnika.';
+
+  @override
+  String get settingsRelayInsecure =>
+      'Dla przekaźnika poza Twoją siecią użyj wss://.';
+
+  @override
+  String get settingsRelayScanInvalid =>
+      'Ten kod QR nie jest linkiem do przekaźnika.';
+
+  @override
+  String get settingsRelayScanUnavailable =>
+      'Nie można otworzyć skanera. Wklej adres.';
+
+  @override
+  String get settingsRelayOfferTitle =>
+      'Twoje inne urządzenie używa przekaźnika';
+
+  @override
+  String get settingsRelayLinkTitle => 'Znaleziono przekaźnik';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return 'Używać $host do synchronizacji na tym urządzeniu?';
+  }
+
+  @override
+  String get settingsRelayProposalUse => 'Użyj przekaźnika';
+
+  @override
+  String get settingsCloudModuleTitle => 'Moduł chmury';
+
+  @override
+  String get settingsCloudModuleDescription =>
+      'Synchronizuje przez Twój Supabase, nawet gdy urządzenia są offline.';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      'chmura supabase moduł internet offline cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => 'Otwórz moduły';
 
   @override
   String get settingsPortMappingTitle => 'Przekierowanie portu na routerze';
@@ -1703,7 +2155,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsAndroidDescription =>
-      'Gdy wykluczono aplikację, automatyczne przechwytywanie jest wstrzymane.';
+      'Przechwytywanie przez ułatwienia dostępu pomija te aplikacje; inne metody są wstrzymane.';
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
@@ -1773,6 +2225,39 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => 'Nigdy';
+
+  @override
+  String get settingsAppLockTitle => 'Blokada aplikacji';
+
+  @override
+  String get settingsAppLockDescription =>
+      'Kiedy CopyPaste prosi przy otwieraniu o odcisk palca lub hasło.';
+
+  @override
+  String get settingsAppLockKeywords =>
+      'aplikacja blokada hasło odcisk biometria otwórz chroń app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => 'Wyłączona';
+
+  @override
+  String get settingsAppLockImmediately => 'Za każdym razem';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Po $count minuty',
+      many: 'Po $count minutach',
+      few: 'Po $count minutach',
+      one: 'Po $count minucie',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => 'Po 1 godzinie';
 
   @override
   String get settingsSkipTransientTitle =>
@@ -1999,6 +2484,22 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pokazuje Paste Queue w Quick Paste.';
 
   @override
+  String get settingsQuickPastePlacementTitle => 'Otwieraj przy';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Gdzie pojawia się Quick Paste.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => 'Kursor tekstu';
+
+  @override
+  String get settingsQuickPastePlacementPointer => 'Wskaźnik myszy';
+
+  @override
+  String get settingsQuickPastePlacementCenter => 'Środek ekranu';
+
+  @override
   String get settingsAccessibilityRequiredTitle =>
       'Wymagane uprawnienie Dostępność';
 
@@ -2128,6 +2629,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => 'Aktualizacja profilu';
+
+  @override
+  String get devicesDetailAdvanced => 'Zaawansowane';
 
   @override
   String get devicesValueUnavailable => 'Niedostępne';
@@ -2274,6 +2778,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get pairingSendingRequest => 'Wysyłanie prośby o parowanie…';
 
   @override
+  String get pairingNearbyOpenAddDevice =>
+      'Otwórz „Dodaj urządzenie” na drugim urządzeniu i spróbuj ponownie.';
+
+  @override
   String get pairingCreatingInvitation => 'Tworzenie zaproszenia do parowania.';
 
   @override
@@ -2337,9 +2845,6 @@ class AppLocalizationsPl extends AppLocalizations {
   String get pairingConfirm => 'Potwierdź';
 
   @override
-  String get pairingAccept => 'Akceptuj';
-
-  @override
   String get pairingJoinDevice => 'Sparuj urządzenie';
 
   @override
@@ -2387,24 +2892,7 @@ class AppLocalizationsPl extends AppLocalizations {
       'Rozpocznij parowanie, aby dodać urządzenie.';
 
   @override
-  String get pairingProtectedUnavailableTitle =>
-      'Chronione parowanie jest niedostępne';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      'Ta sesja parowania musi zostać otwarta w osobnym chronionym oknie.';
-
-  @override
-  String get pairingCancel => 'Anuluj parowanie';
-
-  @override
   String get pairingClose => 'Zamknij parowanie';
-
-  @override
-  String get pairingOrEnterCode => 'Lub wpisz kod parowania';
-
-  @override
-  String get pairingJoinSecurely => 'Sparuj bezpiecznie';
 
   @override
   String get pairingProtectedWaitingDescription =>
@@ -2429,6 +2917,10 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get pairingSecurePresentationUnavailable =>
       'Bezpieczne wyświetlanie parowania jest niedostępne.';
+
+  @override
+  String get pairingLocalNetworkDenied =>
+      'Zezwól na „Urządzenia w pobliżu”, aby sparować przez tę sieć Wi-Fi.';
 
   @override
   String get pairingVerificationCodeRequired =>
@@ -2571,6 +3063,186 @@ class AppLocalizationsPl extends AppLocalizations {
     );
     return 'Wysłano: $_temp0 · Odebrano: $_temp1';
   }
+
+  @override
+  String get syncIssueVersionMismatchTitle => 'Niezgodne wersje';
+
+  @override
+  String get syncIssueVersionMismatchMessage =>
+      'Zaktualizuj CopyPaste na obu urządzeniach.';
+
+  @override
+  String get syncIssueConnectionLostTitle => 'Połączenie przerwane';
+
+  @override
+  String get syncIssueConnectionLostMessage =>
+      'Połączenie zakończyło się przed końcem synchronizacji.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle =>
+      'Bezpieczne połączenie przerwane';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage =>
+      'Nie można zweryfikować szyfrowanego połączenia.';
+
+  @override
+  String get syncIssueTimedOutTitle => 'Urządzenie nie odpowiedziało';
+
+  @override
+  String get syncIssueTimedOutMessage =>
+      'Urządzenie nie odpowiedziało na czas.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => 'Historia jest zajęta';
+
+  @override
+  String get syncIssueHistoryBusyMessage =>
+      'Historia jest zajęta. Synchronizacja ponowi się automatycznie.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => 'Zasoby niedostępne';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      'To urządzenie nie mogło przydzielić zasobów do synchronizacji.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => 'Historia niedostępna';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage =>
+      'Nie można odczytać ani zapisać historii na tym urządzeniu.';
+
+  @override
+  String get syncIssueStorageFullTitle => 'Brak miejsca';
+
+  @override
+  String get syncIssueStorageFullMessage =>
+      'Zwolnij miejsce na tym urządzeniu, aby kontynuować synchronizację.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle => 'Brak dostępu do pamięci';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      'Przywróć CopyPaste dostęp do pamięci na tym urządzeniu.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => 'Historia zablokowana';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      'Odblokuj bezpieczną pamięć na tym urządzeniu, aby kontynuować.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle =>
+      'Problem z integralnością historii';
+
+  @override
+  String get syncIssueHistoryCorruptMessage =>
+      'Historia nie przeszła kontroli integralności na tym urządzeniu.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle =>
+      'Nieobsługiwana wersja historii';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      'Ta historia wymaga zgodnej wersji CopyPaste.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle =>
+      'Nie można otworzyć danych historii';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      'Nie można zweryfikować ani otworzyć zapisanych danych schowka.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => 'Szyfrowanie niedostępne';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      'Bezpieczna pamięć nie mogła zaszyfrować danych schowka.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle =>
+      'Grupa urządzeń niedostępna';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      'Nie można odczytać ani zapisać grupy sparowanych urządzeń.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => 'Grupa urządzeń odrzucona';
+
+  @override
+  String get syncIssueMembershipRejectedMessage =>
+      'Nie można zweryfikować aktualizacji grupy urządzeń.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => 'Odebrano nieprawidłowe dane';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage =>
+      'Nie można zweryfikować danych z tego urządzenia.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => 'Przekroczono limit synchronizacji';
+
+  @override
+  String get syncIssueProtocolLimitMessage =>
+      'Dane z tego urządzenia przekraczają limity synchronizacji.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle => 'Nie można przygotować danych';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      'To urządzenie nie mogło przygotować wpisów do synchronizacji.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => 'Wpisy przekraczają limit rozmiaru';
+
+  @override
+  String get syncIssueItemsTooLargeMessage =>
+      'Te wpisy przekraczają limit rozmiaru synchronizacji.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => 'Niektóre wpisy są niedostępne';
+
+  @override
+  String get syncIssueItemsUnavailableMessage =>
+      'Niektóre żądane wpisy nie zostały wysłane.';
+
+  @override
+  String get syncIssueItemsRejectedTitle =>
+      'Niektóre wpisy nie przeszły weryfikacji';
+
+  @override
+  String get syncIssueItemsRejectedMessage =>
+      'Nie można zweryfikować niektórych wpisów.';
+
+  @override
+  String get syncIssueClockSkewTitle => 'Sprawdź czas na urządzeniach';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      'Niektóre wpisy mają przyszłą datę. Sprawdź zegary obu urządzeń.';
+
+  @override
+  String get syncIssueMorePendingTitle => 'Kolejne wpisy w kolejce';
+
+  @override
+  String get syncIssueMorePendingMessage => 'Oczekiwanie na następną partię.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => 'Synchronizacja przerwana';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      'Próba synchronizacji nie powiodła się. Nie podano przyczyny.';
 
   @override
   String syncHeaderSemanticsLabel(String status) {
@@ -2813,7 +3485,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      'Nie można zapisać zmiany tagu. Użyj unikalnej nazwy o długości do 64 znaków i wybierz przypięte wpisy.';
+      'Nie można zapisać zmiany tagu. Użyj unikalnej nazwy o długości do 64 znaków (maksymalnie 500 tagów) i wybierz przypięte wpisy.';
 
   @override
   String get historyTags => 'Tagi';
@@ -2893,11 +3565,19 @@ class AppLocalizationsPl extends AppLocalizations {
   String get historyUnavailableTitle => 'Historia jest niedostępna';
 
   @override
-  String get historyEmptyTitle => 'Nie znaleziono wpisów';
+  String get historyEmptyTitle => 'Brak wpisów';
 
   @override
-  String get historyEmptyMessage =>
-      'Tutaj pojawią się przechwycone wpisy i pasująca historia.';
+  String get historyEmptyMessage => 'Skopiuj cokolwiek, a pojawi się tutaj.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return 'Skopiuj coś, a potem naciśnij $shortcut, aby wkleić.';
+  }
+
+  @override
+  String get historyEmptyAndroid =>
+      'Skopiuj coś lub udostępnij to w CopyPaste.';
 
   @override
   String historySearchNoMatchesTitle(String query) {
@@ -3130,6 +3810,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get historyMetadataType => 'Typ';
 
   @override
+  String get historyMetadataFormats => 'Formaty';
+
+  @override
+  String get historyFormatLinks => 'Linki';
+
+  @override
   String get historyMetadataPath => 'Ścieżka';
 
   @override
@@ -3167,11 +3853,31 @@ class AppLocalizationsPl extends AppLocalizations {
   String get historyDeleteClipTitle => 'Usunąć ten wpis?';
 
   @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Usunięto $count wpisu',
+      many: 'Usunięto $count wpisów',
+      few: 'Usunięto $count wpisy',
+      one: 'Usunięto wpis',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices =>
+      'Zostanie też usunięte na sparowanych urządzeniach.';
+
+  @override
   String get historyBulkTagTooltip =>
       'Dodaj tagi do zaznaczonych przypiętych wpisów';
 
   @override
   String get historyBulkExit => 'Zakończ zaznaczanie';
+
+  @override
+  String get historyBulkSelectAll => 'Zaznacz wszystko';
 
   @override
   String get historyBulkPin => 'Przypnij zaznaczone';
@@ -3363,6 +4069,14 @@ class AppLocalizationsPl extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => 'Z każdej aplikacji';
 
   @override
+  String get onboardingTrustLine =>
+      'Przechowywane w formie zaszyfrowanej. Tajne treści ukryte. Wyklucz aplikacje w Prywatności.';
+
+  @override
+  String get onboardingStartAtLoginDescription =>
+      'Przechwytuje kopiowane treści zaraz po zalogowaniu.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       'Nie można włączyć uruchamiania przy logowaniu. Możesz kontynuować bez tego.';
 
@@ -3381,7 +4095,29 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get onboardingAutoPasteOptional =>
-      'Opcjonalne, do automatycznego wklejania';
+      'Opcjonalne. Wkleja do poprzednio używanej aplikacji.';
+
+  @override
+  String get sharedPasteAccessTitle => 'Wklejanie z innych aplikacji';
+
+  @override
+  String get sharedPasteAccessAllowed =>
+      'Zezwolono: CopyPaste zapisuje każdą kopię';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'Gdy macOS zapyta, wybierz Zezwól';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      'macOS pyta przy każdej kopii. Ustaw CopyPaste na Zezwól';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      'Kopie nie są zapisywane. Ustaw CopyPaste na Zezwól';
+
+  @override
+  String get sharedPasteAccessOpenFailed =>
+      'Nie można otworzyć ustawień Prywatność i ochrona.';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable =>
@@ -3481,6 +4217,12 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       'Nie wykryto obsługiwanej sesji pulpitu X11 ani Wayland.';
+
+  @override
+  String get onboardingLinuxCapture => 'Przechwytywanie schowka';
+
+  @override
+  String get onboardingLinuxCaptureReady => 'Gotowe.';
 
   @override
   String get onboardingLinuxCompanion => 'Komponent towarzyszący GNOME lub KDE';
@@ -3803,7 +4545,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get modulesSmsReady =>
-      'Dostęp jest gotowy. Włącz moduł SMS Codes, aby zacząć kopiować nowe kody.';
+      'Dostęp jest gotowy. Włącz moduł Kody SMS, aby zacząć kopiować nowe kody.';
 
   @override
   String get modulesSmsAllowAccess =>
@@ -3814,7 +4556,31 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get modulesSmsNotificationDescription =>
-      'Wymagane podczas działania modułu SMS Codes';
+      'Wymagane podczas działania modułu Kody SMS';
+
+  @override
+  String get modulesSmsConsent => 'Jedno dotknięcie na kod';
+
+  @override
+  String get modulesSmsConsentDescription =>
+      'Dotknij Kod SMS w Szybkich ustawieniach, potem Zezwól';
+
+  @override
+  String get modulesSmsConsentListening => 'Czekam 5 minut na następny kod';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Wymaga Usług Google Play. Użyj CopyPaste SMS.';
+
+  @override
+  String get modulesSmsWaitForCode => 'Czekaj na kod';
+
+  @override
+  String get modulesSmsConsentFailed => 'Nie udało się zacząć czekać na kod.';
+
+  @override
+  String get modulesSmsAutomaticOptional =>
+      'Opcjonalnie: kopiuj każdy kod bez dotykania';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -3859,6 +4625,9 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get modulesCatalogSignatureInvalid =>
       'Podpis katalogu modułów jest nieprawidłowy.';
+
+  @override
+  String get modulesCatalogOutdated => 'Katalog modułów jest nieaktualny.';
 
   @override
   String get modulesMarketplaceConnectFailed =>
@@ -4001,7 +4770,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get modulesSmsAllowNotifications =>
-      'Zezwól na powiadomienia, aby moduł SMS Codes pozostał aktywny w tle.';
+      'Zezwól na powiadomienia, aby moduł Kody SMS pozostał aktywny w tle.';
 
   @override
   String get modulesSmsNotGranted => 'Nie przyznano dostępu do SMS-ów.';
@@ -4027,6 +4796,50 @@ class AppLocalizationsPl extends AppLocalizations {
       'Dostęp do schowka jest niedostępny w tej sesji Wayland. Włącz podpisany komponent towarzyszący dla GNOME lub KDE, a następnie sprawdź ponownie.';
 
   @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Brak dostępu do ekranu Wayland. Uruchom ponownie CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'Dostępny jest tylko XWayland. Uruchom CopyPaste z pulpitu.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      'Ten kompozytor blokuje dostęp do schowka. Użyj sesji X11.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      'Przechwytywanie wymaga komponentu towarzyszącego. Otwórz konfigurację, aby go dodać.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      'Komponent towarzyszący jest nieaktualny. Otwórz konfigurację, aby go zaktualizować.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      'Kompozytor nie zgłasza stanowiska wejścia. Wyloguj się i zaloguj ponownie.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      'Piaskownica ukrywa schowek. Zainstaluj pakiet deb lub AppImage.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'Nie można otworzyć ekranu X11. Uruchom ponownie CopyPaste.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'Serwer X nie obsługuje XFixes 2. Zaktualizuj go lub użyj Wayland.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting =>
+      'Utracono połączenie ze schowkiem. Ponowne łączenie…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable =>
+      'Przechwytywanie schowka jest niedostępne. Sprawdź ponownie.';
+
+  @override
   String get historyMoreActions => 'Więcej działań';
 
   @override
@@ -4049,6 +4862,24 @@ class AppLocalizationsPl extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': 'odblokować CopyPaste',
+      'other': 'Odblokuj CopyPaste',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste jest zablokowany';
+
+  @override
+  String get appLockMessage => 'Odblokuj, aby zobaczyć historię.';
+
+  @override
+  String get appLockUnlock => 'Odblokuj';
 
   @override
   String get commonOn => 'Włączone';
@@ -4200,6 +5031,14 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String get settingsHistoryLimitConfirmTitle => 'Zmniejszyć limit wpisów?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return 'Nowy limit: $limit. Najstarsze nieprzypięte wpisy ponad limit zostaną trwale usunięte.';
+  }
+
+  @override
   String get settingsLimitConfirmAction => 'Zastosuj limit';
 
   @override
@@ -4227,6 +5066,16 @@ class AppLocalizationsPl extends AppLocalizations {
   String get settingsRestoreDoneTitle => 'Przywrócono historię';
 
   @override
+  String get historyImportDoneTitle => 'Zaimportowano historię';
+
+  @override
+  String get historyImportCancelledTitle => 'Import zatrzymany';
+
+  @override
+  String get historyImportCancelledMessage =>
+      'Dodane już wpisy pozostają w historii.';
+
+  @override
   String settingsExportedTextClips(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -4245,6 +5094,57 @@ class AppLocalizationsPl extends AppLocalizations {
       count,
       locale: localeName,
       other: 'nie można odczytać $count',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportImportedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Zaimportowano $countString wpisu',
+      many: 'Zaimportowano $countString wpisów',
+      few: 'Zaimportowano $countString wpisy',
+      one: 'Zaimportowano $countString wpis',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedDuplicates(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'pominięto $countString duplikatu',
+      many: 'pominięto $countString duplikatów',
+      few: 'pominięto $countString duplikaty',
+      one: 'pominięto $countString duplikat',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'pominięto $countString',
+      many: 'pominięto $countString',
+      few: 'pominięto $countString',
+      one: 'pominięto $countString',
     );
     return '$_temp0';
   }
@@ -4401,7 +5301,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return 'Ostatnio pominięte ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ostatnio pominięte ($count)',
+      many: 'Ostatnio pominięte ($count)',
+      few: 'Ostatnio pominięte ($count)',
+      one: 'Ostatnio pominięty ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4556,7 +5464,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return 'Kroki: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count kroku',
+      many: '$count kroków',
+      few: '$count kroki',
+      one: '$count krok',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4579,6 +5495,10 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get transformsNotTextMessage =>
       'Ten wpis to obraz, plik lub kolor. Wybierz wpis tekstowy lub skopiuj tekst.';
+
+  @override
+  String get transformsPlainTextHint =>
+      'Wynik to zwykły tekst bez formatowania.';
 
   @override
   String get transformsNothingTitle => 'Nie ma czego przekształcić';
@@ -4975,6 +5895,10 @@ class AppLocalizationsPl extends AppLocalizations {
   String get quickAccessTierFull => 'Pełny: każdy wpis jest zapisywany w tle';
 
   @override
+  String get quickAccessTierAccessibility =>
+      'Ułatwienia dostępu: zapisuje wykryte kopie z aplikacją';
+
+  @override
   String get quickAccessTierPanelCollecting =>
       'Klawiatura wpisów: zapisuje każdy wpis, gdy jest wybrana';
 
@@ -5073,8 +5997,19 @@ class AppLocalizationsPl extends AppLocalizations {
       'ekran główny widżet launcher ostatnie';
 
   @override
+  String get quickAccessShareTargetTitle => 'Paste Queue w menu Udostępnij';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      'Pokazuje „Dodaj do kolejki wklejania” przy udostępnianiu tekstu lub obrazów.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      'udostępnij menu wyślij kolejka wklejanie paste queue dodaj';
+
+  @override
   String get snippetsClipTooLarge =>
-      'Za duży do edycji. Ten wpis otwiera się tylko do odczytu.';
+      'Ponad 256 KB, więc ten wpis otwiera się tylko do odczytu.';
 
   @override
   String get snippetsConcealedConfirmAction => 'Kontynuuj';
@@ -5130,6 +6065,65 @@ class AppLocalizationsPl extends AppLocalizations {
   String get quickPasteUnlockSecrets => 'Odblokuj tajne wpisy';
 
   @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$position z $count, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$position z $count, $kind z $app, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wyniku',
+      many: '$count wyników',
+      few: '$count wyniki',
+      one: '$count wynik',
+      zero: 'Brak wyników',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Ponad $count wyniku',
+      many: 'Ponad $count wyników',
+      few: 'Ponad $count wyniki',
+      one: 'Ponad $count wynik',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      'Uprawnienie Dostępność jest wyłączone, Enter tylko kopiuje';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard =>
+      'Sterowanie klawiaturą jest wyłączone, Enter tylko kopiuje';
+
+  @override
+  String get quickPasteEnableAutoPaste => 'Włącz automatyczne wklejanie';
+
+  @override
   String quickPastePastingWith(String name) {
     return 'Wklejanie z: $name';
   }
@@ -5144,9 +6138,6 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get quickPasteDefaultSkippedMessage => 'Zamiast tego użyto oryginału.';
-
-  @override
-  String get quickPastePasteManually => 'Wklej ręcznie.';
 
   @override
   String get rulesLoadFailed => 'Nie udało się wczytać reguł treści.';
@@ -5445,12 +6436,36 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': 'wierszy',
-      'bytes': 'bajtów',
-      'other': 'znaków',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count wiersza',
+      many: '$count wierszy',
+      few: '$count wiersze',
+      one: '$count wiersz',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bajta',
+      many: '$count bajtów',
+      few: '$count bajty',
+      one: '$count bajt',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count znaku',
+      many: '$count znaków',
+      few: '$count znaki',
+      one: '$count znak',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count $_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5528,7 +6543,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get rulesSourceAppNotice =>
-      'Na Androidzie pasują tylko wpisy skopiowane klawiaturą wpisów.';
+      'Na Androidzie pasują tylko wpisy z klawiatury lub ułatwień dostępu.';
 
   @override
   String get rulesPrivacyMarkerNotice =>
@@ -5551,6 +6566,7 @@ class AppLocalizationsPl extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': 'Nie zapisuj',
       'mark_secret': 'Oznacz jako tajne',
+      'hide_from_integrations': 'Ukryj przed integracjami',
       'delete_after': 'Usuń po',
       'add_tags': 'Dodaj tagi',
       'transform': 'Przekształć',
@@ -5754,6 +6770,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get rulesTraceSecret => 'Zapisany jako tajny';
 
   @override
+  String get rulesTraceHidden => 'Ukryty przed integracjami';
+
+  @override
   String rulesTraceExpires(String duration) {
     return 'Usunięty po $duration';
   }
@@ -5772,11 +6791,22 @@ class AppLocalizationsPl extends AppLocalizations {
   String get rulesTraceOutput => 'Przekształcony tekst';
 
   @override
+  String get rulesTraceMatches => 'Dopasowany tekst';
+
+  @override
   String get rulesPreviewTitle => 'Zastosuj do istniejących wpisów';
 
   @override
   String rulesPreviewRunning(int count) {
-    return 'Sprawdzanie ostatnich $count wpisów…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sprawdzanie ostatnich $count wpisu…',
+      many: 'Sprawdzanie ostatnich $count wpisów…',
+      few: 'Sprawdzanie ostatnich $count wpisów…',
+      one: 'Sprawdzanie ostatniego wpisu…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5822,6 +6852,19 @@ class AppLocalizationsPl extends AppLocalizations {
   }
 
   @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count zostałoby ukryte przed integracjami',
+      many: '$count zostałoby ukrytych przed integracjami',
+      few: '$count zostałyby ukryte przed integracjami',
+      one: '$count zostałby ukryty przed integracjami',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String rulesPreviewExpiring(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5849,7 +6892,15 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return 'Sprawdzono tylko ostatnie $count wpisów.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Sprawdzono tylko ostatnie $count wpisu.',
+      many: 'Sprawdzono tylko ostatnich $count wpisów.',
+      few: 'Sprawdzono tylko ostatnie $count wpisy.',
+      one: 'Sprawdzono tylko ostatni wpis.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5990,6 +7041,12 @@ class AppLocalizationsPl extends AppLocalizations {
   String get historyActionKeep => 'Zachowaj';
 
   @override
+  String get historyActionHideFromIntegrations => 'Ukryj przed integracjami';
+
+  @override
+  String get historyActionShowToIntegrations => 'Pokaż integracjom';
+
+  @override
   String get historyNewClip => 'Nowy wpis';
 
   @override
@@ -6018,6 +7075,10 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get historyKeepFailed => 'Nie można zachować tego wpisu.';
+
+  @override
+  String get historyIntegrationsFailed =>
+      'Nie można zmienić tego, co widzą integracje.';
 
   @override
   String get historyExplainFailed => 'Nie można wczytać wyjaśnienia.';
@@ -6128,6 +7189,60 @@ class AppLocalizationsPl extends AppLocalizations {
       'Otwórz CopyPaste, aby odpowiedzieć.';
 
   @override
+  String get clientApprovalTitle => 'Zezwolić na to żądanie innej aplikacji?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return 'Zaimportuj $file do historii.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll => 'Usuń wszystkie nieprzypięte wpisy.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return 'Zapisz kopię zapasową historii jako $file.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return 'Zastąp historię kopią zapasową $file.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Wyślij $count wpisu do sparowanych urządzeń.',
+      many: 'Wyślij $count wpisów do sparowanych urządzeń.',
+      few: 'Wyślij $count wpisy do sparowanych urządzeń.',
+      one: 'Wyślij 1 wpis do sparowanych urządzeń.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clientApprovalRestoreAdd(String file) {
+    return 'Dodaj do historii wpisy z kopii zapasowej $file.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return 'Zaimportuj historię schowka z $app.';
+  }
+
+  @override
+  String get clientApprovalHint =>
+      'Zezwól tylko, jeśli to Twoje polecenie, np. z terminala.';
+
+  @override
+  String get clientApprovalAllow => 'Zezwól';
+
+  @override
+  String get clientApprovalDeny => 'Nie zezwalaj';
+
+  @override
   String get modulesUnknownDevice => 'Nieznane urządzenie';
 
   @override
@@ -6214,6 +7329,24 @@ class AppLocalizationsPl extends AppLocalizations {
       'Ile szczegółów jest zapisywanych na tym urządzeniu.';
 
   @override
+  String get diagnosticsRecentProblemsTitle => 'Ostatnie problemy';
+
+  @override
+  String get diagnosticsRecentProblemsDescription =>
+      'Błędy od uruchomienia CopyPaste, od najnowszych.';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty =>
+      'Brak problemów od uruchomienia CopyPaste';
+
+  @override
+  String get diagnosticsTooLargeTitle => 'Kopie zbyt duże do zapisania';
+
+  @override
+  String get diagnosticsTooLargeDescription =>
+      'Odrzucone przez limit rozmiaru od ostatniego uruchomienia.';
+
+  @override
   String get onboardingAndroidCaptureMethod => 'Metoda wykrywania';
 
   @override
@@ -6238,8 +7371,106 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pozwala niewidocznemu oknu 1 piksela odczytywać schowek.';
 
   @override
+  String get onboardingAndroidLogAccess => 'Dostęp do logów';
+
+  @override
+  String get onboardingAndroidLogAccessAsking =>
+      'Gdy Android zapyta, zezwól na jednorazowy dostęp';
+
+  @override
+  String get onboardingAndroidLogAccessDenied =>
+      'Odrzucono. Przechwytuje sprawdzanie nakładką.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => 'Przełącznik wyszarzony?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      'Informacje o aplikacji → ⋮ → Zezwól na ustawienia z ograniczeniami';
+
+  @override
+  String get onboardingAndroidAppInfo => 'Informacje';
+
+  @override
+  String get onboardingAndroidAppInfoFailed =>
+      'Nie udało się otworzyć informacji o aplikacji.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed =>
+      'Nie udało się poprosić o dostęp do zdjęć.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed =>
       'Nie udało się otworzyć ustawień nakładki.';
+
+  @override
+  String get onboardingAndroidAccessibility =>
+      'Ułatwienia dostępu (CopyPaste Access)';
+
+  @override
+  String get onboardingAndroidAccessibilityDescription =>
+      'Bez ADB i odpytywania. Zapisuje wykryte kopie z ich aplikacją.';
+
+  @override
+  String get onboardingAndroidAccessApp => 'CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessAppDescription =>
+      'Osobna aplikacja, jedyna z ułatwieniami dostępu';
+
+  @override
+  String get onboardingAndroidAccessRestricted =>
+      'Zezwól na ustawienia z ograniczeniami';
+
+  @override
+  String get onboardingAndroidAccessRestrictedDescription =>
+      'Gdy zablokowane: Informacje o aplikacji → ⋮ → Zezwól na ustawienia z ograniczeniami';
+
+  @override
+  String get onboardingAndroidAccessService => 'Włącz CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessServiceDescription =>
+      'Znajdziesz ją w ustawieniach ułatwień dostępu.';
+
+  @override
+  String get onboardingAndroidAccessTurnOn => 'Włącz';
+
+  @override
+  String get onboardingAndroidAccessLimits =>
+      'Widzi aplikację na pierwszym planie i dotknięcia Kopiuj; może pominąć kopie.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureTitle =>
+      'Co odczytuje CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessDisclosureApp =>
+      'Która aplikacja jest na pierwszym planie.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureLabels =>
+      'Etykietę dotkniętego przycisku, by rozpoznać Kopiuj.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNotices =>
+      'Komunikaty „skopiowano” z Androida i aplikacji.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNothingElse =>
+      'Nic więcej z ekranu i niczego nie przechowuje.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureDevice =>
+      'Wpisy zostają na tym urządzeniu, poza Twoją własną synchronizacją.';
+
+  @override
+  String get onboardingAndroidAccessDownloadFailed =>
+      'Nie udało się otworzyć pobierania CopyPaste Access.';
+
+  @override
+  String get onboardingAndroidAccessSettingsFailed =>
+      'Nie udało się otworzyć ustawień.';
 
   @override
   String get settingsBackgroundSyncTitle => 'Synchronizacja w tle';
@@ -6431,12 +7662,53 @@ class AppLocalizationsPl extends AppLocalizations {
       'Pobiera i weryfikuje aktualizacje z wyprzedzeniem, by instalacja była natychmiastowa.';
 
   @override
+  String get settingsWhatsNewTitle => 'Co nowego';
+
+  @override
+  String get settingsWhatsNewDescription => 'Informacje o tej wersji';
+
+  @override
+  String get settingsDocumentationTitle => 'Dokumentacja';
+
+  @override
+  String get settingsDocumentationDescription =>
+      'Poradniki i odpowiedzi na częste pytania';
+
+  @override
+  String get settingsReportProblemTitle => 'Zgłoś problem';
+
+  @override
+  String get settingsReportProblemDescription =>
+      'Otwiera wstępnie wypełnione zgłoszenie GitHub; sam wybierasz, co dodać';
+
+  @override
+  String get settingsOpenPageAction => 'Otwórz';
+
+  @override
+  String get settingsReportProblemAction => 'Zgłoś';
+
+  @override
+  String get settingsHelpKeywords =>
+      'pomoc opinia błąd zmiany help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed =>
+      'Nie udało się otworzyć strony w przeglądarce.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available jest pobrany i gotowy do instalacji.';
   }
 
   @override
   String get devicesSpaceTitle => 'Twoja przestrzeń';
+
+  @override
+  String get devicesLocalNetworkTitle => 'Urządzenia w pobliżu';
+
+  @override
+  String get devicesLocalNetworkDescription =>
+      'Potrzebne do parowania i synchronizacji w tej sieci Wi-Fi';
 
   @override
   String devicesSpaceSummary(int count) {
@@ -6457,6 +7729,17 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get devicesSpaceWaitingForKey => 'Wymaga nowego klucza';
+
+  @override
+  String get devicesNewBadge => 'Nowe';
+
+  @override
+  String devicesAddedBy(String name) {
+    return 'Dodane przez $name';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => 'Dołączyło przez konto w chmurze';
 
   @override
   String get devicesSpaceRemovedTitle => 'Poza przestrzenią';
@@ -6481,12 +7764,16 @@ class AppLocalizationsPl extends AppLocalizations {
       'Zostanie usunięte ze wszystkich Twoich urządzeń i nie odczyta niczego, co zostanie zsynchronizowane od teraz.';
 
   @override
+  String get devicesRemoveKeepPrompt =>
+      'Te urządzenia też zostaną usunięte. Zaznacz te do zachowania.';
+
+  @override
   String get devicesRemoveNewPassphrase =>
-      'Nowe hasło synchronizacji (opcjonalnie)';
+      'Nowe hasło synchronizacji, np. cztery losowe słowa';
 
   @override
   String get devicesRemoveNewPassphraseHint =>
-      'Usunięte urządzenie zna obecne hasło. Bez nowego dodawaj urządzenia tylko przez zaproszenie.';
+      'Usunięte urządzenie zna hasło i sesję.';
 
   @override
   String get devicesRemoveSignOutOthers =>
@@ -6557,6 +7844,49 @@ class AppLocalizationsPl extends AppLocalizations {
       'Globalne skróty klawiaturowe. Wyłącz te, których nie używasz.';
 
   @override
+  String get shortcutsTitle => 'Skróty klawiszowe';
+
+  @override
+  String get shortcutsSettingDescription =>
+      'Wszystkie skróty aplikacji na jednej liście';
+
+  @override
+  String get shortcutsShowAction => 'Pokaż';
+
+  @override
+  String get shortcutsRefresh => 'Odśwież';
+
+  @override
+  String get shortcutsCloseOverlay => 'Zamknij panel lub stronę';
+
+  @override
+  String get shortcutsFullScreen => 'Pełny ekran';
+
+  @override
+  String get shortcutsCloseWindow => 'Zamknij okno';
+
+  @override
+  String get shortcutsMoveSelection => 'Poprzedni lub następny wpis';
+
+  @override
+  String get shortcutsFirstLast => 'Pierwszy lub ostatni wpis';
+
+  @override
+  String get shortcutsPage => 'Poprzednia lub następna strona';
+
+  @override
+  String get shortcutsSelectAll => 'Zaznacz wszystko';
+
+  @override
+  String get shortcutsInvertPaste => 'Kopiuj zamiast wklejać lub odwrotnie';
+
+  @override
+  String get shortcutsPickClip => 'Wklej wpis od 1 do 9';
+
+  @override
+  String get shortcutsNextTab => 'Następna lub poprzednia karta';
+
+  @override
   String get settingsShortcutEnabledLabel => 'Wyłącz ten skrót';
 
   @override
@@ -6571,6 +7901,9 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get modulesDetails => 'Szczegóły';
+
+  @override
+  String get modulesDetailsInstructions => 'Jak używać';
 
   @override
   String get modulesDetailsFeatures => 'Co dodaje';
@@ -6638,6 +7971,10 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.';
+
+  @override
+  String get errorPairingLimit =>
+      'Można sparować do 16 urządzeń. Najpierw usuń jedno.';
 
   @override
   String devicesSyncFailedWith(String devices) {

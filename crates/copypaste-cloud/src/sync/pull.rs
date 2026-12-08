@@ -26,10 +26,13 @@ use sha2::{Digest, Sha256};
 
 use super::driver::CloudSync;
 use super::outcome::{SyncError, SyncStats};
-use super::source::{Applied, CloudSource, LocalItem, PullCursor};
+use super::source::{Applied, CloudSource, LocalItem, PullCursor, VersionRepresentations};
 use super::space::RowKey;
 use super::transport::{AuthApi, RestApi};
-use crate::crypto::{decrypt_row, open_item, SEALED_CONTENT_TYPE};
+use crate::crypto::{
+    decrypt_row, open_item, open_padded_item, open_representations, representations_parent, row_id,
+    ParentVersion, REPRESENTATIONS_CONTENT_TYPE, SEALED_CONTENT_TYPE,
+};
 use crate::rest::body::MAX_PAYLOAD_B64_BYTES;
 use crate::rest::{CloudItem, RowListing, RowPage, MAX_PAGE_LIMIT, REST_TIMEOUT};
 use zeroize::Zeroizing;
@@ -163,6 +166,16 @@ enum Refusal {
     Forged,
     TooLarge,
     Undecryptable,
+}
+
+/// What a verified row holds.
+enum Opened {
+    /// A version of a clip, for the merge.
+    Item(LocalItem),
+    /// A clip's other forms, attached once the clips read before them are
+    /// merged. `None` for a companion tombstone: the clip's own tombstone
+    /// releases them.
+    Representations(Option<VersionRepresentations>),
 }
 
 /// One listed row and whether it has been dealt with: skipped as handled,
@@ -326,6 +339,7 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
 
                 let mut batch: Vec<LocalItem> = Vec::new();
                 let mut batch_keys: Vec<Key> = Vec::new();
+                let mut companions: Vec<(VersionRepresentations, Key)> = Vec::new();
                 let mut batch_bytes = 0usize;
                 for mut row in rows {
                     // As loud as a page that does not parse: a row that cannot
@@ -348,10 +362,22 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                     let item_id = row.item_id.clone();
                     let too_long = oversized.contains(&row.item_id);
                     match open_row(row, position, too_long, &row_key) {
-                        Ok(item) => {
+                        Ok(Opened::Item(item)) => {
                             batch_bytes += item.content.len();
                             batch.push(item);
                             batch_keys.extend([stored_row, version]);
+                        }
+                        Ok(Opened::Representations(None)) => {
+                            self.note_handled([stored_row, version]);
+                        }
+                        Ok(Opened::Representations(Some(set))) => {
+                            self.lock_handled().insert(stored_row);
+                            batch_bytes += set
+                                .representations
+                                .iter()
+                                .map(|rep| rep.bytes.len())
+                                .sum::<usize>();
+                            companions.push((set, version));
                         }
                         Err(refusal) => {
                             self.note_refusal(&refusal, &item_id, &mut stats);
@@ -361,11 +387,13 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                     if batch_bytes >= APPLY_BATCH_BYTES {
                         republish |= apply_batch(source, std::mem::take(&mut batch), &mut stats)?;
                         self.note_handled(std::mem::take(&mut batch_keys));
+                        self.attach_representations(source, std::mem::take(&mut companions));
                         batch_bytes = 0;
                     }
                 }
                 republish |= apply_batch(source, batch, &mut stats)?;
                 self.note_handled(batch_keys);
+                self.attach_representations(source, companions);
 
                 if !cut {
                     // Asked for, and absent from a page that was not cut: the
@@ -455,6 +483,24 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         tracing::warn!(item_id = %item_id, "{reason}");
     }
 
+    /// Give each clip the other forms read for it, now that the clips read
+    /// before them are merged. A clip not here, or here at another version,
+    /// leaves its forms dropped; they are remembered only by position, so a
+    /// later upload of them is read again. Never fails the round.
+    fn attach_representations(
+        &self,
+        source: &dyn CloudSource,
+        companions: Vec<(VersionRepresentations, Key)>,
+    ) {
+        for (set, version) in companions {
+            match source.attach_representations(set) {
+                Ok(true) => self.note_handled([version]),
+                Ok(false) => {}
+                Err(_) => tracing::warn!("could not give a clip its other forms"),
+            }
+        }
+    }
+
     /// This device uploaded these versions; reading them back would only be
     /// declined.
     pub(super) fn note_uploaded(&self, rows: &[CloudItem]) {
@@ -518,7 +564,7 @@ fn open_row(
     position: i64,
     too_long: bool,
     row_key: &RowKey,
-) -> Result<LocalItem, Refusal> {
+) -> Result<Opened, Refusal> {
     if let Some(refusal) = refusal(row.key_epoch(), row.created_at, position, row_key.epoch) {
         return Err(refusal);
     }
@@ -544,8 +590,34 @@ fn open_row(
     if !row.deleted && row.ciphertext.len() > MAX_PAYLOAD_B64_BYTES {
         return Err(Refusal::TooLarge);
     }
+    // The signed id decides the format: a row id names a padded sealed row,
+    // a companion or a tombstone, and only this key opens it to the item id.
+    let item_id = row_id::is_row_id(&row.item_id)
+        .then(|| row_id::open_id(&row_key.key, &row.item_id))
+        .transpose()
+        .map_err(|_| Refusal::Undecryptable)?;
+    if row.content_type == REPRESENTATIONS_CONTENT_TYPE {
+        return open_representations_row(row, item_id, row_key).map(Opened::Representations);
+    }
     if row.content_type == SEALED_CONTENT_TYPE {
-        return open_sealed_row(row, row_key);
+        return open_sealed_row(row, item_id, row_key).map(Opened::Item);
+    }
+    if let Some(item_id) = item_id {
+        if !row.deleted {
+            return Err(Refusal::Undecryptable);
+        }
+        return Ok(Opened::Item(LocalItem {
+            item_id,
+            content: Zeroizing::new(Vec::new()),
+            content_type: row.content_type,
+            payload_metadata: None,
+            source_app_bundle_id: None,
+            source_app_name: None,
+            created_at: row.created_at,
+            deleted: true,
+            origin_device_id: row.origin_device_id,
+            representations: Vec::new(),
+        }));
     }
     // A format-1 row, as clients before sealed rows write: metadata in the
     // clear beside a payload sealed alone.
@@ -558,7 +630,7 @@ fn open_row(
     if !row.deleted && super::too_large_to_sync(&row.content_type, content.len()) {
         return Err(Refusal::TooLarge);
     }
-    Ok(LocalItem {
+    Ok(Opened::Item(LocalItem {
         item_id: row.item_id,
         content,
         content_type: row.content_type,
@@ -568,13 +640,54 @@ fn open_row(
         created_at: row.created_at,
         deleted: row.deleted,
         origin_device_id: row.origin_device_id,
-    })
+        representations: Vec::new(),
+    }))
+}
+
+/// A verified companion row: a clip's other forms, opened only for the clip
+/// and version stamp its id and columns name. Like a sealed row, it carries
+/// no plaintext metadata.
+fn open_representations_row(
+    row: CloudItem,
+    companion_id: Option<String>,
+    row_key: &RowKey,
+) -> Result<Option<VersionRepresentations>, Refusal> {
+    if row.deleted {
+        return Ok(None);
+    }
+    if row.payload_metadata.is_some()
+        || row.source_app_bundle_id.is_some()
+        || row.source_app_name.is_some()
+    {
+        return Err(Refusal::Undecryptable);
+    }
+    let companion_id = companion_id.as_deref().unwrap_or(&row.item_id);
+    let item_id = representations_parent(companion_id).ok_or(Refusal::Undecryptable)?;
+    let parent = ParentVersion {
+        item_id,
+        created_at: row.created_at,
+        origin_device_id: &row.origin_device_id,
+    };
+    let (content_hash, representations) =
+        open_representations(&row.ciphertext, &row.nonce, &row_key.key, parent)
+            .map_err(|_| Refusal::Undecryptable)?;
+    Ok(Some(VersionRepresentations {
+        item_id: item_id.to_owned(),
+        created_at: row.created_at,
+        origin_device_id: row.origin_device_id,
+        content_hash,
+        representations,
+    }))
 }
 
 /// A verified sealed row: everything but the columns the merge orders on comes
 /// out of the ciphertext. The writer never marks a tombstone sealed or puts
 /// plaintext metadata beside a sealed payload, so such a row is not opened.
-fn open_sealed_row(row: CloudItem, row_key: &RowKey) -> Result<LocalItem, Refusal> {
+fn open_sealed_row(
+    row: CloudItem,
+    item_id: Option<String>,
+    row_key: &RowKey,
+) -> Result<LocalItem, Refusal> {
     if row.deleted
         || row.payload_metadata.is_some()
         || row.source_app_bundle_id.is_some()
@@ -582,13 +695,17 @@ fn open_sealed_row(row: CloudItem, row_key: &RowKey) -> Result<LocalItem, Refusa
     {
         return Err(Refusal::Undecryptable);
     }
-    let (metadata, content) = open_item(&row.ciphertext, &row.nonce, &row_key.key, &row.item_id)
-        .map_err(|_| Refusal::Undecryptable)?;
+    let opened = if item_id.is_some() {
+        open_padded_item(&row.ciphertext, &row.nonce, &row_key.key, &row.item_id)
+    } else {
+        open_item(&row.ciphertext, &row.nonce, &row_key.key, &row.item_id)
+    };
+    let (metadata, content) = opened.map_err(|_| Refusal::Undecryptable)?;
     if super::too_large_to_sync(&metadata.content_type, content.len()) {
         return Err(Refusal::TooLarge);
     }
     Ok(LocalItem {
-        item_id: row.item_id,
+        item_id: item_id.unwrap_or(row.item_id),
         content,
         content_type: metadata.content_type,
         payload_metadata: metadata.payload_metadata,
@@ -597,6 +714,7 @@ fn open_sealed_row(row: CloudItem, row_key: &RowKey) -> Result<LocalItem, Refusa
         created_at: row.created_at,
         deleted: false,
         origin_device_id: row.origin_device_id,
+        representations: Vec::new(),
     })
 }
 
@@ -791,6 +909,45 @@ mod tests {
             None,
             "the cursor advanced over a page the source did not answer for"
         );
+    }
+
+    /// A clip's other forms attach to the version here they were captured
+    /// with, after the clip itself is merged; forms naming a version this
+    /// device no longer holds are dropped. Neither counts as an applied clip
+    /// nor holds the cursor back.
+    #[tokio::test]
+    async fn pull_attaches_other_forms_to_their_version_and_drops_stale_ones() {
+        use super::super::source::LocalRepresentation;
+        let html = |text: &str| LocalRepresentation {
+            content_type: "text/html".into(),
+            bytes: Zeroizing::new(format!("<b>{text}</b>").into_bytes()),
+        };
+        let rich = |id: &str, text: &str| {
+            let mut clip = item(id, 1_000, text);
+            clip.representations = vec![html(text)];
+            clip
+        };
+        let sender = driver(FakeRest::default(), FakeAuth::default());
+        sender
+            .push(&FakeSource::with_outgoing(vec![
+                rich("a", "fresh"),
+                rich("b", "replaced here"),
+            ]))
+            .await
+            .unwrap();
+        // The receiver already holds a newer `b`, so the forms of the old one
+        // name a version that is not here.
+        let receiver = FakeSource::with_local(item("b", 5_000, "newer here"));
+        let rows = sender.rest.sorted_rows();
+        let last = rows.last().map(|row| row.item_id.clone());
+        let sync = driver(FakeRest::seeded(rows), FakeAuth::default());
+
+        let stats = sync.pull(&receiver).await.unwrap();
+
+        assert_eq!(stats.applied, 1, "only the clip `a` is a merged clip");
+        assert_eq!(receiver.get("a").unwrap().representations, [html("fresh")]);
+        assert!(receiver.get("b").unwrap().representations.is_empty());
+        assert_eq!(reached(&receiver), last);
     }
 
     #[tokio::test]

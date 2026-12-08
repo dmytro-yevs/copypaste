@@ -59,6 +59,7 @@ pub(super) fn item(id: &str, created_at: i64, content: &str) -> LocalItem {
         origin_device_id: DEVICE.into(),
         source_app_bundle_id: None,
         source_app_name: None,
+        representations: Vec::new(),
     }
 }
 
@@ -73,6 +74,7 @@ pub(super) fn tombstone(id: &str, created_at: i64) -> LocalItem {
         origin_device_id: DEVICE.into(),
         source_app_bundle_id: None,
         source_app_name: None,
+        representations: Vec::new(),
     }
 }
 
@@ -223,7 +225,7 @@ impl CloudSource for FakeSource {
             // Strict `>`: equal keeps local, which is what makes a replay
             // free (INV-I1).
             Some(local) if incoming.created_at <= local.created_at => {
-                Ok(Applied::Declined(incoming))
+                Ok(Applied::Declined(Box::new(incoming)))
             }
             _ => {
                 stored.insert(incoming.item_id.clone(), incoming);
@@ -263,6 +265,23 @@ impl CloudSource for FakeSource {
             return Ok(true);
         }
         Ok(false)
+    }
+
+    /// The store's rule: only onto the live row of exactly that version.
+    fn attach_representations(&self, set: VersionRepresentations) -> Result<bool, SyncError> {
+        let mut stored = self.stored.lock().unwrap();
+        let Some(local) = stored.get_mut(&set.item_id) else {
+            return Ok(false);
+        };
+        if local.deleted
+            || local.created_at != set.created_at
+            || local.origin_device_id != set.origin_device_id
+            || crate::crypto::representations::content_hash(&local.content) != set.content_hash
+        {
+            return Ok(false);
+        }
+        local.representations = set.representations;
+        Ok(true)
     }
 
     fn set_pull_cursor(&self, cursor: &PullCursor) -> Result<(), SyncError> {
@@ -374,6 +393,12 @@ impl FakeRest {
     /// does.
     fn place(row: &CloudItem) -> i64 {
         row.position.unwrap_or(i64::MAX)
+    }
+
+    /// The row stored for `item_id` under [`key`], as its row id names it.
+    pub(super) fn row(&self, item_id: &str) -> CloudItem {
+        let id = crate::crypto::row_id::seal_id(&key(), item_id).unwrap();
+        self.rows.lock().unwrap()[&id].clone()
     }
 
     pub(super) fn sorted_rows(&self) -> Vec<CloudItem> {

@@ -41,6 +41,42 @@ pub struct LocalItem {
     pub origin_device_id: String,
     pub source_app_bundle_id: Option<String>,
     pub source_app_name: Option<String>,
+    /// The copy's other forms (formatted text, links, an image). Empty on a
+    /// tombstone, and on a version read without them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub representations: Vec<LocalRepresentation>,
+}
+
+/// One other form of a copy, in the plain: its shared content type
+/// (`copypaste_ipc::content_type`) and its bytes.
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LocalRepresentation {
+    pub content_type: String,
+    #[serde(with = "payload")]
+    pub bytes: Zeroizing<Vec<u8>>,
+}
+
+/// Clipboard content never reaches a log: only the type and size do.
+impl std::fmt::Debug for LocalRepresentation {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("LocalRepresentation")
+            .field("content_type", &self.content_type)
+            .field("bytes", &self.bytes.len())
+            .finish()
+    }
+}
+
+/// The other forms of one version of a clip, as a transport that carries them
+/// apart from the clip delivers them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct VersionRepresentations {
+    /// The clip, in provider form.
+    pub item_id: String,
+    pub created_at: i64,
+    pub origin_device_id: String,
+    /// The version's content hash: SHA-256 of its payload, lowercase hex.
+    pub content_hash: String,
+    pub representations: Vec<LocalRepresentation>,
 }
 
 /// What [`CloudSource::apply_remote`] did with the version it was given.
@@ -56,7 +92,7 @@ pub enum Applied {
     Merged,
     /// The local copy won, or the two were equal on every ordering key. The
     /// local history is unchanged (INV-I1).
-    Declined(LocalItem),
+    Declined(Box<LocalItem>),
 }
 
 /// Where the download has reached, in the order the backend assigns.
@@ -86,6 +122,11 @@ pub trait CloudSource: Send + Sync {
     /// Signed membership is transported separately from clipboard history.
     /// `None` keeps history-only adapters on their existing transport contract.
     fn group_snapshot(&self) -> Result<Option<String>, SyncError> {
+        Ok(None)
+    }
+    /// The roster with its admission signatures, published as a second row
+    /// beside the plain one. `None` publishes only the plain row.
+    fn group_endorsed(&self) -> Result<Option<String>, SyncError> {
         Ok(None)
     }
     fn apply_group(&self, _device_id: &str, _snapshot: &str) -> Result<(), SyncError> {
@@ -131,6 +172,23 @@ pub trait CloudSource: Send + Sync {
     }
     fn space_noticed(&self) -> Result<(), SyncError> {
         Ok(())
+    }
+    /// This device's signed announcement of its current space key, for the
+    /// account `account`. `None` when the application cannot sign one.
+    fn announce_space(
+        &self,
+        _account: &str,
+    ) -> Result<Option<crate::space::SpaceAnnouncement>, SyncError> {
+        Ok(None)
+    }
+    /// What the application makes of these announcements. `None` when it
+    /// cannot check them: any later epoch then stops uploads, as before.
+    fn verify_space(
+        &self,
+        _account: &str,
+        _announcements: &[crate::space::SpaceAnnouncement],
+    ) -> Result<Option<crate::space::SpaceVerdict>, SyncError> {
+        Ok(None)
     }
     /// This device's stable id. Stamped onto rows this device uploads.
     fn device_id(&self) -> String;
@@ -201,10 +259,25 @@ pub trait CloudSource: Send + Sync {
         Ok(None)
     }
 
+    /// Offers again every local version from `floor_ms` on when the floor is
+    /// past it. Rows written under a key the space has since replaced are
+    /// refused by members that hold the new one; they go up again under it.
+    fn lower_upload_floor(&self, _floor_ms: i64) -> Result<(), SyncError> {
+        Ok(())
+    }
+
     /// Schedule a local LWW winner for upload after an incoming cloud row was
     /// declined. The default is for sources that cannot preserve a local
     /// version independently of their watermark.
     fn requeue_local_winner(&self, _incoming: &LocalItem) -> Result<bool, SyncError> {
+        Ok(false)
+    }
+
+    /// Give a clip already here the other forms its version was captured with.
+    /// Attached only while the local row is exactly that version, replacing
+    /// whatever forms it had; `false` changes nothing. A source that keeps no
+    /// extra forms keeps the default.
+    fn attach_representations(&self, _set: VersionRepresentations) -> Result<bool, SyncError> {
         Ok(false)
     }
 

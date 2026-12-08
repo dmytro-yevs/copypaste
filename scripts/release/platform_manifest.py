@@ -64,7 +64,7 @@ def table() -> str:
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("view", choices=("matrix", "table"))
-    parser.add_argument("--tier", choices=("stable", "experimental", "all"), default="stable")
+    parser.add_argument("--tier", choices=("stable", "preview", "all"), default="stable")
     parser.add_argument("--purpose", choices=("build", "supplemental-build", "qualification"), default="qualification")
     args = parser.parse_args()
     print(json.dumps(matrix(args.tier, args.purpose), separators=(",", ":"))

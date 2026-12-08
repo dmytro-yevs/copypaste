@@ -62,6 +62,10 @@ pub struct SyncStatus {
     pub diagnostics_available: bool,
     #[serde(default)]
     pub relay: RelayState,
+    /// The relay address a paired device uses, token included, while this
+    /// device has no relay. Same exposure as the relay setting itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relay_offer: Option<String>,
 }
 fn default_available() -> bool {
     true
@@ -75,6 +79,7 @@ impl Default for SyncStatus {
             log: Vec::new(),
             diagnostics_available: true,
             relay: RelayState::Off,
+            relay_offer: None,
         }
     }
 }

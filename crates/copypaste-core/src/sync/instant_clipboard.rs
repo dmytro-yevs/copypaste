@@ -325,6 +325,7 @@ mod tests {
         );
         let text = "peer text";
         let peer = SyncItem {
+            representations: Vec::new(),
             item_id: "peer-text".into(),
             content: text.into(),
             binary_content: vec![],
@@ -355,6 +356,7 @@ mod tests {
         let image_id = crate::binary_item_id(image_bytes);
         source
             .apply_versions(&[RemoteVersion {
+                representations: &[],
                 item_id: &image_id,
                 content_type: "image/png",
                 binary_content: Some(image_bytes),
@@ -379,6 +381,7 @@ mod tests {
         .unwrap();
         source
             .apply_versions(&[RemoteVersion {
+                representations: &[],
                 item_id: &file_id,
                 content_type: "file",
                 binary_content: Some(file_bytes),

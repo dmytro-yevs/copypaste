@@ -1,4 +1,5 @@
 import Cocoa
+import FlutterMacOS
 
 enum MacosWindowCommands {
   private static let menuActions: Set<Selector> = [
@@ -8,17 +9,19 @@ enum MacosWindowCommands {
     #selector(NSWindow.performMiniaturize(_:)), #selector(NSWindow.toggleFullScreen(_:)),
   ]
 
+  /// App commands share menus with these actions, so AppKit matches the key
+  /// against copies of the window and app items alone.
   static func performKeyEquivalent(with event: NSEvent, in mainMenu: NSMenu) -> Bool {
     guard event.modifierFlags.contains(.command) else { return false }
+    let commands = NSMenu()
     for item in mainMenu.items {
-      guard let menu = item.submenu,
-            menu.items.contains(where: {
-              guard let action = $0.action else { return false }
-              return menuActions.contains(action)
-            }) else { continue }
-      if menu.performKeyEquivalent(with: event) { return true }
+      for entry in item.submenu?.items ?? [] {
+        guard let action = entry.action, menuActions.contains(action),
+              let copy = entry.copy() as? NSMenuItem else { continue }
+        commands.addItem(copy)
+      }
     }
-    return false
+    return commands.performKeyEquivalent(with: event)
   }
 
   static func closeAll(windows: [NSWindow], sender: Any?) {
@@ -30,6 +33,71 @@ enum MacosWindowCommands {
       (window.styleMask.contains(.closable) || window is QuickPastePanel)
     {
       window.performClose(sender)
+    }
+  }
+}
+
+/// The menu bar's app commands. AppKit reports a chosen item by its tag, the
+/// app carries the command out, and it sends back the state items show.
+final class MacosMenuCommands {
+  private static let commands: [Int: String] = [
+    100: "history", 101: "devices", 102: "settings", 103: "newClip",
+    104: "quickPaste", 105: "transform", 106: "toggleCapture",
+    107: "keyboardShortcuts", 108: "documentation", 109: "whatsNew",
+    110: "reportProblem",
+  ]
+  /// Commands that act in the main window bring it forward first.
+  private static let windowCommands: Set<String> = [
+    "history", "devices", "settings", "newClip", "transform", "keyboardShortcuts",
+  ]
+  private static let pauseTitle = Bundle.main.localizedString(
+    forKey: "CP-toggle-capture.title", value: "Pause Capture", table: "MainMenu")
+  private static let resumeTitle = Bundle.main.localizedString(
+    forKey: "CP-resume-capture.title", value: "Resume Capture", table: "MainMenu")
+
+  private let channel: FlutterMethodChannel
+  private var capture = "unavailable"
+  private var canTransform = false
+  private var canCreateClip = false
+
+  init(binaryMessenger: FlutterBinaryMessenger) {
+    channel = FlutterMethodChannel(
+      name: "com.copypaste.app/menu_commands", binaryMessenger: binaryMessenger)
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "update", let self,
+            let state = call.arguments as? [String: Any] else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      self.capture = state["capture"] as? String ?? "unavailable"
+      self.canTransform = state["transform"] as? Bool ?? false
+      self.canCreateClip = state["newClip"] as? Bool ?? false
+      result(nil)
+    }
+  }
+
+  deinit {
+    channel.setMethodCallHandler(nil)
+  }
+
+  func perform(_ item: NSMenuItem, mainWindow: NSWindow?) {
+    guard let command = Self.commands[item.tag] else { return }
+    if Self.windowCommands.contains(command) {
+      mainWindow?.makeKeyAndOrderFront(nil)
+      NSApplication.shared.activate(ignoringOtherApps: true)
+    }
+    channel.invokeMethod("perform", arguments: command)
+  }
+
+  func validate(_ item: NSMenuItem) -> Bool {
+    guard let command = Self.commands[item.tag] else { return false }
+    switch command {
+    case "newClip": return canCreateClip
+    case "transform": return canTransform
+    case "toggleCapture":
+      item.title = capture == "paused" ? Self.resumeTitle : Self.pauseTitle
+      return capture != "unavailable"
+    default: return true
     }
   }
 }

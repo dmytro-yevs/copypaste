@@ -244,14 +244,30 @@ enum CarbonHotKeyRegistry {
         return route(hotKeyID: hotKeyID.id, eventKind: GetEventKind(event))
     }
 
+    /// The host app's own live registrations while a test owns the registry.
+    /// Unit tests run inside the app, which may register its shortcuts first.
+    private static var hostStateForTesting: (
+        registrations: [UInt32: Registration],
+        carbon: any CarbonHotKeyRegistrar
+    )?
+
     static func installCarbonRegistrarForTesting(_ registrar: any CarbonHotKeyRegistrar) {
-        precondition(registrations.isEmpty)
+        if hostStateForTesting == nil {
+            hostStateForTesting = (registrations, carbon)
+        } else {
+            precondition(registrations.isEmpty)
+        }
+        registrations = [:]
         carbon = registrar
     }
 
     static func resetCarbonRegistrarForTesting() {
+        // Only a test that installed a registrar swapped the host state out.
+        guard let host = hostStateForTesting else { return }
         precondition(registrations.isEmpty)
-        carbon = SystemCarbonHotKeyRegistrar()
+        registrations = host.registrations
+        carbon = host.carbon
+        hostStateForTesting = nil
     }
 
     static var activeRegistrationCountForTesting: Int {

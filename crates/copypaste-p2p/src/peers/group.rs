@@ -1,7 +1,7 @@
 //! Atomic membership and transport-key projection into the existing peer file.
 use super::{file::State, tentative, PeerStore, PeerStoreError, MAX_PAIRINGS};
 use crate::{
-    group::{GroupSnapshot, GroupState},
+    group::{AdmittedMember, Channel, Endorsement, GroupSnapshot, GroupState},
     DeviceProfile,
 };
 pub(super) struct MembershipKeys {
@@ -129,11 +129,64 @@ impl PeerStore {
         Ok(snapshot)
     }
 
+    /// Signatures for current members, sent with this device's roster.
+    pub(crate) fn group_endorsements(&self) -> Vec<Endorsement> {
+        self.state
+            .read()
+            .ok()
+            .and_then(|state| state.group.as_ref().map(GroupState::endorsements))
+            .unwrap_or_default()
+    }
+    /// Members another device or the account admitted, by device id.
+    pub fn admitted_members(&self) -> std::collections::BTreeMap<String, AdmittedMember> {
+        self.state
+            .read()
+            .ok()
+            .and_then(|state| state.group.as_ref().map(GroupState::admitted_members))
+            .unwrap_or_default()
+    }
+    /// Device ids of the members a removal of `device_id` would also remove.
+    pub fn removal_cascade(&self, device_id: &str) -> Vec<String> {
+        self.state
+            .read()
+            .ok()
+            .and_then(|state| {
+                state
+                    .group
+                    .as_ref()
+                    .map(|group| group.removal_cascade(device_id))
+            })
+            .unwrap_or_default()
+    }
+    /// Signs this device's own confirmation of the members in `device_ids`,
+    /// so they stay when the device that admitted them is removed.
+    ///
+    /// # Errors
+    ///
+    /// An invalid id, a device without a group, or a failed write.
+    pub fn keep_members(&self, device_ids: &[String]) -> Result<bool, PeerStoreError> {
+        let mut guard = self.state.write().map_err(|_| PeerStoreError::Poisoned)?;
+        let mut next = guard.clone();
+        let Some(group) = &mut next.group else {
+            return Err(PeerStoreError::Invalid("group is not initialized"));
+        };
+        if !group.keep(device_ids)? {
+            return Ok(false);
+        }
+        group.validate()?;
+        self.persist(&next)?;
+        *guard = next;
+        drop(guard);
+        self.group_changed();
+        Ok(true)
+    }
     /// Caller must authenticate either the existing pairing/SAS ceremony or
     /// the account plus sync key before passing a snapshot to this method.
+    /// `pairing_id` is `None` for a roster that came through the account.
     pub fn merge_group(
         &self,
         snapshot: &GroupSnapshot,
+        endorsements: &[Endorsement],
         pairing_id: Option<&str>,
         explicit: bool,
     ) -> Result<bool, PeerStoreError> {
@@ -158,7 +211,15 @@ impl PeerStore {
             peer.device_id = Some(snapshot.roster.issuer.clone());
         }
         let fresh_sas = pairing_id.is_some_and(|id| next.group_admissions.contains(id));
-        let changed = match group.merge(snapshot, explicit || fresh_sas) {
+        // A credential derived from membership confirms nothing by itself;
+        // a SAS or older direct pairing confirms its device, as does the
+        // account.
+        let channel = match pairing_id {
+            None => Channel::Account,
+            Some(id) if id.starts_with(crate::group::GROUP_PAIRING_PREFIX) => Channel::Member,
+            Some(_) => Channel::Paired,
+        };
+        let changed = match group.merge(snapshot, endorsements, explicit || fresh_sas, channel) {
             // Two populated spaces never merge: the fresh pairing is dropped
             // so it cannot carry history outside either space.
             Err(PeerStoreError::OtherSpace) if fresh_sas => {
@@ -321,7 +382,13 @@ pub(super) fn project(
                     >= group.local_admission().unwrap_or(u64::MAX)
             },
             |id| {
-                !group.removed_device(id)
+                // A credential derived from membership lasts only as long as
+                // the membership, including one left out for lack of support.
+                ((!peer
+                    .pairing_id
+                    .starts_with(crate::group::GROUP_PAIRING_PREFIX)
+                    || group.is_active(id))
+                    && !group.removed_device(id))
                     || (state.group_admissions.contains(&peer.pairing_id)
                         && state
                             .pair_admissions
@@ -434,16 +501,16 @@ mod tests {
         .unwrap();
         let sa = a.group_snapshot("a", "a", profile.clone(), None).unwrap();
         let sb = b.group_snapshot("b", "b", profile.clone(), None).unwrap();
-        a.merge_group(&sb, None, false).unwrap();
+        a.merge_group(&sb, &[], None, false).unwrap();
         let mut legacy = crate::peers::testutil::peer("a");
         legacy.device_id = Some("a".into());
         let id = legacy.pairing_id.clone();
         b.upsert(legacy).unwrap();
-        b.merge_group(&sa, None, false).unwrap();
+        b.merge_group(&sa, &[], None, false).unwrap();
         b.confirm_group_admission(&id).unwrap();
         a.remove(&a.list()[0].pairing_id).unwrap();
         let removal = a.group_snapshot("a", "a", profile, None).unwrap();
-        b.merge_group(&removal, None, false).unwrap();
+        b.merge_group(&removal, &[], None, false).unwrap();
         assert!(b.state.read().unwrap().group_admissions.is_empty());
         assert!(b.is_empty());
         assert!(!PeerStore::open(

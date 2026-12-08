@@ -49,12 +49,19 @@ pub struct PreparedCopy {
     pub content_type: String,
     payload: ClipboardPayload,
     staged: Option<crate::file_transfer::PreparedFileCopy>,
+    extras: Vec<crate::Representation>,
 }
 impl PreparedCopy {
     pub fn payload(&self) -> &ClipboardPayload {
         self.staged
             .as_ref()
             .map_or(&self.payload, |file| &file.payload)
+    }
+
+    /// The copy's other forms, written with the payload so the target picks
+    /// the richest it supports. Empty for a plain-text copy.
+    pub fn extras(&self) -> &[crate::Representation] {
+        &self.extras
     }
 }
 
@@ -130,6 +137,15 @@ pub fn prepare_copy(
             }
         }
     }
+    let extras = if options.plain_text
+        || !matches!(
+            payload,
+            ClipboardPayload::Text(_) | ClipboardPayload::Image { .. }
+        ) {
+        Vec::new()
+    } else {
+        crate::representations::open_all(store, key, &row.id).map_err(HistoryError::Store)?
+    };
     let content_type = if options.plain_text {
         copypaste_ipc::content_type::TEXT.to_owned()
     } else {
@@ -140,6 +156,7 @@ pub fn prepare_copy(
         content_type,
         payload,
         staged,
+        extras,
     })
 }
 

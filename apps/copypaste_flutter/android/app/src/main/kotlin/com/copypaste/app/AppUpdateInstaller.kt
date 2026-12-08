@@ -96,8 +96,15 @@ internal class AppUpdateInstaller(private val context: Context) {
                     .commit()
             }
         } else {
+            val verificationReason = if (intent.hasExtra(appUpdateVerificationReasonExtra)) {
+                intent.getIntExtra(appUpdateVerificationReasonExtra, 0)
+            } else null
             finish(
-                appUpdateResultCode(status, intent.getIntExtra(appUpdateLegacyStatusExtra, 0)),
+                appUpdateResultCode(
+                    status,
+                    intent.getIntExtra(appUpdateLegacyStatusExtra, 0),
+                    verificationReason,
+                ),
             )
         }
     }

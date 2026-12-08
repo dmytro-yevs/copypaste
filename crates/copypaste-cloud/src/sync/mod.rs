@@ -70,7 +70,9 @@ pub use driver::CloudSync;
 pub use outcome::{SyncError, SyncStats};
 pub use pull::MAX_FUTURE_SKEW_MS;
 pub use push::{too_large_to_sync, MAX_BINARY_BYTES, MAX_TEXT_BYTES};
-pub use source::{Applied, CloudSource, LocalItem, PullCursor};
+pub use source::{
+    Applied, CloudSource, LocalItem, LocalRepresentation, PullCursor, VersionRepresentations,
+};
 #[cfg(feature = "storage")]
 pub use store::{floor_after_round, Offer, Scan, StoreView, UPLOAD_SCAN_LIMIT};
 pub use transport::{AuthApi, AuthFault, RestApi, TransportFault};
@@ -140,6 +142,7 @@ mod tests {
             created_at: 1_000,
             deleted: false,
             origin_device_id: "device-a".into(),
+            representations: Vec::new(),
         }]);
         let device_a = CloudSync::new(
             SharedRest(Arc::clone(&backend)),

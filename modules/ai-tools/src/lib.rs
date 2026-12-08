@@ -1,5 +1,5 @@
 //! AI Tools: an MCP server that approved AI assistants reach through the
-//! module's `mcp` endpoint (`copypaste module connect copypaste.ai-tools
+//! module's `mcp` endpoint (`copypaste-cli module connect copypaste.ai-tools
 //! mcp`). The exposure policy and grants sync as module data, approvals
 //! are host prompts, and the host hides sensitive history before the module
 //! sees it.
@@ -93,7 +93,8 @@ fn run(
     }
     let locale = service.map_or_else(|| "en".to_owned(), Service::locale);
     if invocation.command == "setup" {
-        return Ok(views::setup(&locale));
+        let cli = service.and_then(Service::cli_path);
+        return Ok(views::setup(&locale, cli.as_deref()));
     }
     let service = service.ok_or(MSG_NEEDS_HOST)?;
     let grant = || {

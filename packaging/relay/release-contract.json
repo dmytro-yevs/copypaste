@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "architectures": {
+    "x86_64": {"platform": "linux/amd64", "runner": "ubuntu-24.04"},
+    "aarch64": {"platform": "linux/arm64", "runner": "ubuntu-24.04-arm"}
+  },
+  "image": "ghcr.io/dmytro-yevs/copypaste-relay"
+}

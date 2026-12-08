@@ -34,7 +34,7 @@ impl CloudSource for Source {
     }
 
     fn apply_remote(&self, item: LocalItem) -> Result<Applied, copypaste_cloud::SyncError> {
-        Ok(Applied::Declined(item))
+        Ok(Applied::Declined(Box::new(item)))
     }
 
     fn pull_cursor(&self) -> Result<PullCursor, copypaste_cloud::SyncError> {
@@ -219,6 +219,7 @@ async fn real_supabase_contract() {
         created_at: created_at + 3,
         deleted: false,
         origin_device_id: "device-a".into(),
+        representations: Vec::new(),
     };
     let source = Source {
         items: vec![credential_shaped],
@@ -233,7 +234,10 @@ async fn real_supabase_contract() {
     );
     let stats = sync.push(&source).await.expect("credential-shaped push");
     assert_eq!(stats.uploaded, 1);
-    assert!(rest
+    // The server holds an opaque row id; only the space key opens it.
+    let (_, space_key) = sync.current_space_key().expect("space key after push");
+    let row_key = copypaste_cloud::crypto::key::SyncKey::from_bytes(*space_key);
+    let listed = rest
         .list_since(
             &sync.inspect_session(|session| session.access_token.clone()),
             after_pages.position,
@@ -241,7 +245,12 @@ async fn real_supabase_contract() {
             10,
         )
         .await
-        .expect("credential-shaped query")
+        .expect("credential-shaped query");
+    assert!(listed.iter().any(|row| {
+        copypaste_cloud::crypto::row_id::open_id(&row_key, &row.item_id).as_deref()
+            == Ok("real-credential-shaped")
+    }));
+    assert!(!listed
         .iter()
         .any(|row| row.item_id == "real-credential-shaped"));
 

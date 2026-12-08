@@ -77,6 +77,7 @@ fn incoming_credentials_are_classified_even_without_new_sender_metadata() {
     let keys = Keyring::from_secret(&[82; 32]);
     let store = Store::open_in_memory(&keys.db_key()).unwrap();
     let incoming = RemoteVersion {
+        representations: &[],
         item_id: "incoming-key",
         content: KEY,
         binary_content: None,
@@ -105,7 +106,13 @@ fn incoming_credentials_are_classified_even_without_new_sender_metadata() {
             .len(),
         1
     );
-    let exported = copypaste_core::export(&store, &keys, 0).unwrap();
+    let exported = copypaste_core::export(
+        &store,
+        &keys,
+        0,
+        copypaste_core::transfer::SecretRows::Include,
+    )
+    .unwrap();
     let restored = Store::open_in_memory(&keys.db_key()).unwrap();
     copypaste_core::import(&restored, &keys, &ConfigData::default(), exported.items).unwrap();
     assert!(restored.list(10, 0).unwrap()[0].clipboard_privacy().secret);

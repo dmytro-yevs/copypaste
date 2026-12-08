@@ -70,6 +70,14 @@ class FlutterRustDevicesGateway
               lastSeen: _fromEpochMilliseconds(peer.lastSeenMs),
               online: peer.online,
               details: _deviceDetails(peer.details),
+              admittedBy: switch (peer.admittedBy) {
+                final admitted? => DeviceAdmission(
+                  admission: admitted.admission.toInt(),
+                  by: admitted.by,
+                ),
+                null => null,
+              },
+              removesWith: peer.removesWith,
             ),
           )
           .toList(growable: false),
@@ -135,7 +143,9 @@ class FlutterRustDevicesGateway
     ];
     if (failed.isNotEmpty) {
       throw DevicesSyncException(
-        AppStrings.current.devicesSyncFailedWith(failed.join(', ')),
+        AppStrings.current.devicesSyncFailedWith(
+          AppStrings.current.joinList(failed),
+        ),
       );
     }
   }
@@ -146,8 +156,8 @@ class FlutterRustDevicesGateway
   }
 
   @override
-  Future<void> revoke(String peerId) async {
-    await _api.revokeDevice(pairingId: peerId);
+  Future<void> revoke(String peerId, {List<String> keep = const []}) async {
+    await _api.revokeDevice(pairingId: peerId, keep: keep);
   }
 
   @override
@@ -451,7 +461,10 @@ abstract interface class GeneratedDevicesApi {
   Future<List<frb.DiscoveredDevice>> rescanDevices();
   Future<List<frb.SyncOutcome>> syncDevices({String? pairingId});
   Future<void> unpairDevice({required String pairingId});
-  Future<void> revokeDevice({required String pairingId});
+  Future<void> revokeDevice({
+    required String pairingId,
+    List<String> keep = const [],
+  });
   Future<void> setThisDeviceName({required String name});
   Future<frb.DeviceSyncPreferences> deviceSyncPreferences();
   Future<frb.DeviceSyncPreferences> setThisDeviceSync({
@@ -592,8 +605,10 @@ class FrbGeneratedDevicesApi
       frb.revealPairingSas(ceremonyId: ceremonyId);
 
   @override
-  Future<void> revokeDevice({required String pairingId}) =>
-      frb.revokeDevice(pairingId: pairingId);
+  Future<void> revokeDevice({
+    required String pairingId,
+    List<String> keep = const [],
+  }) => frb.revokeDevice(pairingId: pairingId, keep: keep);
 
   @override
   Future<void> setThisDeviceName({required String name}) =>
@@ -650,11 +665,10 @@ class DevicesVerificationCodeRequiredException implements UserFacingException {
   String toString() => AppStrings.current.pairingVerificationCodeRequired;
 }
 
-/// Opaque generated ceremony state exposed to the ordinary Devices page.
+/// Opaque generated ceremony state exposed to the Devices page.
 ///
-/// The generated API intentionally omits QR and SAS material. Their actions
-/// can be completed only after the protected presenter binds this ceremony to
-/// a dedicated native host.
+/// Progress carries no QR or SAS material. The pairing inspector reveals them
+/// on request while it holds capture protection for the window.
 class FlutterRustPairingSession implements DevicesPairingSession {
   FlutterRustPairingSession({
     required GeneratedDevicesApi api,

@@ -47,9 +47,7 @@ pub enum Issue {
     ModifierFailed {
         id: String,
     },
-    EmptyClipboard {
-        index: u8,
-    },
+    EmptyClipboard,
     ExtraCursor,
     NestedCursor,
     TooManyFields {
@@ -86,7 +84,7 @@ impl Issue {
     pub fn severity(&self) -> Severity {
         match self {
             Self::ContainsPlaceholders => Severity::Hint,
-            Self::EmptyClipboard { .. }
+            Self::EmptyClipboard
             | Self::ExtraCursor
             | Self::NestedCursor
             | Self::TooManyFields { .. }
@@ -184,6 +182,12 @@ impl Walk<'_> {
                         self.push(span, issue);
                     }
                 }
+                Directive::RemovedHistory if anchor.is_none() => self.push(
+                    span,
+                    Issue::UnknownParameter {
+                        key: "index".into(),
+                    },
+                ),
                 Directive::Cursor if anchor.is_some() => self.push(span, Issue::NestedCursor),
                 Directive::Cursor => {
                     self.cursors += 1;

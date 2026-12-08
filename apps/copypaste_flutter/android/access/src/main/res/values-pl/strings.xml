@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Wykrywa, kiedy kopiujesz i w której aplikacji jesteś, aby CopyPaste zapisał każdą kopię z jej aplikacją. Odczytuje tylko aplikację na pierwszym planie, etykietę dotkniętego elementu i systemowe komunikaty „skopiowano”. Nie odczytuje niczego więcej i niczego nie przechowuje. Działa tylko, gdy przechwytywanie w CopyPaste jest włączone.</string>
+    <!-- Words on copy controls and copy toasts, matched as whole words where words are spaced. -->
+    <string-array name="copy_words">
+        <item>kopiuj</item>
+        <item>skopiuj</item>
+        <item>skopiowano</item>
+        <item>skopiowany</item>
+    </string-array>
+</resources>

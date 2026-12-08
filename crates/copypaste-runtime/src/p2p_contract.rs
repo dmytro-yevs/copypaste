@@ -142,6 +142,8 @@ pub fn peer_info(
             presence: Some(presence),
             ..DeviceDetails::default()
         }),
+        admitted_by: None,
+        removes_with: Vec::new(),
     }
 }
 
@@ -428,6 +430,7 @@ mod tests {
             peer_device_name: "Phone".into(),
             peer_profile: None,
             peer_listen_addr: None,
+            peer_relay: None,
             cursor: SyncCursor::default(),
             applied_floor: None,
         }

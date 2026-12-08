@@ -32,6 +32,9 @@ pub enum ErrorCode {
 
     /// A privileged operation from a peer that is not the CopyPaste app.
     Forbidden,
+    /// A secret clip while secrets are locked, asked for by a client that is
+    /// not the CopyPaste app.
+    SecretLocked,
     /// The operation is not available in this build or on this platform.
     Unsupported,
 
@@ -61,6 +64,7 @@ impl ErrorCode {
             Self::PeerVersion => "peer_version",
             Self::PeerNotFound => "peer_not_found",
             Self::Forbidden => "forbidden",
+            Self::SecretLocked => "secret_locked",
             Self::Unsupported => "unsupported",
             Self::Internal => "internal",
         }
@@ -87,6 +91,7 @@ impl ErrorCode {
             "peer_version" => Some(Self::PeerVersion),
             "peer_not_found" => Some(Self::PeerNotFound),
             "forbidden" => Some(Self::Forbidden),
+            "secret_locked" => Some(Self::SecretLocked),
             "unsupported" => Some(Self::Unsupported),
             "internal" => Some(Self::Internal),
             _ => None,
@@ -117,6 +122,7 @@ impl ErrorCode {
             | Self::PeerVersion
             | Self::PeerNotFound
             | Self::Forbidden
+            | Self::SecretLocked
             | Self::Unsupported => false,
         }
     }
@@ -151,6 +157,7 @@ mod tests {
             (ErrorCode::PeerVersion, "\"peer_version\""),
             (ErrorCode::PeerNotFound, "\"peer_not_found\""),
             (ErrorCode::Forbidden, "\"forbidden\""),
+            (ErrorCode::SecretLocked, "\"secret_locked\""),
             (ErrorCode::Unsupported, "\"unsupported\""),
             (ErrorCode::Internal, "\"internal\""),
         ] {

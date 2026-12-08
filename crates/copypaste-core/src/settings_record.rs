@@ -60,6 +60,10 @@ fn fail_closed(field: &str) -> ConfigPatch {
             secret_unlock: Some(copypaste_ipc::SecretUnlock::Always),
             ..Default::default()
         },
+        "app_lock" => ConfigPatch {
+            app_lock: Some(copypaste_ipc::config::AppLock::Immediately),
+            ..Default::default()
+        },
         _ => ConfigPatch::default(),
     }
 }
@@ -75,6 +79,7 @@ pub fn all_closed() -> ConfigData {
         notification_preview: false,
         excluded_app_bundle_ids: Vec::new(),
         secret_unlock: copypaste_ipc::SecretUnlock::Always,
+        app_lock: copypaste_ipc::config::AppLock::Immediately,
         ..ConfigData::default()
     }
 }
@@ -129,6 +134,23 @@ pub fn read(raw: &str) -> (ConfigData, SettingsHealth) {
             unreadable_fields,
         },
     )
+}
+
+/// What a stored record means. Raised when a stored value has to be read
+/// differently after an upgrade; records from before versioning are `1`.
+pub const RECORD_VERSION: u32 = 2;
+
+/// Reinterpret a record written under `from`. Answers whether it changed.
+///
+/// Version 1 builds enforced a 10,000-item cap that no screen showed, so a
+/// stored value equal to it was never the user's choice. Moving it to no limit
+/// keeps more history, never less.
+pub fn upgrade(config: &mut ConfigData, from: u32) -> bool {
+    if from < 2 && config.history_limit == copypaste_ipc::LEGACY_DEFAULT_HISTORY_LIMIT {
+        config.history_limit = copypaste_ipc::NO_HISTORY_LIMIT;
+        return true;
+    }
+    false
 }
 
 /// Decode one field by handing `serde` the single-key object it already knows.

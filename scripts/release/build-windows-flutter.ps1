@@ -32,11 +32,12 @@ $installer = Join-Path $outputRoot $installerName
 $signScript = Join-Path $PSScriptRoot "windows-sign.ps1"
 $installerScript = Join-Path $root "packaging\windows\copypaste.nsi"
 $uninstallerName = "Uninstall.exe"
-# External signing covers only binaries built from this repository; upstream libraries stay unsigned.
-$projectBinaries = @(
-    "CopyPaste.exe", "copypaste-cli.exe", "copypaste-daemon.exe",
-    "copypaste_flutter_bridge.dll", $uninstallerName
-)
+# signing.json classifies every shipped PE file. External signing covers only the
+# binaries built from this repository: the SignPath Foundation terms forbid signing upstream ones.
+$signingManifest = Join-Path $root "packaging\windows\signing.json"
+$projectBinaries = @((Get-Content -Raw -LiteralPath $signingManifest | ConvertFrom-Json).sets.application.own)
+if ($projectBinaries -cnotcontains $uninstallerName) { throw "signing.json must list $uninstallerName" }
+$coverageRoot = Join-Path $root "target\windows-signing-coverage"
 
 function Get-ApplicationBinaries {
     return @(Get-ChildItem -LiteralPath $releaseDirectory -Recurse -File |
@@ -165,12 +166,33 @@ function Build-Installer {
     if ($Signing -eq "Local") { & $signScript -Operation Sign -File $package }
 }
 
+# Fails when a shipped PE file is unclassified or an own binary lacks the release signature.
+function Assert-SigningCoverage([string]$Set, [string]$Directory) {
+    $inventory = Join-Path $coverageRoot "$Set.json"
+    & (Join-Path $PSScriptRoot "windows-signature-inventory.ps1") -Root $Directory -Output $inventory
+    $identity = (& $signScript -Operation Identity) | ConvertFrom-Json
+    $arguments = @(
+        (Join-Path $PSScriptRoot "windows_signing_coverage.py"), "--manifest", $signingManifest,
+        "--set", $Set, "--inventory", $inventory, "--mode", $Signing.ToLowerInvariant(),
+        "--expected-thumbprint", $identity.thumbprint, "--require-complete"
+    )
+    if ($identity.untrustedRoot) { $arguments += "--allow-untrusted-root" }
+    if (-not [string]::IsNullOrWhiteSpace($env:GITHUB_STEP_SUMMARY)) {
+        $arguments += @("--summary", $env:GITHUB_STEP_SUMMARY)
+    }
+    & python @arguments
+    if ($LASTEXITCODE -ne 0) { throw "Windows $Set files are not fully signed" }
+}
+
 function Complete-Installer {
     if ($Signing -eq "External") {
         New-Item -ItemType Directory -Force -Path $outputRoot | Out-Null
         Import-SignedFiles (Join-Path $signingRoot "signed-installer") @{ $installerName = $installer }
     }
     & $signScript -Operation Verify -File $installer
+    Remove-Item -LiteralPath $coverageRoot -Recurse -Force -ErrorAction SilentlyContinue
+    Assert-SigningCoverage "application" $releaseDirectory
+    Assert-SigningCoverage "installer" $outputRoot
 
     $digest = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
     [IO.File]::WriteAllText("$installer.sha256", "$digest  $installerName`n")

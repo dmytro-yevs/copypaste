@@ -16,12 +16,13 @@ use std::{
     },
 };
 
-/// Host state every module bridge shares: the UI locale, pending prompts
-/// and the application services.
+/// Host state every module bridge shares: the UI locale, pending prompts,
+/// the application services and the command-line tool's path.
 pub(crate) struct HostShared {
     pub(crate) prompts: Prompts,
     locale: RwLock<String>,
     services: RwLock<Option<Arc<dyn ModuleHostServices>>>,
+    cli_path: RwLock<Option<String>>,
 }
 
 impl Default for HostShared {
@@ -30,6 +31,7 @@ impl Default for HostShared {
             prompts: Prompts::default(),
             locale: RwLock::new("en".into()),
             services: RwLock::new(None),
+            cli_path: RwLock::new(None),
         }
     }
 }
@@ -52,6 +54,15 @@ impl HostShared {
     }
     pub(crate) fn set_services(&self, services: Arc<dyn ModuleHostServices>) {
         *self.services.write().unwrap_or_else(|e| e.into_inner()) = Some(services);
+    }
+    pub(crate) fn cli_path(&self) -> Option<String> {
+        self.cli_path
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+    }
+    pub(crate) fn set_cli_path(&self, path: Option<String>) {
+        *self.cli_path.write().unwrap_or_else(|e| e.into_inner()) = path;
     }
 }
 
@@ -141,6 +152,7 @@ impl HostBridge {
             ModuleHostRequest::Context => reply(&ModuleHostContext {
                 locale: self.shared.locale(),
                 preferences: self.preferences(),
+                cli_path: self.shared.cli_path(),
             }),
             ModuleHostRequest::ReadState { keys } => state(SyncHostRequest::ReadState { keys }),
             ModuleHostRequest::WriteState { values } => {

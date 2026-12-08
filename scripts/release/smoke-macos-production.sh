@@ -41,13 +41,16 @@ hdiutil attach "$DMG" -nobrowse -readonly -mountpoint "$mount" >/dev/null
 ditto "$mount/CopyPaste.app" "$installed"
 /bin/bash "$installed/Contents/Resources/selfsign.sh" "$installed"
 keychain_support="$("$installed/Contents/MacOS/copypaste-keychain" support-directory)"
-keychain_helper="$keychain_support/signing/copypaste-keychain-v1"
+keychain_helper="$keychain_support/signing/copypaste-keychain-v2"
 [[ -x "$keychain_helper" ]]
 helper_before="$(shasum -a 256 "$keychain_helper")"
 mkdir -p "$root/upgrade-home"
 HOME="$root/upgrade-home" /bin/bash "$installed/Contents/Resources/selfsign.sh" "$installed"
 [[ "$(shasum -a 256 "$keychain_helper")" == "$helper_before" ]]
 /usr/bin/codesign --verify --deep --strict "$installed"
+# The daemon keeps the release signature the bundle's trust manifest lists.
+daemon_cdhash="$(/usr/bin/codesign -dvvv "$installed/Contents/MacOS/copypaste-daemon" 2>&1 | sed -n 's/^CDHash=//p')"
+grep -qx "daemon $daemon_cdhash" "$installed/Contents/Resources/keychain-trust"
 [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$installed/Contents/Info.plist")" == "$VERSION" ]]
 
 "$installed/Contents/MacOS/CopyPaste" >/dev/null 2>&1 &
@@ -86,6 +89,9 @@ if [[ -z "$ready" ]]; then
     for dir in "${socket_dirs[@]}"; do ls -l "${dir%/}"/cp-*.sock >&2 2>/dev/null || true; done
     exit 1
 fi
+# Without COPYPASTE_SOCKET the CLI derives the app's endpoint itself, which is
+# how a terminal or an MCP client reaches the app.
+env -u COPYPASTE_SOCKET "$cli" --json status >"$status_file"
 python3 - "$status_file" "$VERSION" <<'PY'
 import json
 import sys

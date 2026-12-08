@@ -354,7 +354,7 @@ class _TransformPaletteState extends State<TransformPalette> {
                     title: l10n.transformsLoadFailed,
                     message: _controller.loadError,
                   ),
-                  TransformPaletteStatus.ready => _body(context),
+                  TransformPaletteStatus.ready => _ready(context),
                 },
               ),
             ),
@@ -435,6 +435,39 @@ class _TransformPaletteState extends State<TransformPalette> {
           : AppIconFrame(child: Icon(icon)),
       child: Text(label),
     );
+  }
+
+  /// The ready palette, under a one-line note when the result leaves out
+  /// the clip's formatted forms.
+  Widget _ready(BuildContext context) {
+    final body = _body(context);
+    if (_controller.source case TransformClipSource(formatted: true)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            key: const ValueKey('transform-plain-text-hint'),
+            children: [
+              const AppIconFrame(
+                size: AppIconSize.sm,
+                child: Icon(LucideIcons.info, size: AppIconSize.sm),
+              ),
+              const Gap(AppSpacing.sm),
+              Expanded(
+                child: Text(
+                  context.l10n.transformsPlainTextHint,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ).small().muted(),
+              ),
+            ],
+          ),
+          const Gap(AppSpacing.sm),
+          Expanded(child: body),
+        ],
+      );
+    }
+    return body;
   }
 
   Widget _body(BuildContext context) => LayoutBuilder(
@@ -625,10 +658,10 @@ class _TransformPaletteState extends State<TransformPalette> {
             ),
           ),
           title: Text(
-            {
+            l10n.joinDetails({
               for (final warning in shown.warnings)
                 l10n.transformWarning(warning),
-            }.join(' · '),
+            }),
           ),
         ),
       );
@@ -781,7 +814,7 @@ class _TransformPaletteState extends State<TransformPalette> {
       ))
         l10n.transformsRandom,
     ];
-    return parts.join(' · ');
+    return l10n.joinDetails(parts);
   }
 }
 
@@ -1241,12 +1274,7 @@ class _ChangesText extends StatelessWidget {
           TextSpan(text: after.substring(0, start)),
           TextSpan(
             text: after.substring(start, after.length - end),
-            style: TextStyle(
-              backgroundColor: AppTheme.statusColor(
-                context,
-                AppStatusTone.info,
-              ).withValues(alpha: 0.24),
-            ),
+            style: AppTheme.textHighlight(context),
           ),
           TextSpan(text: after.substring(after.length - end)),
         ],

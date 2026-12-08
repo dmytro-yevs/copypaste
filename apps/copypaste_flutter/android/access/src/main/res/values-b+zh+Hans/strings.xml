@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">检测您何时复制以及当前所在的应用，让 CopyPaste 将每次复制连同其应用一起保存。它只读取前台应用、您点按的控件标签以及系统的“已复制”提示，不读取其他任何内容，也不保存任何内容。仅在 CopyPaste 捕获开启时工作。</string>
+    <!-- Words on copy controls and copy toasts, matched as whole words where words are spaced. -->
+    <string-array name="copy_words">
+        <item>复制</item>
+    </string-array>
+</resources>

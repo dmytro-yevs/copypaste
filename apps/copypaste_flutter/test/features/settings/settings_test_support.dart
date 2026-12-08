@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:copypaste_flutter/features/settings/models/relay_address.dart';
 import 'package:copypaste_flutter/features/settings/models/settings_models.dart';
 import 'package:copypaste_flutter/features/settings/models/sync_status.dart';
 import 'package:copypaste_flutter/features/settings/repository/settings_repository.dart';
@@ -95,6 +96,40 @@ class FakeSettingsRepository implements SettingsRepository {
     restoreCalls += 1;
   }
 
+  RelayTestResult relayTestResult = RelayTestResult.reachable;
+  final relayTests = <String>[];
+
+  /// A small stand-in for the runtime's rule: links unwrap, and plain ws://
+  /// is refused for dotted names other than private IPv4 addresses.
+  @override
+  RelayAddress checkRelayAddress(String input) {
+    var value = input.trim();
+    final link = Uri.tryParse(value);
+    if (link != null && link.scheme == 'copypaste') {
+      if (link.host != 'relay') return const RelayAddress();
+      value = link.queryParameters['address'] ?? '';
+    }
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        uri.host.isEmpty ||
+        (uri.scheme != 'ws' && uri.scheme != 'wss')) {
+      return const RelayAddress();
+    }
+    if (uri.scheme == 'ws' &&
+        uri.host.contains('.') &&
+        !uri.host.startsWith('192.168.') &&
+        !uri.host.startsWith('127.')) {
+      return const RelayAddress(insecure: true);
+    }
+    return RelayAddress(address: value, host: uri.host);
+  }
+
+  @override
+  Future<RelayTestResult> testRelay(String address) async {
+    relayTests.add(address);
+    return relayTestResult;
+  }
+
   @override
   Future<void> dispose() async {
     await captures.close();
@@ -121,8 +156,10 @@ class FakeSettingsRepository implements SettingsRepository {
           change.maxFileSizeBytes ?? currentSettings.maxFileSizeBytes,
       skipSecret: change.skipSecret ?? currentSettings.skipSecret,
       secretUnlock: change.secretUnlock ?? currentSettings.secretUnlock,
+      appLock: change.appLock ?? currentSettings.appLock,
       skipTransient: change.skipTransient ?? currentSettings.skipTransient,
       retentionDays: change.retentionDays ?? currentSettings.retentionDays,
+      historyLimit: change.historyLimit ?? currentSettings.historyLimit,
       storageQuotaBytes:
           change.storageQuotaBytes ?? currentSettings.storageQuotaBytes,
       excludedAppIds: change.excludedAppIds ?? currentSettings.excludedAppIds,
@@ -158,6 +195,15 @@ class FakeSettingsFilePicker implements SettingsFilePicker {
 
   @override
   Future<String?> chooseRestorePath() async => restorePath;
+
+  String? portableBackupPath = '/tmp/history.copypaste-history';
+  String? portableRestorePath = '/tmp/restore.copypaste-history';
+
+  @override
+  Future<String?> choosePortableBackupPath() async => portableBackupPath;
+
+  @override
+  Future<String?> choosePortableRestorePath() async => portableRestorePath;
 
   @override
   Future<String?> chooseTextExportPath() async => exportPath;

@@ -37,7 +37,7 @@ class CatalogTest(unittest.TestCase):
                 + "\ntrusted comment: " + comment + "\n" + base64.b64encode(global_signature).decode()).encode()
 
     def packages(self, version="0.1.0", omit=None, inconsistent=False, tamper=False,
-                 platforms=None, schema=1, distribution=None, localizations=None):
+                 platforms=None, schema=1, distribution=None, localizations=None, instructions=None):
         paths = []
         for platform, architecture in sorted(catalog.REQUIRED_TARGETS):
             if platforms is None and platform not in catalog.LEGACY_PLATFORMS:
@@ -62,6 +62,8 @@ class CatalogTest(unittest.TestCase):
             }
             if localizations is not None:
                 manifest["localizations"] = localizations
+            if instructions is not None:
+                manifest["instructions"] = instructions
             if inconsistent and platform == "windows":
                 manifest["description"] = "Different module contract."
             if platforms is not None:
@@ -84,17 +86,20 @@ class CatalogTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             catalog.read_package(self.packages(schema=catalog.MANIFEST_VERSION + 1)[0], self.public_key)
 
-    def test_catalog_lists_translated_titles_and_descriptions_only(self):
+    def test_catalog_lists_translated_titles_descriptions_and_instructions_only(self):
         localizations = {
-            "uk": {"title": "Розпізнавання", "description": "Офлайн.", "commands/run/title": "Запуск"},
+            "uk": {"title": "Розпізнавання", "description": "Офлайн.", "instructions": "Відкрийте зображення.",
+                   "commands/run/title": "Запуск"},
             "pt-BR": {"title": "Reconhecimento"},
             "de": {"commands/run/title": "Start"},
         }
-        packages = self.packages(schema=6, platforms=["macos", "windows", "android"], localizations=localizations)
+        packages = self.packages(schema=8, platforms=["macos", "windows", "android"], localizations=localizations,
+                                 instructions="Open an image.")
         value = catalog.build_catalog(packages, "module-copypaste.ocr-v0.1.0", public_key=self.public_key)
+        self.assertEqual(value["modules"][0]["instructions"], "Open an image.")
         self.assertEqual(value["modules"][0]["localizations"], {
             "pt-BR": {"title": "Reconhecimento"},
-            "uk": {"title": "Розпізнавання", "description": "Офлайн."},
+            "uk": {"title": "Розпізнавання", "description": "Офлайн.", "instructions": "Відкрийте зображення."},
         })
         self.assertNotIn("localizations", catalog.build_catalog(
             self.packages(), "module-copypaste.ocr-v0.1.0", public_key=self.public_key)["modules"][0])

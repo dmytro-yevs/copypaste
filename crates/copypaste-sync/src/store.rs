@@ -13,7 +13,7 @@ use tracing::warn;
 use zeroize::Zeroizing;
 
 use super::cloud_id;
-use super::source::{Applied, LocalItem};
+use super::source::{Applied, LocalItem, LocalRepresentation, VersionRepresentations};
 use super::unreadable::{Sweep, UnreadableUploads, UploadFloor};
 use super::SyncError;
 
@@ -162,11 +162,8 @@ impl StoreView {
                     };
                     match self.to_local(&row) {
                         Some(item)
-                            if items
-                                .iter()
-                                .map(|item: &LocalItem| item.content.len())
-                                .sum::<usize>()
-                                + item.content.len()
+                            if items.iter().map(offered_bytes).sum::<usize>()
+                                + offered_bytes(&item)
                                 <= max_bytes =>
                         {
                             items.push(item)
@@ -216,7 +213,7 @@ impl StoreView {
         // The position *before* the row being read, which is where a walk has
         // to resume from to read that row again.
         let mut behind = offer.started.clone();
-        let mut bytes = items.iter().map(|item| item.content.len()).sum::<usize>();
+        let mut bytes = items.iter().map(offered_bytes).sum::<usize>();
         let withheld = withheld(store, &rows)?;
         for header in &rows {
             let row = if !previously_unreadable.ids.contains(&header.id)
@@ -230,12 +227,12 @@ impl StoreView {
             if let Some(row) = row {
                 match self.to_local(&row) {
                     Some(item) => {
-                        if bytes.saturating_add(item.content.len()) > max_bytes {
+                        if bytes.saturating_add(offered_bytes(&item)) > max_bytes {
                             offer.last = behind.clone();
                             offer.truncated = true;
                             break;
                         }
-                        bytes += item.content.len();
+                        bytes += offered_bytes(&item);
                         items.push(item);
                     }
                     None => {
@@ -315,8 +312,7 @@ impl StoreView {
             };
             match self.to_local(&row) {
                 Some(item) => {
-                    if items.iter().map(|item| item.content.len()).sum::<usize>()
-                        + item.content.len()
+                    if items.iter().map(offered_bytes).sum::<usize>() + offered_bytes(&item)
                         > max_bytes
                     {
                         return Ok(Some(sweep));
@@ -367,7 +363,7 @@ impl StoreView {
             answers[position] = Some(outcome);
         }
         for (position, item) in refused {
-            answers[position] = Some(Applied::Declined(item));
+            answers[position] = Some(Applied::Declined(Box::new(item)));
         }
         Ok(answers.into_iter().flatten().collect())
     }
@@ -387,11 +383,24 @@ impl StoreView {
             .iter()
             .map(|item| cloud_id::to_local(&item.item_id, &item.content_type))
             .collect();
+        // Copied, not moved: a declined item is handed back whole.
+        let extras: Vec<Vec<copypaste_core::Representation>> = items
+            .iter()
+            .map(|item| {
+                item.representations
+                    .iter()
+                    .map(|rep| {
+                        copypaste_core::Representation::new(&rep.content_type, rep.bytes.to_vec())
+                    })
+                    .collect()
+            })
+            .collect();
         let versions: Vec<RemoteVersion<'_>> = items
             .iter()
             .zip(&ids)
             .zip(&texts)
-            .map(|((item, id), text)| remote_version(item, id, text.as_deref()))
+            .zip(&extras)
+            .map(|(((item, id), text), extras)| remote_version(item, id, text.as_deref(), extras))
             .collect();
 
         let applied = self
@@ -408,7 +417,7 @@ impl StoreView {
                 if stored {
                     Applied::Merged
                 } else {
-                    Applied::Declined(item)
+                    Applied::Declined(Box::new(item))
                 }
             })
             .collect())
@@ -427,7 +436,7 @@ impl StoreView {
         copypaste_core::local_winner_stamp(
             self.shared.store(),
             &self.device_id,
-            &remote_version(incoming, &id, text.as_deref()),
+            &remote_version(incoming, &id, text.as_deref(), &[]),
         )
         .map_err(|e| SyncError::Source(e.message()))
     }
@@ -438,12 +447,16 @@ impl StoreView {
     /// A tombstone has no payload to open, and carries none on the wire either
     /// (manifest 05 T-4).
     fn to_local(&self, row: &copypaste_core::StoredItem) -> Option<LocalItem> {
-        let content = if row.deleted {
-            Zeroizing::new(Vec::new())
+        let (content, representations) = if row.deleted {
+            (Zeroizing::new(Vec::new()), Vec::new())
         } else {
-            self.shared.open_bytes(row).ok()?
+            (
+                self.shared.open_bytes(row).ok()?,
+                self.representations(&row.id),
+            )
         };
         Some(LocalItem {
+            representations,
             origin_device_id: copypaste_core::origin_or(&row.origin_device_id, &self.device_id)
                 .to_string(),
             item_id: cloud_id::to_provider(&row.id, &row.content_type).into_owned(),
@@ -456,6 +469,80 @@ impl StoreView {
             source_app_name: row.app_name.clone(),
         })
     }
+
+    /// A live row's other forms, in the plain. A row whose forms cannot be
+    /// read goes without them rather than not at all; one that will not open
+    /// is left out, as on paste.
+    fn representations(&self, id: &str) -> Vec<LocalRepresentation> {
+        use copypaste_p2p::sync::SyncSource as _;
+        let read = self
+            .shared
+            .store()
+            .representation_types(&[id])
+            .map_err(source_error)
+            .and_then(|types| {
+                if types.is_empty() {
+                    Ok(Vec::new())
+                } else {
+                    self.shared
+                        .representations(id)
+                        .map_err(|_| SyncError::Source("an item's extra formats could not be read"))
+                }
+            });
+        match read {
+            Ok(reps) => reps
+                .into_iter()
+                .map(|rep| LocalRepresentation {
+                    content_type: rep.content_type,
+                    bytes: rep.bytes,
+                })
+                .collect(),
+            Err(_) => {
+                warn!("offering an item without its extra formats");
+                Vec::new()
+            }
+        }
+    }
+
+    /// Give a clip here the other forms its current version was captured
+    /// with. Organization records carry none, so the provider id is the local
+    /// one. This device's own versions keep the forms captured here.
+    ///
+    /// # Errors
+    ///
+    /// [`SyncError::Source`] for a store failure.
+    pub fn attach_representations(&self, set: VersionRepresentations) -> Result<bool, SyncError> {
+        if set.origin_device_id == self.device_id {
+            return Ok(false);
+        }
+        let extras: Vec<copypaste_core::Representation> = set
+            .representations
+            .into_iter()
+            .map(|rep| copypaste_core::Representation {
+                content_type: rep.content_type,
+                bytes: rep.bytes,
+            })
+            .collect();
+        self.shared
+            .attach_representations(
+                &set.item_id,
+                set.created_at,
+                &set.origin_device_id,
+                &set.content_hash,
+                &extras,
+            )
+            .map_err(|e| SyncError::Source(e.message()))
+    }
+}
+
+/// What one offered item costs the scan's plaintext budget: its payload and
+/// its other forms.
+fn offered_bytes(item: &LocalItem) -> usize {
+    item.representations
+        .iter()
+        .map(|rep| rep.bytes.len())
+        .sum::<usize>()
+        .saturating_add(item.content.len())
 }
 
 /// Reads one row with its payload; `None` when it has gone since its header.
@@ -508,13 +595,15 @@ pub fn floor_after_round(offer: &Offer, round_started_ms: i64) -> UploadFloor {
 ///
 /// `item_id` is the local form of the provider's id, and `text` is the lossy
 /// decode the caller already made, kept out of here so a page allocates its
-/// decodes once.
+/// decodes once. `representations` are the item's other forms in core's shape.
 fn remote_version<'a>(
     item: &'a LocalItem,
     item_id: &'a str,
     text: Option<&'a str>,
+    representations: &'a [copypaste_core::Representation],
 ) -> RemoteVersion<'a> {
     RemoteVersion {
+        representations,
         item_id,
         content: text.unwrap_or(""),
         binary_content: (!item.deleted
@@ -1074,6 +1163,7 @@ mod tests {
                 origin_device_id: "device-b".into(),
                 source_app_bundle_id: Some("com.todesktop.230313mzl4w4u92".into()),
                 source_app_name: Some("Cursor".into()),
+                representations: Vec::new(),
             }])
             .unwrap();
 
@@ -1084,6 +1174,50 @@ mod tests {
             Some("com.todesktop.230313mzl4w4u92")
         );
         assert_eq!(stored.app_name.as_deref(), Some("Cursor"));
+    }
+
+    /// A clip's other forms attach only to the version they were captured
+    /// with, and then travel with the clip's next upload.
+    #[test]
+    fn other_forms_attach_only_to_their_version_and_ride_the_next_upload() {
+        let device = device();
+        let view = device.view();
+        let content = b"shared text";
+        let applied = view
+            .apply_page(vec![LocalItem {
+                item_id: "cloud-item".into(),
+                content: Zeroizing::new(content.to_vec()),
+                content_type: "text".into(),
+                payload_metadata: None,
+                created_at: 1_700_000_000_000,
+                deleted: false,
+                origin_device_id: "device-b".into(),
+                source_app_bundle_id: None,
+                source_app_name: None,
+                representations: Vec::new(),
+            }])
+            .unwrap();
+        assert_eq!(applied, [Applied::Merged]);
+        let html = vec![LocalRepresentation {
+            content_type: "text/html".into(),
+            bytes: Zeroizing::new(b"<b>shared</b> text".to_vec()),
+        }];
+        let set = |payload: &[u8]| VersionRepresentations {
+            item_id: "cloud-item".into(),
+            created_at: 1_700_000_000_000,
+            origin_device_id: "device-b".into(),
+            content_hash: copypaste_core::compute_content_hash(payload),
+            representations: html.clone(),
+        };
+
+        assert!(!view.attach_representations(set(b"older text")).unwrap());
+        assert!(view.attach_representations(set(content)).unwrap());
+
+        let scan = view
+            .scan(&device.store, 0, None, 0, &UnreadableUploads::default())
+            .unwrap();
+        assert_eq!(scan.items.len(), 1);
+        assert_eq!(scan.items[0].representations, html);
     }
 
     #[test]
@@ -1126,6 +1260,7 @@ mod tests {
             origin_device_id: origin.into(),
             source_app_bundle_id: None,
             source_app_name: None,
+            representations: Vec::new(),
         };
         let applied = view
             .apply_page(vec![

@@ -18,11 +18,15 @@ internal object ScreenshotSourceApps {
     )
 
     fun resolve(context: Context, displayName: String): ScreenshotSourceApp? = runCatching {
-        val packageName = packageFromFilename(context, displayName) ?: return null
+        describe(context, packageFromFilename(context, displayName) ?: return null)
+    }.getOrNull()
+
+    /** The app's name and icon when it is visible to CopyPaste; the package alone otherwise. */
+    fun describe(context: Context, packageName: String): ScreenshotSourceApp {
         val info = runCatching { context.packageManager.getApplicationInfo(packageName, 0) }.getOrNull()
         val name = info?.let { runCatching { context.packageManager.getApplicationLabel(it).toString() }.getOrNull() }
-        ScreenshotSourceApp(packageName, name, info?.let { AppIconPng.render(context.packageManager, it) })
-    }.getOrNull()
+        return ScreenshotSourceApp(packageName, name, info?.let { AppIconPng.render(context.packageManager, it) })
+    }
 
     private fun packageFromFilename(context: Context, displayName: String): String? = runCatching {
         val hash = colorOsFilename.matchEntire(displayName)?.groupValues?.get(1)?.lowercase(Locale.ROOT)

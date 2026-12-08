@@ -7,6 +7,7 @@ import 'package:copypaste_flutter/features/modules/controller/module_prompt_cont
 import 'package:copypaste_flutter/features/modules/models/module_prompt.dart';
 import 'package:copypaste_flutter/features/modules/repository/modules_repository.dart';
 import 'package:copypaste_flutter/features/modules/view/module_prompt_presenter.dart';
+import 'package:copypaste_flutter/l10n/l10n.dart';
 
 class _Prompts implements ModulePromptsRepository {
   final events = StreamController<void>.broadcast();
@@ -103,6 +104,44 @@ void main() {
     expect(repository.answers, [('one', 'allow')]);
   });
 
+  testWidgets('a client approval does not claim to come from CopyPaste', (
+    tester,
+  ) async {
+    final repository = _Prompts();
+    final controller = ModulePromptController(
+      repository: repository,
+      moduleTitle: (_) => null,
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: ModulePromptPresenter(
+          controller: controller,
+          child: const Scaffold(child: SizedBox.expand()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    repository.publish([
+      ModulePrompt(
+        id: 'client',
+        moduleId: clientApprovalSource,
+        title: 'Allow this request?',
+        body: 'Back up History to history.db.',
+        choices: const [ModulePromptChoice(id: 'allow', title: 'Allow')],
+        expiresAt: DateTime.now().add(const Duration(minutes: 5)),
+      ),
+    ]);
+    await tester.pumpAndSettle();
+    expect(find.text('Back up History to history.db.'), findsOneWidget);
+    expect(find.text('From CopyPaste'), findsNothing);
+    repository.publish([]);
+    await tester.pumpAndSettle();
+  });
+
   testWidgets('drops a prompt locally when it expires', (tester) async {
     var now = DateTime(2026, 11, 14);
     final repository = _Prompts()
@@ -172,5 +211,45 @@ void main() {
     await controller.resolve(controller.current!, 'allow');
     visible.value = false;
     expect(notifier.shown, ['one']);
+  });
+
+  test('a client approval is worded by the app and asked by CopyPaste', () {
+    final strings = lookupAppLocalizations(const Locale('en'));
+    final asked = ModulePrompt(
+      id: 'prompt-1',
+      moduleId: clientApprovalSource,
+      title: 'backup',
+      body: 'history.db',
+      choices: const [
+        ModulePromptChoice(id: 'deny', title: 'deny'),
+        ModulePromptChoice(id: 'allow', title: 'allow'),
+      ],
+      expiresAt: DateTime(2030),
+    );
+    final shown = ModulePrompt.forClientApproval(asked, strings);
+    expect(shown.title, strings.clientApprovalTitle);
+    expect(shown.body, contains(strings.clientApprovalBackup('history.db')));
+    final import = ModulePrompt.forClientApproval(
+      ModulePrompt(
+        id: 'prompt-2',
+        moduleId: clientApprovalSource,
+        title: 'import_history',
+        body: 'Maccy',
+        choices: const [],
+        expiresAt: DateTime(2030),
+      ),
+      strings,
+    );
+    expect(import.body, contains(strings.clientApprovalImportHistory('Maccy')));
+    expect(shown.choices.map((choice) => choice.title), [
+      strings.clientApprovalDeny,
+      strings.clientApprovalAllow,
+    ]);
+    final controller = ModulePromptController(
+      repository: _Prompts(),
+      moduleTitle: (_) => null,
+    );
+    addTearDown(controller.dispose);
+    expect(controller.moduleTitle(shown), 'CopyPaste');
   });
 }

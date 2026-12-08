@@ -21,7 +21,7 @@ use zeroize::{Zeroize, ZeroizeOnDrop};
 
 use crate::abbreviation;
 use crate::bundle::{
-    self, BundleCollection, BundleSnippet, OpenReader, TransferError, DEFAULT_COLLECTION_ACCENT,
+    self, BundleCollection, BundleSnippet, TransferError, DEFAULT_COLLECTION_ACCENT,
     DEFAULT_COLLECTION_ICON, FORMAT, MAX_BUNDLE_COLLECTIONS, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS,
     VERSION,
 };
@@ -233,9 +233,9 @@ pub(crate) fn parse(
 ) -> Result<ParsedImport, TransferError> {
     if format == ImportFormat::Bundle && bundle::is_sealed(reader.fill_buf()?) {
         let passphrase = passphrase.ok_or(TransferError::PassphraseRequired)?;
-        let mut opened = OpenReader::new(reader, passphrase)?;
+        let mut opened = bundle::open(reader, passphrase)?;
         let parsed = parse_plain(&mut opened, format, convert_placeholders);
-        return parsed.map_err(|error| opened.failure.take().unwrap_or(error));
+        return parsed.map_err(|error| opened.failure().map_or(error, Into::into));
     }
     parse_plain(reader, format, convert_placeholders)
 }

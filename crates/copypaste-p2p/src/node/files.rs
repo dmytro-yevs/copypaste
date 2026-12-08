@@ -182,6 +182,7 @@ impl Node {
         let source = ActiveSyncSource {
             source,
             state: std::sync::Arc::clone(&active.state),
+            relay: None,
         };
         let cancel = active.cancelled();
         let (first_id, first_file) = match &request {

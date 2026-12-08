@@ -36,6 +36,20 @@ impl RuntimeError {
         }
     }
 
+    pub(crate) fn unreadable_export() -> Self {
+        Self {
+            code: "import_unreadable".into(),
+            message: "The file is not a CopyPaste text history export.".into(),
+        }
+    }
+
+    pub(crate) fn cancelled() -> Self {
+        Self {
+            code: "cancelled".into(),
+            message: "The operation was cancelled.".into(),
+        }
+    }
+
     pub(crate) fn not_initialized() -> Self {
         Self {
             code: "runtime_not_initialized".into(),

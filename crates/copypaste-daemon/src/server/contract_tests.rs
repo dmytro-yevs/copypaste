@@ -18,8 +18,9 @@ enum Expected {
 }
 
 fn expected(method: &Method) -> Expected {
-    // A connection that is not the verified app may never run these.
-    if method.privileged() {
+    // A connection that is not the verified app may never run these, and
+    // with no app open nobody can approve the rest.
+    if method.privileged() || method.policy().app_confirms {
         return Expected::Error(ErrorCode::Forbidden);
     }
     match method {
@@ -64,9 +65,14 @@ fn expected(method: &Method) -> Expected {
         Method::GetSpoilerState
         | Method::SetSpoilerRevealed { .. }
         | Method::UnlockSecrets
-        | Method::LockSecrets => {
+        | Method::LockSecrets
+        | Method::AppLock { .. } => {
             Expected::Data(|data| matches!(data, ResponseData::SpoilerState { .. }))
         }
+        Method::BackupSchedule { .. } => {
+            Expected::Data(|data| matches!(data, ResponseData::BackupSchedule(_)))
+        }
+        Method::PortableRestoreStream { .. } => Expected::Error(ErrorCode::NotFound),
         Method::Add { .. } => Expected::Data(|data| matches!(data, ResponseData::Item(_))),
         Method::DeleteAll { .. } | Method::ReorderPinned { .. } | Method::HistoryCeiling => {
             Expected::Data(|data| matches!(data, ResponseData::Count(_)))
@@ -119,6 +125,9 @@ fn expected(method: &Method) -> Expected {
         Method::Storage { .. } => {
             Expected::Data(|data| matches!(data, ResponseData::StorageFootprint(_)))
         }
+        Method::ImportSources { .. } => {
+            Expected::Data(|data| matches!(data, ResponseData::ImportSources(_)))
+        }
         Method::Clips { .. } => {
             Expected::Data(|data| matches!(data, ResponseData::ClipAnnotations(_)))
         }
@@ -138,10 +147,10 @@ fn expected(method: &Method) -> Expected {
         Method::ImportFile { .. }
         | Method::Import { .. }
         | Method::Restore { .. }
+        | Method::PortableBackupStream { .. }
         | Method::CloudSyncNow => Expected::Error(ErrorCode::InvalidRequest),
         // Privileged, so refused above; listed so a new method is classified.
-        Method::CloudSetEndpoint { .. }
-        | Method::CloudSignIn { .. }
+        Method::CloudSignIn { .. }
         | Method::CloudSignUp { .. }
         | Method::CloudChangePassphrase { .. } => Expected::Error(ErrorCode::Forbidden),
     }
@@ -193,6 +202,9 @@ fn cases(root: &Path) -> Vec<Method> {
         },
         Method::UnlockSecrets,
         Method::LockSecrets,
+        Method::AppLock {
+            action: copypaste_ipc::AppLockAction::Activity,
+        },
         Method::Copy {
             id: "missing".into(),
         },
@@ -261,6 +273,7 @@ fn cases(root: &Path) -> Vec<Method> {
         },
         Method::Revoke {
             pairing_id: copypaste_p2p::transport::PairingToken::generate().pairing_id(),
+            keep: Vec::new(),
         },
         Method::Peers,
         Method::Space,
@@ -287,6 +300,19 @@ fn cases(root: &Path) -> Vec<Method> {
             src_path: root.join("missing.db").display().to_string(),
             confirm: false,
         },
+        // Refused before any key is derived: the passphrase is too short.
+        Method::PortableBackupStream {
+            dest_path: root
+                .join("contract.copypaste-history")
+                .display()
+                .to_string(),
+            passphrase: "short".into(),
+        },
+        Method::PortableRestoreStream {
+            src_path: root.join("missing.copypaste-history").display().to_string(),
+            passphrase: "correct horse battery staple".into(),
+        },
+        Method::BackupSchedule { change: None },
         Method::CloudSignIn {
             email: "person@example.com".into(),
             password: "secret".into(),
@@ -303,10 +329,6 @@ fn cases(root: &Path) -> Vec<Method> {
         },
         Method::CloudStatus,
         Method::CloudSyncNow,
-        Method::CloudSetEndpoint {
-            url: "https://example.supabase.co".into(),
-            anon_key: "anon".into(),
-        },
         Method::GetConfig,
         Method::SetConfig {
             patch: copypaste_ipc::ConfigPatch::default(),
@@ -331,6 +353,9 @@ fn cases(root: &Path) -> Vec<Method> {
         },
         Method::Storage {
             op: copypaste_ipc::storage::StorageOp::Footprint,
+        },
+        Method::ImportSources {
+            op: copypaste_ipc::import_sources::ImportSourceOp::Detect,
         },
         Method::Clips {
             op: copypaste_ipc::clips::ClipOp::SetHiddenFromIntegrations {
@@ -416,7 +441,7 @@ async fn every_method_crosses_the_platform_transport_with_a_typed_outcome() {
     let methods = cases(dir.path());
     assert_eq!(
         methods.len(),
-        70,
+        74,
         "a Method has no contract case, or this count was not bumped with it"
     );
 

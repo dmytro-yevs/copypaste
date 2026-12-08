@@ -3,6 +3,7 @@
 #![cfg_attr(not(windows), forbid(unsafe_code))]
 #![cfg_attr(windows, deny(unsafe_code))]
 
+pub mod backup;
 mod clipboard_privacy;
 pub mod clips;
 pub mod config;
@@ -18,13 +19,14 @@ pub use sync_status::{PeerSyncStatus, RelayState, SyncPhase, SyncStatus};
 pub mod error;
 mod file_operations;
 pub mod health;
+pub mod import_sources;
 pub mod limits;
 mod organization;
 pub mod paste_queue;
 pub mod paths;
 pub mod payload;
 mod policy;
-pub use policy::MethodPolicy;
+pub use policy::{ClientApproval, MethodPolicy};
 pub mod redact;
 mod response;
 pub mod rules;
@@ -40,11 +42,16 @@ pub mod transport;
 
 pub use paths::{data_dir, database_path, socket_path};
 
+pub use backup::{
+    AppLockAction, BackupInterval, BackupSchedule, BackupScheduleChange, BackupScheduleState,
+};
+
 pub use config::{
-    ConfigData, ConfigError, ConfigPatch, FileStorageMode, Liveness, LogVerbosity, SecretUnlock,
-    DEFAULT_STORAGE_QUOTA_BYTES, MAX_DECODED_IMAGE_MB, MAX_FILE_SIZE_BYTES, MAX_IMAGE_SIZE_BYTES,
-    MAX_TEXT_SIZE_BYTES, MIN_DECODED_IMAGE_MB, MIN_FILE_SIZE_BYTES, MIN_IMAGE_SIZE_BYTES,
-    MIN_STORAGE_QUOTA_BYTES, MIN_TEXT_SIZE_BYTES, POLL_INTERVAL_MAX_MS, POLL_INTERVAL_MIN_MS,
+    AppLock, ConfigData, ConfigError, ConfigPatch, FileStorageMode, Liveness, LogVerbosity,
+    SecretUnlock, DEFAULT_STORAGE_QUOTA_BYTES, LEGACY_DEFAULT_HISTORY_LIMIT, MAX_DECODED_IMAGE_MB,
+    MAX_FILE_SIZE_BYTES, MAX_IMAGE_SIZE_BYTES, MAX_TEXT_SIZE_BYTES, MIN_DECODED_IMAGE_MB,
+    MIN_FILE_SIZE_BYTES, MIN_IMAGE_SIZE_BYTES, MIN_STORAGE_QUOTA_BYTES, MIN_TEXT_SIZE_BYTES,
+    NO_HISTORY_LIMIT, POLL_INTERVAL_MAX_MS, POLL_INTERVAL_MIN_MS,
 };
 pub use copypaste_module_sdk::{
     EndpointConnected, EndpointFrame, ModuleOperation, MAX_DELIVERY_BYTES, MAX_ENDPOINT_FRAME_BYTES,
@@ -54,7 +61,8 @@ pub use health::SettingsHealth;
 pub use limits::{
     clamp_page, DEFAULT_LIST_PAGE, DEFAULT_SEARCH_PAGE, MAX_CLOUD_METADATA_BYTES,
     MAX_CONTENT_BYTES, MAX_FRAME_BYTES, MAX_P2P_METADATA_BYTES, MAX_PAGE, MAX_PAGE_CONTENT_BYTES,
-    MAX_SOURCE_APP_ICON_BYTES, MAX_SYNC_METADATA_BYTES, SOURCE_APP_ICON_EDGE,
+    MAX_REPRESENTATIONS, MAX_REPRESENTATION_BYTES, MAX_SOURCE_APP_ICON_BYTES,
+    MAX_SYNC_METADATA_BYTES, SOURCE_APP_ICON_EDGE,
 };
 pub use payload::{
     BackupData, CapabilityGuarantee, CapabilityState, CapabilityStatus, ClipProvenance,
@@ -65,7 +73,7 @@ pub use payload::{
     ExternalNetworkObservation, FileDetails, FileMember, HistoryCountRange, HistoryDeviceFacet,
     HistoryFacets, HistoryGroupCounts, HistoryQuery, HistorySort, HistorySourceAppFacet,
     ImageDetails, ImagePreview, ImagePreviewBounds, ImportData, Item, ItemAnnotations, ItemPage,
-    PairingInviteData, PairingProgressData, PairingRole, PairingState, PeerInfo,
+    PairingInviteData, PairingProgressData, PairingRole, PairingState, PeerAdmission, PeerInfo,
     PlatformCapability, PrivateModeData, StatusData, SyncResult, TransferProgress,
     MAX_HISTORY_COUNT_RANGES,
 };
@@ -292,8 +300,13 @@ pub enum Method {
     /// [`SecretUnlock`] allows.
     UnlockSecrets,
     /// Close the secret unlock and conceal every clip, for example when the
-    /// device locks or sleeps.
+    /// device locks or sleeps. The app lock closes with it.
     LockSecrets,
+    /// Report the app lock: the owner verified, the app was used, or lock
+    /// now. Answers [`ResponseData::SpoilerState`].
+    AppLock {
+        action: AppLockAction,
+    },
     /// Persist an explicit, synchronized secrecy choice for a live clip.
     SetSecret {
         id: String,
@@ -365,6 +378,10 @@ pub enum Method {
     /// dialled in yet — so a `not_found` would deny work that was done.
     Revoke {
         pairing_id: String,
+        /// Device ids among those that would leave with it (a peer's
+        /// `removes_with`) that this device confirms itself, so they stay.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        keep: Vec<String>,
     },
     /// Known peers and when each was last reachable.
     Peers,
@@ -423,6 +440,26 @@ pub enum Method {
         src_path: String,
         confirm: bool,
     },
+    /// Write a backup any device opens with `passphrase` to `dest_path`,
+    /// which must not exist, after throttled [`ResponseData::Progress`]
+    /// frames. Answers [`ResponseData::Backup`].
+    PortableBackupStream {
+        dest_path: String,
+        passphrase: String,
+    },
+    /// Merge the portable backup at `src_path` into this history after
+    /// [`ResponseData::Progress`] frames. Answers [`ResponseData::Count`],
+    /// the records added; nothing on this device is removed.
+    PortableRestoreStream {
+        src_path: String,
+        passphrase: String,
+    },
+    /// Read the scheduled portable backups, or replace them with `change`.
+    /// Answers [`ResponseData::BackupSchedule`].
+    BackupSchedule {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        change: Option<BackupScheduleChange>,
+    },
 
     // ---- cloud sync --------------------------------------------------------
     /// Sign into the sync account and unlock the sync key.
@@ -441,12 +478,6 @@ pub enum Method {
         email: String,
         password: String,
         passphrase: String,
-    },
-    /// Persist a self-hosted URL and anon key, or clear both to use the hosted
-    /// bake. Empty `url` and `anon_key` together restore the hosted default.
-    CloudSetEndpoint {
-        url: String,
-        anon_key: String,
     },
     /// Forget the account, the tokens and the sync key on this device.
     ///
@@ -521,6 +552,9 @@ pub enum Method {
     Storage {
         op: storage::StorageOp,
     },
+    ImportSources {
+        op: import_sources::ImportSourceOp,
+    },
 
     /// Stop the daemon.
     ///
@@ -581,6 +615,7 @@ impl Method {
             Self::Transforms { op } => Some(op),
             Self::Rules { op } => Some(op),
             Self::Storage { op } => Some(op),
+            Self::ImportSources { op } => Some(op),
             _ => None,
         }
     }
@@ -599,6 +634,10 @@ pub trait OpGates {
     fn is_long_running(&self) -> bool;
     /// Served by the daemon only to the CopyPaste app.
     fn privileged(&self) -> bool;
+    /// Replies with interim frames before its final reply.
+    fn streams_progress(&self) -> bool {
+        false
+    }
 }
 
 #[cfg(test)]
@@ -621,6 +660,21 @@ mod tests {
         assert_eq!(status.counters, DiagnosticCounters::default());
         assert!(status.platform_capabilities.is_empty());
         assert!(status.settings_health.is_none());
+    }
+
+    #[test]
+    fn a_status_skips_capability_kinds_this_build_does_not_know() {
+        let unprobed = r#"{"state":"error","backend":null,"reason":null,"guarantee":"none"}"#;
+        let status: StatusData = serde_json::from_str(&format!(
+            r#"{{"version":"2.0.0","protocol_version":7,"item_count":0,
+                "capture_running":true,"clipboard_backend":"fake","private_mode_epoch":0,
+                "platform_capabilities":{{"quick_paste":{unprobed},"updates":{unprobed}}}}}"#
+        ))
+        .unwrap();
+        assert_eq!(
+            status.platform_capabilities.keys().collect::<Vec<_>>(),
+            [&PlatformCapability::QuickPaste]
+        );
     }
 
     #[test]
@@ -725,6 +779,67 @@ mod tests {
         assert!(!modules(ModuleOperation::List).needs_caller_identity());
     }
 
+    /// Another local client cannot pair this device or reach a path with the
+    /// app's file access, and erasing or replacing history waits for the user.
+    #[test]
+    fn local_clients_need_the_app_to_pair_touch_files_or_erase_history() {
+        for app_only in [
+            Method::PairCreateInvite,
+            Method::PairJoin {
+                code: "c".into(),
+                addr: "a".into(),
+            },
+            Method::PairConfirm { accept: true },
+            Method::SaveFile {
+                id: "i".into(),
+                dest_path: "/d".into(),
+                download_token: None,
+            },
+            Method::StartFileDownload {
+                id: "i".into(),
+                dest_path: "/d".into(),
+                token: "t".into(),
+            },
+        ] {
+            assert!(app_only.privileged(), "{app_only:?}");
+        }
+        let approved = Method::Backup {
+            dest_path: "/Users/someone/backup.db".into(),
+        };
+        assert!(approved.policy().app_confirms && !approved.privileged());
+        assert_eq!(
+            approved.client_approval(),
+            Some((ClientApproval::Backup, "backup.db".into()))
+        );
+        assert!(Method::DeleteAll { through: None }.policy().app_confirms);
+        let restore = Method::PortableRestoreStream {
+            src_path: "/Users/someone/history.copypaste-history".into(),
+            passphrase: "phrase".into(),
+        };
+        assert_eq!(
+            restore.client_approval(),
+            Some((
+                ClientApproval::RestoreAdd,
+                "history.copypaste-history".into()
+            ))
+        );
+        let import = Method::ImportSources {
+            op: import_sources::ImportSourceOp::Run {
+                source: import_sources::ImportSource::Maccy,
+                path: None,
+            },
+        };
+        assert_eq!(
+            import.client_approval(),
+            Some((ClientApproval::ImportHistory, "Maccy".into()))
+        );
+        let list = Method::List {
+            limit: 1,
+            cursor: None,
+        };
+        assert!(!list.policy().app_confirms && list.client_approval().is_none());
+    }
+
     /// Absent means healthy, and it has to stay distinguishable from a health
     /// record that reports nothing wrong — a client renders one silently and
     /// must never render the other that way.
@@ -791,6 +906,8 @@ mod tests {
                 skipped_duplicate: 1,
                 skipped_empty: 2,
                 skipped_too_large: 3,
+                skipped_by_rule: 0,
+                skipped_unreadable: 0,
                 pins_failed: 1,
             }),
         );

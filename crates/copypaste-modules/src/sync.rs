@@ -41,9 +41,11 @@ pub struct SyncServices {
     round: Mutex<Option<Option<copypaste_sync::host::RoundFailure>>>,
 }
 type ApplyGroup = dyn Fn(&str, &str) -> Result<(), String> + Send + Sync;
+type ExportGroup = dyn Fn() -> Result<Option<String>, String> + Send + Sync;
 struct GroupServices {
     revision: Box<dyn Fn() -> u64 + Send + Sync>,
-    snapshot: Box<dyn Fn() -> Result<Option<String>, String> + Send + Sync>,
+    snapshot: Box<ExportGroup>,
+    endorsed: Option<Box<ExportGroup>>,
     apply: Box<ApplyGroup>,
 }
 #[derive(Default)]
@@ -78,9 +80,21 @@ impl SyncServices {
     ) -> Self {
         self.group = Some(GroupServices {
             snapshot: Box::new(snapshot),
+            endorsed: None,
             apply: Box::new(apply),
             revision: Box::new(revision),
         });
+        self
+    }
+    /// The roster with its admission signatures, for the second roster row.
+    /// Applies to the services set by [`Self::with_group`].
+    pub fn with_endorsed_group(
+        mut self,
+        endorsed: impl Fn() -> Result<Option<String>, String> + Send + Sync + 'static,
+    ) -> Self {
+        if let Some(group) = &mut self.group {
+            group.endorsed = Some(Box::new(endorsed));
+        }
         self
     }
     pub fn with_space(
@@ -183,6 +197,24 @@ impl SyncServices {
             SyncHostRequest::SpaceNoticed => {
                 space.noticed().map_err(state)?;
                 Ok(Value::Null)
+            }
+            SyncHostRequest::SpaceAnnounce { account } => {
+                if account.len() > 128 {
+                    return Err(ModuleError::State);
+                }
+                serde_json::to_value(space.announce(&account).map_err(state)?)
+            }
+            SyncHostRequest::SpaceVerify {
+                account,
+                announcements,
+            } => {
+                if account.len() > 128
+                    || announcements.len() > copypaste_sync::space::ANNOUNCEMENT_PAGE_SIZE
+                    || announcements.iter().any(|a| !a.is_valid())
+                {
+                    return Err(ModuleError::State);
+                }
+                serde_json::to_value(space.verify(&account, &announcements).map_err(state)?)
             }
             _ => return Err(ModuleError::State),
         };
@@ -323,6 +355,18 @@ impl SyncServices {
                     .flatten();
                 serde_json::to_value(snapshot).map_err(|_| ModuleError::State)
             }
+            SyncHostRequest::GroupEndorsed => {
+                self.require_enabled()?;
+                let endorsed = self
+                    .group
+                    .as_ref()
+                    .and_then(|group| group.endorsed.as_ref())
+                    .map(|endorsed| endorsed())
+                    .transpose()
+                    .map_err(|_| ModuleError::State)?
+                    .flatten();
+                serde_json::to_value(endorsed).map_err(|_| ModuleError::State)
+            }
             SyncHostRequest::GroupApply {
                 device_id,
                 snapshot,
@@ -345,7 +389,9 @@ impl SyncServices {
             | SyncHostRequest::SpaceConfirm { .. }
             | SyncHostRequest::SpaceDeparted
             | SyncHostRequest::SpaceNotice
-            | SyncHostRequest::SpaceNoticed) => self.space_request(request),
+            | SyncHostRequest::SpaceNoticed
+            | SyncHostRequest::SpaceAnnounce { .. }
+            | SyncHostRequest::SpaceVerify { .. }) => self.space_request(request),
             SyncHostRequest::Active => Ok(Value::Null),
             SyncHostRequest::DeviceId => Ok(Value::String(self.view.device_id().into())),
             SyncHostRequest::SyncEnabled => Ok(Value::Bool(self.enabled())),
@@ -441,6 +487,18 @@ impl SyncServices {
                     self.note_version(id, stamp)?;
                 }
                 Ok(Value::Bool(stamp.is_some()))
+            }
+            SyncHostRequest::AttachRepresentations { set } => {
+                self.require_enabled()?;
+                let stamp = set.created_at;
+                let attached = self
+                    .view
+                    .attach_representations(set)
+                    .map_err(|_| ModuleError::State)?;
+                if attached {
+                    (self.remote_change)(stamp);
+                }
+                Ok(Value::Bool(attached))
             }
             SyncHostRequest::CommitUpload { started_ms } => {
                 self.require_enabled()?;

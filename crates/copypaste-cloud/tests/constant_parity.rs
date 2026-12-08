@@ -14,3 +14,22 @@ fn the_two_transports_refuse_the_same_future_stamps() {
         copypaste_p2p::sync::MAX_FUTURE_SKEW_MS,
     );
 }
+
+/// The cloud names the endorsed roster row the way the membership store reads
+/// it back, or the signed admissions never arrive.
+#[test]
+fn the_endorsed_roster_row_has_one_name() {
+    assert_eq!(
+        copypaste_sync::host::ENDORSED_GROUP_ROW_SUFFIX,
+        copypaste_p2p::group::ENDORSED_ROW_SUFFIX,
+    );
+}
+
+/// A provider passes on every announcement the membership store can sign.
+#[test]
+fn signed_key_announcements_have_one_size_limit() {
+    assert_eq!(
+        copypaste_sync::space::MAX_ANNOUNCEMENT_BYTES,
+        copypaste_p2p::group::MAX_ANNOUNCEMENT_BYTES,
+    );
+}

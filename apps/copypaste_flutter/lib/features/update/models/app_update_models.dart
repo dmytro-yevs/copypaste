@@ -1,3 +1,4 @@
+import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:pub_semver/pub_semver.dart';
 import '../../../shared/error_text.dart';
 
@@ -129,6 +130,45 @@ enum AppUpdateInstallResult {
   permissionRequired,
   restartRequired,
   installed,
+}
+
+/// The text for a stable code a native updater reports, or null when the
+/// code is unknown. Native hosts send codes only; the wording lives here.
+String? appUpdateCodeText(String code) {
+  final strings = AppStrings.current;
+  return switch (code) {
+    'package_invalid' => strings.updatePackageInvalid,
+    'signature_invalid' => strings.updateSignatureInvalid,
+    'downgrade_refused' => strings.updateDowngradeRefused,
+    'homebrew_unavailable' => strings.updateHomebrewRequired,
+    'installation_cancelled' => strings.updateInstallationCancelled,
+    'installation_blocked' => strings.updateInstallationBlocked,
+    'developer_unverified' => strings.updateDeveloperUnverified,
+    'verification_unavailable' => strings.updateVerificationUnavailable,
+    'installation_conflict' => strings.updateInstallationConflict,
+    'installation_incompatible' => strings.updateInstallationIncompatible,
+    'installation_storage' => strings.updateInstallationStorage,
+    'installation_interrupted' => strings.updateInstallationInterrupted,
+    'installation_busy' || 'update_busy' => strings.updateInstallationBusy,
+    'invalid_arguments' => strings.updatePackageDetailsInvalid,
+    'unsupported_installation' => strings.updateLinuxAutomaticUnsupported,
+    'verification_failed' => strings.updateIntegrityCheckFailed,
+    'installer_launch_failed' => strings.updateInstallerLaunchFailed,
+    'install_location_translocated' =>
+      strings.updateInstallLocationTranslocated,
+    'install_location_unwritable' => strings.updateInstallLocationUnwritable,
+    'replacement_blocked' => strings.updateReplacementBlocked,
+    'open_failed' => strings.updateReleasePageOpenFailed,
+    'macos_installation_unsupported' => strings.platformUpdateMacosUnsupported,
+    'unsigned_installation' => strings.platformUpdateUnsignedInstallation,
+    'appimage_not_writable' => strings.platformUpdateAppImageNotWritable,
+    'architecture_unsupported' => strings.platformUpdateArchitectureUnsupported,
+    'package_provenance_missing' => strings.platformUpdatePackageSourceMissing,
+    'package_provenance_invalid' => strings.platformUpdatePackageSourceInvalid,
+    'packagekit_unavailable' => strings.platformUpdatePackageKitUnavailable,
+    'packagekit_unsupported' => strings.platformUpdatePackageKitUnsupported,
+    _ => null,
+  };
 }
 
 class AppUpdateException implements UserFacingException {

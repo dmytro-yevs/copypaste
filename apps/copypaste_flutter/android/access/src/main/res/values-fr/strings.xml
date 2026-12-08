@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Repère quand vous copiez et dans quelle appli vous êtes, pour que CopyPaste enregistre chaque copie avec son appli. Il lit seulement l\'appli au premier plan, le libellé de la commande touchée et les avis « copié » du système. Il ne lit rien d\'autre et ne garde rien. Il ne fonctionne que si la capture CopyPaste est activée.</string>
+    <!-- Words on copy controls and copy toasts, matched as whole words where words are spaced. -->
+    <string-array name="copy_words">
+        <item>copier</item>
+        <item>copié</item>
+        <item>copiée</item>
+    </string-array>
+</resources>

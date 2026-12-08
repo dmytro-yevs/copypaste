@@ -106,6 +106,18 @@ impl Session {
     pub(super) fn bind_pairing_sas(&mut self, hash: [u8; 32]) {
         self.handshake_hash = hash;
     }
+    /// Re-derives the six digits from this channel and two nonces that both
+    /// sides committed to before either revealed its own, so a party that
+    /// knows the code cannot grind handshakes until the digits match.
+    pub(crate) fn bind_committed_sas(&mut self, initiator: &[u8; 32], responder: &[u8; 32]) {
+        use sha2::{Digest, Sha256};
+        let mut sas = Sha256::new();
+        sas.update(b"copypaste/pairing/committed-sas/v1");
+        sas.update(self.handshake_hash);
+        sas.update(initiator);
+        sas.update(responder);
+        self.handshake_hash = sas.finalize().into();
+    }
     fn message_limit(&self) -> usize {
         if self.membership_only {
             crate::group::MAX_GROUP_BYTES + 256

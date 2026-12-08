@@ -49,8 +49,8 @@ use tracing::{debug, error, info, warn};
 
 use super::dispatch::{dispatch_request, dispatch_stream, gate, is_watch, parse};
 use super::messages::{
-    MSG_BAD_EVENT_FILTER, MSG_ENDPOINTS_FULL, MSG_INTERNAL, MSG_NOT_READY, MSG_TOO_LARGE,
-    MSG_WATCHERS_FULL,
+    MSG_BAD_EVENT_FILTER, MSG_ENDPOINTS_FULL, MSG_INTERNAL, MSG_NOT_APPROVED, MSG_NOT_READY,
+    MSG_TOO_LARGE, MSG_WATCHERS_FULL,
 };
 use crate::AppState;
 
@@ -61,12 +61,16 @@ use crate::AppState;
 /// rationed.
 pub(super) const MAX_CONCURRENT_CONNECTIONS: usize = 64;
 
-/// How many of those may be `watch` subscribers.
+/// How many of those may be the app's `watch` subscribers.
 ///
 /// A watcher is exempt from the read deadline, so it holds its permit for as
 /// long as it likes; without a cap of its own, idle subscribers could take the
-/// whole connection budget. Eight is several app windows and a CLI `watch`.
+/// whole connection budget. Eight is several app windows.
 const MAX_WATCHERS: usize = 8;
+
+/// Every other client's subscribers share their own slots, so idle ones
+/// cannot keep the app from learning about changes.
+const MAX_CLIENT_WATCHERS: usize = 4;
 
 /// How many may be module endpoint streams, which are also exempt from the
 /// read deadline. Each module additionally holds at most eight.
@@ -208,6 +212,7 @@ pub async fn run(listener: Listener, state: Arc<AppState>, mut shutdown: watch::
     let mut connections = tokio::task::JoinSet::new();
     let permits = Arc::new(Semaphore::new(MAX_CONCURRENT_CONNECTIONS));
     let watchers = Arc::new(Semaphore::new(MAX_WATCHERS));
+    let client_watchers = Arc::new(Semaphore::new(MAX_CLIENT_WATCHERS));
     let endpoints = Arc::new(Semaphore::new(MAX_ENDPOINT_STREAMS));
 
     let mut release = state.drain_release_rx();
@@ -233,6 +238,7 @@ pub async fn run(listener: Listener, state: Arc<AppState>, mut shutdown: watch::
                     let state = Arc::clone(&state);
                     let streams = Streams {
                         watchers: Arc::clone(&watchers),
+                        client_watchers: Arc::clone(&client_watchers),
                         endpoints: Arc::clone(&endpoints),
                     };
                     let shutdown = shutdown.clone();
@@ -253,6 +259,7 @@ pub async fn run(listener: Listener, state: Arc<AppState>, mut shutdown: watch::
 /// The separate caps of connections exempt from the read deadline.
 struct Streams {
     watchers: Arc<Semaphore>,
+    client_watchers: Arc<Semaphore>,
     endpoints: Arc<Semaphore>,
 }
 
@@ -365,6 +372,16 @@ async fn handle_connection(
             }
             continue;
         }
+        if !caller.is_app
+            && request.method.policy().app_confirms
+            && !approved_in_app(&state, &streams.watchers, &request.method).await
+        {
+            let refused = Response::err(request.id, ErrorCode::Forbidden, MSG_NOT_APPROVED);
+            if send(&mut writer, &refused).await.is_err() {
+                break;
+            }
+            continue;
+        }
 
         // `watch` turns the connection into a stream, so it is taken here
         // rather than in the dispatcher: from this point the loop above no
@@ -385,7 +402,12 @@ async fn handle_connection(
                 _ => None,
             };
             drop(wire_lease);
-            let Ok(_permit) = Arc::clone(&streams.watchers).try_acquire_owned() else {
+            let slots = if caller.is_app {
+                &streams.watchers
+            } else {
+                &streams.client_watchers
+            };
+            let Ok(_permit) = Arc::clone(slots).try_acquire_owned() else {
                 let full = Response::err(id, ErrorCode::Internal, MSG_WATCHERS_FULL);
                 let _ = send(&mut writer, &full).await;
                 break;
@@ -490,7 +512,7 @@ async fn handle_connection(
 
         if request.method.streams_progress() {
             let (frames, mut queued) = tokio::sync::mpsc::channel(1);
-            let work = dispatch_stream(&state, request, wire_lease, frames);
+            let work = dispatch_stream(&state, request, &mut peer, wire_lease, frames);
             // A failed write drops `queued`, which abandons the operation; the
             // join still waits for it to clean up before the connection closes.
             let forward = async move {
@@ -510,7 +532,7 @@ async fn handle_connection(
         }
 
         let is_interactive = request.method.policy().interactive;
-        let response = dispatch_request(&state, request, caller, wire_lease).await;
+        let response = dispatch_request(&state, request, &mut peer, wire_lease).await;
 
         if send_in(&mut writer, &*response, is_interactive, wire_budget())
             .await
@@ -525,6 +547,22 @@ async fn handle_connection(
     // closing so a response the client already consumed cannot keep the pipe
     // alive and hide the EOF promised by the read deadline.
     let _ = tokio::time::timeout(WRITE_TIMEOUT, writer.shutdown()).await;
+}
+
+/// Asks the user in the app whether another client may run `method`, and
+/// waits for the answer. An app that is not watching would never show the
+/// question, so the answer is no at once.
+async fn approved_in_app(state: &AppState, app_watchers: &Semaphore, method: &Method) -> bool {
+    let Some((action, detail)) = method.client_approval() else {
+        return false;
+    };
+    if app_watchers.available_permits() == MAX_WATCHERS {
+        return false;
+    }
+    let modules = Arc::clone(state.runtime.modules());
+    tokio::task::spawn_blocking(move || modules.approve_client_request(action.as_str(), &detail))
+        .await
+        .unwrap_or(false)
 }
 
 fn release_requested(release: &mut watch::Receiver<bool>) -> bool {
@@ -1637,6 +1675,32 @@ mod tests {
         let _ = server.await;
     }
 
+    /// Other clients' idle subscribers fill only their own slots. The test
+    /// binary is not the app, so it is one of those clients.
+    #[tokio::test]
+    async fn idle_client_watchers_cannot_take_the_apps_slots() {
+        let (state, dir) = test_state("client-watchers");
+        let path = test_socket_path(&dir, "daemon.sock");
+        let listener = bind(&path).expect("bind");
+        let (shutdown_tx, shutdown_rx) = watch::channel(false);
+        let server = tokio::spawn(run(listener, Arc::clone(&state), shutdown_rx));
+
+        let mut held = Vec::new();
+        for id in 0..MAX_CLIENT_WATCHERS as u64 {
+            let mut watcher = Client::new(transport::connect(&path).await.expect("connect"));
+            assert!(watcher.call(request(id, Method::Watch)).await.ok);
+            held.push(watcher);
+        }
+        let mut extra = Client::new(transport::connect(&path).await.expect("connect"));
+        let refused = extra.call(request(99, Method::Watch)).await;
+        assert_eq!(refused.error.as_deref(), Some(MSG_WATCHERS_FULL));
+
+        drop(held);
+        shutdown_tx.send(true).unwrap();
+        state.release_drain_listener();
+        let _ = server.await;
+    }
+
     fn progress_socket_path(dir: &tempfile::TempDir) -> std::path::PathBuf {
         test_socket_path(dir, "daemon.sock")
     }
@@ -1664,18 +1728,20 @@ mod tests {
         let mut typed = Client::new(transport::connect(&path).await.unwrap());
         assert!(typed.call(request(1, Method::WatchRuntime)).await.ok);
         let destination = dir.path().join("saved.bin");
-        let mut client = Client::new(transport::connect(&path).await.unwrap());
-        let save = tokio::spawn(async move {
-            client
-                .call(request(
-                    2,
-                    Method::SaveFile {
-                        id: row.id,
-                        dest_path: destination.to_string_lossy().into_owned(),
-                        download_token: Some("test-token".into()),
-                    },
-                ))
-                .await
+        // Saving to a path is the app's alone.
+        let save = tokio::spawn({
+            let state = Arc::clone(&state);
+            async move {
+                let method = Method::SaveFile {
+                    id: row.id,
+                    dest_path: destination.to_string_lossy().into_owned(),
+                    download_token: Some("test-token".into()),
+                };
+                let mut app = super::super::peer_identity::PeerIdentity::app();
+                dispatch_request(&state, request(2, method), &mut app, None)
+                    .await
+                    .ok
+            }
         });
         let mut last = 0;
         while last < bytes.len() as u64 {
@@ -1691,7 +1757,7 @@ mod tests {
                 }
             }
         }
-        assert!(save.await.unwrap().ok);
+        assert!(save.await.unwrap());
         assert_eq!(std::fs::read(dir.path().join("saved.bin")).unwrap(), bytes);
         shutdown_tx.send(true).unwrap();
         state.release_drain_listener();
@@ -1724,19 +1790,16 @@ mod tests {
         let server = tokio::spawn(run(listener, Arc::clone(&state), shutdown_rx));
         let mut changes = state.store().subscribe_file_operations();
         let destination = dir.path().join("downloaded.bin");
-        let mut client = Client::new(transport::connect(&path).await.unwrap());
-        let response = client
-            .call(request(
-                1,
-                Method::StartFileDownload {
-                    id: row.id.clone(),
-                    dest_path: destination.to_string_lossy().into_owned(),
-                    token: "detached-operation".into(),
-                },
-            ))
-            .await;
-        assert!(response.ok, "{response:?}");
-        drop(client);
+        // A background download to a path is the app's alone.
+        let method = Method::StartFileDownload {
+            id: row.id.clone(),
+            dest_path: destination.to_string_lossy().into_owned(),
+            token: "detached-operation".into(),
+        };
+        let mut app = super::super::peer_identity::PeerIdentity::app();
+        let response = dispatch_request(&state, request(1, method), &mut app, None).await;
+        assert!(response.ok, "{:?}", *response);
+        drop(response);
         tokio::time::timeout(Duration::from_secs(5), async {
             loop {
                 let records = state

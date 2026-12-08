@@ -6,6 +6,7 @@ import 'package:copypaste_flutter/app/theme/app_toast.dart';
 import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/content_rules/models/content_rule_models.dart';
 import 'package:copypaste_flutter/features/history/controller/history_controller.dart';
+import 'package:copypaste_flutter/features/history/controller/history_module_actions.dart';
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
 import 'package:copypaste_flutter/features/history/presentation/history_expiry_text.dart';
 import 'package:copypaste_flutter/features/history/repository/history_file_importer.dart';
@@ -14,9 +15,12 @@ import 'package:copypaste_flutter/features/history/repository/history_repository
 import 'package:copypaste_flutter/features/history/repository/runtime_history_repository.dart';
 import 'package:copypaste_flutter/features/history/view/history_clip_menu.dart';
 import 'package:copypaste_flutter/features/history/view/history_inspector.dart';
+import 'package:copypaste_flutter/features/history/view/history_selectable_text.dart';
 import 'package:copypaste_flutter/features/history/view/history_screen.dart';
 import 'package:copypaste_flutter/features/history/repository/clip_edit_preferences.dart';
 import 'package:copypaste_flutter/features/history/repository/clip_edit_repository.dart';
+import 'package:copypaste_flutter/features/modules/controller/modules_controller.dart';
+import 'package:copypaste_flutter/features/modules/models/module_models.dart';
 import 'package:copypaste_flutter/features/transforms/repository/transform_recents_store.dart';
 import 'package:copypaste_flutter/features/transforms/repository/transform_repository.dart';
 import 'package:copypaste_flutter/generated/api/devices.dart' as runtime;
@@ -25,6 +29,8 @@ import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/platform/share/platform_share_gateway.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
+
+import '../modules/modules_test_support.dart';
 
 void main() {
   final now = DateTime.now();
@@ -116,33 +122,42 @@ void main() {
       }
     }
 
-    expect(inspector, HistoryClipAction.values.toSet());
+    // Hiding from integrations waits for a module that reads history.
+    final offered = HistoryClipAction.values.toSet()
+      ..remove(HistoryClipAction.integrations);
+    expect(inspector, offered);
     expect(rowMenu, {
-      for (final action in HistoryClipAction.values)
-        'history-menu-${action.id}-a',
+      for (final action in offered) 'history-menu-${action.id}-a',
       'history-menu-share-a',
       'history-menu-secret-a',
       'history-menu-delete-a',
     });
-    // Plain text copy is offered only when the clip has rich formatting.
-    final richMenu = [
-      for (final item in historyClipMenuItems(
-        rowContext,
-        controller: controller,
-        clip: HistoryClip(
-          id: 'a',
-          contentType: 'text/html',
-          preview: clip.preview,
-          createdAt: now,
-          pinned: false,
-        ),
-      ))
-        item.key,
-    ];
-    expect(
-      richMenu,
-      contains(const ValueKey<String>('history-menu-copy-plain-a')),
-    );
+    // Plain text copy is offered only when the clip has rich formatting,
+    // as its own type or as one of its other forms.
+    for (final (contentType, formats) in [
+      ('text/html', const <String>[]),
+      ('text/plain', const ['text/html']),
+    ]) {
+      final richMenu = [
+        for (final item in historyClipMenuItems(
+          rowContext,
+          controller: controller,
+          clip: HistoryClip(
+            id: 'a',
+            contentType: contentType,
+            preview: clip.preview,
+            createdAt: now,
+            pinned: false,
+            formats: formats,
+          ),
+        ))
+          item.key,
+      ];
+      expect(
+        richMenu,
+        contains(const ValueKey<String>('history-menu-copy-plain-a')),
+      );
+    }
   });
 
   testWidgets('Share passes the full text to the share sheet at the button', (
@@ -302,6 +317,56 @@ void main() {
     );
   });
 
+  testWidgets('a module that reads history offers hiding a clip from it', (
+    tester,
+  ) async {
+    final modules = ModulesController(
+      repository: MemoryModulesRepository()
+        ..modules = [
+          InstalledModule(
+            id: testModule.id,
+            title: testModule.title,
+            description: testModule.description,
+            version: testModule.version,
+            enabled: true,
+            sizeBytes: testModule.sizeBytes,
+            commands: const [],
+            preferenceFields: const [],
+            preferences: const {},
+            capabilities: const [ModuleCapability.historyRead],
+          ),
+        ],
+      marketplace: MemoryModuleMarketplace(),
+    );
+    addTearDown(modules.dispose);
+    final repository = _FeatureRepository([textClip('a')]);
+    final controller = HistoryController(
+      repository,
+      moduleActions: HistoryModuleActions(modules: modules),
+    );
+    addTearDown(controller.dispose);
+    expect(
+      historyClipActions(controller, textClip('a')),
+      isNot(contains(HistoryClipAction.integrations)),
+    );
+
+    await modules.initialize();
+    final clip = repository.clips.single;
+    expect(
+      historyClipActions(controller, clip),
+      contains(HistoryClipAction.integrations),
+    );
+    expect(
+      await controller.capabilities.setHiddenFromIntegrations(
+        clip,
+        hidden: true,
+      ),
+      isTrue,
+    );
+    expect(repository.hidden, ['a']);
+    expect(repository.clips.single.annotations.hiddenFromIntegrations, isTrue);
+  });
+
   testWidgets('keeping updates the selected clip', (tester) async {
     final repository = _FeatureRepository([
       textClip(
@@ -355,6 +420,47 @@ void main() {
     expect(text, contains('(${l10n.historyProvenanceEdited})'));
     expect(text, contains(l10n.historyRuleTag('code')));
     expect(find.text(l10n.historyDeletesInHours(2)), findsOneWidget);
+  });
+
+  testWidgets('a formatted clip names its forms and shows its styled text', (
+    tester,
+  ) async {
+    final clip = HistoryClip(
+      id: 'f',
+      contentType: 'text',
+      preview: 'Hello world',
+      body: 'Hello world',
+      createdAt: now,
+      pinned: false,
+      formats: const ['text/html', 'image/png'],
+      richPreview: const [
+        HistoryRichRun('Hello', bold: true),
+        HistoryRichRun(' world'),
+      ],
+    );
+    final controller = await pumpScreen(tester, _FeatureRepository([clip]));
+    await controller.selection.select('f');
+    await _settle(tester);
+
+    final formats = 'HTML · ${AppStrings.current.historyKindImage}';
+    final meta = tester.widget<RichText>(
+      find
+          .descendant(
+            of: find.byKey(const ValueKey('history-clip-meta-f')),
+            matching: find.byType(RichText),
+          )
+          .first,
+    );
+    expect(meta.text.toPlainText(), contains(formats));
+    expect(find.text(formats), findsWidgets);
+    final body = tester.widget<HistorySelectableText>(
+      find.byWidgetPredicate(
+        (widget) => widget is HistorySelectableText && widget.span != null,
+      ),
+    );
+    expect(body.span!.toPlainText(), 'Hello world');
+    final bold = body.span!.children!.first as TextSpan;
+    expect(bold.style?.fontWeight, AppTheme.light.typography.bold.fontWeight);
   });
 
   testWidgets('Send to sends the clip to the chosen devices', (tester) async {
@@ -514,6 +620,7 @@ void main() {
         originDeviceClass: runtime.DeviceClass.unknown,
         truncated: false,
         tooLargeToSync: false,
+        formats: const [],
         annotations: clip_api.ClipAnnotationState(
           expiresAtMs: 60000,
           ruleSecret: true,
@@ -523,6 +630,7 @@ void main() {
           ),
           ruleTagIds: const ['t'],
           keep: false,
+          hiddenFromIntegrations: false,
         ),
       ),
     );
@@ -641,6 +749,7 @@ class _FeatureRepository extends _PlainRepository
   _FeatureRepository(super.clips);
 
   final kept = <String>[];
+  final hidden = <String>[];
   final queued = <List<String>>[];
   String separator = '\n';
   final sent = <(List<String>, List<String>)>[];
@@ -698,6 +807,19 @@ class _FeatureRepository extends _PlainRepository
   Future<HistoryClipAnnotations> keep(String clipId) async {
     kept.add(clipId);
     _update(clipId, (current) => const HistoryClipAnnotations(keep: true));
+    return (await get(clipId)).annotations;
+  }
+
+  @override
+  Future<HistoryClipAnnotations> setHiddenFromIntegrations(
+    String clipId, {
+    required bool hidden,
+  }) async {
+    if (hidden) this.hidden.add(clipId);
+    _update(
+      clipId,
+      (current) => HistoryClipAnnotations(hiddenFromIntegrations: hidden),
+    );
     return (await get(clipId)).annotations;
   }
 

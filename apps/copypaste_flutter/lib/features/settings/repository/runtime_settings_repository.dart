@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:copypaste_flutter/generated/api/backup.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/clips.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/devices.dart' as runtime;
+import 'package:copypaste_flutter/generated/api/relay.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/runtime.dart' as runtime;
 import 'package:copypaste_flutter/generated/api/settings.dart' as runtime;
 import 'package:copypaste_flutter/l10n/l10n.dart';
@@ -13,6 +14,7 @@ import 'package:copypaste_flutter/l10n/l10n.dart';
 import '../../../platform/notifications/capture_notification_preview.dart';
 import '../../../shared/runtime_event_service.dart';
 
+import '../models/relay_address.dart';
 import '../models/settings_models.dart';
 import '../models/sync_status.dart';
 import 'settings_repository.dart';
@@ -138,8 +140,18 @@ class RuntimeSettingsRepository
           SecretUnlock.never => runtime.RuntimeSecretUnlock.never,
           null => null,
         },
+        appLock: switch (change.appLock) {
+          AppLock.off => runtime.RuntimeAppLock.off,
+          AppLock.immediately => runtime.RuntimeAppLock.immediately,
+          AppLock.oneMinute => runtime.RuntimeAppLock.oneMinute,
+          AppLock.fiveMinutes => runtime.RuntimeAppLock.fiveMinutes,
+          AppLock.fifteenMinutes => runtime.RuntimeAppLock.fifteenMinutes,
+          AppLock.oneHour => runtime.RuntimeAppLock.oneHour,
+          null => null,
+        },
         skipTransient: change.skipTransient,
         retentionDays: change.retentionDays,
+        historyLimit: change.historyLimit,
         storageQuotaBytes: change.storageQuotaBytes == null
             ? null
             : BigInt.from(change.storageQuotaBytes!),
@@ -211,6 +223,26 @@ class RuntimeSettingsRepository
       runtime.restoreHistory(filePath: path);
 
   @override
+  RelayAddress checkRelayAddress(String input) {
+    final checked = runtime.checkRelayAddress(input: input);
+    return RelayAddress(
+      address: checked.address,
+      host: checked.host,
+      insecure: checked.insecure,
+    );
+  }
+
+  @override
+  Future<RelayTestResult> testRelay(String address) async =>
+      switch (await runtime.testRelayAddress(input: address)) {
+        runtime.RelayTestResult.reachable => RelayTestResult.reachable,
+        runtime.RelayTestResult.unauthorized => RelayTestResult.unauthorized,
+        runtime.RelayTestResult.unreachable => RelayTestResult.unreachable,
+        runtime.RelayTestResult.invalid => RelayTestResult.invalid,
+        runtime.RelayTestResult.insecure => RelayTestResult.insecure,
+      };
+
+  @override
   Future<void> dispose() async {}
 
   CaptureSettingsState _captureState(runtime.CaptureState state) =>
@@ -218,6 +250,7 @@ class RuntimeSettingsRepository
         syncStatus: _syncStatus(state.syncStatus),
         captureWatch: state.captureWatch && state.runtimeWatch,
         captureRevision: state.captureRevision.toInt(),
+        rejectedTooLarge: state.rejectedTooLarge.toInt(),
         running: state.running,
         paused: state.paused,
         epoch: state.privateModeEpoch.toInt(),
@@ -238,6 +271,7 @@ class RuntimeSettingsRepository
       runtime.RelayConnectionState.unauthorized => RelayState.unauthorized,
       runtime.RelayConnectionState.unreachable => RelayState.unreachable,
     },
+    relayOffer: status.relayOffer,
     diagnosticsAvailable: status.diagnosticsAvailable,
     log: status.log
         .map(
@@ -247,7 +281,10 @@ class RuntimeSettingsRepository
               entry.timestampMs.toInt(),
             ),
             kind: entry.kind,
-            issueTitle: entry.issueTitle,
+            issueCode: switch (entry.issueCode) {
+              final code? => _syncIssueCode(code),
+              null => null,
+            },
             issueSeverity: entry.issueSeverity,
             error: entry.error,
             sent: entry.sent.toInt(),
@@ -279,10 +316,8 @@ class RuntimeSettingsRepository
             issues: peer.issues
                 .map(
                   (issue) => SyncIssue(
-                    code: issue.code,
+                    code: _syncIssueCode(issue.code),
                     scope: issue.scope,
-                    title: issue.title,
-                    message: issue.message,
                     severity: issue.severity,
                     blocking: issue.blocking,
                     pending: issue.pending,
@@ -310,6 +345,44 @@ class RuntimeSettingsRepository
   DateTime? _syncTime(int? value) =>
       value == null ? null : DateTime.fromMillisecondsSinceEpoch(value.toInt());
 
+  SyncIssueCode _syncIssueCode(runtime.SyncIssueCode code) => switch (code) {
+    runtime.SyncIssueCode.versionMismatch => SyncIssueCode.versionMismatch,
+    runtime.SyncIssueCode.connectionLost => SyncIssueCode.connectionLost,
+    runtime.SyncIssueCode.secureChannelInterrupted =>
+      SyncIssueCode.secureChannelInterrupted,
+    runtime.SyncIssueCode.timedOut => SyncIssueCode.timedOut,
+    runtime.SyncIssueCode.historyBusy => SyncIssueCode.historyBusy,
+    runtime.SyncIssueCode.resourcesUnavailable =>
+      SyncIssueCode.resourcesUnavailable,
+    runtime.SyncIssueCode.historyUnavailable =>
+      SyncIssueCode.historyUnavailable,
+    runtime.SyncIssueCode.storageFull => SyncIssueCode.storageFull,
+    runtime.SyncIssueCode.storagePermissionDenied =>
+      SyncIssueCode.storagePermissionDenied,
+    runtime.SyncIssueCode.historyLocked => SyncIssueCode.historyLocked,
+    runtime.SyncIssueCode.historyCorrupt => SyncIssueCode.historyCorrupt,
+    runtime.SyncIssueCode.historyIncompatible =>
+      SyncIssueCode.historyIncompatible,
+    runtime.SyncIssueCode.localPayloadInvalid =>
+      SyncIssueCode.localPayloadInvalid,
+    runtime.SyncIssueCode.encryptionUnavailable =>
+      SyncIssueCode.encryptionUnavailable,
+    runtime.SyncIssueCode.membershipUnavailable =>
+      SyncIssueCode.membershipUnavailable,
+    runtime.SyncIssueCode.membershipRejected =>
+      SyncIssueCode.membershipRejected,
+    runtime.SyncIssueCode.invalidPeerData => SyncIssueCode.invalidPeerData,
+    runtime.SyncIssueCode.protocolLimit => SyncIssueCode.protocolLimit,
+    runtime.SyncIssueCode.localProtocolError =>
+      SyncIssueCode.localProtocolError,
+    runtime.SyncIssueCode.itemsTooLarge => SyncIssueCode.itemsTooLarge,
+    runtime.SyncIssueCode.itemsUnavailable => SyncIssueCode.itemsUnavailable,
+    runtime.SyncIssueCode.itemsRejected => SyncIssueCode.itemsRejected,
+    runtime.SyncIssueCode.clockSkew => SyncIssueCode.clockSkew,
+    runtime.SyncIssueCode.morePending => SyncIssueCode.morePending,
+    runtime.SyncIssueCode.unknownFailure => SyncIssueCode.unknownFailure,
+  };
+
   SyncPhase _syncPhase(runtime.SyncPhase phase) => switch (phase) {
     runtime.SyncPhase.unavailable => SyncPhase.unavailable,
     runtime.SyncPhase.disabled => SyncPhase.disabled,
@@ -336,6 +409,7 @@ class RuntimeSettingsRepository
     },
     maxFileSizeBytes: settings.maxFileSizeBytes.toInt(),
     retentionDays: settings.retentionDays,
+    historyLimit: settings.historyLimit,
     storageQuotaBytes: settings.storageQuotaBytes.toInt(),
     skipSecret: settings.skipSecret,
     secretUnlock: switch (settings.secretUnlock) {
@@ -348,6 +422,7 @@ class RuntimeSettingsRepository
       runtime.RuntimeSecretUnlock.oneHour => SecretUnlock.oneHour,
       runtime.RuntimeSecretUnlock.never => SecretUnlock.never,
     },
+    appLock: appLockFromRuntime(settings.appLock),
     skipTransient: settings.skipTransient,
     excludedAppIds: List.unmodifiable(settings.excludedAppIds),
     lanVisibility: settings.lanVisibility,
@@ -373,3 +448,12 @@ class RuntimeSettingsRepository
     },
   );
 }
+
+AppLock appLockFromRuntime(runtime.RuntimeAppLock lock) => switch (lock) {
+  runtime.RuntimeAppLock.off => AppLock.off,
+  runtime.RuntimeAppLock.immediately => AppLock.immediately,
+  runtime.RuntimeAppLock.oneMinute => AppLock.oneMinute,
+  runtime.RuntimeAppLock.fiveMinutes => AppLock.fiveMinutes,
+  runtime.RuntimeAppLock.fifteenMinutes => AppLock.fifteenMinutes,
+  runtime.RuntimeAppLock.oneHour => AppLock.oneHour,
+};

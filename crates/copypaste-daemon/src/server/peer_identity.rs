@@ -52,6 +52,24 @@ impl PeerIdentity {
         }
     }
 
+    /// A peer nothing is known about yet, which is not the app.
+    #[cfg(test)]
+    pub(super) fn unknown() -> Self {
+        Self {
+            handle: None,
+            verdict: None,
+        }
+    }
+
+    /// A peer already verified as the app.
+    #[cfg(test)]
+    pub(super) fn app() -> Self {
+        Self {
+            handle: None,
+            verdict: Some(true),
+        }
+    }
+
     /// The identity to gate `method` with.
     pub(super) async fn caller(&mut self, method: &Method) -> CallerIdentity {
         self.caller_with(method, |handle| handle.is_some_and(platform::is_app))
@@ -71,9 +89,38 @@ impl PeerIdentity {
             debug!(is_app, "ipc peer identity settled");
             self.verdict = Some(is_app);
         }
+        self.settled_caller()
+    }
+
+    /// The identity as far as it is settled; unsettled is not the app.
+    pub(super) fn settled_caller(&self) -> CallerIdentity {
         CallerIdentity {
             is_app: self.verdict == Some(true),
         }
+    }
+
+    /// The unsettled check, for blocking work that settles it only if a
+    /// request turns out to need it. [`Self::take_back`] returns it.
+    pub(super) fn lend(&mut self) -> Self {
+        Self {
+            handle: self.handle.take(),
+            verdict: self.verdict,
+        }
+    }
+
+    pub(super) fn take_back(&mut self, lent: Self) {
+        *self = lent;
+    }
+
+    /// Whether the peer is the app, settled on this blocking thread if no
+    /// earlier request settled it.
+    pub(super) fn settle_blocking(&mut self) -> bool {
+        if self.verdict.is_none() {
+            let is_app = self.handle.take().is_some_and(platform::is_app);
+            debug!(is_app, "ipc peer identity settled");
+            self.verdict = Some(is_app);
+        }
+        self.verdict == Some(true)
     }
 }
 
@@ -131,8 +178,9 @@ mod macos {
     use core_foundation::base::TCFType;
     use core_foundation::data::CFData;
     use core_foundation::string::CFString;
+    use core_foundation::url::CFURL;
     use security_framework::os::macos::code_signing::{
-        Flags, GuestAttributes, SecCode, SecRequirement,
+        Flags, GuestAttributes, SecCode, SecRequirement, SecStaticCode,
     };
 
     use super::{app_paths, is_app_path, Expected};
@@ -229,6 +277,11 @@ mod macos {
     }
 
     pub(super) fn expected() -> Expected {
+        // A release daemon keeps its release signature, so the app's local
+        // identity is read from the bundle it runs in.
+        if let Some(app) = bundle_requirement() {
+            return Expected::Requirement(app);
+        }
         match own_requirement() {
             Ok(Some(own)) if !own.starts_with("cdhash ") => {
                 super::app_requirement(&own, APP_IDENTIFIER)
@@ -246,19 +299,33 @@ mod macos {
         contents.parent().map(Path::to_path_buf)
     }
 
+    /// The designated requirement of the bundle this daemon runs in, when it
+    /// names the app and the local signing identity.
+    fn bundle_requirement() -> Option<String> {
+        let executable = std::env::current_exe().ok()?;
+        let bundle = bundle_of(executable.parent()?)?;
+        let url = CFURL::from_path(&bundle, true)?;
+        let code = SecStaticCode::from_path(&url, Flags::NONE).ok()?;
+        let text = designated_requirement(code.as_concrete_TypeRef().cast_const().cast())
+            .ok()
+            .flatten()?;
+        (text.contains(&format!("identifier \"{APP_IDENTIFIER}\""))
+            && text.contains("certificate root = H\""))
+        .then_some(text)
+    }
+
     /// The daemon's own designated requirement; `None` when it is unsigned.
     pub(super) fn own_requirement() -> Result<Option<String>, ()> {
         let code = SecCode::for_self(Flags::NONE).map_err(drop)?;
+        // A `SecCodeRef` is accepted where a static code is expected.
+        designated_requirement(code.as_concrete_TypeRef().cast_const().cast())
+    }
+
+    fn designated_requirement(code: *const c_void) -> Result<Option<String>, ()> {
         let mut requirement = std::ptr::null();
-        // SAFETY: a `SecCodeRef` is accepted where a static code is expected,
-        // and the out pointer is written only on success.
-        let status = unsafe {
-            SecCodeCopyDesignatedRequirement(
-                code.as_concrete_TypeRef().cast_const().cast(),
-                0,
-                &mut requirement,
-            )
-        };
+        // SAFETY: `code` is a live static or dynamic code reference, and the
+        // out pointer is written only on success.
+        let status = unsafe { SecCodeCopyDesignatedRequirement(code, 0, &mut requirement) };
         if status == ERR_SEC_CS_UNSIGNED {
             return Ok(None);
         }

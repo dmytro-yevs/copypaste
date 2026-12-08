@@ -64,7 +64,7 @@ void main() {
       }
       expect(controller.window.items, hasLength(4));
       expect(controller.selection.selectedId, isNull);
-      expect(find.text('No clips found'), findsNothing);
+      expect(find.byKey(const ValueKey('history-empty')), findsNothing);
       expect(repository.pinnedUpdates, isEmpty);
 
       // Reloads and responsive layout changes must not reopen hidden sections.

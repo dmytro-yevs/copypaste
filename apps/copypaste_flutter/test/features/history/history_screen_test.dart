@@ -10,6 +10,7 @@ import 'package:copypaste_flutter/app/theme/app_motion.dart';
 import 'package:copypaste_flutter/app/navigation/navigation.dart';
 import 'package:copypaste_flutter/app/shell/app_shell.dart';
 import 'package:copypaste_flutter/app/theme/app_theme.dart';
+import 'package:copypaste_flutter/app/theme/app_toast.dart';
 import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/devices/device_label.dart';
 import 'package:copypaste_flutter/features/devices/devices_gateway.dart';
@@ -502,6 +503,11 @@ void main() {
         await _pumpHoverActions(tester);
         await tester.tap(find.widgetWithText(Button, 'Delete'));
         await _pumpHoverActions(tester);
+        // The clips are hidden at once and deleted when Undo is no longer
+        // offered.
+        expect(repository.deletedIds, isEmpty);
+        await tester.pump(const Duration(seconds: 10));
+        await _pumpHoverActions(tester);
         expect(repository.deletedIds.toSet(), {'bulk-one', 'bulk-two'});
         expect(controller.window.items.single.id, 'bulk-keep');
         expect(controller.bulk.isBulkSelecting, isFalse);
@@ -910,6 +916,8 @@ void main() {
         kind: PointerDeviceKind.mouse,
       );
       await _pumpHoverActions(tester);
+      await tester.pump(const Duration(seconds: 10));
+      await _pumpHoverActions(tester);
       expect(repository.deletedIds, ['actions']);
       expect(controller.window.items, isEmpty);
       expect(controller.selection.selectedId, isNull);
@@ -1075,8 +1083,9 @@ void main() {
         final icon = tester.getRect(
           find.descendant(of: item, matching: find.byType(Icon)),
         );
+        // The label comes first; the item's key follows it.
         final label = tester.getRect(
-          find.descendant(of: item, matching: find.byType(Text)),
+          find.descendant(of: item, matching: find.byType(Text)).first,
         );
         expect(icon.width, AppIconSize.sm);
         expect(label.left, greaterThanOrEqualTo(icon.right));
@@ -1110,10 +1119,10 @@ void main() {
         kind: PointerDeviceKind.mouse,
       );
       await _pumpHoverActions(tester);
-      expect(repository.deletedIds, ['menu']);
       expect(controller.window.items, isEmpty);
-      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(seconds: 10));
       await _pumpHoverActions(tester);
+      expect(repository.deletedIds, ['menu']);
       expect(tester.takeException(), isNull);
     },
     variant: TargetPlatformVariant({
@@ -1462,7 +1471,11 @@ void main() {
     );
     expect(activeDecoration, isNot(inactiveDecoration));
     expect((inactiveDecoration as BoxDecoration).border, isNull);
-    expect((activeDecoration as BoxDecoration).border, isNull);
+    // The selection is the shared row outline, not a resize border.
+    expect(
+      ((activeDecoration as BoxDecoration).border! as Border).top.width,
+      AppTheme.rowSelectionOutlineWidth,
+    );
     expect(find.byIcon(LucideIcons.gripVertical), findsNothing);
     final inspector = find.byKey(
       const ValueKey<String>('history-detail-inspector'),
@@ -2305,7 +2318,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('2 clips were skipped'), findsOneWidget);
-    expect(find.text('No clips found'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
     controller.dispose();
   });
 
@@ -2600,7 +2613,10 @@ void main() {
             tester
                 .getSize(find.byKey(const ValueKey('history-select-clips')))
                 .width +
-            (AppSpacing.sm * 6) +
+            tester
+                .getSize(find.byKey(const ValueKey('history-toolbar-more')))
+                .width +
+            (AppSpacing.sm * 7) +
             (AppSpacing.lg * 2);
         for (final width in [breakpoint + 1, breakpoint, breakpoint - 1]) {
           await tester.binding.setSurfaceSize(Size(width, 800));
@@ -3007,6 +3023,39 @@ void main() {
     );
   });
 
+  testWidgets(
+    'an empty History teaches the Quick Paste shortcut while it is on',
+    (tester) async {
+      final controller = HistoryController(_ScreenRepository());
+      addTearDown(controller.dispose);
+      final shortcut = ValueNotifier<String?>('⌥⌘V');
+      addTearDown(shortcut.dispose);
+      await tester.pumpWidget(
+        ShadcnApp(
+          theme: AppTheme.light,
+          builder: AppTheme.builder,
+          home: Scaffold(
+            child: HistoryScreen(
+              controller: controller,
+              quickPasteShortcut: shortcut,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      Finder hint() => find.descendant(
+        of: find.byKey(const ValueKey('history-empty')),
+        matching: find.textContaining('⌥⌘V'),
+      );
+      expect(hint(), findsOneWidget);
+      shortcut.value = null;
+      await tester.pump();
+      expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
+      expect(hint(), findsNothing);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
+
   testWidgets('an empty result names its cause and offers the way out', (
     tester,
   ) async {
@@ -3022,7 +3071,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No clips found'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
     expect(find.text('Clear search'), findsNothing);
     expect(find.text('Reset filters'), findsNothing);
 
@@ -3035,7 +3084,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(controller.window.query.search, isEmpty);
     expect(find.text('invoice'), findsNothing);
-    expect(find.text('No clips found'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
 
     await controller.window.updateQuery(
       const HistoryQuery(kind: HistoryClipKind.image),
@@ -3045,7 +3094,7 @@ void main() {
     await tester.tap(find.text('Reset filters'));
     await tester.pumpAndSettle();
     expect(controller.window.hasActiveFilters, isFalse);
-    expect(find.text('No clips found'), findsOneWidget);
+    expect(find.byKey(const ValueKey('history-empty')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -3108,11 +3157,143 @@ void main() {
     expect(controller.selection.selectedId, 'clip-0');
     expect(row('clip-0').top, greaterThanOrEqualTo(viewport.top));
 
-    // In the search field the arrows stay caret keys.
+    // Down in the search field moves to the first result, and the arrows
+    // go on from there.
+    await press(LogicalKeyboardKey.arrowDown, times: 3);
+    expect(controller.selection.selectedId, 'clip-3');
     await tester.tap(find.byType(TextField).first);
     await tester.pump();
     await press(LogicalKeyboardKey.arrowDown);
     expect(controller.selection.selectedId, 'clip-0');
+    await press(LogicalKeyboardKey.arrowDown);
+    expect(controller.selection.selectedId, 'clip-1');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the More menu clears history after a confirmation', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _ScreenRepository()
+      ..page = HistoryClipPage(
+        items: [
+          for (final (id, pinned) in [('kept', true), ('gone', false)])
+            HistoryClip(
+              id: id,
+              contentType: 'text',
+              preview: id,
+              createdAt: DateTime(2026, 1, 2),
+              pinned: pinned,
+            ),
+        ],
+      );
+    final controller = HistoryController(repository);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('history-toolbar-more')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('history-toolbar-transforms')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const ValueKey('history-toolbar-clear')));
+    await tester.pumpAndSettle();
+    expect(repository.deleteAllCalls, 0);
+    // The confirming action follows Cancel.
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(AlertDialog),
+            matching: find.byType(Button),
+          )
+          .last,
+    );
+    await tester.pumpAndSettle();
+    expect(repository.deleteAllCalls, 1);
+    expect(controller.window.items.map((clip) => clip.id), ['kept']);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Home, End, the page keys and Delete act on the selection', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _ScreenRepository()
+      ..page = HistoryClipPage(
+        items: [
+          for (var index = 0; index < 30; index++)
+            HistoryClip(
+              id: 'clip-$index',
+              contentType: 'text',
+              preview: 'Clip $index',
+              createdAt: DateTime(2026, 1, 2, 12, 59 - index),
+              pinned: false,
+            ),
+        ],
+      );
+    final controller = HistoryController(
+      repository,
+      confirmSingleDelete: ValueNotifier(false),
+    );
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> press(LogicalKeyboardKey key) async {
+      await tester.sendKeyEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('Clip 0'));
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.end);
+    expect(controller.selection.selectedId, 'clip-29');
+    await press(LogicalKeyboardKey.home);
+    expect(controller.selection.selectedId, 'clip-0');
+    await press(LogicalKeyboardKey.pageDown);
+    final paged = int.parse(controller.selection.selectedId!.split('-').last);
+    expect(paged, greaterThan(1));
+    await press(LogicalKeyboardKey.pageUp);
+    expect(controller.selection.selectedId, 'clip-0');
+
+    // Delete hides the row, selects the one that took its place and offers
+    // Undo; the clip is deleted only once that offer ends.
+    await press(LogicalKeyboardKey.delete);
+    expect(controller.window.clipById('clip-0'), isNull);
+    expect(controller.selection.selectedId, 'clip-1');
+    expect(repository.deletedIds, isEmpty);
+    await tester.tap(
+      find.descendant(of: find.byType(AppToast), matching: find.byType(Button)),
+    );
+    await tester.pumpAndSettle();
+    expect(controller.window.clipById('clip-0'), isNotNull);
+    expect(repository.deletedIds, isEmpty);
+
+    // The wide inspector shows the selected clip's text too.
+    await tester.tap(find.byKey(const ValueKey<String>('history-clip-clip-1')));
+    await tester.pumpAndSettle();
+    await press(LogicalKeyboardKey.delete);
+    expect(controller.selection.selectedId, 'clip-2');
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+    expect(repository.deletedIds, ['clip-1']);
+    expect(find.byType(AppToast), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -3490,6 +3671,7 @@ class _ScreenRepository implements HistoryRepository {
   final List<String> copiedIds = [];
   final List<String> plainTextCopiedIds = [];
   final List<String> deletedIds = [];
+  int deleteAllCalls = 0;
   final List<(String, bool)> pinnedUpdates = [];
   bool failPinUpdate = false;
   HistoryImagePreview? availableImagePreview;
@@ -3575,7 +3757,12 @@ class _ScreenRepository implements HistoryRepository {
   }
 
   @override
-  Future<void> deleteAll() async {}
+  Future<void> deleteAll() async {
+    deleteAllCalls++;
+    page = HistoryClipPage(
+      items: page.items.where((clip) => clip.pinned).toList(),
+    );
+  }
 
   @override
   Future<void> reorderPinned(List<String> ids) async {}

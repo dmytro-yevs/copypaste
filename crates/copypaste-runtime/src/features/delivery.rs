@@ -194,10 +194,11 @@ impl Runtime {
         )?;
         let secret = prepared.item.privacy.secret;
         let previous = self.changes.clipboard.current();
-        self.host.write(
+        self.host.write_with_extras(
             &prepared.item.id,
             prepared.payload(),
             &prepared.content_type,
+            prepared.extras(),
             WriteOptions {
                 secret,
                 transient: !promote,
@@ -264,10 +265,11 @@ impl Runtime {
         }
         let written = self
             .host
-            .write(
+            .write_with_extras(
                 &prepared.item.id,
                 prepared.payload(),
                 &prepared.content_type,
+                prepared.extras(),
                 WriteOptions::copy(false),
             )
             .is_ok();
@@ -426,10 +428,11 @@ impl Runtime {
             .ok()
         });
         let written = match &restored {
-            Some(prepared) => self.host.write(
+            Some(prepared) => self.host.write_with_extras(
                 &prepared.item.id,
                 prepared.payload(),
                 &prepared.content_type,
+                prepared.extras(),
                 WriteOptions {
                     secret: prepared.item.privacy.secret,
                     transient: true,

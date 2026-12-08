@@ -39,17 +39,15 @@ impl Modifiers for NoModifiers {
     }
 }
 
-/// Clipboard text for `clipboard index=N`. Index 0 is the system clipboard
-/// as captured before expansion, before CopyPaste writes its own output;
-/// N ≥ 1 is the Nth previous text history item. Each index is asked once
-/// per expansion.
+/// Text for `clipboard`: the system clipboard as captured before expansion,
+/// before CopyPaste writes its own output. Asked at most once per expansion.
 pub trait ClipboardSource {
-    fn text(&self, index: u8) -> Option<String>;
+    fn text(&self) -> Option<String>;
 }
 
-impl<F: Fn(u8) -> Option<String>> ClipboardSource for F {
-    fn text(&self, index: u8) -> Option<String> {
-        self(index)
+impl<F: Fn() -> Option<String>> ClipboardSource for F {
+    fn text(&self) -> Option<String> {
+        self()
     }
 }
 
@@ -75,7 +73,7 @@ pub struct RenderContext<'a> {
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum Required {
     Field { name: String },
-    Clipboard { index: u8 },
+    Clipboard,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -116,7 +114,7 @@ pub fn render(template: &Template, ctx: &RenderContext<'_>) -> Result<Rendered, 
         locale: Locale::try_from_str(ctx.locale).unwrap_or(Locale::UNKNOWN),
         chain: Chain::new(ctx.origin),
         fields: FieldRegistry::default(),
-        clipboard: HashMap::new(),
+        clipboard: None,
         dates: HashMap::new(),
         rendered: Rendered {
             text: String::new(),
@@ -145,7 +143,7 @@ struct Renderer<'a> {
     locale: Locale,
     chain: Chain,
     fields: FieldRegistry,
-    clipboard: HashMap<u8, Option<String>>,
+    clipboard: Option<Option<String>>,
     dates: HashMap<String, Result<String, Issue>>,
     rendered: Rendered,
 }
@@ -216,7 +214,8 @@ impl Renderer<'_> {
                     Err(issue) => return Ok(Outcome::Verbatim(issue)),
                 }
             }
-            Directive::Clipboard { index, required } => self.clipboard(*index, *required),
+            Directive::Clipboard { required } => self.clipboard(*required),
+            Directive::RemovedHistory => return Ok(Outcome::Nothing),
             Directive::Field(spec) => match self.fields.register(spec) {
                 Registered::OverLimit => {
                     return Ok(Outcome::Verbatim(Issue::TooManyFields {
@@ -264,21 +263,19 @@ impl Renderer<'_> {
         Ok(Outcome::Text(value))
     }
 
-    fn clipboard(&mut self, index: u8, required: bool) -> String {
+    fn clipboard(&mut self, required: bool) -> String {
         let ctx = self.ctx;
         let text = self
             .clipboard
-            .entry(index)
-            .or_insert_with(|| ctx.clipboard.text(index))
+            .get_or_insert_with(|| ctx.clipboard.text())
             .clone()
             .unwrap_or_default();
         if text.is_empty() {
-            let warning = Issue::EmptyClipboard { index };
-            if !self.rendered.warnings.contains(&warning) {
-                self.rendered.warnings.push(warning);
+            if !self.rendered.warnings.contains(&Issue::EmptyClipboard) {
+                self.rendered.warnings.push(Issue::EmptyClipboard);
             }
             if required {
-                self.require(Required::Clipboard { index });
+                self.require(Required::Clipboard);
             }
         }
         text

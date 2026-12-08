@@ -9,13 +9,16 @@
 
 use std::path::Path;
 
-use copypaste_ipc::{ExportData, ImportData, ResponseData};
+use copypaste_ipc::{ContentClass, ExportData, ImportData, Item, ResponseData};
 
-use crate::cli::{CloudAction, Command, PairAction};
+use crate::cli::{
+    CloudAction, Command, PairAction, RulesAction, StorageAction, TagAction, TransformAction,
+};
+use crate::client::expect_data;
 use crate::error::CliError;
 #[cfg(any(windows, test))]
 use crate::shutdown::Completion;
-use crate::{client, now_ms, out, render};
+use crate::{client, now_ms, out, out_exact, render};
 
 /// Apply command work that remains necessary when human-readable output is off.
 pub fn apply_side_effects(command: &Command, data: Option<ResponseData>) -> Result<(), CliError> {
@@ -30,17 +33,100 @@ pub fn apply_side_effects(command: &Command, data: Option<ResponseData>) -> Resu
 /// Print the reply to `command`.
 pub fn report(command: &Command, data: Option<ResponseData>) -> Result<(), CliError> {
     match command {
-        Command::List { .. } => {
+        Command::List { filter, .. } => {
             let page = client::expect_page(data)?;
             out(&(render::items_table(&page.items, now_ms(), "no items yet")));
             warn_unreadable(page.skipped_undecryptable);
-            // On stderr, so `copypaste list | …` is unchanged. Without it the
+            // On stderr, so `copypaste-cli list | …` is unchanged. Without it the
             // marker is only reachable through `--json`, and a `--limit` that
             // fills the page would look like the whole history.
-            if let Some(cursor) = &page.next_cursor {
-                eprintln!("there is more: copypaste list --cursor {cursor}");
+            match &page.next_cursor {
+                Some(cursor) if filter.is_active() => {
+                    eprintln!("there is more: repeat this command with --cursor {cursor}");
+                }
+                Some(cursor) => eprintln!("there is more: copypaste-cli list --cursor {cursor}"),
+                None => {}
             }
         }
+        Command::Get { .. } => print_content(&expect_data!(data, ResponseData::Item, "an item")?)?,
+        Command::Secret { id } => out(&format!("marked {id} secret")),
+        Command::Unsecret { id } => out(&format!("{id} is no longer secret")),
+        Command::Private { .. } => {
+            let mode = expect_data!(data, ResponseData::PrivateMode, "private mode")?;
+            out(if mode.private_mode {
+                "private mode is on; nothing is captured"
+            } else {
+                "private mode is off"
+            });
+        }
+        Command::Tag { action } => match action {
+            TagAction::List => out(&render::tags_table(&expect_data!(
+                data,
+                ResponseData::HistoryTags,
+                "tags"
+            )?)),
+            TagAction::Create { name } => out(&format!("created tag {name}")),
+            TagAction::Rename { name, .. } => out(&format!("renamed the tag to {name}")),
+            TagAction::Delete { id } => out(&format!("deleted tag {id}")),
+            TagAction::Add { ids, .. } | TagAction::Remove { ids, .. } => {
+                let count = ids.len() as u64;
+                let verb = if matches!(action, TagAction::Add { .. }) {
+                    "tagged"
+                } else {
+                    "untagged"
+                };
+                out(&format!(
+                    "{verb} {count} {}",
+                    plural(count, "item", "items")
+                ));
+            }
+        },
+        Command::Queue { .. } => out(&render::queue_text(&expect_data!(
+            data,
+            ResponseData::PasteQueue,
+            "the paste queue"
+        )?)),
+        Command::Transform { action } => match action {
+            TransformAction::List => out(&render::transforms_table(&expect_data!(
+                data,
+                ResponseData::TransformCatalogue,
+                "transforms"
+            )?)),
+            TransformAction::Pipelines => out(&render::pipelines_table(&expect_data!(
+                data,
+                ResponseData::Pipelines,
+                "pipelines"
+            )?)),
+            TransformAction::Run { .. } => unreachable!("handled before the request is sent"),
+        },
+        Command::Rules { action } => match action {
+            None | Some(RulesAction::List) => out(&render::rules_table(&expect_data!(
+                data,
+                ResponseData::RuleList,
+                "rules"
+            )?)),
+            Some(RulesAction::Enable { .. } | RulesAction::Disable { .. }) => {
+                let rule = expect_data!(data, ResponseData::Rule, "a rule")?;
+                let state = if rule.enabled { "on" } else { "off" };
+                out(&format!("turned {state} {}", rule.name));
+            }
+            Some(RulesAction::Test { .. }) => out(&render::rule_trace_text(&expect_data!(
+                data,
+                ResponseData::RuleTrace,
+                "a rule trace"
+            )?)),
+        },
+        Command::Storage { action } => match action {
+            None | Some(StorageAction::Usage) => out(&render::storage_text(&expect_data!(
+                data,
+                ResponseData::StorageFootprint,
+                "storage use"
+            )?)),
+            Some(StorageAction::Backups) => out(&render::backups_table(
+                &expect_data!(data, ResponseData::UpgradeBackups, "backups")?,
+                now_ms(),
+            )),
+        },
         Command::Search { .. } => {
             let page = client::expect_page(data)?;
             out(&(render::items_table(&page.items, now_ms(), "no matches")));
@@ -132,7 +218,7 @@ pub fn report(command: &Command, data: Option<ResponseData>) -> Result<(), CliEr
                 }
                 None => out(&encode_export(&export)?),
             }
-            // On stderr, so `copypaste export > file` is still exactly the
+            // On stderr, so `copypaste-cli export > file` is still exactly the
             // export — and so the warning survives being redirected away.
             eprint!("{}", render::export_summary(&export));
         }
@@ -144,12 +230,20 @@ pub fn report(command: &Command, data: Option<ResponseData>) -> Result<(), CliEr
             let backup = client::expect_backup(data)?;
             out(&format!("wrote a backup of {} bytes", backup.size_bytes));
         }
+        Command::Restore { portable: true, .. } => {
+            let added = client::expect_count(data)?;
+            out(&format!("added {added} records from the backup"));
+        }
         Command::Restore { .. } => out("restored this device's history from the backup"),
         Command::Config { .. } => {
             let applied = client::expect_config(data)?;
             out(&render::config_text(&applied));
         }
-        Command::Watch | Command::Module { .. } | Command::Space { .. } => {
+        Command::Watch { .. }
+        | Command::Module { .. }
+        | Command::Space { .. }
+        | Command::Completions { .. }
+        | Command::Man => {
             unreachable!("handled before the request is sent")
         }
         Command::Pause { .. } | Command::Resume { .. } => {
@@ -186,6 +280,27 @@ fn shutdown_completion_text(completion: Completion) -> &'static str {
         Completion::AlreadyStopped => "the daemon was already stopped",
         Completion::ExitedZero => "the daemon exited cleanly",
     }
+}
+
+/// `get`: text exactly as stored. Anything else is refused rather than
+/// printed as a label, so a script never mistakes `[image]` for content.
+fn print_content(item: &Item) -> Result<(), CliError> {
+    if item.privacy.secret && item.content.is_empty() {
+        return Err(CliError::secrets_locked());
+    }
+    let kind = match item.content_class {
+        ContentClass::Text => {
+            out_exact(&item.content);
+            return Ok(());
+        }
+        ContentClass::Image => "an image",
+        ContentClass::File => "a file",
+        ContentClass::Other => "not text",
+    };
+    Err(CliError::local(format!(
+        "{id} is {kind}; `get` prints only text. `copypaste-cli copy {id}` puts it on the clipboard",
+        id = item.id
+    )))
 }
 
 /// Say when a page was shortened, and by how much.
@@ -252,10 +367,27 @@ fn skip_reasons(result: &ImportData) -> String {
         ));
     }
 
+    if result.skipped_by_rule > 0 {
+        reasons.push(format!(
+            "{} {} by a content rule",
+            result.skipped_by_rule,
+            plural(u64::from(result.skipped_by_rule), "item", "items")
+        ));
+    }
+    if result.skipped_unreadable > 0 {
+        reasons.push(format!(
+            "{} unreadable {}",
+            result.skipped_unreadable,
+            plural(u64::from(result.skipped_unreadable), "item", "items")
+        ));
+    }
+
     let classified = result
         .skipped_duplicate
         .saturating_add(result.skipped_empty)
-        .saturating_add(result.skipped_too_large);
+        .saturating_add(result.skipped_too_large)
+        .saturating_add(result.skipped_by_rule)
+        .saturating_add(result.skipped_unreadable);
     let unclassified = result.skipped.saturating_sub(classified);
     if unclassified > 0 {
         reasons.push(format!(
@@ -311,8 +443,36 @@ mod tests {
             skipped_duplicate,
             skipped_empty,
             skipped_too_large,
+            skipped_by_rule: 0,
+            skipped_unreadable: 0,
             pins_failed: 0,
         }
+    }
+
+    #[test]
+    fn get_refuses_what_is_not_text_and_a_locked_secret() {
+        let image = Item {
+            id: "i1".into(),
+            content: "[image]".into(),
+            content_type: "image/png".into(),
+            content_class: ContentClass::Image,
+            ..Item::default()
+        };
+        let refused = print_content(&image).unwrap_err().user_message();
+        assert!(refused.contains("an image"), "{refused}");
+        assert!(refused.contains("copypaste-cli copy i1"), "{refused}");
+        let locked = Item {
+            privacy: copypaste_ipc::ClipboardPrivacy {
+                secret: true,
+                transient: false,
+            },
+            content_class: ContentClass::Text,
+            ..Item::default()
+        };
+        assert_eq!(
+            print_content(&locked).unwrap_err().user_message(),
+            CliError::secrets_locked().user_message()
+        );
     }
 
     #[test]
@@ -359,6 +519,8 @@ mod tests {
             skipped_duplicate: 0,
             skipped_empty: 0,
             skipped_too_large: 0,
+            skipped_by_rule: 0,
+            skipped_unreadable: 0,
             pins_failed: 0,
         };
         assert_eq!(

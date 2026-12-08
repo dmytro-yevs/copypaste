@@ -35,7 +35,7 @@ internal class NativeScreenshotCaptureReader(private val context: Context) : Scr
         NativeRuntimeCapture.implicitCaptureAllowed()
     }.getOrDefault(false)
     override fun readMetadata(action: () -> Unit): Boolean = host()?.let {
-        AndroidClipboardReader.readCaptureMetadata(it, action)
+        AndroidClipboardReader.readCaptureMetadata(it, action = action)
     } ?: false
     override fun capture(uri: Uri, type: String, displayName: String): Boolean = host()?.let {
         AndroidClipboardReader.captureScreenshot(context, it, uri, type, displayName)

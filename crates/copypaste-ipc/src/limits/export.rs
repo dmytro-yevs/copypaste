@@ -41,6 +41,7 @@ impl ExportFrameBudget {
             items: Vec::new(),
             skipped_non_text: u32::MAX,
             skipped_undecryptable: u32::MAX,
+            skipped_secret: u32::MAX,
         };
         let mut cursor = Cursor::new(scratch.as_mut());
         serde_json::to_writer(
@@ -111,6 +112,7 @@ mod tests {
                 items,
                 skipped_non_text: u32::MAX,
                 skipped_undecryptable: u32::MAX,
+                skipped_secret: u32::MAX,
             }),
         )
     }

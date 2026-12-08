@@ -2,6 +2,7 @@
 """Build the signed marketplace catalog from qualified first-party packages."""
 import argparse
 import base64
+from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 import hashlib
 import json
@@ -36,8 +37,11 @@ REQUIRED_TARGETS = {
 LEGACY_PLATFORMS = {"macos", "windows", "android"}
 SUPPORTED_PLATFORMS = LEGACY_PLATFORMS | {"linux"}
 MAXIMUM_BYTES = 2 * 1024 * 1024 * 1024
-LISTED_STRINGS = ("title", "description")
+LISTED_STRINGS = ("title", "description", "instructions")
 LOCALE = re.compile(r"[a-z]{2,3}(-[A-Za-z0-9]{1,8})*")
+# Clients refuse a catalog past its signed expiry, which bounds how long a
+# replayed catalog can freeze updates. The weekly re-signing keeps it valid.
+CATALOG_LIFETIME = timedelta(days=90)
 
 
 class VerifiedPackage(NamedTuple):
@@ -187,7 +191,8 @@ def listed_localizations(manifest):
             raise ValueError("Invalid module localizations")
         values = {key: strings[key] for key in LISTED_STRINGS if key in strings}
         if (not all(isinstance(value, str) and value.strip() for value in values.values())
-                or len(values.get("title", "")) > 200 or len(values.get("description", "")) > 4000):
+                or len(values.get("title", "")) > 200
+                or max(len(values.get(key, "")) for key in ("description", "instructions")) > 4000):
             raise ValueError("Invalid module localizations")
         if values:
             listed[locale] = values
@@ -196,6 +201,24 @@ def listed_localizations(manifest):
 
 def required_targets(manifest):
     return {target for target in REQUIRED_TARGETS if target[0] in supported_platforms(manifest)}
+
+
+def stamped_catalog(modules, previous):
+    """The catalog document with a sequence above the published one and an expiry."""
+    now = datetime.now(timezone.utc)
+    sequence = int(now.timestamp())
+    if sequence <= previous.get("sequence", -1):
+        raise ValueError("The catalog sequence must advance past the published catalog")
+    return {
+        "schema_version": 1, "sequence": sequence,
+        "expires": (now + CATALOG_LIFETIME).strftime("%Y-%m-%dT%H:%M:%SZ"), "modules": modules,
+    }
+
+
+def refresh_catalog(previous):
+    if previous["schema_version"] != 1:
+        raise ValueError("Unsupported previous catalog")
+    return stamped_catalog(previous["modules"], previous)
 
 
 def build_catalog(packages, release_tag, previous=None, public_key=PUBLIC_KEY):
@@ -217,11 +240,15 @@ def build_catalog(packages, release_tag, previous=None, public_key=PUBLIC_KEY):
             raise ValueError("All release packages must use the same module schema")
         metadata = {key: manifest[key] for key in ("id", "title", "description", "version", "app_versions")}
         metadata["supported_platforms"] = supported_platforms(manifest)
+        if manifest.get("instructions"):
+            metadata["instructions"] = manifest["instructions"]
         localizations = listed_localizations(manifest)
         if localizations:
             metadata["localizations"] = localizations
         if not metadata["title"].strip() or len(metadata["title"]) > 200 or not metadata["description"].strip() or len(metadata["description"]) > 4000:
             raise ValueError("Invalid module description")
+        if not isinstance(metadata.get("instructions", ""), str) or len(metadata.get("instructions", "")) > 4000:
+            raise ValueError("Invalid module instructions")
         if module is None:
             module = {**metadata, "artifacts": []}
         elif metadata != {key: module[key] for key in module if key != "artifacts"}:
@@ -249,7 +276,7 @@ def build_catalog(packages, release_tag, previous=None, public_key=PUBLIC_KEY):
             raise ValueError("Marketplace releases must advance the installed module version")
         records[existing["id"]] = existing
     records[module["id"]] = module
-    return {"schema_version": 1, "modules": [records[key] for key in sorted(records)]}
+    return stamped_catalog([records[key] for key in sorted(records)], previous)
 
 
 def main():

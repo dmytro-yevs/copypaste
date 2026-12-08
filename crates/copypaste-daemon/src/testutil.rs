@@ -95,6 +95,7 @@ impl ClipboardSource for FakeClipboard {
         _item_id: &str,
         payload: &copypaste_core::ClipboardPayload,
         _content_type: &str,
+        _extras: &[copypaste_core::Representation],
         _options: crate::clipboard::WriteOptions,
     ) -> Result<(), copypaste_core::ClipboardWriteError> {
         use copypaste_core::{ClipboardPayload, ClipboardWriteError};
@@ -529,6 +530,7 @@ pub(crate) mod calls {
             id,
             Method::Revoke {
                 pairing_id: pairing_id.into(),
+                keep: Vec::new(),
             },
         )
         .await

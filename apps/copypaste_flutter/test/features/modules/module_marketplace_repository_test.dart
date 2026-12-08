@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' show Locale;
 import 'package:pub_semver/pub_semver.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:copypaste_flutter/features/modules/models/module_marketplace_models.dart';
 import 'package:copypaste_flutter/features/modules/models/module_models.dart';
 import 'package:copypaste_flutter/features/modules/repository/github_module_marketplace_repository.dart';
@@ -178,8 +179,14 @@ void main() {
 
   test('shows catalog translations with an English fallback', () {
     final body = catalog();
-    ((body['modules'] as List).single as Map)['localizations'] = {
-      'uk': {'title': 'Розпізнавання', 'description': 'Офлайн.'},
+    final entry = (body['modules'] as List).single as Map;
+    entry['instructions'] = 'Open an image.';
+    entry['localizations'] = {
+      'uk': {
+        'title': 'Розпізнавання',
+        'description': 'Офлайн.',
+        'instructions': 'Відкрийте зображення.',
+      },
       'pt': {'title': 'Reconhecimento'},
     };
     final module = const ModuleCatalogParser()
@@ -188,10 +195,14 @@ void main() {
     addTearDown(() => AppStrings.useLocale(const Locale('en')));
     expect(module.title, 'OCR');
     AppStrings.useLocale(const Locale('uk'));
-    expect((module.title, module.description), ('Розпізнавання', 'Офлайн.'));
+    expect(
+      (module.title, module.description, module.instructions),
+      ('Розпізнавання', 'Офлайн.', 'Відкрийте зображення.'),
+    );
     AppStrings.useLocale(const Locale('pt'));
     expect(module.title, 'Reconhecimento');
     expect(module.description, 'Recognize images offline.');
+    expect(module.instructions, 'Open an image.');
 
     ((body['modules'] as List).single as Map)['localizations'] = {
       'uk': {'title': ' '},
@@ -458,6 +469,7 @@ void main() {
         currentTarget: () async => target,
         client: client,
         signatureVerifier: MinisignVerifier(publicKeyBase64: publicKey),
+        preferences: _Preferences(),
       );
       addTearDown(repository.dispose);
       final module = (await repository.list()).single;
@@ -555,6 +567,78 @@ void main() {
       await expectLater(repository.list(), throwsA(isA<ModulesException>()));
     },
   );
+
+  test(
+    'refuses a replayed older, unsequenced or expired catalog after a newer one',
+    () async {
+      final directory = await Directory.systemTemp.createTemp(
+        'marketplace-freshness-',
+      );
+      addTearDown(() => directory.delete(recursive: true));
+      final client = _Client();
+      final preferences = _Preferences();
+      final repository = GitHubModuleMarketplaceRepository(
+        temporaryDirectory: () async => directory,
+        currentTarget: () async => target,
+        client: client,
+        signatureVerifier: _AcceptingVerifier(),
+        preferences: preferences,
+      );
+      addTearDown(repository.dispose);
+      client.routes['$moduleCatalogName.sig'] = _Response(utf8.encode('sig'));
+      void publish(Map<String, Object> freshness) =>
+          client.routes[moduleCatalogName] = _Response(
+            utf8.encode(jsonEncode({...catalog(), ...freshness})),
+          );
+
+      publish({});
+      expect(await repository.list(), hasLength(1));
+      publish({'sequence': 2, 'expires': '2999-01-01T00:00:00Z'});
+      expect(await repository.list(), hasLength(1));
+      expect(preferences.sequence, 2);
+      for (final replay in <Map<String, Object>>[
+        {},
+        {'sequence': 1, 'expires': '2999-01-01T00:00:00Z'},
+        {'sequence': 3, 'expires': '2000-01-01T00:00:00Z'},
+      ]) {
+        publish(replay);
+        await expectLater(
+          repository.list(),
+          throwsA(
+            isA<ModulesException>().having(
+              (error) => error.message,
+              'message',
+              AppStrings.current.modulesCatalogOutdated,
+            ),
+          ),
+        );
+      }
+      expect(preferences.sequence, 2);
+    },
+  );
+}
+
+class _Preferences extends Fake implements SharedPreferencesAsync {
+  final _values = <String, int>{};
+
+  int? get sequence => _values.values.singleOrNull;
+
+  @override
+  Future<int?> getInt(String key) async => _values[key];
+
+  @override
+  Future<void> setInt(String key, int value) async => _values[key] = value;
+}
+
+class _AcceptingVerifier extends MinisignVerifier {
+  _AcceptingVerifier() : super(publicKeyBase64: '');
+
+  @override
+  Future<bool> verifyFile({
+    required File file,
+    required String encodedSignature,
+    required String expectedFileName,
+  }) async => true;
 }
 
 Future<(String, String)> _sign(

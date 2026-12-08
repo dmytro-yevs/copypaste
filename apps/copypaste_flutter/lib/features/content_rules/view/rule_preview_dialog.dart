@@ -235,6 +235,8 @@ class _RulePreviewDialogState extends State<RulePreviewDialog> {
     final effects = [
       if (counts.deleted > 0) l10n.rulesPreviewDeleted(counts.deleted),
       if (counts.secret > 0) l10n.rulesPreviewSecret(counts.secret),
+      if (counts.hiddenFromIntegrations > 0)
+        l10n.rulesPreviewHidden(counts.hiddenFromIntegrations),
       if (counts.expiring > 0) l10n.rulesPreviewExpiring(counts.expiring),
       if (counts.tagged > 0) l10n.rulesPreviewTagged(counts.tagged),
     ];
@@ -296,10 +298,10 @@ class _RulePreviewDialogState extends State<RulePreviewDialog> {
     final text = item.masked
         ? l10n.rulesSecretItem
         : item.preview.trim().split('\n').first;
-    final details = [
+    final details = l10n.joinDetails([
       ?item.sourceAppName,
       formatSystemRecentTime(context, item.createdAt),
-    ].join(' · ');
+    ]);
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.md,

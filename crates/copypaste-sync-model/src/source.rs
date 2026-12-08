@@ -121,6 +121,12 @@ pub trait SyncSource {
         DeviceProfile::current()
     }
 
+    /// The relay address this device offers the peer in its hello, token
+    /// included; the channel is authenticated to the pairing.
+    fn relay_offer(&self) -> Option<String> {
+        None
+    }
+
     /// Summaries of everything eligible to sync.
     fn summaries(&self, since_ms: i64) -> Result<Vec<ItemSummary>, SyncError>;
 
@@ -136,6 +142,15 @@ pub trait SyncSource {
     /// Full items for the given ids, plaintext. Unknown ids are omitted rather
     /// than erroring.
     fn fetch(&self, ids: &[String]) -> Result<Vec<SyncItem>, SyncError>;
+
+    /// The extra representations of one live item, plaintext, for a session
+    /// whose peer reads them.
+    fn representations(
+        &self,
+        _id: &str,
+    ) -> Result<Vec<copypaste_payload::Representation>, SyncError> {
+        Ok(Vec::new())
+    }
 
     /// An upper bound on each item's plaintext among `ids`, from local
     /// metadata, so a server can group fetches by size. Ids without a known

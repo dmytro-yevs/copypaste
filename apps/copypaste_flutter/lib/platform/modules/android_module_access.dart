@@ -2,6 +2,7 @@ import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:flutter/services.dart';
 
 import '../android/android_capture_setup_gateway.dart';
+import '../../shared/error_text.dart';
 import '../../features/modules/models/module_models.dart';
 import '../../features/modules/repository/module_access_repository.dart';
 
@@ -42,12 +43,24 @@ class AndroidModuleAccess implements ModuleAccessRepository {
   Future<SmsModuleAccessState> configureSms() => _state('configure');
 
   @override
+  Future<SmsModuleAccessState> waitForSmsCode() async {
+    try {
+      return _decode(
+        await _channel.invokeMapMethod<String, Object?>('waitForCode'),
+      );
+    } on PlatformException {
+      throw ModulesException(AppStrings.current.modulesSmsConsentFailed);
+    }
+  }
+
+  @override
   Future<void> installSmsApp() async {
     try {
       await _channel.invokeMethod<void>('installCompanion');
     } on PlatformException catch (error) {
       throw ModulesException(
-        error.message ?? AppStrings.current.platformSmsAccessConfigureFailed,
+        ErrorText.reason(error) ??
+            AppStrings.current.platformSmsAccessConfigureFailed,
       );
     }
   }
@@ -57,7 +70,8 @@ class AndroidModuleAccess implements ModuleAccessRepository {
       return _decode(await _channel.invokeMapMethod<String, Object?>(method));
     } on PlatformException catch (error) {
       throw ModulesException(
-        error.message ?? AppStrings.current.platformSmsAccessConfigureFailed,
+        ErrorText.reason(error) ??
+            AppStrings.current.platformSmsAccessConfigureFailed,
       );
     }
   }
@@ -89,6 +103,9 @@ class AndroidModuleAccess implements ModuleAccessRepository {
         permission: shizuku['permission'] as bool,
       ),
       adbCommands: value['adbCommands'] as String,
+      consentAvailable: value['consentAvailable'] as bool? ?? false,
+      consentEnabled: value['consentEnabled'] as bool? ?? false,
+      consentListening: value['consentListening'] as bool? ?? false,
     );
   }
 

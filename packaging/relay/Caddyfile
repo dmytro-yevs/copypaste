@@ -1,0 +1,5 @@
+# Caddy gets and renews the certificate for RELAY_DOMAIN by itself and
+# forwards WebSocket upgrades to the relay. It keeps no access log.
+{$RELAY_DOMAIN} {
+	reverse_proxy relay:8080
+}

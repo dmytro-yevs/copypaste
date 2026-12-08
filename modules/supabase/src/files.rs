@@ -7,11 +7,14 @@ use copypaste_clock::now_ms;
 use copypaste_cloud::credentials::CredentialState;
 use copypaste_cloud::crypto::file::{FileKeys, FileManifest, OBJECT_PLAINTEXT_BYTES};
 use copypaste_cloud::storage::{object_path, StorageError, SupabaseStorage};
+use copypaste_cloud::SupabaseRest;
 use copypaste_sync::host::{CloudFileFetch, CloudFileUpload, FileBytes, SyncHostRequest};
 use serde_json::{json, Value};
 
 /// Objects follow the cloud row TTL.
 const TTL_MS: i64 = 24 * 60 * 60 * 1000;
+/// Names per Storage delete request.
+const DELETE_BATCH: usize = 256;
 /// The bucket policy refuses an account's 513th object.
 const MAX_OBJECTS: u64 = 512;
 /// Bounds the plaintext a round uploads.
@@ -19,6 +22,9 @@ const MAX_ROUND_BYTES: u64 = 64 * 1024 * 1024;
 /// One host read and one host delivery.
 const HOST_PIECE: usize = 1024 * 1024;
 const LEDGER_KEY: &str = "cloud_file_objects";
+/// When this device last asked the server for the account's expired objects.
+const EXPIRY_KEY: &str = "cloud_file_expiry_ms";
+const EXPIRY_INTERVAL_MS: i64 = 60 * 60 * 1000;
 
 /// What one account needs to move file objects.
 pub struct FileStore {
@@ -130,6 +136,7 @@ impl FileStore {
         let mut ledger = Ledger::load(host);
         let before = ledger.0.len();
         let removed = self.sweep(host, user, token, keys, &mut ledger).await;
+        self.expire(host, user, token).await;
         let swept = ledger.0.len() != before;
         let (uploaded, failed) = self.upload(host, user, token, keys, &mut ledger).await;
         if swept || uploaded > 0 {
@@ -191,6 +198,23 @@ impl FileStore {
         }
         ledger.0 = kept;
         removed
+    }
+
+    /// At most hourly, deletes the account's objects the server holds past
+    /// the TTL, so an upload never depends on its device coming back.
+    async fn expire(&self, host: &HostStore, user: &str, token: &str) {
+        let now = now_ms();
+        let last = host
+            .state(EXPIRY_KEY)
+            .ok()
+            .flatten()
+            .and_then(|value| value.parse::<i64>().ok());
+        if last.is_some_and(|last| (0..EXPIRY_INTERVAL_MS).contains(&(now - last))) {
+            return;
+        }
+        // A project without the expiry function is asked again next hour.
+        let _ = self.storage.delete_expired(token, user).await;
+        let _ = host.set_state_all(&[(EXPIRY_KEY, &now.to_string())]);
     }
 
     async fn upload(
@@ -376,6 +400,34 @@ impl FileStore {
             }
         }
         Ledger(Vec::new()).save(host);
+    }
+
+    /// Removes every file object of the account, other devices' uploads
+    /// included, and forgets this device's record of them.
+    pub async fn delete_account_objects(
+        &self,
+        host: &HostStore,
+        rest: &SupabaseRest,
+        token: &str,
+    ) -> Result<(), String> {
+        // An upload that lands during the first pass is caught by the second.
+        for _ in 0..2 {
+            let names = rest
+                .cloud_file_names(token)
+                .await
+                .map_err(crate::rest_error)?;
+            if names.is_empty() {
+                break;
+            }
+            for batch in names.chunks(DELETE_BATCH) {
+                self.storage
+                    .delete(token, batch)
+                    .await
+                    .map_err(|_| "Cloud files could not be deleted. Try again.")?;
+            }
+        }
+        Ledger(Vec::new()).save(host);
+        Ok(())
     }
 }
 

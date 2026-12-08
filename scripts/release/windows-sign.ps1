@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("Prepare", "PrepareExternal", "Validate", "Sign", "Verify", "Cleanup", "SelfTest")]
+    [ValidateSet("Prepare", "PrepareExternal", "Validate", "Identity", "Sign", "Verify", "Cleanup", "SelfTest")]
     [string]$Operation = "Sign",
     [string]$File,
     [string]$OutputPfxPath,
@@ -1133,7 +1133,24 @@ switch ($Operation) {
     "PrepareExternal" { Prepare-ExternalSigning }
     "Validate" {
         $state = Get-PreparedSigningState
-        $state.Certificate.Dispose()
+        if ($state.Certificate) { $state.Certificate.Dispose() }
+    }
+    "Identity" {
+        # The signer every release binary must carry, for the signing coverage check.
+        $state = Get-PreparedSigningState
+        try {
+            $identity = if ($state.Certificate) {
+                [ordered]@{
+                    thumbprint = Normalize-CertificateThumbprint $state.Certificate.Thumbprint
+                    untrustedRoot = Test-SelfSignedCertificate $state.Certificate
+                }
+            } else {
+                [ordered]@{ thumbprint = $state.ExpectedThumbprint; untrustedRoot = $false }
+            }
+            ConvertTo-Json -Compress -InputObject $identity
+        } finally {
+            if ($state.Certificate) { $state.Certificate.Dispose() }
+        }
     }
     "Sign" { Invoke-WindowsSign $File }
     "Verify" { Invoke-WindowsVerify $File }

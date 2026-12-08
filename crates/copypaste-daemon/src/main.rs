@@ -53,6 +53,9 @@ pub const DAEMON_VERSION: &str = env!("CARGO_PKG_VERSION");
 fn main() -> anyhow::Result<()> {
     #[cfg(target_os = "macos")]
     macos_allocator::configure_before_runtime()?;
+    // The app that starts this daemon names its endpoint through the
+    // environment, and so do isolated instances.
+    copypaste_ipc::paths::honour_environment();
 
     if std::env::args_os()
         .nth(1)
@@ -176,6 +179,9 @@ async fn run() -> anyhow::Result<()> {
         clipboard: source,
     })?);
     state.set_ready(true);
+    if let Err(error) = state.runtime.modules().set_cli_path(startup::bundled_cli()) {
+        warn!(%error, "modules will not be told where the command-line tool is");
+    }
     info!(
         version = DAEMON_VERSION,
         backend = state.backend_name(),

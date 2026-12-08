@@ -10,7 +10,7 @@ use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
 use crate::bundle::{
-    check_passphrase, BundleCollection, BundleSnippet, SealWriter, TransferError, FORMAT, VERSION,
+    check_passphrase, seal, BundleCollection, BundleSnippet, TransferError, FORMAT, VERSION,
 };
 use crate::library::{Library, Scope};
 use crate::model;
@@ -74,7 +74,7 @@ pub(crate) fn export(
         let out = BufWriter::new(&file);
         match passphrase {
             Some(passphrase) => {
-                let mut sealed = SealWriter::new(out, passphrase)?;
+                let mut sealed = seal(out, passphrase)?;
                 let written = write_bundle(&mut sealed, library, &collections, &chosen)?;
                 sealed.finish()?.flush()?;
                 Ok::<_, TransferError>(written)
@@ -155,7 +155,6 @@ fn write_bundle(
             pinned: meta.pinned,
             concealed: meta.concealed,
             body_text: body.content().to_owned(),
-            body_rich: body.rich_html.clone(),
         };
         serde_json::to_writer(&mut *out, &entry).map_err(io::Error::from)?;
         written += 1;

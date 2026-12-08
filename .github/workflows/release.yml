@@ -93,6 +93,7 @@ jobs:
       compositor_runtime_required: ${{ steps.version.outputs.compositor_runtime_required }}
       linux_qualification_only: ${{ steps.version.outputs.linux_qualification_only }}
       linux_build_matrix: ${{ steps.platform.outputs.matrix }}
+      relay_required: ${{ steps.version.outputs.relay_required }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -215,6 +216,11 @@ jobs:
             python3 scripts/release/verify-linux-artifact-source-run.py --run "$RUNNER_TEMP/linux-source-run.json" --jobs "$RUNNER_TEMP/linux-source-jobs.json" --artifacts "$RUNNER_TEMP/linux-source-artifacts.json" --repository "$GITHUB_REPOSITORY" --commit "$release_commit"
             linux_artifact_run_id="$LINUX_ARTIFACT_RUN_ID"
           fi
+          # Releases from before the relay contract keep their qualified inventory.
+          relay_required=false
+          if git cat-file -e "$release_commit:packaging/relay/release-contract.json" 2>/dev/null; then
+            relay_required=true
+          fi
           if [[ "$linux_qualification_only" == true ]]; then
             [[ "$publish" == false && "$GITHUB_REF_TYPE" != tag ]] || {
               echo "ERROR: qualification-only staging must be an unpublished branch dispatch" >&2
@@ -233,6 +239,7 @@ jobs:
             echo "linux_artifact_run_id=$linux_artifact_run_id"
             echo "compositor_runtime_required=$compositor_runtime_required"
             echo "linux_qualification_only=$linux_qualification_only"
+            echo "relay_required=$relay_required"
           } >> "$GITHUB_OUTPUT"
       - name: Validate external dependencies and signing configuration
         id: sources
@@ -255,6 +262,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          KEYCHAIN_TRUST_SIGNING_KEY: ${{ secrets.KEYCHAIN_TRUST_SIGNING_KEY }}
           WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
           WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
           WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
@@ -310,6 +318,10 @@ jobs:
     secrets:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
+      WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
+      WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
 
   qualification-semantic-search:
     name: Build Linux semantic-search module
@@ -329,6 +341,10 @@ jobs:
     secrets:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
+      WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
+      WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
 
   qualification-ocr:
     name: Build Linux ocr module
@@ -348,6 +364,10 @@ jobs:
     secrets:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
+      WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
+      WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
 
   qualification-sms-codes:
     name: Build SMS Codes module
@@ -362,6 +382,48 @@ jobs:
     with:
       module: sms-codes
       publish: false
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
+      WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
+      WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+  qualification-snippets:
+    name: Build Snippets module
+    needs: [preflight, policy]
+    if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true'
+    uses: ./.github/workflows/module.yml
+    # Reusable publisher permission ceiling; publish=false leaves both publishers skipped.
+    # Producer jobs retain the reusable workflow's read-only permissions.
+    permissions:
+      contents: write
+      actions: write
+    with:
+      module: snippets
+      linux_only: false
+      publish: false
+      publish_marketplace: false
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+  qualification-ai-tools:
+    name: Build AI Tools module
+    needs: [preflight, policy]
+    if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true'
+    uses: ./.github/workflows/module.yml
+    # Reusable publisher permission ceiling; publish=false leaves both publishers skipped.
+    # Producer jobs retain the reusable workflow's read-only permissions.
+    permissions:
+      contents: write
+      actions: write
+    with:
+      module: ai-tools
+      linux_only: false
+      publish: false
+      publish_marketplace: false
     secrets:
       TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
       TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -404,6 +466,8 @@ jobs:
       - name: Preserve Keychain identity across application updates
         run: python3 -m unittest scripts.release.tests.test_macos_keychain_helper -v
       - name: Build production macOS artifacts
+        env:
+          KEYCHAIN_TRUST_SIGNING_KEY: ${{ secrets.KEYCHAIN_TRUST_SIGNING_KEY }}
         run: |
           chmod +x packaging/macos/selfsign.sh scripts/release/*.sh
           scripts/release/build-macos-flutter.sh "${{ needs.preflight.outputs.version }}" "${{ needs.preflight.outputs.build_number }}"
@@ -521,12 +585,14 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android.apk"
           cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-arm64.apk"
           cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-armv7.apk"
-          # The separate SMS app alone holds SMS access for the SMS Codes module.
-          (cd android && ./gradlew --no-daemon :sms:assembleRelease)
+          # The separate SMS app alone holds SMS access for the SMS Codes module,
+          # and the separate Access app alone holds the accessibility service.
+          (cd android && ./gradlew --no-daemon :sms:assembleRelease :access:assembleRelease)
           cp build/sms/outputs/apk/release/sms-release.apk "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-sms.apk"
+          cp build/access/outputs/apk/release/access-release.apk "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-access.apk"
           cd ../..
           chmod +x scripts/release/*.sh
-          for architecture in universal arm64 armv7 sms; do
+          for architecture in universal arm64 armv7 sms access; do
             suffix="-$architecture"
             [[ "$architecture" != universal ]] || suffix=""
             artifact="dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android$suffix.apk"
@@ -543,6 +609,7 @@ jobs:
             --artifact "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-arm64.apk" \
             --artifact "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-armv7.apk" \
             --artifact "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-sms.apk" \
+            --artifact "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-android-access.apk" \
             --version "${{ needs.preflight.outputs.version }}" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --output dist/production-receipt.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -796,6 +863,56 @@ jobs:
             dist/CopyPaste-v${{ needs.preflight.outputs.version }}-linux-${{ matrix.architecture }}.runtime-baseline.json
             dist/production-receipt.json
 
+  relay:
+    name: Relay build (${{ matrix.architecture }})
+    needs: [preflight, policy]
+    if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && needs.preflight.outputs.relay_required == 'true'
+    environment: release
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      # packaging/relay/release-contract.json lists the same architectures.
+      matrix:
+        include:
+          - { architecture: x86_64, runner: ubuntu-24.04 }
+          - { architecture: aarch64, runner: ubuntu-24.04-arm }
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+      ARCHITECTURE: ${{ matrix.architecture }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: "1.96"
+          targets: ${{ matrix.architecture }}-unknown-linux-musl
+      - name: Install the musl C toolchain
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends musl-tools
+      - name: Build the static relay archive
+        run: scripts/release/build-relay.sh "$VERSION" "$ARCHITECTURE"
+      - name: Attest relay build provenance
+        if: needs.preflight.outputs.publish == 'true'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/copypaste-relay-v${{ needs.preflight.outputs.version }}-linux-${{ matrix.architecture }}.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 7
+          name: production-relay-${{ matrix.architecture }}
+          if-no-files-found: error
+          path: |
+            dist/copypaste-relay-v${{ needs.preflight.outputs.version }}-linux-${{ matrix.architecture }}.tar.gz
+            dist/copypaste-relay-v${{ needs.preflight.outputs.version }}-linux-${{ matrix.architecture }}.tar.gz.sha256
+
   compositor-runtime-build:
     name: Build opt-in compositor runtime companions
     needs: [preflight, policy]
@@ -1004,8 +1121,8 @@ jobs:
           python3 scripts/release/verify-linux-native-qualification.py "${args[@]}"
 
   qualify:
-    needs: [preflight, policy, macos, macos-regression, android, windows, linux, compositor-runtime-public, linux-full-parity-evidence, qualification-sms-codes]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && (needs.preflight.outputs.reuse_qualified == 'true' || (needs.macos.result == 'success' && needs.macos-regression.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.qualification-sms-codes.result == 'success' && (needs.preflight.outputs.linux_required != 'true' || ((needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && needs.linux-full-parity-evidence.result == 'success' && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success'))))) }}
+    needs: [preflight, policy, macos, macos-regression, android, windows, linux, compositor-runtime-public, linux-full-parity-evidence, qualification-sms-codes, qualification-snippets, qualification-ai-tools, relay]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && (needs.preflight.outputs.reuse_qualified == 'true' || (needs.macos.result == 'success' && needs.macos-regression.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.qualification-sms-codes.result == 'success' && needs.qualification-snippets.result == 'success' && needs.qualification-ai-tools.result == 'success' && (needs.preflight.outputs.relay_required != 'true' || needs.relay.result == 'success') && (needs.preflight.outputs.linux_required != 'true' || ((needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && needs.linux-full-parity-evidence.result == 'success' && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success'))))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -1057,11 +1174,31 @@ jobs:
             --receipt qualified/linux-x86_64/production-receipt.json \
             --output qualified/linux/production-receipt.json
           rm -rf qualified/linux-x86_64
+      - uses: ./.github/actions/download-verified-artifact
+        if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.relay_required == 'true'
+        with:
+          pattern: production-relay-*
+          merge-multiple: 'true'
+          path: qualified/relay
+      - name: Bind the relay archives to one receipt
+        if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.relay_required == 'true'
+        env:
+          VERSION: ${{ needs.preflight.outputs.version }}
+          RELEASE_COMMIT: ${{ needs.preflight.outputs.release_commit }}
+        run: |
+          set -euo pipefail
+          (cd qualified/relay && sha256sum --check --strict -- *.sha256)
+          args=(--platform relay --version "$VERSION" --commit "$RELEASE_COMMIT" --run-id "$GITHUB_RUN_ID" --output qualified/relay/production-receipt.json)
+          while read -r architecture; do
+            args+=(--artifact "qualified/relay/copypaste-relay-v$VERSION-linux-$architecture.tar.gz")
+          done < <(jq -r '.architectures | keys[]' packaging/relay/release-contract.json)
+          python3 scripts/release/write-artifact-receipt.py "${args[@]}"
       - name: Verify exact qualified artifacts
         run: |
           set -euo pipefail
           args=(--root qualified --version "${{ needs.preflight.outputs.version }}" --commit "${{ needs.preflight.outputs.release_commit }}" --run-id "${{ needs.preflight.outputs.artifact_run_id }}")
           if [[ "${{ needs.preflight.outputs.linux_required }}" == true ]]; then args+=(--require-linux); fi
+          if [[ "${{ needs.preflight.outputs.relay_required }}" == true ]]; then args+=(--require-relay); fi
           if [[ "${{ needs.preflight.outputs.compositor_runtime_required }}" == true ]]; then args+=(--require-compositor-runtime); fi
           if [[ "${{ needs.preflight.outputs.linux_artifact_run_id }}" != "$GITHUB_RUN_ID" ]]; then args+=(--linux-origin-run-id "${{ needs.preflight.outputs.linux_artifact_run_id }}"); fi
           python3 scripts/release/verify-artifact-receipts.py "${args[@]}"
@@ -1105,7 +1242,7 @@ jobs:
           find qualified -type f ! -name production-receipt.json -exec cp {} dist/ \;
           git show "$RELEASE_COMMIT:packaging/release-notes.md" > packaging/release-notes.md
           git show "$RELEASE_COMMIT:packaging/release-template.md" > packaging/release-template.md
-          python3 scripts/release/render-release-notes.py --version "$VERSION" --repository "$GITHUB_REPOSITORY" --artifacts dist --output "$RUNNER_TEMP/release-notes.md"
+          python3 scripts/release/render-release-notes.py --version "$VERSION" --repository "$GITHUB_REPOSITORY" --artifacts dist --commit "$RELEASE_COMMIT" --output "$RUNNER_TEMP/release-notes.md"
           python3 scripts/release/publish-release.py --version "$VERSION" --repository "$GITHUB_REPOSITORY" --artifacts dist --notes "$RUNNER_TEMP/release-notes.md"
       - name: Update Homebrew tap
         env:
@@ -1136,6 +1273,90 @@ jobs:
           WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
           VERSION: ${{ needs.preflight.outputs.version }}
         run: scripts/release/publish-winget.sh "$VERSION" "dist/CopyPaste-v${VERSION}-windows-x86_64-setup.exe"
+
+  relay-image:
+    name: Publish relay image
+    concurrency:
+      group: copypaste-relay-image-publication
+      cancel-in-progress: false
+      queue: max
+    needs: [preflight, publish]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.publish.result == 'success' && needs.preflight.outputs.relay_required == 'true' }}
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.preflight.outputs.version }}
+      RELEASE_COMMIT: ${{ needs.preflight.outputs.release_commit }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/download-verified-artifact
+        with:
+          name: production-qualified
+          path: qualified
+      - name: Push the qualified relay binaries as a multi-arch image
+        id: image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          contract="$(git show "$RELEASE_COMMIT:packaging/relay/release-contract.json")"
+          image="$(jq -r '.image' <<<"$contract")"
+          [[ "$image" == "ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/copypaste-relay" ]]
+          context="$RUNNER_TEMP/relay-image"
+          mkdir -p "$context/source" "$context/dist"
+          git show "$RELEASE_COMMIT:crates/copypaste-relay/Dockerfile" > "$context/Dockerfile"
+          SOURCE_DATE_EPOCH="$(git log -1 --format=%ct "$RELEASE_COMMIT")"
+          export SOURCE_DATE_EPOCH
+          platforms=()
+          while IFS=$'\t' read -r architecture platform; do
+            archive="qualified/relay/copypaste-relay-v$VERSION-linux-$architecture.tar.gz"
+            destination="$context/dist/linux-${platform#linux/}"
+            mkdir -p "$destination"
+            tar -xzf "$archive" -O "copypaste-relay-v$VERSION-linux-$architecture/copypaste-relay" > "$destination/copypaste-relay"
+            chmod 0755 "$destination/copypaste-relay"
+            platforms+=("$platform")
+          done < <(jq -r '.architectures | to_entries[] | [.key, .value.platform] | @tsv' <<<"$contract")
+          names="$image:$VERSION"
+          newest="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+          if [[ "$newest" == "v$VERSION" ]]; then names+=",$image:latest"; fi
+          docker buildx create --name relay-publisher --driver docker-container \
+            --driver-opt image=moby/buildkit:v0.29.0@sha256:0039c1d47e8748b5afea56f4e85f14febaf34452bd99d9552d2daa82262b5cc5 --use
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
+          platform_list="$(IFS=,; echo "${platforms[*]}")"
+          docker buildx build --file "$context/Dockerfile" --target release \
+            --build-context dist="$context/dist" --platform "$platform_list" \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$RELEASE_COMMIT" \
+            --provenance=false --metadata-file "$RUNNER_TEMP/relay-image.json" \
+            --output "type=image,\"name=$names\",push=true,rewrite-timestamp=true" \
+            "$context/source"
+          digest="$(jq -r '."containerimage.digest"' "$RUNNER_TEMP/relay-image.json")"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          {
+            echo "image=$image"
+            echo "digest=$digest"
+          } >> "$GITHUB_OUTPUT"
+      - name: Attest relay image provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ steps.image.outputs.image }}
+          subject-digest: ${{ steps.image.outputs.digest }}
+          push-to-registry: true
+          # Storage records exist for organization repositories only.
+          create-storage-record: false
+      - name: Forget the registry login
+        if: always()
+        run: docker logout ghcr.io
 
   release-required:
     name: Release qualification required

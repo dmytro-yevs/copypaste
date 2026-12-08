@@ -62,6 +62,9 @@ const CONNECTION_PRAGMAS: &[&str] = &[
     "PRAGMA foreign_keys = ON",
     // Keeps temp B-trees (which hold decrypted intermediates) off the disk.
     "PRAGMA temp_store = MEMORY",
+    // Zeroes freed cells inside pages a delete writes anyway, so a deleted
+    // clip does not linger in them. FAST adds no page writes.
+    "PRAGMA secure_delete = FAST",
     "PRAGMA wal_autocheckpoint = 1000",
     "PRAGMA journal_size_limit = 67108864",
     "PRAGMA cache_size = -8192",
@@ -226,6 +229,10 @@ mod tests {
                 .query_row("PRAGMA busy_timeout", [], |row| row.get(0))
                 .unwrap();
             assert_eq!(timeout, 5000);
+            let secure_delete: i64 = conn
+                .query_row("PRAGMA secure_delete", [], |row| row.get(0))
+                .unwrap();
+            assert_eq!(secure_delete, 2, "deleted cells must be zeroed (FAST)");
             conn.query_row(
                 "SELECT copypaste_semantic_kind('text/plain', 'x')",
                 [],

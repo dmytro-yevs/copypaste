@@ -77,8 +77,16 @@ void main() {
 
     expect(find.text('Step 1 of 2'), findsOneWidget);
     expect(find.text('Set up your Mac'), findsOneWidget);
+    // Step 1 says how copies are kept and why the permission is asked.
+    expect(
+      find.byKey(const ValueKey<String>('onboarding-trust-line')),
+      findsOneWidget,
+    );
     expect(find.text('Accessibility'), findsOneWidget);
-    expect(find.text('Optional for auto-paste'), findsOneWidget);
+    expect(
+      find.text('Optional. Pastes into the app you were using.'),
+      findsOneWidget,
+    );
     expect(find.text('Start at login'), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     expect(find.text('Open Quick Paste'), findsNothing);

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_description">Detecta quando você copia e em qual app está, para que o CopyPaste salve cada cópia com seu app. Lê apenas o app em primeiro plano, o rótulo do controle tocado e os avisos “copiado” do sistema. Não lê mais nada e não guarda nada. Só funciona enquanto a captura do CopyPaste está ativada.</string>
+    <!-- Words on copy controls and copy toasts, matched as whole words where words are spaced. -->
+    <string-array name="copy_words">
+        <item>copiar</item>
+        <item>copiado</item>
+        <item>copiada</item>
+    </string-array>
+</resources>

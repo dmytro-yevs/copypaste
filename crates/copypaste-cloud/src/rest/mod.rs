@@ -158,11 +158,13 @@
 
 use std::time::Duration;
 
+pub mod account;
 pub mod body;
 pub mod client;
 pub mod error;
 pub mod group;
 pub mod item;
+pub mod key;
 pub mod space;
 pub use group::GroupRow;
 

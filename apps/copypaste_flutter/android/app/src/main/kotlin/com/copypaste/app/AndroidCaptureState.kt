@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
@@ -16,7 +17,10 @@ internal enum class BackgroundCaptureMethod(val wireName: String) {
     LOG_TRIGGER("logTrigger"),
 
     /** Briefly focuses a 1px overlay on a timer; needs only the overlay permission. */
-    POLLING("polling");
+    POLLING("polling"),
+
+    /** The CopyPaste Access app reports each copy and its app; see [AccessCompanion]. */
+    ACCESSIBILITY("accessibility");
 
     companion object {
         fun fromWire(value: String?): BackgroundCaptureMethod? = entries.firstOrNull { it.wireName == value }
@@ -34,6 +38,7 @@ internal object AndroidCaptureState {
     private const val lastBackgroundCaptureAtKey = "last-background-capture-at"
     private const val captureMethodKey = "capture-method"
     private const val syncKeepAliveKey = "sync-keep-alive"
+    private const val logAccessKey = "log-access"
 
     fun privilegedGrants(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_LOGS) ==
@@ -61,6 +66,21 @@ internal object AndroidCaptureState {
     fun backgroundCaptureReady(context: Context): Boolean = when (captureMethod(context)) {
         BackgroundCaptureMethod.LOG_TRIGGER -> privilegedGrants(context)
         BackgroundCaptureMethod.POLLING -> overlayGranted(context)
+        BackgroundCaptureMethod.ACCESSIBILITY -> AccessCompanion.ready(context)
+    }
+
+    fun logAccess(context: Context): LogAccessStatus =
+        if (Build.VERSION.SDK_INT < LogAccess.consentSdk) LogAccessStatus.NOT_REQUIRED
+        else LogAccessStatus.fromWire(
+            context.getSharedPreferences(preferences, Context.MODE_PRIVATE).getString(logAccessKey, null),
+        ) ?: LogAccessStatus.WAITING_FOR_APP
+
+    fun setLogAccess(context: Context, status: LogAccessStatus) {
+        context.getSharedPreferences(preferences, Context.MODE_PRIVATE)
+            .edit()
+            .putString(logAccessKey, status.wireName)
+            .apply()
+        AndroidCaptureSignals.changed()
     }
 
     fun syncKeepAliveEnabled(context: Context): Boolean =
@@ -79,6 +99,19 @@ internal object AndroidCaptureState {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
             PackageManager.PERMISSION_GRANTED
+
+    /**
+     * Android 13+ keeps some settings greyed out for apps installed from a
+     * downloaded or local file until the user allows restricted settings.
+     */
+    fun restrictedSettingsLikely(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        val source = runCatching {
+            context.packageManager.getInstallSourceInfo(context.packageName).packageSource
+        }.getOrNull()
+        return source == PackageInstaller.PACKAGE_SOURCE_DOWNLOADED_FILE ||
+            source == PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE
+    }
 
     fun batteryExempt(context: Context): Boolean =
         context.getSystemService(PowerManager::class.java)

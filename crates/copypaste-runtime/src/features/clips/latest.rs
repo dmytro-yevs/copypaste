@@ -125,6 +125,7 @@ mod tests {
         runtime
             .source
             .apply_version(&RemoteVersion {
+                representations: &[],
                 item_id,
                 content: "from another device",
                 binary_content: None,

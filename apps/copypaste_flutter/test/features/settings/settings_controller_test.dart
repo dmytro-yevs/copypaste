@@ -351,8 +351,13 @@ void main() {
       );
       await tester.pump();
       await tester.pump(AppMotion.emphasized);
-      await tester.ensureVisible(find.text('Restore'));
-      await tester.tap(find.text('Restore'));
+      // The portable backup has a Restore of its own.
+      final restore = find.descendant(
+        of: find.byKey(const ValueKey<String>('settings-row-Restore backup')),
+        matching: find.text('Restore'),
+      );
+      await tester.ensureVisible(restore);
+      await tester.tap(restore);
       await tester.pump();
       await tester.pump(AppMotion.emphasized);
       await tester.tap(
@@ -534,7 +539,16 @@ void main() {
             reason: '$slug at $textScale text scale must clear navigation.',
           );
           if (slug == 'data') {
-            await tester.tap(find.widgetWithText(Button, 'Restore'));
+            // The encrypted backup's Restore; the portable one has its own.
+            final restore = find.descendant(
+              of: find.byKey(
+                const ValueKey<String>('settings-row-Restore backup'),
+              ),
+              matching: find.widgetWithText(Button, 'Restore'),
+            );
+            await tester.ensureVisible(restore);
+            await tester.pumpAndSettle();
+            await tester.tap(restore);
             await tester.pumpAndSettle();
             expect(
               find.descendant(
@@ -908,7 +922,7 @@ void main() {
     TargetPlatform.macOS: 'Skip automatic capture from these apps.',
     TargetPlatform.windows: 'Skip automatic capture from these apps.',
     TargetPlatform.android:
-        'Automatic capture pauses while any app is excluded.',
+        'Accessibility capture skips these apps; other methods pause.',
     TargetPlatform.iOS: 'Available on macOS, Windows, Android, and Linux.',
     TargetPlatform.linux: 'Skip automatic capture from these apps.',
     TargetPlatform.fuchsia: 'Available on macOS, Windows, Android, and Linux.',
@@ -1134,7 +1148,8 @@ void main() {
                   highlighted: true,
                 ),
           ),
-      hasLength(3),
+      // Import, export, backup and restore.
+      hasLength(4),
     );
 
     await tester.pump(AppMotion.settingsHighlightHold);
@@ -1196,6 +1211,10 @@ void main() {
       findsOneWidget,
     );
     expect(find.byType(NavigationSidebar), findsNothing);
+    final categoryList = find.descendant(
+      of: find.byKey(const ValueKey<String>('settings-category-list')),
+      matching: find.byType(Scrollable),
+    );
     for (final slug in [
       'clipboard',
       'privacy',
@@ -1207,7 +1226,11 @@ void main() {
       final category = find.byKey(
         ValueKey<String>('mobile-settings-section-$slug'),
       );
-      await tester.ensureVisible(category);
+      // Headings order the list differently, and it builds lazily.
+      tester.state<ScrollableState>(categoryList).position.jumpTo(0);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(category, 150, scrollable: categoryList);
+      await tester.pumpAndSettle();
       await tester.tap(category);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
@@ -1378,15 +1401,22 @@ void main() {
       await tester.pumpAndSettle();
       final export = find.widgetWithText(Button, 'Export');
       final idle = tester.getRect(export);
-      Button button(String label) => tester.widget<Button>(
-        find.ancestor(of: find.text(label), matching: find.byType(Button)),
+      // By row: the portable backup has a Back up of its own.
+      Button button(String row, String label) => tester.widget<Button>(
+        find.ancestor(
+          of: find.descendant(
+            of: find.byKey(ValueKey<String>('settings-row-$row')),
+            matching: find.text(label),
+          ),
+          matching: find.byType(Button),
+        ),
       );
 
       await tester.tap(export);
       await tester.pump();
       // No total yet: the label stays and the control reads as busy.
-      expect(button('Export').onPressed, isNull);
-      expect(button('Back up').onPressed, isNull);
+      expect(button('Export text history', 'Export').onPressed, isNull);
+      expect(button('Encrypted backup', 'Back up').onPressed, isNull);
       final indicator = find.byType(FileOperationsButtonProgress);
       expect(
         tester.getSemantics(indicator),
@@ -1410,7 +1440,7 @@ void main() {
       await tester.pump();
       expect(find.text('25%'), findsNothing);
       expect(indicator, findsNothing);
-      expect(button('Export').onPressed, isNotNull);
+      expect(button('Export text history', 'Export').onPressed, isNotNull);
       expect(find.text('4 text clips'), findsOneWidget);
       await tester.pump(const Duration(seconds: 6));
       await tester.pump(const Duration(seconds: 1));
@@ -1441,8 +1471,16 @@ void main() {
         ),
       );
       await tester.pump();
-      for (final label in ['Export', 'Back up']) {
-        final button = find.widgetWithText(Button, label);
+      // By row: the portable backup has a Back up and a Restore of its own.
+      Finder inRow(String row, Finder finder) => find.descendant(
+        of: find.byKey(ValueKey<String>('settings-row-$row')),
+        matching: finder,
+      );
+      for (final (row, label) in [
+        ('Export text history', 'Export'),
+        ('Encrypted backup', 'Back up'),
+      ]) {
+        final button = inRow(row, find.widgetWithText(Button, label));
         final clickable = tester.widget<Clickable>(
           find.descendant(of: button, matching: find.byType(Clickable)).first,
         );
@@ -1459,7 +1497,7 @@ void main() {
       expect(repository.exportCalls, 1);
       // Skipped non-text clips are expected and not mentioned.
       expect(find.text('4 text clips'), findsOneWidget);
-      await tester.tap(find.text('Back up'));
+      await tester.tap(inRow('Encrypted backup', find.text('Back up')));
       await tester.pump();
       expect(repository.backupCalls, 1);
       expect(find.text('Backup created'), findsOneWidget);
@@ -1467,7 +1505,7 @@ void main() {
       // The toasts close on their own before Restore is used.
       await tester.pump(const Duration(seconds: 6));
       await tester.pump(const Duration(seconds: 1));
-      final restore = find.text('Restore');
+      final restore = inRow('Restore backup', find.text('Restore'));
       await tester.ensureVisible(restore);
       await tester.tap(restore);
       await tester.pump();

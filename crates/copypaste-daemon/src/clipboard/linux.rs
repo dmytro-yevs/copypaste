@@ -5,7 +5,7 @@ use std::io::{Read, Write};
 use std::os::fd::{AsRawFd, BorrowedFd};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -21,6 +21,10 @@ use x11rb::protocol::Event;
 use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
+use super::linux_capture_status::{
+    bridge_blocker, wayland_blocker, x11_blocker, BridgeProbe, CaptureBlocker, SessionFacts,
+    X11Failure,
+};
 use super::{
     Capture, CapturePolicy, ChangeSignal, ClipboardSource, SourcePolicyEvidence, WriteOptions,
 };
@@ -43,19 +47,11 @@ struct Atoms {
     clipboard_manager: Atom,
     wm_check: Atom,
     targets: Atom,
-    utf8: Atom,
-    text: Atom,
-    string: Atom,
-    plain_utf8: Atom,
-    plain: Atom,
-    html: Atom,
-    rtf: Atom,
-    png: Atom,
-    tiff: Atom,
-    uri_list: Atom,
     incr: Atom,
     kde_hint: Atom,
     property: Atom,
+    /// Every name of `formats::NATIVE`, interned once.
+    native: Vec<(&'static str, Atom)>,
 }
 impl Atoms {
     fn intern(c: &RustConnection) -> Result<Self, Box<dyn std::error::Error + Send + Sync>> {
@@ -67,38 +63,45 @@ impl Atoms {
             clipboard_manager: a(b"CLIPBOARD_MANAGER")?,
             wm_check: a(b"_NET_SUPPORTING_WM_CHECK")?,
             targets: a(b"TARGETS")?,
-            utf8: a(b"UTF8_STRING")?,
-            text: a(b"TEXT")?,
-            string: a(b"STRING")?,
-            plain_utf8: a(b"text/plain;charset=utf-8")?,
-            plain: a(b"text/plain")?,
-            html: a(b"text/html")?,
-            rtf: a(b"text/rtf")?,
-            png: a(b"image/png")?,
-            tiff: a(b"image/tiff")?,
-            uri_list: a(b"text/uri-list")?,
             incr: a(b"INCR")?,
             kde_hint: a(KDE_PASSWORD_MANAGER_HINT.as_bytes())?,
             property: a(b"_COPYPASTE_CLIPBOARD")?,
+            native: formats::NATIVE
+                .iter()
+                .map(|&(name, _)| a(name.as_bytes()).map(|atom| (name, atom)))
+                .collect::<Result<_, _>>()?,
         })
+    }
+
+    fn native(&self, name: &str) -> Option<Atom> {
+        self.native
+            .iter()
+            .find(|&&(native, _)| native == name)
+            .map(|&(_, atom)| atom)
     }
 }
 
 enum Command {
     Read {
         settings: copypaste_ipc::ConfigData,
-        reply: mpsc::Sender<Option<Capture>>,
+        reply: mpsc::Sender<Option<Copied>>,
     },
     Set {
-        payload: OwnedSelection,
+        payload: Selection,
         reply: mpsc::Sender<bool>,
     },
     Stop,
 }
-#[derive(Clone)]
+
+/// One write: every form with the native names it answers to.
+struct Selection {
+    forms: Vec<formats::Form>,
+    concealed: bool,
+}
+
+/// What this window serves while it owns the clipboard.
 struct OwnedSelection {
-    target: Atom,
-    bytes: Vec<u8>,
+    forms: Vec<(Vec<Atom>, Vec<u8>)>,
     concealed: bool,
 }
 
@@ -181,8 +184,11 @@ pub(super) struct X11Clipboard {
     sender: Arc<Sender>,
     changed: Arc<ChangeFlag>,
     available: Arc<AtomicBool>,
+    failure: Arc<AtomicU8>,
     worker: Option<JoinHandle<()>>,
     staging: super::file_materialize::StagingArea,
+    spill: super::spill::Spill,
+    rejected_too_large: u64,
 }
 
 /// The pending-change bit. Setting it wakes the capture loop.
@@ -202,22 +208,50 @@ impl ChangeFlag {
 
 struct WorkerAvailability {
     available: Arc<AtomicBool>,
+    failure: Arc<AtomicU8>,
     signal: Arc<ChangeSignal>,
 }
 
+const X11_UNREACHABLE: u8 = 1;
+const X11_XFIXES_MISSING: u8 = 2;
+const X11_LOST: u8 = 3;
+
 impl WorkerAvailability {
-    fn new(available: Arc<AtomicBool>, signal: Arc<ChangeSignal>) -> Self {
+    /// Starts pessimistic: setup that stops before XFixes could not use the display.
+    fn new(available: Arc<AtomicBool>, failure: Arc<AtomicU8>, signal: Arc<ChangeSignal>) -> Self {
         available.store(false, Ordering::Release);
-        Self { available, signal }
+        failure.store(X11_UNREACHABLE, Ordering::Release);
+        Self {
+            available,
+            failure,
+            signal,
+        }
+    }
+
+    fn fail(&self, failure: u8) {
+        self.failure.store(failure, Ordering::Release);
     }
 
     fn mark_ready(&self) {
+        self.failure.store(0, Ordering::Release);
         self.available.store(true, Ordering::Release);
+    }
+}
+
+fn x11_failure(code: u8) -> Option<X11Failure> {
+    match code {
+        X11_UNREACHABLE => Some(X11Failure::Unreachable),
+        X11_XFIXES_MISSING => Some(X11Failure::XfixesMissing),
+        X11_LOST => Some(X11Failure::Lost),
+        _ => None,
     }
 }
 
 impl Drop for WorkerAvailability {
     fn drop(&mut self) {
+        if self.available.load(Ordering::Acquire) {
+            self.failure.store(X11_LOST, Ordering::Release);
+        }
         self.available.store(false, Ordering::Release);
         // The capture loop re-reads availability and resumes timed retries.
         self.signal.notify.notify_one();
@@ -240,9 +274,11 @@ impl X11Clipboard {
         let thread_changed = Arc::clone(&changed);
         let available = Arc::new(AtomicBool::new(false));
         let thread_available = Arc::clone(&available);
+        let failure = Arc::new(AtomicU8::new(0));
+        let thread_failure = Arc::clone(&failure);
         let worker = thread::Builder::new()
             .name("copypaste-x11-clipboard".into())
-            .spawn(move || worker(rx, read, thread_changed, thread_available))?;
+            .spawn(move || worker(rx, read, thread_changed, thread_available, thread_failure))?;
         Ok(Self {
             sender: Arc::new(Sender {
                 commands: tx,
@@ -250,8 +286,11 @@ impl X11Clipboard {
             }),
             changed,
             available,
+            failure,
             worker: Some(worker),
             staging,
+            spill: super::spill::Spill::new(data_dir),
+            rejected_too_large: 0,
         })
     }
     fn read(&mut self, settings: &copypaste_ipc::ConfigData) -> Option<Capture> {
@@ -265,9 +304,16 @@ impl X11Clipboard {
                 reply: tx,
             })
             .ok()?;
-        rx.recv_timeout(REQUEST_TIMEOUT).ok().flatten()
+        rx.recv_timeout(REQUEST_TIMEOUT).ok().flatten()?.settle(
+            settings,
+            &self.spill,
+            &mut self.rejected_too_large,
+        )
     }
-    fn write(&self, payload: OwnedSelection) -> anyhow::Result<()> {
+    fn failure(&self) -> Option<X11Failure> {
+        x11_failure(self.failure.load(Ordering::Acquire))
+    }
+    fn write(&self, payload: Selection) -> anyhow::Result<()> {
         let (tx, rx) = mpsc::channel();
         self.sender
             .send(Command::Set { payload, reply: tx })
@@ -298,6 +344,12 @@ pub(in crate::clipboard) struct AdaptiveClipboard {
     // Shared by every adapter generation; the capture loop holds it once.
     signal: Arc<ChangeSignal>,
     source_attribution_required: bool,
+    /// Refusals counted by replaced adapters, so the reported total only grows.
+    retired_rejections: u64,
+    facts: SessionFacts,
+    /// The last compositor bridge probe, which explains a GNOME session.
+    bridge: Option<BridgeProbe>,
+    reported: Option<CaptureBlocker>,
 }
 
 impl AdaptiveClipboard {
@@ -325,6 +377,7 @@ impl AdaptiveClipboard {
             return;
         }
         self.last_probe = Instant::now();
+        self.report_blocker();
         if !self.should_probe(settings) {
             return;
         }
@@ -335,9 +388,12 @@ impl AdaptiveClipboard {
         }
         let replacement = if matches!(self.active, LinuxClipboard::Wayland(_)) {
             let signal = Arc::clone(&self.signal);
-            if gnome::GnomeClipboard::probe_gnome() {
+            let gnome = gnome::GnomeClipboard::probe_gnome();
+            let kwin = (gnome != BridgeProbe::Ready).then(gnome::GnomeClipboard::probe_kwin);
+            self.bridge = Some(kwin.map_or(gnome, |kwin| gnome.or(kwin)));
+            if gnome == BridgeProbe::Ready {
                 gnome::GnomeClipboard::new(&self.data_dir, signal).map(LinuxClipboard::Gnome)
-            } else if gnome::GnomeClipboard::probe_kwin() {
+            } else if kwin == Some(BridgeProbe::Ready) {
                 gnome::GnomeClipboard::new_kwin(&self.data_dir, signal).map(LinuxClipboard::Kwin)
             } else {
                 return;
@@ -357,8 +413,41 @@ impl AdaptiveClipboard {
             // their cursor without marking the current selection dirty. Poll
             // and writes hold the same outer clipboard lock, so the old
             // adapter cannot deliver a second copy after this swap.
+            self.retired_rejections += self.active.rejected_too_large_count();
             self.active = replacement;
             self.inactive_since = None;
+        }
+    }
+
+    /// Why capture is not running, or `None` while the transport works.
+    fn blocker(&self) -> Option<CaptureBlocker> {
+        if self.active.is_available() {
+            return None;
+        }
+        Some(match &self.active {
+            LinuxClipboard::Wayland(source) => {
+                wayland_blocker(self.facts, source.failure(), self.bridge)
+            }
+            LinuxClipboard::Gnome(source) | LinuxClipboard::Kwin(source) => {
+                bridge_blocker(source.bridge_probe())
+            }
+            LinuxClipboard::X11(source) => x11_blocker(source.failure()),
+            LinuxClipboard::Adaptive(_) => CaptureBlocker::Disconnected,
+        })
+    }
+
+    /// Logs each new cause once, so a silent capture leaves a trace.
+    fn report_blocker(&mut self) {
+        let blocker = self.blocker();
+        if blocker == self.reported {
+            return;
+        }
+        self.reported = blocker;
+        match blocker {
+            Some(blocker) => {
+                tracing::warn!(reason = blocker.code(), "clipboard capture is blocked")
+            }
+            None => tracing::info!("clipboard capture is available"),
         }
     }
 }
@@ -388,8 +477,9 @@ impl LinuxClipboard {
         // an authenticated bridge on its bounded reconnect cadence.
         let data_control = wayland;
         let needs_bridge = wayland && source_attribution_required;
-        let gnome = needs_bridge && gnome::GnomeClipboard::probe_gnome();
-        let kwin = needs_bridge && !gnome && gnome::GnomeClipboard::probe_kwin();
+        let gnome = needs_bridge && gnome::GnomeClipboard::probe_gnome() == BridgeProbe::Ready;
+        let kwin =
+            needs_bridge && !gnome && gnome::GnomeClipboard::probe_kwin() == BridgeProbe::Ready;
         let selected = select_adapter(
             wayland,
             std::env::var_os("DISPLAY").is_some(),
@@ -417,6 +507,10 @@ impl LinuxClipboard {
             inactive_since: None,
             signal,
             source_attribution_required,
+            retired_rejections: 0,
+            facts: SessionFacts::current(wayland),
+            bridge: None,
+            reported: None,
         })))
     }
 }
@@ -579,9 +673,8 @@ impl ClipboardSource for X11Clipboard {
         self.available.load(Ordering::Acquire)
     }
     fn set_contents(&mut self, text: &str, options: WriteOptions) -> anyhow::Result<()> {
-        self.write(OwnedSelection {
-            target: 0,
-            bytes: text.as_bytes().to_vec(),
+        self.write(Selection {
+            forms: vec![formats::text_form(text)],
             concealed: options.secret,
         })
     }
@@ -593,27 +686,32 @@ impl ClipboardSource for X11Clipboard {
         metadata: Option<&copypaste_core::FileMetadata>,
         options: WriteOptions,
     ) -> Result<(), copypaste_core::ClipboardWriteError> {
+        let form = single_form(&self.staging, content_type, bytes, metadata)?;
+        self.write(Selection {
+            forms: vec![form],
+            concealed: options.secret,
+        })
+        .map_err(|_| copypaste_core::ClipboardWriteError::Failed)
+    }
+    fn set_representations(
+        &mut self,
+        _: &str,
+        forms: &[(&str, &[u8])],
+        options: WriteOptions,
+    ) -> Result<(), copypaste_core::ClipboardWriteError> {
         use copypaste_core::ClipboardWriteError;
-        let (_, target) =
-            formats::write_format(content_type).ok_or(ClipboardWriteError::UnsupportedContent)?;
-        let bytes = if target == 5 {
-            let paths = self
-                .staging
-                .materialize_all(bytes, metadata.ok_or(ClipboardWriteError::Failed)?)
-                .map_err(|_| ClipboardWriteError::Failed)?;
-            formats::uri_list(&paths).ok_or(ClipboardWriteError::Failed)?
-        } else {
-            bytes.to_vec()
-        };
-        self.write(OwnedSelection {
-            target,
-            bytes,
+        let forms = formats::named_forms(forms).ok_or(ClipboardWriteError::UnsupportedContent)?;
+        self.write(Selection {
+            forms,
             concealed: options.secret,
         })
         .map_err(|_| ClipboardWriteError::Failed)
     }
     fn backend_name(&self) -> &'static str {
         "linux-x11-system-clipboard"
+    }
+    fn rejected_too_large_count(&self) -> u64 {
+        self.rejected_too_large
     }
 }
 
@@ -628,24 +726,19 @@ impl ClipboardSource for LinuxClipboard {
     }
     fn platform_capabilities(&self) -> BTreeMap<PlatformCapability, CapabilityStatus> {
         if let Self::Adaptive(source) = self {
-            return source.active.platform_capabilities();
+            let mut capabilities = source.active.platform_capabilities();
+            if let Some(blocker) = source.blocker() {
+                capabilities
+                    .values_mut()
+                    .for_each(|status| blocker.apply(status));
+            }
+            return capabilities;
         }
-        let mut capabilities = clipboard_capabilities(
+        clipboard_capabilities(
             self.is_available(),
             self.backend_name(),
             matches!(self, Self::Wayland(_)),
-        );
-        if matches!(self, Self::Wayland(source) if source.protocol_unsupported()) {
-            for status in capabilities.values_mut() {
-                status.state = CapabilityState::Unsupported;
-                status.guarantee = CapabilityGuarantee::None;
-                status.reason = Some(
-                    "The compositor exposes neither ext-data-control-v1 nor wlr-data-control with a seat."
-                        .into(),
-                );
-            }
-        }
-        capabilities
+        )
     }
 
     fn poll(&mut self) -> Option<Capture> {
@@ -741,6 +834,21 @@ impl ClipboardSource for LinuxClipboard {
             }
         }
     }
+    fn set_representations(
+        &mut self,
+        item_id: &str,
+        forms: &[(&str, &[u8])],
+        options: WriteOptions,
+    ) -> Result<(), copypaste_core::ClipboardWriteError> {
+        match self {
+            Self::X11(source) => source.set_representations(item_id, forms, options),
+            Self::Gnome(source) | Self::Kwin(source) => {
+                source.set_representations(item_id, forms, options)
+            }
+            Self::Wayland(source) => source.set_representations(item_id, forms, options),
+            Self::Adaptive(source) => source.active.set_representations(item_id, forms, options),
+        }
+    }
     fn backend_name(&self) -> &'static str {
         match self {
             Self::X11(source) => source.backend_name(),
@@ -748,6 +856,16 @@ impl ClipboardSource for LinuxClipboard {
             Self::Kwin(source) => source.backend_name(),
             Self::Wayland(source) => source.backend_name(),
             Self::Adaptive(source) => source.active.backend_name(),
+        }
+    }
+    fn rejected_too_large_count(&self) -> u64 {
+        match self {
+            Self::X11(source) => source.rejected_too_large_count(),
+            Self::Gnome(source) | Self::Kwin(source) => source.rejected_too_large_count(),
+            Self::Wayland(source) => source.rejected_too_large_count(),
+            Self::Adaptive(source) => {
+                source.retired_rejections + source.active.rejected_too_large_count()
+            }
         }
     }
 }
@@ -850,8 +968,9 @@ fn worker(
     mut wake: UnixStream,
     changed: Arc<ChangeFlag>,
     available: Arc<AtomicBool>,
+    failure: Arc<AtomicU8>,
 ) {
-    let availability = WorkerAvailability::new(available, Arc::clone(&changed.signal));
+    let availability = WorkerAvailability::new(available, failure, Arc::clone(&changed.signal));
     let Ok((connection, screen)) = x11rb::connect(None) else {
         return;
     };
@@ -880,6 +999,7 @@ fn worker(
     let Ok(atoms) = Atoms::intern(&connection) else {
         return;
     };
+    availability.fail(X11_XFIXES_MISSING);
     let Ok(version) =
         connection.xfixes_query_version(XFIXES_SELECTION_VERSION.0, XFIXES_SELECTION_VERSION.1)
     else {
@@ -973,8 +1093,8 @@ fn command(
 ) -> bool {
     match command {
         Command::Stop => false,
-        Command::Set { mut payload, reply } => {
-            let ok = set_selection(c, window, a, owned, &mut payload, changed);
+        Command::Set { payload, reply } => {
+            let ok = set_selection(c, window, a, owned, payload, changed);
             let _ = reply.send(ok);
             true
         }
@@ -1003,39 +1123,44 @@ fn set_selection(
     window: u32,
     a: &Atoms,
     owned: &mut Option<OwnedSelection>,
-    payload: &mut OwnedSelection,
+    payload: Selection,
     changed: &ChangeFlag,
 ) -> bool {
-    payload.target = match payload.target {
-        0 => a.utf8,
-        1 => a.html,
-        2 => a.rtf,
-        3 => a.png,
-        4 => a.tiff,
-        5 => a.uri_list,
-        target => {
-            let Some(mime) = formats::write_mime(target) else {
-                return false;
-            };
-            let Ok(cookie) = c.intern_atom(false, mime.as_bytes()) else {
-                return false;
-            };
-            let Ok(reply) = cookie.reply() else {
-                return false;
-            };
-            reply.atom
-        }
-    };
     let ok = c
         .set_selection_owner(window, a.clipboard, x11rb::CURRENT_TIME)
         .and_then(|_| c.flush())
         .is_ok();
     if ok {
-        *owned = Some(payload.clone());
+        let forms: Vec<(Vec<Atom>, Vec<u8>)> = payload
+            .forms
+            .into_iter()
+            .map(|(names, bytes)| {
+                let targets = names.into_iter().filter_map(|name| a.native(name));
+                (targets.collect(), bytes)
+            })
+            .collect();
+        *owned = Some(OwnedSelection {
+            forms,
+            concealed: payload.concealed,
+        });
         changed.store(false);
     }
     ok
 }
+
+/// Drop the served forms once another client owns the clipboard. A clear can
+/// arrive after a newer write of ours, so the server's owner decides.
+fn release_lost(c: &RustConnection, window: u32, a: &Atoms, owned: &mut Option<OwnedSelection>) {
+    let current = c
+        .get_selection_owner(a.clipboard)
+        .ok()
+        .and_then(|cookie| cookie.reply().ok())
+        .map(|reply| reply.owner);
+    if current != Some(window) {
+        *owned = None;
+    }
+}
+
 fn event(
     c: &RustConnection,
     window: u32,
@@ -1050,6 +1175,7 @@ fn event(
             note_selection(c, window, a, privacy, e, changed);
         }
         Event::SelectionRequest(e) if e.selection == a.clipboard => serve(c, a, owned.as_ref(), e),
+        Event::SelectionClear(e) if e.selection == a.clipboard => release_lost(c, window, a, owned),
         _ => {}
     }
 }
@@ -1130,9 +1256,9 @@ fn serve(
     };
     let mut delivered = 0;
     if request.target == a.targets {
-        let mut targets = vec![a.targets, a.utf8, a.text, a.string, a.plain_utf8];
+        let mut targets = vec![a.targets];
         if let Some(value) = owned {
-            targets.push(value.target);
+            targets.extend(value.forms.iter().flat_map(|(atoms, _)| atoms));
             if value.concealed {
                 targets.push(a.kde_hint);
             }
@@ -1160,17 +1286,18 @@ fn serve(
         {
             delivered = property;
         }
-    } else if let Some(value) = owned.filter(|value| {
-        request.target == value.target
-            || (value.target == a.utf8
-                && [a.text, a.string, a.plain_utf8].contains(&request.target))
+    } else if let Some((_, bytes)) = owned.and_then(|value| {
+        value
+            .forms
+            .iter()
+            .find(|(atoms, _)| atoms.contains(&request.target))
     }) {
         if c.change_property8(
             PropMode::REPLACE,
             request.requestor,
             property,
             request.target,
-            &value.bytes,
+            bytes,
         )
         .is_ok()
         {
@@ -1202,7 +1329,7 @@ struct Transfer<'a> {
 }
 
 impl Transfer<'_> {
-    fn read_clipboard(&mut self, settings: &copypaste_ipc::ConfigData) -> Option<Capture> {
+    fn read_clipboard(&mut self, settings: &copypaste_ipc::ConfigData) -> Option<Copied> {
         let deadline = Instant::now() + TRANSFER_TIMEOUT;
         // Unknown X11 source identity cannot satisfy an explicit exclusion. This is
         // before TARGETS or any representation request, and private mode likewise
@@ -1259,45 +1386,32 @@ impl Transfer<'_> {
             self.privacy.suppress_snapshot(revision);
             return None;
         }
-        let native = [
-            ("text/uri-list", self.atoms.uri_list),
-            ("text/plain;charset=utf-8", self.atoms.plain_utf8),
-            ("UTF8_STRING", self.atoms.utf8),
-            ("text/plain", self.atoms.plain),
-            ("TEXT", self.atoms.text),
-            ("STRING", self.atoms.string),
-            ("text/rtf", self.atoms.rtf),
-            ("text/html", self.atoms.html),
-            ("image/png", self.atoms.png),
-            ("image/tiff", self.atoms.tiff),
-        ];
-        let (mime, type_, binary) = formats::representation(|mime| {
-            native
-                .iter()
-                .any(|(name, atom)| *name == mime && targets.contains(atom))
-        })?;
-        let target = native.iter().find(|(name, _)| *name == mime)?.1;
-        let bytes = self.read_target(target, formats::capture_limit(settings, type_), deadline)?;
+        let offered: Vec<&'static str> = self
+            .atoms
+            .native
+            .iter()
+            .filter(|(_, atom)| targets.contains(atom))
+            .map(|&(name, _)| name)
+            .collect();
+        let spill_cap = usize::try_from(super::spill::Spill::limit(settings)).unwrap_or(usize::MAX);
+        let forms = formats::read_forms(
+            |name| offered.contains(&name),
+            settings,
+            spill_cap,
+            |name, cap| {
+                let target = self.atoms.native(name)?;
+                let fetched = self.fetch(target, cap, deadline);
+                // A stopped worker or a spent deadline fails every later form.
+                let missing = matches!(fetched, formats::Fetched::Missing);
+                let abandoned = self.stopped || (missing && Instant::now() >= deadline);
+                (!abandoned).then_some(fetched)
+            },
+        )?;
         self.owner_is_current(owner)?;
-        if type_ == copypaste_ipc::content_type::FILE {
-            return file_capture(bytes, privacy, source);
-        }
-        let (content, binary_content) = if binary {
-            (String::new(), Some(bytes))
-        } else {
-            (crate::clipboard::format::text_from_utf8(bytes), None)
-        };
-        Some(Capture {
+        Some(Copied {
+            forms,
             privacy,
-            content,
-            binary_content,
-            file_path: None,
-            file_metadata: None,
-            more_files: Vec::new(),
-            content_type: type_.to_owned(),
-            app_bundle_id: source.as_ref().map(|source| source.id.clone()),
-            app_name: source.as_ref().map(|source| source.name.clone()),
-            source_policy: SourcePolicyEvidence::Legacy,
+            source,
         })
     }
 
@@ -1326,6 +1440,16 @@ impl Transfer<'_> {
             .then_some(())
     }
     fn read_target(&mut self, target: Atom, cap: usize, deadline: Instant) -> Option<Vec<u8>> {
+        match self.fetch(target, cap, deadline) {
+            formats::Fetched::Bytes(bytes) => Some(bytes),
+            formats::Fetched::TooLarge | formats::Fetched::Missing => None,
+        }
+    }
+    fn fetch(&mut self, target: Atom, cap: usize, deadline: Instant) -> formats::Fetched {
+        self.convert(target, cap, deadline)
+            .unwrap_or(formats::Fetched::Missing)
+    }
+    fn convert(&mut self, target: Atom, cap: usize, deadline: Instant) -> Option<formats::Fetched> {
         self.c
             .delete_property(self.window, self.atoms.property)
             .ok()?;
@@ -1345,27 +1469,49 @@ impl Transfer<'_> {
                     if e.selection == self.atoms.clipboard && e.target == target =>
                 {
                     if e.property == 0 {
-                        return None;
+                        return Some(formats::Fetched::Missing);
                     }
-                    let preflight = self.property_size(false)?;
-                    return if preflight.0 == self.atoms.incr {
-                        (preflight.1 <= 4)
-                            .then(|| self.read_incr(cap, deadline))
-                            .flatten()
-                    } else {
-                        self.read_property(false, cap, preflight.1)
-                    };
+                    let (type_, size) = self.property_size(false)?;
+                    if type_ == self.atoms.incr {
+                        return if size <= 4 {
+                            self.read_incr(cap, deadline)
+                        } else {
+                            None
+                        };
+                    }
+                    if size > cap {
+                        // The size alone settles it: the value stays unread.
+                        self.c
+                            .delete_property(self.window, self.atoms.property)
+                            .ok()?;
+                        return Some(formats::Fetched::TooLarge);
+                    }
+                    return self
+                        .read_property(false, cap, size)
+                        .map(formats::Fetched::Bytes);
                 }
                 _ => {}
             }
         }
     }
-    fn read_incr(&mut self, cap: usize, deadline: Instant) -> Option<Vec<u8>> {
+    /// An INCR transfer. Its value is a lower bound of the size; past the
+    /// cap the chunks are acknowledged unread, so the owner finishes and no
+    /// stale chunk lands in a later read of the same property.
+    fn read_incr(&mut self, cap: usize, deadline: Instant) -> Option<formats::Fetched> {
+        let announced = self
+            .c
+            .get_property(false, self.window, self.atoms.property, AtomEnum::ANY, 0, 1)
+            .ok()?
+            .reply()
+            .ok()?
+            .value32()
+            .and_then(|mut values| values.next())
+            .unwrap_or(0);
+        let mut output = (usize::try_from(announced).unwrap_or(usize::MAX) <= cap).then(Vec::new);
         self.c
             .delete_property(self.window, self.atoms.property)
             .ok()?;
         self.c.flush().ok()?;
-        let mut output = Vec::new();
         loop {
             match self.next_event(deadline)? {
                 Event::PropertyNotify(e)
@@ -1378,11 +1524,23 @@ impl Transfer<'_> {
                         self.c
                             .delete_property(self.window, self.atoms.property)
                             .ok()?;
-                        return Some(output);
+                        return Some(
+                            output.map_or(formats::Fetched::TooLarge, formats::Fetched::Bytes),
+                        );
                     }
-                    let remaining = cap.checked_sub(output.len())?;
-                    let chunk = self.read_property(true, remaining, bytes)?;
-                    output.extend_from_slice(&chunk);
+                    let room = output.as_ref().map_or(0, |buffer| cap - buffer.len());
+                    if output.is_some() && bytes <= room {
+                        let chunk = self.read_property(true, bytes, bytes)?;
+                        if let Some(buffer) = output.as_mut() {
+                            buffer.extend_from_slice(&chunk);
+                        }
+                    } else {
+                        output = None;
+                        self.c
+                            .delete_property(self.window, self.atoms.property)
+                            .ok()?;
+                        self.c.flush().ok()?;
+                    }
                 }
                 _ => {}
             }
@@ -1446,6 +1604,9 @@ impl Transfer<'_> {
                                 self.changed,
                             );
                         }
+                        Event::SelectionClear(event) if event.selection == self.atoms.clipboard => {
+                            release_lost(self.c, self.window, self.atoms, self.owned);
+                        }
                         event => return Some(event),
                     },
                     Ok(None) => break,
@@ -1461,13 +1622,13 @@ impl Transfer<'_> {
                         self.stopped = true;
                         return None;
                     }
-                    Command::Set { mut payload, reply } => {
+                    Command::Set { payload, reply } => {
                         let ok = set_selection(
                             self.c,
                             self.window,
                             self.atoms,
                             self.owned,
-                            &mut payload,
+                            payload,
                             self.changed,
                         );
                         let _ = reply.send(ok);
@@ -1524,10 +1685,78 @@ pub(super) fn can_read_unknown_source(settings: &copypaste_ipc::ConfigData) -> b
     !settings.private_mode && settings.excluded_app_bundle_ids.is_empty()
 }
 
+/// One copy as a transport read it. Keeping an oversized value as a file is
+/// left to the polling thread, off the transport worker.
+struct Copied {
+    forms: formats::Forms,
+    privacy: copypaste_ipc::ClipboardPrivacy,
+    source: Option<super::linux_attribution::SourceApp>,
+}
+
+impl Copied {
+    /// The capture of this copy. A copy dropped for its size is counted in
+    /// `rejected`; an oversized extra beside a kept primary is not.
+    fn settle(
+        self,
+        settings: &copypaste_ipc::ConfigData,
+        spill: &super::spill::Spill,
+        rejected: &mut u64,
+    ) -> Option<Capture> {
+        let mut capture = match self.forms {
+            formats::Forms::Files(bytes) => file_capture(bytes, self.privacy)?,
+            formats::Forms::Assembled(assembled) => {
+                Capture::from_assembled(assembled, self.privacy)
+            }
+            formats::Forms::Oversized(form) => {
+                match spill.store(&form.content_type, &form.bytes, settings) {
+                    Some(capture) => capture.with_privacy(self.privacy),
+                    None => {
+                        *rejected += 1;
+                        return None;
+                    }
+                }
+            }
+            formats::Forms::TooLarge => {
+                *rejected += 1;
+                return None;
+            }
+        };
+        if let Some(source) = self.source {
+            capture.app_bundle_id = Some(source.id);
+            capture.app_name = Some(source.name);
+        }
+        Some(capture)
+    }
+}
+
+/// The one form a single-form write offers. A file is copied out of the
+/// store and offered as the URI list of its copies.
+pub(super) fn single_form(
+    staging: &super::file_materialize::StagingArea,
+    content_type: &str,
+    bytes: &[u8],
+    metadata: Option<&copypaste_core::FileMetadata>,
+) -> Result<formats::Form, copypaste_core::ClipboardWriteError> {
+    use copypaste_core::ClipboardWriteError;
+    let names: Vec<&'static str> = formats::native_names(content_type).collect();
+    if names.is_empty() {
+        return Err(ClipboardWriteError::UnsupportedContent);
+    }
+    if content_type != copypaste_ipc::content_type::FILE {
+        return Ok((names, bytes.to_vec()));
+    }
+    let paths = staging
+        .materialize_all(bytes, metadata.ok_or(ClipboardWriteError::Failed)?)
+        .map_err(|_| ClipboardWriteError::Failed)?;
+    Ok((
+        names,
+        formats::uri_list(&paths).ok_or(ClipboardWriteError::Failed)?,
+    ))
+}
+
 pub(super) fn file_capture(
     bytes: Vec<u8>,
     privacy: copypaste_ipc::ClipboardPrivacy,
-    source: Option<super::linux_attribution::SourceApp>,
 ) -> Option<Capture> {
     let mut files = formats::local_file_urls(&bytes)?
         .into_iter()
@@ -1544,6 +1773,7 @@ pub(super) fn file_capture(
         .collect::<Option<Vec<_>>>()?;
     let (path, metadata) = files.remove(0);
     Some(Capture {
+        extras: Vec::new(),
         privacy,
         content: String::new(),
         binary_content: None,
@@ -1551,8 +1781,8 @@ pub(super) fn file_capture(
         file_metadata: Some(metadata),
         more_files: files.into_iter().map(|(_, metadata)| metadata).collect(),
         content_type: copypaste_ipc::content_type::FILE.to_owned(),
-        app_bundle_id: source.as_ref().map(|source| source.id.clone()),
-        app_name: source.as_ref().map(|source| source.name.clone()),
+        app_bundle_id: None,
+        app_name: None,
         source_policy: SourcePolicyEvidence::Legacy,
     })
 }
@@ -1685,21 +1915,30 @@ mod tests {
     #[test]
     fn x11_worker_availability_tracks_setup_and_unwind() {
         let available = Arc::new(AtomicBool::new(false));
+        let failure = Arc::new(AtomicU8::new(0));
         let failed_setup = Arc::clone(&available);
+        let setup_failure = Arc::clone(&failure);
         let failed_worker = thread::spawn(move || {
-            let _availability = WorkerAvailability::new(failed_setup, Default::default());
+            let _availability =
+                WorkerAvailability::new(failed_setup, setup_failure, Default::default());
         });
         failed_worker.join().expect("setup worker exits normally");
         assert!(
             !available.load(Ordering::Acquire),
             "a worker that returns before setup must remain unavailable"
         );
+        assert_eq!(
+            x11_failure(failure.load(Ordering::Acquire)),
+            Some(X11Failure::Unreachable)
+        );
 
         let worker_available = Arc::clone(&available);
+        let worker_failure = Arc::clone(&failure);
         let (ready, started) = mpsc::sync_channel(1);
         let (release, continue_worker) = mpsc::sync_channel(1);
         let worker = thread::spawn(move || {
-            let availability = WorkerAvailability::new(worker_available, Default::default());
+            let availability =
+                WorkerAvailability::new(worker_available, worker_failure, Default::default());
             assert!(!availability.available.load(Ordering::Acquire));
             availability.mark_ready();
             ready.send(()).expect("report worker readiness");
@@ -1712,6 +1951,10 @@ mod tests {
         release.send(()).expect("release worker");
         assert!(worker.join().is_err());
         assert!(!available.load(Ordering::Acquire));
+        assert_eq!(
+            x11_failure(failure.load(Ordering::Acquire)),
+            Some(X11Failure::Lost)
+        );
     }
 
     #[derive(Clone)]
@@ -1894,17 +2137,23 @@ mod tests {
         } else {
             request.property
         };
+        let native = |name| atoms.native(name).expect("fixture native atom");
+        let (utf8, tiff, uri_list) = (
+            native("UTF8_STRING"),
+            native("image/tiff"),
+            native("text/uri-list"),
+        );
         let (type_, value) = match request.target {
             target if target == atoms.targets => {
                 let mut targets = vec![atoms.targets];
                 match payload {
-                    FixturePayload::Tiff(_) => targets.push(atoms.tiff),
-                    FixturePayload::File(_) => targets.push(atoms.uri_list),
-                    FixturePayload::Secret => targets.extend([atoms.utf8, atoms.kde_hint]),
+                    FixturePayload::Tiff(_) => targets.push(tiff),
+                    FixturePayload::File(_) => targets.push(uri_list),
+                    FixturePayload::Secret => targets.extend([utf8, atoms.kde_hint]),
                     FixturePayload::Text(_)
                     | FixturePayload::IncompleteIncr
                     | FixturePayload::Oversized
-                    | FixturePayload::Stalled => targets.push(atoms.utf8),
+                    | FixturePayload::Stalled => targets.push(utf8),
                 }
                 let delivered = connection.change_property32(
                     PropMode::REPLACE,
@@ -1920,7 +2169,7 @@ mod tests {
             target if target == atoms.kde_hint && matches!(payload, FixturePayload::Secret) => {
                 (target, b"secret".as_slice())
             }
-            target if target == atoms.utf8 => match payload {
+            target if target == utf8 => match payload {
                 FixturePayload::Text(value) => (target, value.as_slice()),
                 FixturePayload::Secret => (target, b"ignored".as_slice()),
                 FixturePayload::IncompleteIncr => {
@@ -1948,11 +2197,11 @@ mod tests {
                 }
                 _ => return notify_fixture(connection, request, None),
             },
-            target if target == atoms.tiff => match payload {
+            target if target == tiff => match payload {
                 FixturePayload::Tiff(value) => (target, value.as_slice()),
                 _ => return notify_fixture(connection, request, None),
             },
-            target if target == atoms.uri_list => match payload {
+            target if target == uri_list => match payload {
                 FixturePayload::File(value) => (target, value.as_slice()),
                 _ => return notify_fixture(connection, request, None),
             },
@@ -2442,7 +2691,10 @@ mod tests {
             .expect("write TIFF to X11");
         let (connection, _) = x11rb::connect(None).expect("fixture verification X server");
         let atoms = Atoms::intern(&connection).expect("fixture verification atoms");
-        assert_eq!(read_owned_target(atoms.tiff), b"written tiff");
+        assert_eq!(
+            read_owned_target(atoms.native("image/tiff").expect("TIFF atom")),
+            b"written tiff"
+        );
         drop(clipboard);
         drop(excluded);
     }
@@ -2454,18 +2706,29 @@ mod tests {
         }
         let directory = tempfile::tempdir().expect("fixture data dir");
         let settings = copypaste_ipc::ConfigData::default();
-        for payload in [
-            FixturePayload::Stalled,
-            FixturePayload::IncompleteIncr,
-            FixturePayload::Oversized,
+        // An oversized copy is kept as a file within the file limit, and
+        // counted as refused below it.
+        let small_files = copypaste_ipc::ConfigData {
+            max_file_size_bytes: copypaste_ipc::MIN_FILE_SIZE_BYTES,
+            ..Default::default()
+        };
+        for (payload, settings, kept) in [
+            (FixturePayload::Stalled, &settings, false),
+            (FixturePayload::IncompleteIncr, &settings, false),
+            (FixturePayload::Oversized, &settings, true),
+            (FixturePayload::Oversized, &small_files, false),
         ] {
+            let refused = matches!(payload, FixturePayload::Oversized) && !kept;
             let owner = FixtureOwner::start(payload);
             let mut clipboard =
                 X11Clipboard::new(directory.path(), Default::default()).expect("X11 clipboard");
             let start = Instant::now();
-            assert!(clipboard
-                .poll_with_policy(CapturePolicy::new(&settings))
-                .is_none());
+            let capture = clipboard.poll_with_policy(CapturePolicy::new(settings));
+            assert_eq!(
+                capture.map(|capture| capture.content_type),
+                kept.then(|| copypaste_ipc::content_type::FILE.to_owned())
+            );
+            assert_eq!(clipboard.rejected_too_large_count(), u64::from(refused));
             assert!(
                 start.elapsed() < Duration::from_secs(3),
                 "bounded X11 transfer exceeded its absolute deadline"
@@ -2668,10 +2931,14 @@ mod tests {
             let intermediate =
                 FixtureOwner::start(FixturePayload::Text(b"intermediate public copy".to_vec()));
             wait_for_owner(intermediate.owner());
-            assert_eq!(
-                read_worker(Default::default()).unwrap().content,
-                "intermediate public copy"
-            );
+            let Some(Copied {
+                forms: formats::Forms::Assembled(copied),
+                ..
+            }) = read_worker(Default::default())
+            else {
+                panic!("the intermediate public copy was not read");
+            };
+            assert_eq!(copied.primary.text(), Some("intermediate public copy"));
             drop(intermediate);
             wait_for_owner(0);
             let manager =
@@ -2738,16 +3005,10 @@ mod tests {
     }
     #[test]
     fn local_file_uri_becomes_deferred_file_capture() {
-        let capture = file_capture(
-            b"file:///tmp/report.pdf\n".to_vec(),
-            Default::default(),
-            None,
-        )
-        .unwrap();
+        let capture =
+            file_capture(b"file:///tmp/report.pdf\n".to_vec(), Default::default()).unwrap();
         assert_eq!(capture.file_metadata.unwrap().filename, "report.pdf");
-        assert!(
-            file_capture(b"https://example.test/a".to_vec(), Default::default(), None).is_none()
-        );
+        assert!(file_capture(b"https://example.test/a".to_vec(), Default::default()).is_none());
     }
     #[test]
     fn confidential_kde_target_is_not_payload_type() {

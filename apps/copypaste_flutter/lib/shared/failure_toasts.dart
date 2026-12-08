@@ -20,11 +20,16 @@ class FailureToasts extends StatefulWidget {
     this.showInitial = false,
     this.actionLabel,
     this.onAction,
+    this.revision,
     required this.child,
   }) : assert((actionLabel == null) == (onAction == null));
 
   final Listenable listenable;
   final String? Function() failure;
+
+  /// A new value shows the failure again even when its text is unchanged,
+  /// for an event that recurs with the same message.
+  final int Function()? revision;
 
   /// What failed; defaults to the generic "Action failed". A failure whose
   /// text is this title shows as the title alone.
@@ -44,11 +49,13 @@ class FailureToasts extends StatefulWidget {
 
 class _FailureToastsState extends State<FailureToasts> {
   String? _shown;
+  int? _shownRevision;
 
   @override
   void initState() {
     super.initState();
     _shown = widget.failure();
+    _shownRevision = widget.revision?.call();
     widget.listenable.addListener(_changed);
     final initial = _shown;
     if (widget.showInitial && initial != null) {
@@ -63,6 +70,7 @@ class _FailureToastsState extends State<FailureToasts> {
     oldWidget.listenable.removeListener(_changed);
     widget.listenable.addListener(_changed);
     _shown = widget.failure();
+    _shownRevision = widget.revision?.call();
   }
 
   @override
@@ -73,8 +81,10 @@ class _FailureToastsState extends State<FailureToasts> {
 
   void _changed() {
     final failure = widget.failure();
-    if (failure == _shown) return;
+    final revision = widget.revision?.call();
+    if (failure == _shown && revision == _shownRevision) return;
     _shown = failure;
+    _shownRevision = revision;
     if (failure == null || !mounted) return;
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {

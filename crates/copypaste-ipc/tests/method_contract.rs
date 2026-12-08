@@ -38,6 +38,7 @@ fn wire_name(method: &Method) -> &'static str {
         Method::SetSpoilerRevealed { .. } => "set_spoiler_revealed",
         Method::UnlockSecrets => "unlock_secrets",
         Method::LockSecrets => "lock_secrets",
+        Method::AppLock { .. } => "app_lock",
         Method::ReorderPinned { .. } => "reorder_pinned",
         Method::PairCreateInvite => "pair_create_invite",
         Method::PairJoin { .. } => "pair_join",
@@ -60,9 +61,11 @@ fn wire_name(method: &Method) -> &'static str {
         Method::Backup { .. } => "backup",
         Method::BackupStream { .. } => "backup_stream",
         Method::Restore { .. } => "restore",
+        Method::PortableBackupStream { .. } => "portable_backup_stream",
+        Method::PortableRestoreStream { .. } => "portable_restore_stream",
+        Method::BackupSchedule { .. } => "backup_schedule",
         Method::CloudSignIn { .. } => "cloud_sign_in",
         Method::CloudSignUp { .. } => "cloud_sign_up",
-        Method::CloudSetEndpoint { .. } => "cloud_set_endpoint",
         Method::CloudSignOut => "cloud_sign_out",
         Method::CloudChangePassphrase { .. } => "cloud_change_passphrase",
         Method::CloudSignOutOthers => "cloud_sign_out_others",
@@ -80,6 +83,7 @@ fn wire_name(method: &Method) -> &'static str {
         Method::Transforms { .. } => "transforms",
         Method::Rules { .. } => "rules",
         Method::Storage { .. } => "storage",
+        Method::ImportSources { .. } => "import_sources",
         Method::Shutdown => "shutdown",
     }
 }
@@ -135,6 +139,7 @@ fn catalog() -> Vec<Value> {
         json!({"method":"set_spoiler_revealed","params":{"id":"item","revealed":true}}),
         json!({"method":"unlock_secrets"}),
         json!({"method":"lock_secrets"}),
+        json!({"method":"app_lock","params":{"action":"activity"}}),
         json!({"method":"reorder_pinned","params":{"ids":["item"]}}),
         json!({"method":"pair_create_invite"}),
         json!({"method":"pair_nearby","params":{"addr":"127.0.0.1:1"}}),
@@ -157,9 +162,11 @@ fn catalog() -> Vec<Value> {
         json!({"method":"backup","params":{"dest_path":"backup.db"}}),
         json!({"method":"backup_stream","params":{"dest_path":"backup.db"}}),
         json!({"method":"restore","params":{"src_path":"backup.db","confirm":true}}),
+        json!({"method":"portable_backup_stream","params":{"dest_path":"history.copypaste-history","passphrase":"phrase"}}),
+        json!({"method":"portable_restore_stream","params":{"src_path":"history.copypaste-history","passphrase":"phrase"}}),
+        json!({"method":"backup_schedule","params":{}}),
         json!({"method":"cloud_sign_in","params":{"email":"a@example.com","password":"secret","passphrase":"phrase"}}),
         json!({"method":"cloud_sign_up","params":{"email":"a@example.com","password":"secret","passphrase":"phrase"}}),
-        json!({"method":"cloud_set_endpoint","params":{"url":"https://example.supabase.co","anon_key":"anon"}}),
         json!({"method":"cloud_sign_out"}),
         json!({"method":"cloud_change_passphrase","params":{"passphrase":"phrase"}}),
         json!({"method":"cloud_sign_out_others"}),
@@ -177,6 +184,7 @@ fn catalog() -> Vec<Value> {
         json!({"method":"transforms","params":{"op":{"op":"run","source":{"kind":"clip","id":"item"},"steps_or_pipeline":{"kind":"pipeline","id":"p"},"action":"copy","bypass_default":false}}}),
         json!({"method":"rules","params":{"op":{"op":"apply","preview_token":"t","request_id":"r"}}}),
         json!({"method":"storage","params":{"op":{"op":"footprint"}}}),
+        json!({"method":"import_sources","params":{"op":{"op":"run","source":"maccy","path":null}}}),
         json!({"method":"shutdown"}),
     ]
 }
@@ -195,7 +203,7 @@ fn every_ipc_method_has_one_executable_wire_contract() {
     }
     assert_eq!(
         names.len(),
-        76,
+        80,
         "a Method has no wire fixture, or this count was not bumped with it"
     );
 }
@@ -220,9 +228,10 @@ fn caller(method: &Method) -> Caller {
         Method::Modules { .. } => PerOperation,
         Method::Status => Anyone,
         Method::FileOperations { .. } => Anyone,
-        Method::ImportFileReference { .. } => Anyone,
+        // These use this app's file access on a path the caller names.
+        Method::ImportFileReference { .. } => App,
         Method::DownloadedFile { .. } => Anyone,
-        Method::StartFileDownload { .. } => Anyone,
+        Method::StartFileDownload { .. } => App,
         Method::SetDeviceName { .. } => Anyone,
         Method::List { .. } => Anyone,
         Method::Search { .. } => Anyone,
@@ -237,7 +246,7 @@ fn caller(method: &Method) -> Caller {
         Method::Get { .. } => Anyone,
         Method::ImagePreview { .. } => Anyone,
         Method::SourceAppIcon { .. } => Anyone,
-        Method::SaveFile { .. } => Anyone,
+        Method::SaveFile { .. } => App,
         Method::CancelFileDownload { .. } => Anyone,
         Method::Add { .. } => Anyone,
         Method::ImportFile { .. } => Anyone,
@@ -250,12 +259,15 @@ fn caller(method: &Method) -> Caller {
         Method::SetSpoilerRevealed { .. } => Anyone,
         Method::UnlockSecrets => App,
         Method::LockSecrets => Anyone,
+        // Only the app verifies the device owner, so only it may say so.
+        Method::AppLock { .. } => App,
         Method::ReorderPinned { .. } => Anyone,
-        Method::PairCreateInvite => Anyone,
-        Method::PairJoin { .. } => Anyone,
-        Method::PairNearby { .. } => Anyone,
+        // Pairing decides which devices receive this device's history.
+        Method::PairCreateInvite => App,
+        Method::PairJoin { .. } => App,
+        Method::PairNearby { .. } => App,
         Method::PairProgress => Anyone,
-        Method::PairConfirm { .. } => Anyone,
+        Method::PairConfirm { .. } => App,
         Method::PairCancel => Anyone,
         Method::Unpair { .. } => Anyone,
         Method::Revoke { .. } => Anyone,
@@ -270,13 +282,15 @@ fn caller(method: &Method) -> Caller {
         Method::ExportStream => Anyone,
         Method::Import { .. } => Anyone,
         Method::Backup { .. } => Anyone,
-        Method::BackupStream { .. } => Anyone,
+        Method::BackupStream { .. } => App,
         Method::Restore { .. } => Anyone,
+        Method::PortableBackupStream { .. } => Anyone,
+        Method::PortableRestoreStream { .. } => Anyone,
+        Method::BackupSchedule { .. } => App,
         // These choose the backend, account or key that receives this
         // device's history.
         Method::CloudSignIn { .. } => App,
         Method::CloudSignUp { .. } => App,
-        Method::CloudSetEndpoint { .. } => App,
         Method::CloudChangePassphrase { .. } => App,
         Method::CloudSignOut => Anyone,
         Method::CloudSignOutOthers => Anyone,
@@ -294,6 +308,7 @@ fn caller(method: &Method) -> Caller {
         Method::Transforms { .. } => Anyone,
         Method::Rules { .. } => Anyone,
         Method::Storage { .. } => PerOperation,
+        Method::ImportSources { .. } => PerOperation,
         Method::Shutdown => Anyone,
     }
 }
@@ -316,7 +331,7 @@ fn every_method_has_its_reviewed_privilege() {
             "{method:?}"
         );
     }
-    assert_eq!(names.len(), 76, "every Method has a sample above");
+    assert_eq!(names.len(), 80, "every Method has a sample above");
 }
 
 #[test]
@@ -405,13 +420,40 @@ fn per_operation_privilege_is_reviewed() {
     ] {
         assert_eq!(Method::Storage { op }.privileged(), app_only);
     }
+    // Reading another app's store uses this app's file access: a client may
+    // list the stores found, and runs an import only after the user approves.
+    use copypaste_ipc::import_sources::{ImportSource, ImportSourceOp};
+    let path = || Some("/elsewhere/history.db".to_string());
+    for (op, app_only, approved) in [
+        (ImportSourceOp::Detect, false, false),
+        (
+            ImportSourceOp::Preview {
+                source: None,
+                path: path(),
+            },
+            true,
+            false,
+        ),
+        (
+            ImportSourceOp::Run {
+                source: ImportSource::Maccy,
+                path: path(),
+            },
+            false,
+            true,
+        ),
+    ] {
+        let method = Method::ImportSources { op };
+        assert_eq!(method.privileged(), app_only, "{method:?}");
+        assert_eq!(method.policy().app_confirms, approved, "{method:?}");
+    }
 }
 
 /// One representative of every operation in each feature group survives a
 /// serde round trip, and the gates the daemon delegates to answer per op.
 #[test]
 fn every_feature_operation_round_trips_and_answers_its_gates() {
-    use copypaste_ipc::{clips, paste_queue, rules, storage, transforms};
+    use copypaste_ipc::{clips, import_sources, paste_queue, rules, storage, transforms};
     let text = || "text".to_string();
     let id = || "id".to_string();
     let clip_ops = vec![
@@ -501,6 +543,20 @@ fn every_feature_operation_round_trips_and_answers_its_gates() {
                 storage::StorageOp::UpgradeBackups,
             ]
             .map(|op| Method::Storage { op }),
+        )
+        .chain(
+            [
+                import_sources::ImportSourceOp::Detect,
+                import_sources::ImportSourceOp::Preview {
+                    source: None,
+                    path: Some("store".into()),
+                },
+                import_sources::ImportSourceOp::Run {
+                    source: import_sources::ImportSource::Copyq,
+                    path: None,
+                },
+            ]
+            .map(|op| Method::ImportSources { op }),
         )
         .collect();
     assert_eq!(

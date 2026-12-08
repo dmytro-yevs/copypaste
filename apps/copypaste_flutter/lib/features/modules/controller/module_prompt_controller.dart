@@ -57,7 +57,11 @@ class ModulePromptController extends ChangeNotifier {
       _pending.where((prompt) => !_resolving.contains(prompt.id)).firstOrNull;
 
   /// The asking module's name, or null when it is no longer installed.
-  String? moduleTitle(ModulePrompt prompt) => _moduleTitle(prompt.moduleId);
+  /// CopyPaste asks a client approval itself.
+  String? moduleTitle(ModulePrompt prompt) =>
+      prompt.moduleId == clientApprovalSource
+      ? 'CopyPaste'
+      : _moduleTitle(prompt.moduleId);
 
   Future<void> _reload() async {
     final generation = ++_generation;

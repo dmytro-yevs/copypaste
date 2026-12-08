@@ -26,7 +26,10 @@ pub mod history_error;
 pub mod history_item;
 pub mod image_preview;
 pub mod ingest;
+pub mod portable_backup;
+pub mod representations;
 pub mod retention;
+pub mod rich_preview;
 mod rich_text;
 pub mod rules;
 pub mod semantic;
@@ -58,13 +61,15 @@ pub use ingest::{
     ingest_into_with_capture_source_metadata_with_current_retention,
     ingest_into_with_capture_source_with_current_retention, IngestError, Ingested,
 };
+pub use representations::Representation;
 pub use semantic::{classify_semantic, SemanticClassification};
 pub use storage::{
     compute_content_hash, origin_or, verify_integrity, verify_schema, DeviceIdentity, Footprint,
     HistoryCursor, HistoryDeviceFacet, HistoryFacets, HistoryPage, HistoryPreviewPage,
     HistoryPreviewRow, HistoryQuery, HistorySort, HistorySourceAppFacet, IncomingItem, Ingest,
     IntegrationKinds, IntegrationView, ItemCursor, NewItem, Page, PoolError, PreviewPage,
-    RestoreError, SemanticMatches, SemanticWork, Store, StoreError, StoredItem, Version,
+    RestoreError, SealedRepresentation, SemanticMatches, SemanticWork, Store, StoreError,
+    StoredItem, Version,
 };
 pub use sync::{local_winner_stamp, MergeError, OpenVersionError, RemoteVersion, StoreSource};
 pub use transfer::{export, import, ImportError, MAX_IMPORT_ITEMS};

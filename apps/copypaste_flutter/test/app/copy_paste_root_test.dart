@@ -468,6 +468,12 @@ class _AndroidSetupGateway implements AndroidCaptureSetupGateway {
   Future<AndroidCaptureSetupState> startCapture() async => stateValue;
 
   @override
+  Future<AndroidCaptureSetupState> retryLogAccess() async => stateValue;
+
+  @override
+  Future<bool> openAppInfo() async => true;
+
+  @override
   Future<AndroidCaptureSetupState> state() async => stateValue;
 
   @override

@@ -90,6 +90,20 @@ void main() {
     await _close(tester, controller);
   });
 
+  testWidgets('a clip with formatted forms says the result is plain text', (
+    tester,
+  ) async {
+    final controller = TransformController(
+      repository: FakeTransformRepository(),
+      source: const TransformSource.clip('formatted', formatted: true),
+    );
+    await _pump(tester, controller);
+
+    expect(find.byKey(const ValueKey('transform-plain-text-hint')), findsOne);
+    expect(find.text(strings.transformsPlainTextHint), findsOne);
+    await _close(tester, controller);
+  });
+
   testWidgets('the palette is operable from the keyboard', (tester) async {
     final repository = FakeTransformRepository();
     final controller = TransformController(

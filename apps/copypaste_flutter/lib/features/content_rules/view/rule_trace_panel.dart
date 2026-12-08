@@ -17,6 +17,7 @@ class RuleTracePanel extends StatelessWidget {
     this.options = const RuleOptions(),
     this.conditionLabel,
     this.transformedOutput,
+    this.sample,
   });
 
   final RuleTrace trace;
@@ -30,9 +31,15 @@ class RuleTracePanel extends StatelessWidget {
   /// The sample after the rules' transforms, when it can be shown.
   final String? transformedOutput;
 
+  /// The tested text; its parts that conditions matched are highlighted.
+  final String? sample;
+
   /// Where a rule's name starts, past its result icon; the lines nested
   /// under the rule start there too.
   static const _nestedInset = AppIconSize.sm + AppSpacing.sm;
+
+  /// Lines of the sample or the output shown before an ellipsis.
+  static const _textLines = 12;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +55,19 @@ class RuleTracePanel extends StatelessWidget {
             _step(context, step),
             const Gap(AppSpacing.sm),
           ],
+        if (sample case final text? when trace.matches.isNotEmpty) ...[
+          Text(l10n.rulesTraceMatches).small().medium(),
+          const Gap(AppSpacing.xs),
+          _textCard(
+            Text.rich(
+              TextSpan(children: _highlighted(context, text)),
+              key: const ValueKey('rule-trace-matches'),
+              maxLines: _textLines,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const Gap(AppSpacing.sm),
+        ],
         const Gap(AppSpacing.sm),
         Text(l10n.rulesTraceOutcomeTitle).small().medium(),
         const Gap(AppSpacing.xs),
@@ -55,6 +75,36 @@ class RuleTracePanel extends StatelessWidget {
       ],
     );
   }
+
+  /// [text] with the parts the trace matched highlighted.
+  List<TextSpan> _highlighted(BuildContext context, String text) {
+    final spans = <TextSpan>[];
+    var shown = 0;
+    for (final range in trace.matches) {
+      final start = range.start.clamp(shown, text.length);
+      final end = range.end.clamp(start, text.length);
+      if (start > shown) {
+        spans.add(TextSpan(text: text.substring(shown, start)));
+      }
+      if (end > start) {
+        spans.add(
+          TextSpan(
+            text: text.substring(start, end),
+            style: AppTheme.textHighlight(context),
+          ),
+        );
+      }
+      shown = end;
+    }
+    if (shown < text.length) spans.add(TextSpan(text: text.substring(shown)));
+    return spans;
+  }
+
+  Widget _textCard(Widget text) => Card(
+    theme: AppTheme.settingsGroupCardTheme,
+    padding: const EdgeInsets.all(AppSpacing.md),
+    child: text.small(),
+  );
 
   Widget _resultLine(
     BuildContext context,
@@ -135,7 +185,7 @@ class RuleTracePanel extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(start: _nestedInset),
               child: Text(
-                step.actions.map(l10n.rulesActionType).join(', '),
+                l10n.joinList(step.actions.map(l10n.rulesActionType)),
               ).xSmall().muted(),
             ),
           ],
@@ -175,6 +225,11 @@ class RuleTracePanel extends StatelessWidget {
           RuleIcons.action(RuleActionType.markSecret),
           l10n.rulesTraceSecret,
         ),
+      if (trace.hiddenFromIntegrations)
+        line(
+          RuleIcons.action(RuleActionType.hideFromIntegrations),
+          l10n.rulesTraceHidden,
+        ),
       if (trace.expiresAfter case final expiry?)
         line(
           RuleIcons.action(RuleActionType.deleteAfter),
@@ -184,31 +239,29 @@ class RuleTracePanel extends StatelessWidget {
         line(
           RuleIcons.action(RuleActionType.addTags),
           l10n.rulesTraceTags(
-            trace.tagIds.map((id) => options.tagName(id) ?? id).join(', '),
+            l10n.joinList(trace.tagIds.map((id) => options.tagName(id) ?? id)),
           ),
         ),
       if (trace.transformIds.isNotEmpty)
         line(
           RuleIcons.action(RuleActionType.transform),
           l10n.rulesTraceTransforms(
-            trace.transformIds
-                .map((id) => options.transform(id)?.name ?? id)
-                .join(', '),
+            l10n.joinList(
+              trace.transformIds.map((id) => options.transform(id)?.name ?? id),
+            ),
           ),
         ),
       if (transformedOutput case final output?) ...[
         const Gap(AppSpacing.xs),
         Text(l10n.rulesTraceOutput).small().medium(),
         const Gap(AppSpacing.xs),
-        Card(
-          theme: AppTheme.settingsGroupCardTheme,
-          padding: const EdgeInsets.all(AppSpacing.md),
-          child: Text(
+        _textCard(
+          Text(
             output,
             key: const ValueKey('rule-trace-output'),
-            maxLines: 12,
+            maxLines: _textLines,
             overflow: TextOverflow.ellipsis,
-          ).small(),
+          ),
         ),
       ],
     ];

@@ -115,6 +115,10 @@ class SmsAccessSetupController extends ChangeNotifier {
     }
   });
 
+  Future<void> waitForCode() => _run(() async {
+    _acceptState(await _access.waitForSmsCode());
+  });
+
   Future<bool> copyAdbCommands() async {
     final commands = _state?.adbCommands ?? '';
     if (commands.isEmpty || _disposed) return false;
@@ -133,7 +137,7 @@ class SmsAccessSetupController extends ChangeNotifier {
   void _acceptState(SmsModuleAccessState state) {
     if (_disposed) return;
     _state = state;
-    if (state.granted || _refreshFailed) _errorMessage = null;
+    if (state.ready || _refreshFailed) _errorMessage = null;
     _refreshFailed = false;
     if (!state.shizuku.running || !state.shizuku.permission) {
       _automaticGrantsAttempted = false;

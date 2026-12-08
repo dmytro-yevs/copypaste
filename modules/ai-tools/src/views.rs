@@ -9,7 +9,8 @@ use serde_json::{json, Value};
 use std::collections::BTreeMap;
 
 pub(crate) const CONNECT_COMMAND: [&str; 4] = ["module", "connect", "copypaste.ai-tools", "mcp"];
-const CLI: &str = "copypaste";
+/// The tool's name on `PATH`, for a host that does not say where it is.
+const CLI: &str = "copypaste-cli";
 const MAX_ACTIVITY_ROWS: usize = 200;
 
 fn action(
@@ -92,13 +93,16 @@ pub(crate) fn connections(service: &Service, locale: &str) -> Result<ModuleView,
         .rev()
         .map(|grant| grant_row(locale, grant))
         .collect();
-    if items.is_empty() {
-        items.push(ViewItem::row(
+    // Rows are titled with the name each tool reported, which grants match on.
+    items.push(if items.is_empty() {
+        ViewItem::row(
             text(locale, Text::NoConnections).to_owned(),
             Some(text(locale, endpoint_hint()).to_owned()),
             Vec::new(),
-        ));
-    }
+        )
+    } else {
+        ViewItem::row(text(locale, Text::NameNote).to_owned(), None, Vec::new())
+    });
     Ok(ModuleView {
         sections: vec![ViewSection::new(
             Some(text(locale, Text::ConnectionsTitle).to_owned()),
@@ -120,10 +124,26 @@ fn quoted(value: &str) -> String {
     serde_json::Value::String(value.to_owned()).to_string()
 }
 
-/// The server entry for common MCP client configuration formats.
-pub(crate) fn client_configs() -> Vec<(&'static str, String)> {
+/// `path` as one shell word, quoted when it holds more than path characters.
+fn shell_word(path: &str) -> String {
+    if path
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || "/\\:._-".contains(c))
+    {
+        path.to_owned()
+    } else if cfg!(windows) {
+        format!("\"{path}\"")
+    } else {
+        format!("'{}'", path.replace('\'', r"'\''"))
+    }
+}
+
+/// The server entry for common MCP client configuration formats. `cli` is
+/// the host's absolute path to the command-line tool, when it gave one.
+pub(crate) fn client_configs(cli: Option<&str>) -> Vec<(&'static str, String)> {
+    let cli = cli.unwrap_or(CLI);
     let args: Vec<String> = CONNECT_COMMAND.iter().map(|arg| quoted(arg)).collect();
-    let server = json!({ "command": CLI, "args": CONNECT_COMMAND });
+    let server = json!({ "command": cli, "args": CONNECT_COMMAND });
     let mut vscode = server.clone();
     vscode["type"] = json!("stdio");
     let pretty = |value: Value| serde_json::to_string_pretty(&value).unwrap_or_default();
@@ -135,7 +155,8 @@ pub(crate) fn client_configs() -> Vec<(&'static str, String)> {
         (
             "Claude Code",
             format!(
-                "claude mcp add --scope user copypaste -- {CLI} {}",
+                "claude mcp add --scope user copypaste -- {} {}",
+                shell_word(cli),
                 CONNECT_COMMAND.join(" ")
             ),
         ),
@@ -143,7 +164,7 @@ pub(crate) fn client_configs() -> Vec<(&'static str, String)> {
             "Codex (TOML)",
             format!(
                 "[mcp_servers.copypaste]\ncommand = {}\nargs = [{}]\n",
-                quoted(CLI),
+                quoted(cli),
                 args.join(", ")
             ),
         ),
@@ -154,7 +175,7 @@ pub(crate) fn client_configs() -> Vec<(&'static str, String)> {
     ]
 }
 
-pub(crate) fn setup(locale: &str) -> ModuleView {
+pub(crate) fn setup(locale: &str, cli: Option<&str>) -> ModuleView {
     if cfg!(target_os = "android") {
         return ModuleView {
             sections: vec![ViewSection::new(
@@ -177,7 +198,7 @@ pub(crate) fn setup(locale: &str) -> ModuleView {
         Vec::new(),
     )];
     items.extend(
-        client_configs()
+        client_configs(cli)
             .into_iter()
             .map(|(label, config)| ViewItem::Block {
                 label: Some(label.to_owned()),
@@ -243,7 +264,7 @@ mod tests {
 
     #[test]
     fn client_configs_launch_the_connect_command_and_parse() {
-        for (label, config) in client_configs() {
+        for (label, config) in client_configs(None) {
             assert!(
                 config.contains("copypaste.ai-tools") && config.contains("connect"),
                 "{label}: {config}"
@@ -254,11 +275,34 @@ mod tests {
                 assert_eq!(root["copypaste"]["args"], json!(CONNECT_COMMAND));
             }
         }
-        let view = setup("uk");
+        let view = setup("uk", None);
         view.validate().unwrap();
         assert!(matches!(
             &view.sections[0].items[1],
             ViewItem::Block { text, .. } if text.contains("module")
         ));
+    }
+
+    /// Every format launches the host's own CLI, not whatever `copypaste` is
+    /// on `PATH` (the app itself on Linux and Windows).
+    #[test]
+    fn client_configs_use_the_hosts_cli_path() {
+        for (label, config) in client_configs(None) {
+            assert!(config.contains("copypaste-cli"), "{label}: {config}");
+        }
+        let cli = "/Applications/CopyPaste.app/Contents/MacOS/copypaste-cli";
+        for (label, config) in client_configs(Some(cli)) {
+            assert!(config.contains(cli), "{label}: {config}");
+            if label.ends_with("(JSON)") {
+                let value: Value = serde_json::from_str(&config).unwrap();
+                let root = value.as_object().unwrap().values().next().unwrap();
+                assert_eq!(root["copypaste"]["command"], cli);
+            }
+        }
+        assert_eq!(shell_word(cli), cli);
+        assert_ne!(
+            shell_word("/home/a b/copypaste-cli"),
+            "/home/a b/copypaste-cli"
+        );
     }
 }

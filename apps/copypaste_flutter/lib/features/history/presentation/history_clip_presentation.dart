@@ -33,6 +33,24 @@ abstract final class HistoryClipPresentation {
     null => null,
   };
 
+  /// A clip's other forms as one short line, such as `HTML · Image`; null
+  /// when it keeps none.
+  static String? formats(AppLocalizations strings, List<String> formats) {
+    if (formats.isEmpty) return null;
+    return {
+      for (final format in formats) _formatLabel(strings, format),
+    }.join(' · ');
+  }
+
+  static String _formatLabel(AppLocalizations strings, String contentType) =>
+      switch (contentType) {
+        'text/html' => 'HTML',
+        'text/rtf' => 'RTF',
+        'text/uri-list' => strings.historyFormatLinks,
+        _ when contentType.startsWith('image/') => strings.historyKindImage,
+        _ => strings.historyKindOther,
+      };
+
   /// When a clip was captured, for the end of its row, in the system locale
   /// and 12 or 24-hour setting. Under a band that names the day ([dated]) it
   /// is the clock time alone: the shared timestamp without its date.

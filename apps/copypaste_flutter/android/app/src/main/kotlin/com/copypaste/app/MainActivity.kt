@@ -16,6 +16,7 @@ import java.io.File
 import android.content.Intent
 import android.os.Bundle
 import android.os.Build
+import android.util.Log
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -25,8 +26,6 @@ import io.flutter.embedding.engine.FlutterEngine
 import com.jakewharton.processphoenix.ProcessPhoenix
 import com.copypaste.app.quickaccess.QuickAccessTiles
 import io.flutter.plugin.common.MethodChannel
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -39,6 +38,8 @@ class MainActivity : FlutterActivity() {
             private set
         private const val captureNotificationPermissionRequest = 4920
         private const val screenshotPermissionRequest = 4921
+        private const val localNetworkPermissionRequest = 4922
+        private const val localNetworkPreferences = "local-network"
 
         init {
             System.loadLibrary("copypaste_flutter_bridge")
@@ -92,6 +93,7 @@ class MainActivity : FlutterActivity() {
         @Volatile
         private var applicationContextForSources: Context? = null
 
+        /** Returns whether the process-global runtime is open. */
         @JvmStatic
         private external fun initializeRuntime(
             dataDir: String,
@@ -99,7 +101,10 @@ class MainActivity : FlutterActivity() {
             model: String,
             osVersion: String,
             deviceClass: String,
-        )
+        ): Boolean
+
+        private const val runtimeLogTag = "CopyPasteRuntime"
+        private var runtimeReadyLogged = false
 
         /** True only when focused, where Android answers truthfully, and empty. */
         @Keep
@@ -166,6 +171,26 @@ class MainActivity : FlutterActivity() {
         ): Boolean {
             val context = instance ?: return false
             return AndroidClipboardWriter.writeFiles(context, paths.toList(), filename, mimeType, secret).also { written ->
+                if (written && ClipboardWriteFeedback.of(received = false, transient) == ClipboardWriteFeedback.Copied) {
+                    runCatching { AndroidCaptureFeedback.onCopied() }
+                }
+            }
+        }
+
+        /** A copy's forms in one clip; see [AndroidClipboardWriter.writeForms]. */
+        @Keep
+        @JvmStatic
+        fun writeClipboardForms(
+            text: String?,
+            html: String?,
+            image: ByteArray?,
+            imageName: String?,
+            imageType: String?,
+            secret: Boolean,
+            transient: Boolean,
+        ): Boolean {
+            val context = instance ?: return false
+            return AndroidClipboardWriter.writeForms(context, text, html, image, imageName, imageType, secret).also { written ->
                 if (written && ClipboardWriteFeedback.of(received = false, transient) == ClipboardWriteFeedback.Copied) {
                     runCatching { AndroidCaptureFeedback.onCopied() }
                 }
@@ -245,13 +270,20 @@ class MainActivity : FlutterActivity() {
             InferenceWorkerHost.initialize(context)
             applicationContextForSources = context.applicationContext
             initializeNdkContext(context.applicationContext)
-            initializeRuntime(context.filesDir.resolve("runtime").absolutePath,
+            val runtimeOpen = initializeRuntime(context.filesDir.resolve("runtime").absolutePath,
                 Build.MODEL, Build.MODEL, Build.VERSION.RELEASE,
                 when (context.resources.configuration.smallestScreenWidthDp) {
                     in 1 until 600 -> "phone"
                     in 600..Int.MAX_VALUE -> "tablet"
                     else -> "unknown"
                 })
+            // Readiness is logged once per process; the runtime log holds a failure's reason.
+            if (!runtimeOpen) {
+                Log.e(runtimeLogTag, "Runtime unavailable")
+            } else if (!runtimeReadyLogged) {
+                runtimeReadyLogged = true
+                Log.i(runtimeLogTag, "Runtime ready")
+            }
             if (!secretScreenLockRegistered) {
                 SecretScreenLock(RuntimeAccessWorker.native(context)).register(context.applicationContext)
                 secretScreenLockRegistered = true
@@ -262,7 +294,6 @@ class MainActivity : FlutterActivity() {
     private val pairingPresentationChannel = "com.copypaste.app/pairing_presentation_host"
     private val pairingLinksChannelName = "com.copypaste.app/pairing_links"
     private val settingsFilesChannelName = "com.copypaste.app/settings_files"
-    private val nativeExecutor: ExecutorService = Executors.newSingleThreadExecutor()
     private lateinit var clipboardManager: ClipboardManager
     private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
         if (hasWindowFocus()) captureForegroundClipboard()
@@ -284,6 +315,7 @@ class MainActivity : FlutterActivity() {
     private var smsModuleChannel: AndroidSmsModuleChannel? = null
     private var pendingNotificationPermission: ((Boolean) -> Unit)? = null
     private var pendingScreenshotPermission: (() -> Unit)? = null
+    private var pendingLocalNetworkPermission: ((Boolean) -> Unit)? = null
     private var pendingPairingUri: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -372,6 +404,14 @@ class MainActivity : FlutterActivity() {
                         if (enabled == null) result.error("invalid_arguments", null, null)
                         else result.success(ScreenshotProtection.setBlocked(enabled))
                     }
+                    "setTemporaryBlockScreenshots" -> {
+                        val enabled = call.argument<Boolean>("enabled")
+                        if (enabled == null) result.error("invalid_arguments", null, null)
+                        else {
+                            ScreenshotProtection.setTemporarilyBlocked(enabled, window)
+                            result.success(true)
+                        }
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -405,7 +445,6 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, pairingPresentationChannel)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
-                    "isSupported" -> result.success(true)
                     "setCaptureProtection" -> {
                         val enabled = call.argument<Boolean>("enabled")
                         if (enabled == null) {
@@ -415,33 +454,6 @@ class MainActivity : FlutterActivity() {
                             result.success(true)
                         }
                     }
-                    "open" -> {
-                        val ceremonyId = call.argument<String>("ceremonyId")
-                        if (ceremonyId.isNullOrBlank()) {
-                            result.error("invalid_arguments", null, null)
-                            return@setMethodCallHandler
-                        }
-                        val contextId = PairingPresentationActivity.register(ceremonyId)
-                        nativeExecutor.execute {
-                            val generation = NativeProtectedPairing.begin(ceremonyId, contextId)
-                            runOnUiThread {
-                                if (generation == 0L) {
-                                    PairingPresentationActivity.unregister(contextId)
-                                    result.error("protected_context_unavailable", null, null)
-                                } else {
-                                    PairingPresentationActivity.setGeneration(contextId, generation)
-                                    startActivity(
-                                        Intent(this, PairingPresentationActivity::class.java)
-                                            .putExtra(PairingPresentationActivity.contextIdExtra, contextId),
-                                    )
-                                    result.success(mapOf("contextId" to contextId))
-                                }
-                            }
-                        }
-                    }
-                    "close" -> result.success(
-                        PairingPresentationActivity.close(call.argument<String>("contextId")),
-                    )
                     else -> result.notImplemented()
                 }
             }
@@ -518,8 +530,37 @@ class MainActivity : FlutterActivity() {
         )
     }
 
+    /** Pairing and LAN sync ask first; a target below API 37 is granted implicitly. */
+    internal fun requestLocalNetworkPermission(completion: (Boolean) -> Unit) {
+        if (LocalNetworkAccess.granted(this)) {
+            completion(true)
+            return
+        }
+        val attempts = getSharedPreferences(localNetworkPreferences, MODE_PRIVATE)
+        val asked = attempts.getInt("attempts", 0)
+        if (asked >= 2 &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(this, LocalNetworkAccess.permission)
+        ) {
+            // Android stopped prompting; the switch is under the app's permissions.
+            runCatching {
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")),
+                )
+            }
+            completion(false)
+            return
+        }
+        attempts.edit().putInt("attempts", asked + 1).apply()
+        pendingLocalNetworkPermission?.invoke(false)
+        pendingLocalNetworkPermission = completion
+        ActivityCompat.requestPermissions(
+            this,
+            arrayOf(LocalNetworkAccess.permission),
+            localNetworkPermissionRequest,
+        )
+    }
+
     internal fun requestScreenshotPermission(completion: () -> Unit) {
-        ScreenshotCaptureState.markPermissionRequested(this)
         if (ScreenshotCaptureState.reconcileMediaPermission(this)) {
             if (Build.VERSION.SDK_INT >= 33 && !AndroidCaptureState.notificationGranted(this)) {
                 if (ScreenshotCaptureState.permissionAttempts(this) >= 2 &&
@@ -570,6 +611,13 @@ class MainActivity : FlutterActivity() {
             } else completion()
             return
         }
+        if (requestCode == localNetworkPermissionRequest) {
+            val completion = pendingLocalNetworkPermission ?: return
+            pendingLocalNetworkPermission = null
+            AndroidCaptureSignals.changed()
+            completion(LocalNetworkAccess.granted(this))
+            return
+        }
         if (requestCode != captureNotificationPermissionRequest) return
         val completion = pendingNotificationPermission ?: return
         pendingNotificationPermission = null
@@ -604,7 +652,9 @@ class MainActivity : FlutterActivity() {
     private fun pairingUri(intent: Intent?): String? {
         val uri = intent?.data ?: return null
         return uri.toString().takeIf {
-            uri.scheme == "copypaste" && uri.host == "pair" && uri.path in setOf("/v1", "/v2")
+            uri.scheme == "copypaste" &&
+                ((uri.host == "pair" && uri.path in setOf("/v1", "/v2")) ||
+                    (uri.host == "relay" && uri.path == "/v1"))
         }
     }
 
@@ -638,11 +688,10 @@ class MainActivity : FlutterActivity() {
         // External settings, AppOps, ADB grants, battery exemptions, and a
         // returning Shizuku activity have no reliable broadcast for this app.
         AndroidCaptureSignals.changed()
-        if (ScreenshotCaptureState.enabled(this)) {
-            if (!ScreenshotCaptureState.permissionRequested(this)) requestScreenshotPermission {}
-            else ScreenshotCaptureService.restoreIfEnabled(this)
-        }
+        // Photo access is asked in setup and Settings, not on the first launch.
+        if (ScreenshotCaptureState.enabled(this)) ScreenshotCaptureService.restoreIfEnabled(this)
         ClipboardCaptureService.restoreIfEnabled(this)
+        ClipboardCaptureService.resumeLogTrigger(this)
         foregroundCaptureEligible = true
         refreshForegroundCapture()
         if (!clipboardListenerRegistered) {
@@ -751,9 +800,10 @@ class MainActivity : FlutterActivity() {
         pendingNotificationPermission = null
         pendingScreenshotPermission?.invoke()
         pendingScreenshotPermission = null
+        pendingLocalNetworkPermission?.invoke(false)
+        pendingLocalNetworkPermission = null
         pairingLinksChannel?.setMethodCallHandler(null)
         pairingLinksChannel = null
-        nativeExecutor.shutdown()
         super.onDestroy()
     }
 }

@@ -39,22 +39,32 @@ The relay does see:
 Each pairing registers under an id derived from its key. Only the two paired
 devices can prove that they own the id.
 
+The relay logs only that it started and stopped, plus connection-limit events
+at debug level. It never logs client addresses, ids, tokens or traffic.
+
 ## Run it
 
-Build and run the binary:
+[packaging/relay](../../packaging/relay/README.md) sets up a relay with
+automatic HTTPS in one command, on a VPS, a Raspberry Pi or a server with its
+own reverse proxy. Each release publishes the multi-arch image
+`ghcr.io/dmytro-yevs/copypaste-relay` (version tag and `latest`) and static
+Linux binaries for x86_64 and aarch64 with a systemd unit.
+
+To build from source, run the binary:
 
 ```bash
 cargo run --release -p copypaste-relay -- --listen 0.0.0.0:8080
 ```
 
-Or run it in Docker:
+Or build the image, which runs as a non-root user on a read-only file system
+and checks its own health:
 
 ```bash
 docker build -f crates/copypaste-relay/Dockerfile -t copypaste-relay .
 ```
 
 ```bash
-docker run -d --name copypaste-relay -p 8080:8080 -p 3478:3478/udp -e COPYPASTE_RELAY_TOKEN=change-me copypaste-relay
+docker run -d --name copypaste-relay --read-only --cap-drop ALL -p 8080:8080 -p 3478:3478/udp -e COPYPASTE_RELAY_TOKEN=change-me copypaste-relay
 ```
 
 The relay listens for plain `ws://`. To use `wss://`, put a reverse proxy in
@@ -82,6 +92,9 @@ relay.example.com {
 | `--rate-kib` | `COPYPASTE_RELAY_RATE_KIB` | 4096 KiB/s per direction (`0` turns the limit off) |
 | `--udp-listen` | `COPYPASTE_RELAY_UDP_LISTEN` | `0.0.0.0:3478` (empty turns direct paths off) |
 | `--udp-public` | `COPYPASTE_RELAY_UDP_PUBLIC` | the relay URL host and the observer port |
+| `--health-check` | none | off: checks that a relay answers on `--listen`, then exits 0 or 1 |
+
+The relay stops cleanly on Ctrl-C and on `SIGTERM`.
 
 The relay also enforces these fixed limits:
 
@@ -96,14 +109,18 @@ The relay also enforces these fixed limits:
 
 ## Connect devices
 
-In **Settings → Sync → Relay server**, enter the same address on every device,
-for example `wss://relay.example.com`. If the relay has a token, add it as
-`wss://relay.example.com/?token=change-me`. The app sends the token inside the
-first message, never in the request URL. Leave the field empty to turn the
-relay off.
+In **Settings → Sync → Away from home → Your own relay**, paste the address,
+for example `wss://relay.example.com`, press **Test**, then **Save**. If the
+relay has a token, add it as `wss://relay.example.com/?token=change-me`. The
+app also opens the link `copypaste://relay/v1?address=<percent-encoded
+address>`. It sends the token inside the first message, never in the request
+URL, and accepts plain `ws://` only for local addresses. Clear the address to
+turn the relay off.
 
-Once the relay is set, devices that are already paired sync through it, or
-directly with its help, whenever they cannot reach each other on the LAN.
+Devices that are already paired offer to use the same relay once they sync
+with a device that has it, so the address is entered once. With the relay set,
+paired devices sync through it, or directly with its help, whenever they
+cannot reach each other on the LAN.
 
 To pair two devices that have never been on the same network, enter only the
 code on the joining device and leave the address empty. The relay routes the

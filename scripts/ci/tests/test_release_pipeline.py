@@ -90,7 +90,8 @@ class ReleasePipelineTest(unittest.TestCase):
         require = load("preflight-sources.py")["require_secrets"]
         base = {name: "value" for name in ("ANDROID_KEYSTORE_BASE64", "ANDROID_KEYSTORE_PASSWORD",
                                            "ANDROID_KEY_ALIAS", "ANDROID_KEY_PASSWORD",
-                                           "TAURI_SIGNING_PRIVATE_KEY")}
+                                           "TAURI_SIGNING_PRIVATE_KEY",
+                                           "KEYCHAIN_TRUST_SIGNING_KEY")}
         external = {"SIGNPATH_API_TOKEN": "token", "SIGNPATH_ORGANIZATION_ID": "org",
                     "SIGNPATH_PROJECT_SLUG": "copypaste", "SIGNPATH_SIGNING_POLICY_SLUG": "release",
                     "SIGNPATH_CERTIFICATE_THUMBPRINT": "ab:" + "cd" * 19}
@@ -201,12 +202,21 @@ class ReleasePipelineTest(unittest.TestCase):
                 self.assertIs(producer["with"]["linux_only"], False)
                 self.assertIs(producer["with"]["publish"], False)
                 self.assertIn("qualification-" + module, workflow["jobs"]["linux-native-current"]["needs"])
-        sms = workflow["jobs"]["qualification-sms-codes"]
-        self.assertEqual(sms["uses"], "./.github/workflows/module.yml")
-        self.assertEqual(sms["with"]["module"], "sms-codes")
-        self.assertIs(sms["with"]["publish"], False)
-        self.assertIn("qualification-sms-codes", workflow["jobs"]["qualify"]["needs"])
-        self.assertIn("needs.qualification-sms-codes.result == 'success'", workflow["jobs"]["qualify"]["if"])
+        for module in ("sms-codes", "snippets", "ai-tools"):
+            with self.subTest(module=module):
+                producer = workflow["jobs"]["qualification-" + module]
+                self.assertEqual(producer["uses"], "./.github/workflows/module.yml")
+                self.assertEqual(producer["with"]["module"], module)
+                self.assertIs(producer["with"]["publish"], False)
+                self.assertIn("qualification-" + module, workflow["jobs"]["qualify"]["needs"])
+                self.assertIn(f"needs.qualification-{module}.result == 'success'", workflow["jobs"]["qualify"]["if"])
+        # Every module the release qualifies is published from that exact run.
+        contract = json.loads((ROOT / "config/module-platforms.json").read_text())
+        publisher = read_workflow(ROOT / ".github/workflows/publish-qualified-modules.yml")
+        published = {row["module"]: row["artifact_pattern"]
+                     for row in publisher["jobs"]["publish"]["strategy"]["matrix"]["include"]}
+        self.assertEqual(published, {name: settings["artifact"] + "-*"
+                                     for name, settings in contract["modules"].items()})
 
     def test_publication_stays_draft_until_every_asset_matches(self):
         publish = load("publish-release.py")["publish"]
@@ -381,7 +391,8 @@ class ReleasePipelineTest(unittest.TestCase):
             root = Path(directory)
             for platform, names in {
                 "macos": ["app.dmg", "cli.tar.gz"], "windows": ["app.exe"],
-                "android": ["CopyPaste-v1.2.3-android" + suffix + ".apk" for suffix in ("", "-arm64", "-armv7", "-sms")],
+                "android": ["CopyPaste-v1.2.3-android" + suffix + ".apk"
+                            for suffix in ("", "-arm64", "-armv7", "-sms", "-access")],
             }.items():
                 target = root / platform
                 target.mkdir()
@@ -403,6 +414,56 @@ class ReleasePipelineTest(unittest.TestCase):
             (root / "windows/app.exe.sig").write_bytes(b"replaced signature")
             with self.assertRaisesRegex(ValueError, "companion artifact"):
                 verify(root, "1.2.3", "a" * 40, "123")
+
+    def test_relay_archives_join_qualification_only_when_required(self):
+        verify = load("verify-artifact-receipts.py")["verify"]
+        contract = json.loads((ROOT / "packaging/relay/release-contract.json").read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            platforms = {
+                "macos": ["app.dmg"], "windows": ["app.exe"],
+                "android": ["CopyPaste-v1.2.3-android" + suffix + ".apk" for suffix in ("", "-arm64", "-armv7", "-sms", "-access")],
+                "relay": [f"copypaste-relay-v1.2.3-linux-{architecture}.tar.gz" for architecture in contract["architectures"]],
+            }
+            for platform, names in platforms.items():
+                target = root / platform
+                target.mkdir()
+                command = [sys.executable, str(ROOT / "scripts/release/write-artifact-receipt.py"),
+                           "--platform", platform, "--version", "1.2.3", "--commit", "a" * 40,
+                           "--run-id", "123", "--output", str(target / "production-receipt.json")]
+                for name in names:
+                    path = target / name
+                    path.write_bytes(b"qualified")
+                    Path(str(path) + (".sha256" if platform == "relay" else ".sig")).write_bytes(b"companion")
+                    command += ["--artifact", str(path)]
+                subprocess.run(command, check=True)
+            verify(root, "1.2.3", "a" * 40, "123", require_relay=True)
+            with self.assertRaisesRegex(ValueError, "unverified artifact directory"):
+                verify(root, "1.2.3", "a" * 40, "123")
+            dropped = root / "relay" / platforms["relay"][-1]
+            dropped.unlink()
+            Path(str(dropped) + ".sha256").unlink()
+            subprocess.run([sys.executable, str(ROOT / "scripts/release/write-artifact-receipt.py"),
+                            "--platform", "relay", "--version", "1.2.3", "--commit", "a" * 40, "--run-id", "123",
+                            "--output", str(root / "relay/production-receipt.json"),
+                            *(arg for name in platforms["relay"][:-1] for arg in ("--artifact", str(root / "relay" / name)))],
+                           check=True)
+            with self.assertRaisesRegex(ValueError, "every released architecture"):
+                verify(root, "1.2.3", "a" * 40, "123", require_relay=True)
+
+    def test_relay_builds_follow_the_contract_and_publication_failures_stay_recoverable(self):
+        from workflow_yaml import read_workflow
+        contract = json.loads((ROOT / "packaging/relay/release-contract.json").read_text(encoding="utf-8"))
+        expected = {name: value["runner"] for name, value in contract["architectures"].items()}
+        for workflow, job in (("release.yml", "relay"), ("ci.yml", "relay-image")):
+            rows = read_workflow(ROOT / ".github/workflows" / workflow)["jobs"][job]["strategy"]["matrix"]["include"]
+            self.assertEqual({row["architecture"]: row["runner"] for row in rows}, expected, workflow)
+        verify = load("verify-qualified-run.py")["verify"]
+        jobs = self.jobs(["preflight", "macos", "macos-regression", "android", "windows", "qualify", "publish",
+                          "Publish relay image"])
+        jobs["jobs"][-1]["conclusion"] = "failure"
+        run = {**self.run, "status": "completed", "conclusion": "failure"}
+        verify(run, jobs, self.artifact("production-qualified"), "owner/repo", "a" * 40)
 
 
 if __name__ == "__main__":

@@ -6,8 +6,8 @@
 //! label per line and reads top to bottom.
 
 use copypaste_ipc::{
-    CloudStatusData, CloudSyncData, ConfigApplied, EventData, EventKind, ExportData, StatusData,
-    PROTOCOL_VERSION,
+    CloudStatusData, CloudSyncData, ConfigApplied, EventData, EventKind, ExportData,
+    RuntimeEventData, StatusData, PROTOCOL_VERSION,
 };
 
 use super::relative_time;
@@ -15,13 +15,18 @@ use super::relative_time;
 /// What an export left behind, for stderr.
 ///
 pub fn export_summary(export: &ExportData) -> String {
-    let lines = vec![format!(
+    let mut lines = vec![format!(
         "exported {} items; skipped {} non-text, {} unreadable",
         export.items.len(),
         export.skipped_non_text,
         export.skipped_undecryptable,
     )];
-    let mut lines = lines;
+    if export.skipped_secret > 0 {
+        lines.push(format!(
+            "left out {} secret items while secrets are locked; unlock them in CopyPaste to include them",
+            export.skipped_secret
+        ));
+    }
     lines.push(String::new());
     lines.join("\n")
 }
@@ -32,7 +37,13 @@ pub fn config_text(applied: &ConfigApplied) -> String {
     let mut lines = vec![
         setting("private mode", yes_no(config.private_mode)),
         setting("poll interval", format!("{} ms", config.poll_interval_ms)),
-        setting("history limit", format!("{} items", config.history_limit)),
+        setting(
+            "history limit",
+            match config.history_limit {
+                0 => "none".to_string(),
+                items => format!("{items} items"),
+            },
+        ),
         setting(
             "storage quota",
             format!("{} bytes", config.storage_quota_bytes),
@@ -94,7 +105,7 @@ fn yes_no(value: bool) -> String {
     if value { "on" } else { "off" }.to_string()
 }
 
-/// One line per change event, for `copypaste watch`.
+/// One line per change event, for `copypaste-cli watch`.
 pub fn event_text(event: &EventData) -> String {
     match event.event {
         // The capture case is called out because it is the one a person
@@ -116,6 +127,30 @@ pub fn event_text(event: &EventData) -> String {
             event.module_prompts.unwrap_or(0)
         ),
     }
+}
+
+/// One line per frame of `copypaste-cli watch --kind`.
+pub fn runtime_event_text(event: &RuntimeEventData) -> String {
+    let mut parts = Vec::new();
+    if let Some(change) = &event.change {
+        parts.push(event_text(change));
+    }
+    if let Some(status) = &event.capture {
+        parts.push(
+            if status.private_mode {
+                "private mode is on; nothing is captured"
+            } else if status.capture_running {
+                "capturing"
+            } else {
+                "capture stopped"
+            }
+            .to_string(),
+        );
+    }
+    if event.file_operation.is_some() || event.progress.is_some() {
+        parts.push("file transfers changed".to_string());
+    }
+    parts.join("; ")
 }
 
 /// Render `status` as an aligned key/value block.

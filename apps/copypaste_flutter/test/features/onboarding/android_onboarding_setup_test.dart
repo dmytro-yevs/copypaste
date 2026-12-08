@@ -607,6 +607,12 @@ class _FakeAndroidCaptureSetupGateway implements AndroidCaptureSetupGateway {
 
   @override
   Future<bool> requestOverlayPermission() async => true;
+
+  @override
+  Future<AndroidCaptureSetupState> retryLogAccess() => state();
+
+  @override
+  Future<bool> openAppInfo() async => true;
 }
 
 extension on OnboardingController {

@@ -1,4 +1,4 @@
-//! `copypaste space`: members, invitations and removal across the space.
+//! `copypaste-cli space`: members, invitations and removal across the space.
 use copypaste_ipc::{Method, ResponseData, SpaceData};
 use std::io::{IsTerminal, Write};
 
@@ -20,7 +20,8 @@ fn expect_space(data: Option<ResponseData>) -> Result<SpaceData, CliError> {
 pub fn space_text(space: &SpaceData) -> String {
     let mut lines = Vec::new();
     if !space.member {
-        lines.push("this device is not in a space; join one with `copypaste space join`".into());
+        lines
+            .push("this device is not in a space; join one with `copypaste-cli space join`".into());
         return lines.join("\n");
     }
     lines.push(match space.key_epoch {
@@ -132,6 +133,7 @@ pub async fn run(action: Option<&SpaceAction>, as_json: bool) -> Result<(), CliE
             }
             data(Method::Revoke {
                 pairing_id: pairing_id.clone(),
+                keep: Vec::new(),
             })
             .await?;
             out(&format!("removed {pairing_id} from the space"));

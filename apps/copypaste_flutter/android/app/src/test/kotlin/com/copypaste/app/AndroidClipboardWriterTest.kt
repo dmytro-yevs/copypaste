@@ -164,4 +164,33 @@ class AndroidClipboardWriterTest {
         assertArrayEquals(original, context.contentResolver.openInputStream(imageUri)!!.use { it.readBytes() })
         assertArrayEquals(byteArrayOf(9, 8), context.contentResolver.openInputStream(fileUri)!!.use { it.readBytes() })
     }
+
+    // A paste target reads one item, so every form of a copy must share it.
+    @Test fun formattedCopyWithAnImageIsOneOwnedItemOfferingEveryForm() {
+        val context = RuntimeEnvironment.getApplication()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val image = byteArrayOf(7, 7, 7)
+        assertTrue(AndroidClipboardWriter.writeForms(context, "Bold", "<b>Bold</b>", image, "copypaste-image.png", "image/png"))
+        val clip = clipboard.primaryClip!!
+        assertEquals(1, clip.itemCount)
+        val item = clip.getItemAt(0)
+        assertEquals("Bold", item.text.toString())
+        assertEquals("<b>Bold</b>", item.htmlText)
+        assertArrayEquals(image, context.contentResolver.openInputStream(item.uri)!!.use { it.readBytes() })
+        assertTrue(clip.description.hasMimeType("text/html"))
+        assertTrue(clip.description.hasMimeType("image/png"))
+        assertTrue(AndroidClipboardWriter.isOwned(context, clipboard.primaryClipDescription!!))
+    }
+
+    // HTML that only frames the picture would paste a placeholder glyph into text fields.
+    @Test fun imageHtmlWithoutTextIsLeftOutOfTheImageClip() {
+        val context = RuntimeEnvironment.getApplication()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val html = "<img src=\"https://example.com/picture.png\">"
+        assertTrue(AndroidClipboardWriter.writeForms(context, null, html, byteArrayOf(1, 2), "copypaste-image.png", "image/png"))
+        val item = clipboard.primaryClip!!.getItemAt(0)
+        assertNull(item.htmlText)
+        assertNotNull(item.uri)
+        assertFalse(clipboard.primaryClipDescription!!.hasMimeType("text/html"))
+    }
 }

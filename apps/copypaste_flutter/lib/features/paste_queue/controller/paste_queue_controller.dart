@@ -33,7 +33,7 @@ class PasteQueueController extends ChangeNotifier {
     required ForegroundPasteHost pasteHost,
     PasteQueueNotifier? notifier,
     Future<bool> Function()? requestAccessibility,
-    Future<void> Function()? hideWindow,
+    Future<bool> Function()? hideWindow,
     DateTime Function()? clock,
     this.settle = const Duration(milliseconds: 150),
     this.loadingDelay = const Duration(milliseconds: 150),
@@ -55,7 +55,10 @@ class PasteQueueController extends ChangeNotifier {
   final ForegroundPasteHost _pasteHost;
   final PasteQueueNotifier? _notifier;
   final Future<bool> Function()? _requestAccessibility;
-  final Future<void> Function()? _hideWindow;
+
+  /// Hides the window so a paste reaches the application behind it; false
+  /// when the window stays.
+  final Future<bool> Function()? _hideWindow;
   final DateTime Function() _clock;
 
   final _feedback = StreamController<PasteQueueFeedback>.broadcast();
@@ -361,12 +364,18 @@ class PasteQueueController extends ChangeNotifier {
     if (_disposed || !enabled) return;
     final viaWindow = trigger == PasteQueueTrigger.window;
     final hideWindow = _hideWindow;
-    final paste =
+    var paste =
         !copyOnly &&
         _pasteNextStyle == PasteNextStyle.pasteIntoApp &&
         (!viaWindow || hideWindow != null);
-    if (paste && viaWindow) await hideWindow!();
-    await _waitForSettle(force: paste && viaWindow);
+    // Like Quick Paste, the window stays and copies while input is blocked.
+    final blocked = paste && viaWindow && !await _accessibilityGranted();
+    if (blocked) paste = false;
+    final hidden = paste && viaWindow && await hideWindow!();
+    if (viaWindow && !hidden) paste = false;
+    // A hidden window cannot show feedback; report it as a shortcut's.
+    final report = hidden ? PasteQueueTrigger.shortcut : trigger;
+    await _waitForSettle(force: hidden);
     final PasteQueueDelivery delivery;
     try {
       delivery = await _repository.deliver(
@@ -379,16 +388,14 @@ class PasteQueueController extends ChangeNotifier {
       );
     } on PasteQueueException catch (error) {
       _errorCode = error.code;
-      _emit(
-        PasteQueueFeedback(PasteQueueFeedbackKind.failed, trigger: trigger),
-      );
+      _emit(PasteQueueFeedback(PasteQueueFeedbackKind.failed, trigger: report));
       return;
     }
     if (delivery.unavailable > 0) {
       _emit(
         PasteQueueFeedback(
           PasteQueueFeedbackKind.unavailable,
-          trigger: trigger,
+          trigger: report,
           count: delivery.unavailable,
         ),
       );
@@ -401,7 +408,7 @@ class PasteQueueController extends ChangeNotifier {
           nothing == PasteQueueNothing.mixed
               ? PasteQueueFeedbackKind.mixed
               : PasteQueueFeedbackKind.nothingToPaste,
-          trigger: trigger,
+          trigger: report,
         ),
       );
       return;
@@ -437,6 +444,9 @@ class PasteQueueController extends ChangeNotifier {
           kind = PasteQueueFeedbackKind.noTarget;
           inserted = false;
       }
+    } else if (blocked) {
+      kind = PasteQueueFeedbackKind.accessibilityMissing;
+      _banner = PasteQueueBanner.accessibilityMissing;
     }
     if (token != null) {
       // The clipboard-only fallbacks still consume the entry: it is on the
@@ -452,7 +462,7 @@ class PasteQueueController extends ChangeNotifier {
     _emit(
       PasteQueueFeedback(
         kind,
-        trigger: trigger,
+        trigger: report,
         position: _positionOf(delivery.entryIds.last),
         total: _deliverableTotal,
         count: delivery.entryIds.length,
@@ -460,7 +470,7 @@ class PasteQueueController extends ChangeNotifier {
     );
     if (inserted && delivery.finished) {
       _emit(
-        PasteQueueFeedback(PasteQueueFeedbackKind.finished, trigger: trigger),
+        PasteQueueFeedback(PasteQueueFeedbackKind.finished, trigger: report),
       );
     }
   }

@@ -277,6 +277,7 @@ class RuleCondition {
 enum RuleActionType implements RuleWireValue {
   dontSave('dont_save'),
   markSecret('mark_secret'),
+  hideFromIntegrations('hide_from_integrations'),
   deleteAfter('delete_after'),
   addTags('add_tags'),
   transform('transform');
@@ -357,7 +358,8 @@ class RuleAction {
       'type': type!.wire,
       'clear_clipboard_after_secs': ?clearClipboardAfterSecs,
     },
-    RuleActionType.markSecret => {'type': type!.wire},
+    RuleActionType.markSecret ||
+    RuleActionType.hideFromIntegrations => {'type': type!.wire},
     RuleActionType.deleteAfter => {
       'type': type!.wire,
       'duration_ms': expiry.inMilliseconds,
@@ -584,16 +586,35 @@ class RuleProblem {
 
 enum RuleTraceResult { matched, notMatched, unknown, skipped, error }
 
+/// Part of a tested sample, in UTF-16 code units: Dart string indices.
+class RuleMatchRange {
+  const RuleMatchRange(this.start, this.end);
+
+  final int start;
+  final int end;
+
+  @override
+  bool operator ==(Object other) =>
+      other is RuleMatchRange && other.start == start && other.end == end;
+
+  @override
+  int get hashCode => Object.hash(start, end);
+}
+
 class RuleTraceCondition {
   const RuleTraceCondition({
     required this.index,
     required this.result,
     this.unknownReason,
+    this.matches = const [],
   });
 
   final int index;
   final RuleTraceResult result;
   final String? unknownReason;
+
+  /// Where a matched text condition matched a tested sample.
+  final List<RuleMatchRange> matches;
 }
 
 class RuleTraceStep {
@@ -624,6 +645,7 @@ class RuleTrace {
     this.steps = const [],
     this.skipped = false,
     this.secret = false,
+    this.hiddenFromIntegrations = false,
     this.expiresAfter,
     this.tagIds = const [],
     this.transformIds = const [],
@@ -632,6 +654,7 @@ class RuleTrace {
   final List<RuleTraceStep> steps;
   final bool skipped;
   final bool secret;
+  final bool hiddenFromIntegrations;
   final Duration? expiresAfter;
   final List<String> tagIds;
   final List<String> transformIds;
@@ -639,9 +662,29 @@ class RuleTrace {
   bool get noEffect =>
       !skipped &&
       !secret &&
+      !hiddenFromIntegrations &&
       expiresAfter == null &&
       tagIds.isEmpty &&
       transformIds.isEmpty;
+
+  /// Every part of the sample a condition matched, in order, with
+  /// overlapping parts joined.
+  List<RuleMatchRange> get matches {
+    final ranges = [
+      for (final step in steps)
+        for (final condition in step.conditions) ...condition.matches,
+    ]..sort((a, b) => a.start.compareTo(b.start));
+    final joined = <RuleMatchRange>[];
+    for (final range in ranges) {
+      final last = joined.lastOrNull;
+      if (last == null || range.start > last.end) {
+        joined.add(range);
+      } else if (range.end > last.end) {
+        joined.last = RuleMatchRange(last.start, range.end);
+      }
+    }
+    return joined;
+  }
 }
 
 class RulePreviewCounts {
@@ -649,6 +692,7 @@ class RulePreviewCounts {
     this.matched = 0,
     this.deleted = 0,
     this.secret = 0,
+    this.hiddenFromIntegrations = 0,
     this.expiring = 0,
     this.tagged = 0,
   });
@@ -656,6 +700,7 @@ class RulePreviewCounts {
   final int matched;
   final int deleted;
   final int secret;
+  final int hiddenFromIntegrations;
   final int expiring;
   final int tagged;
 }

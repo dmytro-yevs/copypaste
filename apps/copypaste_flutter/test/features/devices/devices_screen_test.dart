@@ -1502,7 +1502,8 @@ void main() {
     expect(find.text('Android 16'), findsOneWidget);
     // Only the card carries the summary; the details rows say the rest.
     expect(find.text('Phone · Android 16'), findsOneWidget);
-    expect(find.text('192.0.2.20:47654'), findsOneWidget);
+    // Technical details wait behind Advanced.
+    expect(find.text('192.0.2.20:47654'), findsNothing);
     expect(find.text('Sync now'), findsOneWidget);
     expect(find.text('Remove from space'), findsOneWidget);
     expect(find.text('Trusted'), findsOneWidget);
@@ -1523,12 +1524,28 @@ void main() {
       expect(border.right.style, BorderStyle.none);
       expect(border.bottom.width, 1);
     }
-    for (final label in ['Status', 'Ping', 'Profile trust']) {
+    for (final label in ['Status', 'Ping']) {
       expect(
         find.descendant(of: metadata, matching: find.text(label)),
         findsOneWidget,
       );
     }
+    final advancedToggle = find.byKey(
+      const ValueKey<String>('device-details-advanced-toggle'),
+    );
+    await tester.ensureVisible(advancedToggle);
+    await tester.tap(advancedToggle);
+    await tester.pumpAndSettle();
+    final advanced = find.byKey(
+      const ValueKey<String>('device-details-advanced'),
+    );
+    for (final label in ['Profile trust', 'LAN endpoint']) {
+      expect(
+        find.descendant(of: advanced, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    expect(find.text('192.0.2.20:47654'), findsOneWidget);
     final selectedCardFinder = find.byKey(
       const ValueKey<String>('peer-device-card-peer'),
     );
@@ -1542,6 +1559,52 @@ void main() {
       cardDecoration.color,
       Theme.of(selectedCardContext).colorScheme.border,
     );
+  });
+
+  testWidgets('removal with a cloud account rekeys and ends other sessions', (
+    tester,
+  ) async {
+    final gateway = _SpaceScreenGateway();
+    final controller = DevicesController(
+      gateway: gateway,
+      captureProtection: _CaptureProtection(),
+    );
+    addTearDown(controller.dispose);
+
+    await _pumpDevices(tester, controller);
+    await tester.tap(
+      find.byKey(const ValueKey<String>('peer-device-card-peer')),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(Button, 'Remove from space'));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(AlertDialog);
+    final confirm = find.descendant(
+      of: dialog,
+      matching: find.widgetWithText(Button, 'Remove from space'),
+    );
+    expect(
+      tester
+          .widget<Checkbox>(
+            find.descendant(of: dialog, matching: find.byType(Checkbox)),
+          )
+          .state,
+      CheckboxState.checked,
+    );
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+    expect(gateway.calls, isEmpty);
+
+    await tester.enterText(
+      find.descendant(of: dialog, matching: find.byType(TextField)),
+      'four random words here',
+    );
+    await tester.pump();
+    await tester.tap(confirm);
+    await tester.pumpAndSettle();
+
+    expect(gateway.calls, ['revoke', 'sign-out-others', 'passphrase']);
   });
 
   testWidgets('sets what a device syncs from its details', (tester) async {
@@ -1671,13 +1734,30 @@ void main() {
       'Device type',
       'Operating system',
       'CopyPaste version',
+    ]) {
+      expect(
+        find.descendant(of: metadata, matching: find.text(label)),
+        findsOneWidget,
+      );
+    }
+    final advanced = find.byKey(
+      const ValueKey<String>('device-details-advanced'),
+    );
+    expect(advanced, findsNothing);
+    final advancedToggle = find.byKey(
+      const ValueKey<String>('device-details-advanced-toggle'),
+    );
+    await tester.ensureVisible(advancedToggle);
+    await tester.tap(advancedToggle);
+    await tester.pumpAndSettle();
+    for (final label in [
       'Protocol version',
       'Device ID',
       'Profile provenance',
       'Profile updated',
     ]) {
       expect(
-        find.descendant(of: metadata, matching: find.text(label)),
+        find.descendant(of: advanced, matching: find.text(label)),
         findsOneWidget,
       );
     }
@@ -2182,10 +2262,14 @@ void main() {
         }
         final close = stops.indexOf('close-device-details');
         expect(close, isNonNegative);
-        expect(stops.skip(close + 1).take(2), [
-          'device-details-actions',
-          'remove-from-space',
-        ]);
+        // Advanced scrolls with the details, so it comes before the actions
+        // only while it is in view.
+        const advanced = 'device-details-advanced-toggle';
+        expect(stops.skip(close + 1).take(3), contains(advanced));
+        expect(
+          stops.skip(close + 1).where((stop) => stop != advanced).take(2),
+          ['device-details-actions', 'remove-from-space'],
+        );
         expect(tester.takeException(), isNull);
       },
     );
@@ -2543,7 +2627,7 @@ class _ScreenGateway implements DevicesGateway, NearbyPairingGateway {
   }
 
   @override
-  Future<void> revoke(String peerId) async {}
+  Future<void> revoke(String peerId, {List<String> keep = const []}) async {}
 
   @override
   Future<void> setThisDeviceName(String name) async {}
@@ -2715,4 +2799,25 @@ Uint8List _testPng() => base64Decode(
 class _CaptureProtection implements PairingCaptureProtection {
   @override
   Future<bool> setEnabled(bool enabled) async => true;
+}
+
+class _SpaceScreenGateway extends _ScreenGateway implements SpaceGateway {
+  final List<String> calls = [];
+
+  @override
+  Future<void> revoke(String peerId, {List<String> keep = const []}) async =>
+      calls.add('revoke');
+
+  @override
+  Future<bool> cloudSignedIn() async => true;
+
+  @override
+  Future<void> changeSyncPassphrase(String passphrase) async =>
+      calls.add('passphrase');
+
+  @override
+  Future<void> signOutOtherDevices() async => calls.add('sign-out-others');
+
+  @override
+  Future<void> leaveSpace() async => calls.add('leave');
 }

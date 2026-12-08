@@ -561,7 +561,7 @@ class _PasteQueueDrawerState extends State<PasteQueueDrawer> {
     final last = entries.length - 1;
     return Semantics(
       label: l10n.pasteQueueRowLabel(entry.position, content),
-      value: details.join(', '),
+      value: l10n.joinList(details),
       selected: selected,
       customSemanticsActions: entry.pending
           ? {
@@ -626,8 +626,8 @@ class _PasteQueueDrawerState extends State<PasteQueueDrawer> {
                           if (details.isNotEmpty)
                             Flexible(
                               child: Text(
-                                '${entry.sourceAppName == null ? '' : ' · '}'
-                                '${details.join(' · ')}',
+                                '${entry.sourceAppName == null ? '' : l10n.commonDetailSeparator}'
+                                '${l10n.joinDetails(details)}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: AppTheme.historyMetadataTextStyle(

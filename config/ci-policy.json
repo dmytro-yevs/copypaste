@@ -5,6 +5,7 @@
       "compositor-runtime-metadata": "Compositor runtime metadata",
       "compositor-runtime-producer": "Compositor runtime producer",
       "rust-and-supabase": "rust-and-supabase",
+      "supabase-contract": "Supabase stack contract",
       "macos-core": "macOS Rust capabilities",
       "windows-core": "Windows Rust capabilities",
       "flutter-foundation": "Flutter foundation (${{ matrix.name }})",
@@ -14,7 +15,8 @@
       "linux-package-fixtures": "Linux package fixtures (${{ matrix.architecture }})",
       "updater-signer": "Updater signer (${{ matrix.name }})",
       "changes": "Select required validation",
-      "required": "CI required"
+      "required": "CI required",
+      "relay-image": "Relay image (${{ matrix.architecture }})"
     },
     "release.yml": {
       "preflight": "preflight",
@@ -22,6 +24,8 @@
       "qualification-supabase": "Build Linux supabase module",
       "qualification-semantic-search": "Build Linux semantic-search module",
       "qualification-ocr": "Build Linux ocr module",
+      "qualification-snippets": "Build Snippets module",
+      "qualification-ai-tools": "Build AI Tools module",
       "linux-native-current": "Qualify current Linux artifacts",
       "macos": "macos",
       "macos-regression": "macos-regression",
@@ -35,7 +39,9 @@
       "qualify": "qualify",
       "publish": "publish",
       "release-required": "Release qualification required",
-      "policy": "Release CI policy"
+      "policy": "Release CI policy",
+      "relay": "Relay build (${{ matrix.architecture }})",
+      "relay-image": "Publish relay image"
     },
     "codeql-scheduled.yml": {
       "analyze-no-build": "analyze-no-build",
@@ -67,6 +73,7 @@
         "compositor-runtime-metadata",
         "compositor-runtime-producer",
         "rust-and-supabase",
+        "supabase-contract",
         "macos-core",
         "windows-core",
         "flutter-foundation",
@@ -74,7 +81,8 @@
         "linux-mutter-bridges",
         "linux-pr-release-candidate",
         "linux-package-fixtures",
-        "updater-signer"
+        "updater-signer",
+        "relay-image"
       ]
     },
     "release.yml": {
@@ -104,7 +112,10 @@
         "linux",
         "compositor-runtime-public",
         "linux-full-parity-evidence",
-        "qualification-sms-codes"
+        "qualification-sms-codes",
+        "qualification-snippets",
+        "qualification-ai-tools",
+        "relay"
       ],
       "publish": [
         "preflight",
@@ -114,6 +125,10 @@
         "preflight",
         "qualify",
         "linux-native-bootstrap"
+      ],
+      "relay-image": [
+        "preflight",
+        "publish"
       ]
     }
   },
@@ -124,9 +139,10 @@
     "release.yml": {
       "linux-native-current": "${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && needs.preflight.outputs.linux_required == 'true' && inputs.linux_evidence_run_id == '' && (needs.linux.result == 'success' || inputs.linux_artifact_run_id != '') && needs.compositor-runtime-public.result == 'success' && (needs.qualification-supabase.result == 'success' || inputs.supabase_module_run_id != '') && (needs.qualification-semantic-search.result == 'success' || inputs.semantic_search_module_run_id != '') && (needs.qualification-ocr.result == 'success' || inputs.ocr_module_run_id != '') }}",
       "linux-full-parity-evidence": "${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && (needs.linux-native-current.result == 'success' || inputs.linux_evidence_run_id != '') && needs.preflight.outputs.linux_required == 'true' && (needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success') }}",
-      "qualify": "${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && (needs.preflight.outputs.reuse_qualified == 'true' || (needs.macos.result == 'success' && needs.macos-regression.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.qualification-sms-codes.result == 'success' && (needs.preflight.outputs.linux_required != 'true' || ((needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && needs.linux-full-parity-evidence.result == 'success' && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success'))))) }}",
+      "qualify": "${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && (needs.preflight.outputs.reuse_qualified == 'true' || (needs.macos.result == 'success' && needs.macos-regression.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.qualification-sms-codes.result == 'success' && needs.qualification-snippets.result == 'success' && needs.qualification-ai-tools.result == 'success' && (needs.preflight.outputs.relay_required != 'true' || needs.relay.result == 'success') && (needs.preflight.outputs.linux_required != 'true' || ((needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && needs.linux-full-parity-evidence.result == 'success' && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success'))))) }}",
       "publish": "${{ !cancelled() && needs.preflight.result == 'success' && needs.qualify.result == 'success' && needs.preflight.outputs.publish == 'true' }}",
-      "release-required": "${{ always() }}"
+      "release-required": "${{ always() }}",
+      "relay-image": "${{ !cancelled() && needs.preflight.result == 'success' && needs.publish.result == 'success' && needs.preflight.outputs.relay_required == 'true' }}"
     }
   },
   "required_concurrency": {
@@ -157,15 +173,25 @@
         "group": "copypaste-stable-publication",
         "cancel-in-progress": false,
         "queue": "max"
+      },
+      "relay-image": {
+        "group": "copypaste-relay-image-publication",
+        "cancel-in-progress": false,
+        "queue": "max"
       }
     }
   },
   "artifact_retention_days": {
     "ci.yml": {
+      "rust-coverage": 30,
+      "flutter-foundation": 30,
       "linux-pr-release-candidate": 3
     },
     "compositor-runtime.yml": {
       "build": 7
+    },
+    "fuzz.yml": {
+      "fuzz": 14
     },
     "linux-native-qualification.yml": {
       "scenario": 3,
@@ -182,7 +208,8 @@
       "windows": 7,
       "linux": 90,
       "compositor-runtime-public": 7,
-      "qualify": 90
+      "qualify": 90,
+      "relay": 7
     }
   }
 }

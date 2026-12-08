@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import '../../../platform/android/android_access_companion_gateway.dart';
 import '../../../platform/android/android_capture_setup_gateway.dart';
+import '../../../platform/android/screenshot_capture.dart';
 import '../../../platform/clipboard/clipboard_writer.dart';
 import '../../../l10n/l10n.dart';
 import '../repository/android_onboarding_store.dart';
@@ -12,9 +14,14 @@ class AndroidOnboardingSetup extends OnboardingSetup {
     required AndroidOnboardingStore store,
     required AndroidCaptureSetupGateway setup,
     ClipboardWriter clipboard = const SystemClipboardWriter(),
+    ScreenshotCapture? screenshots,
+    AndroidAccessCompanionGateway access =
+        const MethodChannelAndroidAccessCompanionGateway(),
   }) : _store = store,
        _setup = setup,
-       _clipboard = clipboard;
+       _clipboard = clipboard,
+       _screenshotCapture = screenshots,
+       _access = access;
 
   static String get _stateReadFailure =>
       AppStrings.current.onboardingAndroidStateReadFailed;
@@ -24,6 +31,9 @@ class AndroidOnboardingSetup extends OnboardingSetup {
   final AndroidOnboardingStore _store;
   final AndroidCaptureSetupGateway _setup;
   final ClipboardWriter _clipboard;
+  final ScreenshotCapture? _screenshotCapture;
+  ScreenshotCaptureStatus? _screenshots;
+  final AndroidAccessCompanionGateway _access;
 
   bool _current = false;
   AndroidCaptureMode _selectedMode = AndroidCaptureMode.full;
@@ -48,6 +58,9 @@ class AndroidOnboardingSetup extends OnboardingSetup {
   AndroidCaptureMode get selectedMode => _selectedMode;
   AndroidCaptureSetupMethod get method => _method;
   AndroidCaptureSetupState? get setupState => _setupState;
+
+  /// Screenshot saving, whose photo access is asked here, not on first launch.
+  ScreenshotCaptureStatus? get screenshots => _screenshots;
   bool get verifying => _verifying;
   bool get verified => _verified;
   String get adbCommandText => _setupState?.adbCommands.join('\n') ?? '';
@@ -111,6 +124,7 @@ class AndroidOnboardingSetup extends OnboardingSetup {
       _verificationBaseline = progress.verificationBaseline;
       _verifying = _verificationBaseline != null;
       _acceptState(await _setup.state());
+      await _readScreenshots();
       _selectedMode = progress.complete || mode == AndroidCaptureMode.full
           ? mode
           : progress.mode;
@@ -183,6 +197,40 @@ class AndroidOnboardingSetup extends OnboardingSetup {
     }
   }
 
+  /// Opens the CopyPaste Access download; Android installs it from there.
+  Future<void> installAccessApp() => _openAccess(
+    _access.install,
+    () => AppStrings.current.onboardingAndroidAccessDownloadFailed,
+  );
+
+  Future<void> openAccessAppInfo() => _openAccess(
+    _access.openAppInfo,
+    () => AppStrings.current.onboardingAndroidAccessSettingsFailed,
+  );
+
+  /// Call only after the user accepted the CopyPaste Access disclosure.
+  Future<void> openAccessibilitySettings() => _openAccess(
+    _access.openServiceSettings,
+    () => AppStrings.current.onboardingAndroidAccessSettingsFailed,
+  );
+
+  Future<void> _openAccess(
+    Future<bool> Function() open,
+    String Function() failure,
+  ) async {
+    if (busy) return;
+    var opened = false;
+    try {
+      opened = await open();
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      errorMessage = failure();
+      notifyIfActive();
+    }
+  }
+
   Future<void> selectMethod(AndroidCaptureSetupMethod method) async {
     if (busy || _method == method) return;
     _method = method;
@@ -197,10 +245,54 @@ class AndroidOnboardingSetup extends OnboardingSetup {
     if (disposed) return;
     try {
       _acceptState(await _setup.state());
+      await _readScreenshots();
       notifyIfActive();
       _applyAuthorizedSetup();
     } catch (_) {
       errorMessage = _stateRefreshFailure;
+      notifyIfActive();
+    }
+  }
+
+  /// A failed read leaves the row out; Settings offers the same access.
+  Future<void> _readScreenshots() async {
+    final capture = _screenshotCapture;
+    if (capture == null || !capture.supported) return;
+    try {
+      _screenshots = await capture.status();
+    } catch (_) {
+      _screenshots = null;
+    }
+  }
+
+  Future<void> requestScreenshotAccess() async {
+    final capture = _screenshotCapture;
+    if (busy || capture == null) return;
+    busy = true;
+    errorMessage = null;
+    notifyIfActive();
+    try {
+      _screenshots = await capture.requestPermission();
+    } catch (_) {
+      errorMessage = AppStrings.current.onboardingAndroidScreenshotAccessFailed;
+    } finally {
+      busy = false;
+      notifyIfActive();
+    }
+  }
+
+  /// Clears a declined log access answer; Android asks again while visible.
+  Future<void> retryLogAccess() => _runStateAction(_setup.retryLogAccess);
+
+  Future<void> openAppInfo() async {
+    if (busy) return;
+    try {
+      if (!await _setup.openAppInfo()) {
+        errorMessage = AppStrings.current.onboardingAndroidAppInfoFailed;
+        notifyIfActive();
+      }
+    } catch (_) {
+      errorMessage = AppStrings.current.onboardingAndroidAppInfoFailed;
       notifyIfActive();
     }
   }

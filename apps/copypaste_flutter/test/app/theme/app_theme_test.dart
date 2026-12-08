@@ -6,6 +6,7 @@ import 'package:copypaste_flutter/app/theme/app_overlays.dart';
 import 'package:copypaste_flutter/app/theme/app_theme.dart';
 import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -271,6 +272,27 @@ void main() {
       closeTo(HSLColor.fromColor(light.destructive).hue, 1),
     );
   });
+
+  testWidgets('key hints use the platform legends', (tester) async {
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: KeyboardDisplay.fromActivator(
+          activator: const SingleActivator(
+            LogicalKeyboardKey.backspace,
+            meta: true,
+            shift: true,
+          ),
+        ),
+      ),
+    );
+
+    expect(find.text('⌘'), findsOneWidget);
+    expect(find.text('⇧'), findsOneWidget);
+    expect(find.text('⌫'), findsOneWidget);
+    expect(find.text('Shift'), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
   testWidgets('filled destructive buttons keep WCAG AA contrast', (
     tester,
@@ -676,9 +698,10 @@ void main() {
           const ButtonStyle.ghostIcon(),
           AppTheme.historyToolbarIconStyle,
           AppTheme.historyClipButtonStyle(selected: false),
-          AppTheme.historyClipButtonStyle(selected: true),
           AppTheme.clipboardMenuButtonStyle(),
         ];
+        // A selected row carries the shared selection outline instead.
+        final selectedRow = AppTheme.historyClipButtonStyle(selected: true);
         final navigationStyles = <AbstractButtonStyle>[
           AppTheme.navigationIconButtonStyle,
           AppTheme.mobileNavigationButtonStyle(selected: false),
@@ -707,6 +730,10 @@ void main() {
                 style.decoration(context, states) as BoxDecoration;
             expect(decoration.border?.top.style, BorderStyle.none);
           }
+          final selected =
+              selectedRow.decoration(context, states) as BoxDecoration;
+          expect(selected.border?.top.style, BorderStyle.solid);
+          expect(selected.border?.top.width, AppTheme.rowSelectionOutlineWidth);
         }
       }
     },

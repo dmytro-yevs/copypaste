@@ -171,6 +171,53 @@ impl SupabaseAuth {
         .map(|_| ())
     }
 
+    /// Ask for a password-recovery code by email. GoTrue answers an unknown
+    /// address the same way, so the reply says nothing about which exist.
+    pub async fn request_recovery(&self, email: &str) -> Result<(), AuthError> {
+        tracing::debug!(email = %redact_email(email), "password recovery requested");
+        self.post(
+            &self.endpoint("/auth/v1/recover", &[]),
+            &json!({ "email": email }),
+            self.config.anon_key(),
+            GrantKind::Recovery,
+        )
+        .await
+        .map(|_| ())
+    }
+
+    /// Exchange the emailed recovery code for a session that may set a new
+    /// password. A wrong or expired code is [`AuthError::InvalidCredentials`].
+    pub async fn verify_recovery(&self, email: &str, code: &str) -> Result<Session, AuthError> {
+        let body = json!({ "type": "recovery", "email": email, "token": code });
+        let text = self
+            .post(
+                &self.endpoint("/auth/v1/verify", &[]),
+                &body,
+                self.config.anon_key(),
+                GrantKind::Recovery,
+            )
+            .await?;
+        self.session_from(&text)
+    }
+
+    /// Set a new account password. GoTrue then ends the account's other
+    /// sessions; a refused password is [`AuthError::Rejected`].
+    pub async fn update_password(
+        &self,
+        access_token: &str,
+        password: &str,
+    ) -> Result<(), AuthError> {
+        self.send(
+            reqwest::Method::PUT,
+            &self.endpoint("/auth/v1/user", &[]),
+            &json!({ "password": password }),
+            access_token,
+            GrantKind::Bearer,
+        )
+        .await
+        .map(|_| ())
+    }
+
     fn endpoint(&self, path: &str, query: &[(&str, &str)]) -> url::Url {
         let mut endpoint = self.config.endpoint(path);
         if !query.is_empty() {
@@ -181,9 +228,21 @@ impl SupabaseAuth {
         endpoint
     }
 
-    /// One request, retried under the shared policy, classified by `grant`.
     async fn post(
         &self,
+        url: &url::Url,
+        body: &serde_json::Value,
+        bearer: &str,
+        grant: GrantKind,
+    ) -> Result<String, AuthError> {
+        self.send(reqwest::Method::POST, url, body, bearer, grant)
+            .await
+    }
+
+    /// One request, retried under the shared policy, classified by `grant`.
+    async fn send(
+        &self,
+        method: reqwest::Method,
         url: &url::Url,
         body: &serde_json::Value,
         bearer: &str,
@@ -192,7 +251,7 @@ impl SupabaseAuth {
         let attempt = || async {
             let sent = self
                 .http
-                .post(url.clone())
+                .request(method.clone(), url.clone())
                 .timeout(AUTH_TIMEOUT)
                 .header("apikey", self.config.anon_key())
                 .bearer_auth(bearer)
@@ -357,6 +416,67 @@ mod tests {
             scopes,
             [Some("scope=local".into()), Some("scope=others".into())]
         );
+    }
+
+    #[tokio::test]
+    async fn a_password_reset_sends_the_code_then_sets_the_password_with_its_session() {
+        let password = password();
+        let stub = Stub::start(
+            vec![
+                Reply::json(200, "{}"),
+                Reply::json(200, &session_body("recovery-at", "recovery-rt", 300)),
+                Reply::json(200, r#"{"id":"user-uuid-1"}"#),
+            ],
+            3,
+        )
+        .await;
+        let auth = client(&stub);
+        auth.request_recovery("alice@example.com")
+            .await
+            .expect("recover");
+        let session = auth
+            .verify_recovery("alice@example.com", "123456")
+            .await
+            .expect("verify");
+        auth.update_password(&session.access_token, &password)
+            .await
+            .expect("update");
+
+        let requests = stub.requests().await;
+        assert_eq!(requests[0].url.path(), "/auth/v1/recover");
+        assert_eq!(
+            request_json(&requests[0]),
+            json!({ "email": "alice@example.com" })
+        );
+        assert_eq!(requests[1].url.path(), "/auth/v1/verify");
+        assert_eq!(
+            request_json(&requests[1]),
+            json!({ "type": "recovery", "email": "alice@example.com", "token": "123456" })
+        );
+        assert_eq!(requests[2].method.as_str(), "PUT");
+        assert_eq!(requests[2].url.path(), "/auth/v1/user");
+        assert_eq!(
+            request_header(&requests[2], "authorization"),
+            Some("Bearer recovery-at")
+        );
+        assert_eq!(request_json(&requests[2]), json!({ "password": password }));
+    }
+
+    #[tokio::test]
+    async fn a_stale_recovery_code_is_a_credential_error_and_is_not_retried() {
+        let stub = Stub::start(
+            vec![Reply::json(
+                403,
+                r#"{"code":403,"error_code":"otp_expired","msg":"Token has expired or is invalid"}"#,
+            )],
+            1,
+        )
+        .await;
+        let err = client(&stub)
+            .verify_recovery("alice@example.com", "000000")
+            .await
+            .unwrap_err();
+        assert!(matches!(err, AuthError::InvalidCredentials), "{err:?}");
     }
 
     #[tokio::test]

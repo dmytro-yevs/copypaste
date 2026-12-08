@@ -111,11 +111,26 @@ pub enum TraceResult {
     Error,
 }
 
+/// Part of a tested text, in UTF-16 code units, so Dart and JavaScript
+/// clients index their copy of the sample directly.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MatchRange {
+    pub start: u32,
+    pub end: u32,
+}
+
+/// Match ranges one `Test` reply carries across all of its conditions.
+pub const MAX_TRACE_MATCH_RANGES: usize = 64;
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TraceCondition {
     pub index: u32,
     pub result: TraceResult,
     pub unknown_reason: Option<String>,
+    /// Where a matched text condition matched the tested text; only `Test`
+    /// replies carry them, at most [`MAX_TRACE_MATCH_RANGES`] in all.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub matches: Vec<MatchRange>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

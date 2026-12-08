@@ -208,6 +208,7 @@ impl Runtime {
         let relay_watch = async move {
             let mut online = relay.p2p.node().relay().subscribe_online();
             let mut status = relay.p2p.node().relay().subscribe_status();
+            let mut offer = relay.p2p.node().relay().subscribe_offer();
             loop {
                 tokio::select! {
                     changed = online.changed() => {
@@ -218,6 +219,11 @@ impl Runtime {
                         relay.p2p.wake();
                     }
                     changed = status.changed() => {
+                        if changed.is_err() {
+                            break;
+                        }
+                    }
+                    changed = offer.changed() => {
                         if changed.is_err() {
                             break;
                         }
@@ -693,6 +699,22 @@ mod tests {
     async fn local_text_and_image_capture_sync_without_a_manual_request() {
         let (receiver, _receiver_dir) = fixture();
         let (sender, _sender_dir) = fixture();
+        // Each peer is given the other's address. With LAN discovery on, the
+        // host's mDNS answer is dialled first whenever it lands in time, and an
+        // interface the host cannot reach from itself, such as a VM bridge,
+        // holds that dial for the whole handshake timeout.
+        for runtime in [&receiver, &sender] {
+            let patch = copypaste_ipc::ConfigPatch {
+                lan_visibility: Some(false),
+                ..Default::default()
+            };
+            assert!(
+                runtime
+                    .request(0, copypaste_ipc::Method::SetConfig { patch })
+                    .await
+                    .ok
+            );
+        }
         receiver.start_listener().await.unwrap();
         sender.start_listener().await.unwrap();
         let receiver_address: std::net::SocketAddr =

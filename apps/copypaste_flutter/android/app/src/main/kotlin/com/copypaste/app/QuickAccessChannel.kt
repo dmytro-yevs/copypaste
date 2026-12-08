@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.drawable.Icon
 import android.os.Build
 import android.provider.Settings
@@ -40,6 +41,13 @@ internal class QuickAccessChannel(private val activity: Activity, messenger: Bin
                     val enabled = call.argument<Boolean>("enabled")
                     if (option == null || enabled == null) result.error("invalid_arguments", null, null)
                     else if (!QuickAccessPreferences.setEnabled(activity, option, enabled)) {
+                        result.error("write_failed", null, null)
+                    } else result.success(QuickAccessStatus.read(activity))
+                }
+                "setShareTarget" -> {
+                    val enabled = call.argument<Boolean>("enabled")
+                    if (enabled == null) result.error("invalid_arguments", null, null)
+                    else if (!QueueShareTarget.setEnabled(activity, enabled)) {
                         result.error("write_failed", null, null)
                     } else result.success(QuickAccessStatus.read(activity))
                 }
@@ -138,11 +146,13 @@ internal object QuickAccessStatus {
         "keyboardEnabled" to keyboardEnabled(context),
         "keyboardSelected" to keyboardSelected(context),
         "backgroundCapture" to backgroundCapture(context),
+        "accessibilityCapture" to (AndroidCaptureState.captureMethod(context) == BackgroundCaptureMethod.ACCESSIBILITY),
         "tileRequestSupported" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU),
         "widgetPinSupported" to widgetPinSupported(context),
         "shortcutPinSupported" to LauncherShortcuts.pinSupported(context),
         "widgetCount" to widgetCount(context),
         "panelOptions" to QuickAccessPreferences.asMap(context),
+        "shareTargetEnabled" to QueueShareTarget.enabled(context),
     )
 
     private fun keyboard(context: Context) = ComponentName(context, ClipboardInputMethodService::class.java)
@@ -172,4 +182,30 @@ internal object QuickAccessStatus {
         AppWidgetManager.getInstance(context)
             ?.getAppWidgetIds(ComponentName(context, RecentClipsWidgetProvider::class.java))
             ?.size ?: 0
+}
+
+/**
+ * "Add to Paste Queue" in the share sheet, an alias of the text-selection
+ * action so it can be turned off alone. The package manager holds its state.
+ */
+internal object QueueShareTarget {
+    private fun component(context: Context) = ComponentName(context, "com.copypaste.app.QueueShareTarget")
+
+    /** The manifest default leaves the alias enabled. */
+    fun enabled(context: Context): Boolean = runCatching {
+        when (context.packageManager.getComponentEnabledSetting(component(context))) {
+            PackageManager.COMPONENT_ENABLED_STATE_DEFAULT,
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED -> true
+            else -> false
+        }
+    }.getOrDefault(false)
+
+    fun setEnabled(context: Context, enable: Boolean): Boolean = runCatching {
+        context.packageManager.setComponentEnabledSetting(
+            component(context),
+            if (enable) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+            PackageManager.DONT_KILL_APP,
+        )
+        enabled(context) == enable
+    }.getOrDefault(false)
 }

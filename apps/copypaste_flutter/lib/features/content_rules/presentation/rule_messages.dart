@@ -56,15 +56,13 @@ extension RuleMessages on AppLocalizations {
       ),
       RuleConditionType.sourceApp => (
         rulesListOperator(condition.negate.toString()),
-        condition.values
-            .map((id) => options.sourceAppName(id) ?? id)
-            .join(', '),
+        joinList(condition.values.map((id) => options.sourceAppName(id) ?? id)),
       ),
       _ => (
         rulesListOperator(condition.negate.toString()),
-        condition.values
-            .map((wire) => ruleConditionValue(type, wire))
-            .join(', '),
+        joinList(
+          condition.values.map((wire) => ruleConditionValue(type, wire)),
+        ),
       ),
     };
     return rulesConditionSummary(attribute, operator, value);
@@ -80,7 +78,7 @@ extension RuleMessages on AppLocalizations {
       ),
       RuleActionType.addTags => rulesActionSummary(
         name,
-        action.tagIds.map((id) => options.tagName(id) ?? id).join(', '),
+        joinList(action.tagIds.map((id) => options.tagName(id) ?? id)),
       ),
       RuleActionType.transform => rulesActionSummary(
         name,
@@ -97,9 +95,9 @@ extension RuleMessages on AppLocalizations {
         : definition.conditions
               .map((condition) => _briefCondition(condition, options))
               .join(rulesConditionJoin(definition.matchMode.wire));
-    final actions = definition.actions
-        .map((action) => ruleAction(action, options))
-        .join(', ');
+    final actions = joinList(
+      definition.actions.map((action) => ruleAction(action, options)),
+    );
     final summary = rulesSummary(conditions, actions);
     return definition.stopProcessing ? rulesSummaryStop(summary) : summary;
   }
@@ -115,16 +113,16 @@ extension RuleMessages on AppLocalizations {
                   RuleConditionType.privacyMarker,
                   RuleConditionType.captureOrigin,
                 }.contains(type) =>
-          condition.values
-              .map((wire) => ruleConditionValue(type, wire))
-              .join(', '),
+          joinList(
+            condition.values.map((wire) => ruleConditionValue(type, wire)),
+          ),
         _ => ruleCondition(condition, options),
       };
 
   /// Null when the rule runs on every device.
   String? ruleDevices(List<String> ids, RuleOptions options) => ids.isEmpty
       ? null
-      : rulesRunsOn(ids.map((id) => options.deviceName(id) ?? id).join(', '));
+      : rulesRunsOn(joinList(ids.map((id) => options.deviceName(id) ?? id)));
 
   String ruleProblem(RuleProblem problem) => rulesProblem(problem.code);
 
@@ -157,6 +155,7 @@ abstract final class RuleIcons {
   static IconData action(RuleActionType? type) => switch (type) {
     RuleActionType.dontSave => LucideIcons.ban,
     RuleActionType.markSecret => LucideIcons.lock,
+    RuleActionType.hideFromIntegrations => LucideIcons.eyeOff,
     RuleActionType.deleteAfter => LucideIcons.timer,
     RuleActionType.addTags => LucideIcons.tag,
     RuleActionType.transform => LucideIcons.wandSparkles,

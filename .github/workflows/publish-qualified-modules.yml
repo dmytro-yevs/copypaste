@@ -69,6 +69,8 @@ jobs:
           - {module: semantic-search, artifact_pattern: 'provider-semantic-search-*'}
           - {module: ocr, artifact_pattern: 'ocr-*'}
           - {module: sms-codes, artifact_pattern: 'sms-codes-*'}
+          - {module: snippets, artifact_pattern: 'snippets-*'}
+          - {module: ai-tools, artifact_pattern: 'ai-tools-*'}
     environment: release
     runs-on: ubuntu-24.04
     timeout-minutes: 60

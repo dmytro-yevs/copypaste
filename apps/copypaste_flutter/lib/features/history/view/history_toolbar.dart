@@ -15,9 +15,11 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../../app/theme/app_filter_indicator.dart';
+import '../../../platform/desktop/desktop_shortcuts.dart';
 import 'history_bulk_toolbar.dart';
 import 'history_clip_menu.dart';
 import 'history_date_filter.dart';
+import 'history_delete_dialog.dart';
 import 'history_search_suggestions.dart';
 import 'history_tags_filter.dart';
 
@@ -29,11 +31,19 @@ class HistoryToolbar extends StatefulWidget {
     required this.controller,
     required this.searchController,
     this.findRequests,
+    this.onSearchSubmitted,
+    this.onOpenTransforms,
   });
 
   final HistoryController controller;
   final TextEditingController searchController;
   final ValueNotifier<bool>? findRequests;
+
+  /// Enter in the search field on a desktop: moves to the results.
+  final VoidCallback? onSearchSubmitted;
+
+  /// Shows the text transforms settings; the More menu lists it when set.
+  final VoidCallback? onOpenTransforms;
 
   @override
   State<HistoryToolbar> createState() => _HistoryToolbarState();
@@ -103,7 +113,7 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
         final hasReset = widget.controller.window.hasActiveFilters;
         final newClip = _showsNewClipButton(context);
         final actionCount =
-            _filterCount + 2 + (hasReset ? 1 : 0) + (newClip ? 1 : 0);
+            _filterCount + 3 + (hasReset ? 1 : 0) + (newClip ? 1 : 0);
         final compactFilters =
             constraints.maxWidth < _expandedToolbarMinimumWidth(context);
         final collapseSearch =
@@ -177,6 +187,7 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
                     if (hasReset) _resetButton(),
                     _importButton(),
                     if (newClip) _newClipButton(),
+                    _moreButton(),
                   ],
                 ),
               ),
@@ -200,6 +211,7 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
             if (hasReset) _resetButton(),
             _importButton(),
             if (newClip) _newClipButton(),
+            _moreButton(),
           ],
         );
       },
@@ -280,6 +292,75 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
     ),
   );
 
+  /// History-wide actions: clearing it, and the transforms it can apply.
+  Widget _moreButton() => AppTooltip(
+    tooltip: (_) =>
+        TooltipContainer(child: Text(context.l10n.historyMoreActions)),
+    child: Semantics(
+      label: context.l10n.historyMoreActions,
+      button: true,
+      child: Builder(
+        builder: (anchor) => Button.secondary(
+          key: const ValueKey<String>('history-toolbar-more'),
+          style: AppTheme.historyToolbarIconStyle,
+          onPressed: () => unawaited(_showMore(anchor)),
+          child: const AppIconFrame(
+            size: AppIconSize.md,
+            child: Icon(LucideIcons.ellipsis, size: AppIconSize.md),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Future<void> _showMore(BuildContext anchor) {
+    final l10n = context.l10n;
+    final mutations = widget.controller.mutations;
+    final transforms = widget.onOpenTransforms;
+    final destructive = Theme.of(context).colorScheme.destructive;
+    return showDropdown<void>(
+      context: anchor,
+      alignment: AlignmentDirectional.topEnd,
+      anchorAlignment: AlignmentDirectional.bottomEnd,
+      builder: (popupContext) => AppTheme.popupSurface(
+        popupContext,
+        child: DropdownMenu(
+          children: [
+            if (transforms != null)
+              MenuButton(
+                key: const ValueKey<String>('history-toolbar-transforms'),
+                onPressed: (_) => transforms(),
+                leading: const AppIconFrame(
+                  size: AppIconSize.sm,
+                  child: Icon(LucideIcons.wandSparkles, size: AppIconSize.sm),
+                ),
+                child: Text(l10n.settingsSectionTransforms),
+              ),
+            MenuButton(
+              key: const ValueKey<String>('history-toolbar-clear'),
+              enabled: mutations.canDeleteAll,
+              onPressed: (_) => unawaited(
+                showHistoryClearDialog(context, clear: mutations.deleteAll),
+              ),
+              leading: AppIconFrame(
+                size: AppIconSize.sm,
+                child: Icon(
+                  LucideIcons.trash2,
+                  size: AppIconSize.sm,
+                  color: destructive,
+                ),
+              ),
+              child: Text(
+                l10n.quickPasteClearHistory,
+                style: TextStyle(color: destructive),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).future;
+  }
+
   Widget _selectionButton() => Semantics(
     label: context.l10n.historySelectClips,
     button: true,
@@ -315,8 +396,10 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
       decoration: AppTheme.searchFieldDecoration(context),
       placeholder: Text(context.l10n.historySearch),
       onChanged: _searchChanged,
-      onSubmitted: (value) =>
-          unawaited(widget.controller.searchSuggestions.remember(value)),
+      onSubmitted: (value) {
+        unawaited(widget.controller.searchSuggestions.remember(value));
+        if (usesDesktopShortcuts) widget.onSearchSubmitted?.call();
+      },
       skipInputFeatureFocusTraversal: true,
       features: compact
           ? [
@@ -610,10 +693,10 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
     var width =
         _minimumExpandedSearchWidth +
         (_controlExtent(context) *
-            (widget.controller.window.hasActiveFilters ? 4 : 3)) +
+            (widget.controller.window.hasActiveFilters ? 5 : 4)) +
         (_toolbarGap *
             (_filterCount +
-                2 +
+                3 +
                 (widget.controller.window.hasActiveFilters ? 1 : 0)));
     for (final label in labels) {
       final painter = TextPainter(

@@ -7,6 +7,8 @@ import 'app_overlays.dart';
 import 'app_appearance.dart';
 import 'app_tokens.dart';
 import 'app_window_material.dart';
+import '../../platform/accessibility_display.dart';
+import '../../platform/desktop/desktop_shortcuts.dart';
 import '../../shared/adaptive_breakpoints.dart';
 
 enum AppSelectVariant {
@@ -22,26 +24,42 @@ abstract final class AppTheme {
 
   /// Builds an application root with the preferred theme mode and accent,
   /// rebuilding when either changes; the defaults without [appearance].
+  ///
+  /// The root sees the system's reduced motion and increased contrast even
+  /// where the engine does not report them, and gets the high-contrast
+  /// themes while contrast is increased.
   static Widget withAppearance(
     AppAppearance? appearance,
     Widget Function(ThemeMode mode, ThemeData light, ThemeData dark) builder,
-  ) => appearance == null
-      ? builder(mode, light, dark)
-      : ListenableBuilder(
-          listenable: appearance,
-          builder: (context, _) => builder(
-            appearance.themeMode.value,
-            appearance.light,
-            appearance.dark,
-          ),
-        );
+  ) {
+    Widget root(AccessibilityDisplay display) => _AppDisplay(
+      display: display,
+      builder: (highContrast) {
+        if (appearance == null) {
+          return highContrast
+              ? builder(mode, lightHighContrast, darkHighContrast)
+              : builder(mode, light, dark);
+        }
+        final themes = appearance.themes(highContrast: highContrast);
+        return builder(appearance.themeMode.value, themes.light, themes.dark);
+      },
+    );
+    return appearance == null
+        ? root(const AccessibilityDisplay())
+        : ListenableBuilder(
+            listenable: appearance,
+            builder: (context, _) => root(appearance.display),
+          );
+  }
 
   /// The accent the user chose, carried by the color scheme.
   static Color accent(BuildContext context) =>
       Theme.of(context).colorScheme.chart5;
 
   static Color popupBorder(BuildContext context) =>
-      Theme.of(context).colorScheme.foreground.withValues(alpha: 0.18);
+      MediaQuery.highContrastOf(context)
+      ? Theme.of(context).colorScheme.border
+      : Theme.of(context).colorScheme.foreground.withValues(alpha: 0.18);
 
   static ThemeData popupTheme(BuildContext context) {
     final theme = Theme.of(context);
@@ -174,6 +192,14 @@ abstract final class AppTheme {
         dark ? AppStatusColor.successDark : AppStatusColor.successLight,
     };
   }
+
+  /// Marks the part of a shown text that changed or matched.
+  static TextStyle textHighlight(BuildContext context) => TextStyle(
+    backgroundColor: statusColor(
+      context,
+      AppStatusTone.info,
+    ).withValues(alpha: 0.24),
+  );
 
   static const navigationAccent = Color(0xFF0285FF);
   static const lightShellSurface = Color(0xFFEDEDED);
@@ -441,7 +467,7 @@ abstract final class AppTheme {
       color:
           states.contains(WidgetState.hovered) ||
               states.contains(WidgetState.pressed)
-          ? colors.border
+          ? borderFill(context)
           : null,
       border: Border.all(
         color: states.contains(WidgetState.focused)
@@ -620,7 +646,34 @@ abstract final class AppTheme {
             padding: (context, states, value) => value.subtract(
               const EdgeInsets.symmetric(vertical: AppSpacing.xxs),
             ),
+            decoration: selected ? rowSelectionDecoration : null,
           );
+
+  // The neutral selection of a list row. Its fill keeps row text, muted
+  // text included, at 4.5:1 or more, and its outline keeps 3:1 or more
+  // against the fill and against the list around it.
+  static const _lightSelectionFill = Color(0xFFE6E6E6);
+  static const _lightSelectionOutline = Color(0xFF7D7D7D);
+  static const _darkSelectionFill = Color(0xFF333333);
+  static const _darkSelectionOutline = Color(0xFF828282);
+  static const rowSelectionOutlineWidth = 1.5;
+
+  /// The selected row of a list, the same in History and Quick Paste.
+  static Decoration rowSelectionDecoration(
+    BuildContext context,
+    Set<WidgetState> states,
+    Decoration value,
+  ) {
+    if (value is! BoxDecoration) return value;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return value.copyWith(
+      color: dark ? _darkSelectionFill : _lightSelectionFill,
+      border: Border.all(
+        color: dark ? _darkSelectionOutline : _lightSelectionOutline,
+        width: rowSelectionOutlineWidth,
+      ),
+    );
+  }
 
   static AbstractButtonStyle historyDragHandleStyle({
     required bool dragging,
@@ -649,6 +702,12 @@ abstract final class AppTheme {
       clipboardMenuTextStyle(
         context,
       ).copyWith(fontSize: AppTypographySize.menuMetadata);
+
+  /// A quiet note beside a clipboard menu row, such as the formats it keeps.
+  static TextStyle clipboardHintTextStyle(BuildContext context) =>
+      clipboardMetadataTextStyle(
+        context,
+      ).copyWith(color: Theme.of(context).colorScheme.mutedForeground);
 
   static TextStyle deviceCardTextStyle(
     BuildContext context, {
@@ -833,11 +892,11 @@ abstract final class AppTheme {
           ),
       decoration: (context, states, value) {
         if (value is! BoxDecoration) return value;
-        return value.copyWith(
+        final row = value.copyWith(
           border: const Border.fromBorderSide(BorderSide.none),
-          color: selected ? Theme.of(context).colorScheme.accent : value.color,
           borderRadius: const BorderRadius.all(Radius.circular(AppRadius.sm)),
         );
+        return selected ? rowSelectionDecoration(context, states, row) : row;
       },
     );
   }
@@ -1309,31 +1368,66 @@ abstract final class AppTheme {
   );
 
   static const _cardButtonTheme = CardButtonTheme(
+    decoration: _cardButtonDecoration,
     padding: _buttonPadding,
     textStyle: _buttonTextStyle,
     iconTheme: _buttonIconTheme,
     margin: _buttonMargin,
   );
 
+  // Increased contrast keeps every surface and the body text, and strengthens
+  // boundaries to 3:1 and secondary text to 4.5:1 or more on each surface.
+  static final _lightContrastColors = _lightColors.copyWith(
+    border: () => const Color(0xFF767676),
+    mutedForeground: () => const Color(0xFF4A4A4A),
+  );
+
+  static final _darkContrastColors = _darkColors.copyWith(
+    border: () => const Color(0xFF8C8C8C),
+    mutedForeground: () => const Color(0xFFC8C8C8),
+    ring: () => const Color(0xFFFFFFFF),
+  );
+
   static final light = lightWith(navigationAccent);
 
   static final dark = darkWith(navigationAccent);
 
-  static ThemeData lightWith(Color accent) => ThemeData(
-    colorScheme: _lightColors.copyWith(chart5: () => accent),
-    typography: _typography,
-    iconTheme: _iconTheme,
-    radius: 8 / 9,
-    density: _density,
+  static final lightHighContrast = lightWith(
+    navigationAccent,
+    highContrast: true,
   );
 
-  static ThemeData darkWith(Color accent) => ThemeData.dark(
-    colorScheme: _darkColors.copyWith(chart5: () => accent),
-    typography: _typography,
-    iconTheme: _iconTheme,
-    radius: 8 / 9,
-    density: _density,
+  static final darkHighContrast = darkWith(
+    navigationAccent,
+    highContrast: true,
   );
+
+  static ThemeData lightWith(Color accent, {bool highContrast = false}) =>
+      ThemeData(
+        colorScheme: (highContrast ? _lightContrastColors : _lightColors)
+            .copyWith(chart5: () => accent),
+        typography: _typography,
+        iconTheme: _iconTheme,
+        radius: 8 / 9,
+        density: _density,
+      );
+
+  static ThemeData darkWith(Color accent, {bool highContrast = false}) =>
+      ThemeData.dark(
+        colorScheme: (highContrast ? _darkContrastColors : _darkColors)
+            .copyWith(chart5: () => accent),
+        typography: _typography,
+        iconTheme: _iconTheme,
+        radius: 8 / 9,
+        density: _density,
+      );
+
+  /// A fill the stock styles draw in the border color; with increased
+  /// contrast the border is too dark to fill behind text.
+  static Color borderFill(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return MediaQuery.highContrastOf(context) ? colors.accent : colors.border;
+  }
 
   /// Installs shared stock shadcn component styling for every app surface.
   static Widget builder(BuildContext context, Widget? child) {
@@ -1415,12 +1509,16 @@ abstract final class AppTheme {
         ),
       ),
     );
-    return ComponentTheme<TooltipTheme>(
+    final themed = ComponentTheme<TooltipTheme>(
       data: tooltipTheme,
       child: ComponentTheme<TextFieldTheme>(
         data: TextFieldTheme(
           filled: true,
-          border: const Border.fromBorderSide(BorderSide.none),
+          border: MediaQuery.highContrastOf(context)
+              ? Border.fromBorderSide(
+                  BorderSide(color: Theme.of(context).colorScheme.border),
+                )
+              : const Border.fromBorderSide(BorderSide.none),
           borderRadius: const BorderRadius.all(Radius.circular(AppRadius.md)),
           padding: controlFieldPadding(context),
         ),
@@ -1458,6 +1556,11 @@ abstract final class AppTheme {
           ),
         ),
       ),
+    );
+    // Key hints in menus and tooltips use the platform's own legends.
+    return KeyboardShortcutDisplayMapper(
+      builder: desktopKeyLegend,
+      child: themed,
     );
   }
 
@@ -1581,6 +1684,18 @@ abstract final class AppTheme {
     );
   }
 
+  static Decoration _cardButtonDecoration(
+    BuildContext context,
+    Set<WidgetState> states,
+    Decoration value,
+  ) {
+    if (value is! BoxDecoration ||
+        value.color != Theme.of(context).colorScheme.border) {
+      return value;
+    }
+    return value.copyWith(color: borderFill(context));
+  }
+
   static Decoration _navigationButtonDecoration(
     BuildContext context,
     Set<WidgetState> states,
@@ -1624,6 +1739,47 @@ abstract final class AppTheme {
       color: surface,
       border: Border.fromBorderSide(BorderSide.none),
       borderRadius: const BorderRadius.all(Radius.circular(AppRadius.md)),
+    );
+  }
+}
+
+/// Merges the system display settings the engine does not report into the
+/// window's media query above the application, so routes, overlays and
+/// toasts all see them, and builds the root for the resulting contrast.
+class _AppDisplay extends StatelessWidget {
+  const _AppDisplay({required this.display, required this.builder});
+
+  final AccessibilityDisplay display;
+  final Widget Function(bool highContrast) builder;
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.fromView(
+    view: View.of(context),
+    child: _AppDisplayOverride(
+      display: display,
+      // Depends on contrast alone, so a resized window keeps its root.
+      child: Builder(
+        builder: (context) => builder(MediaQuery.highContrastOf(context)),
+      ),
+    ),
+  );
+}
+
+class _AppDisplayOverride extends StatelessWidget {
+  const _AppDisplayOverride({required this.display, required this.child});
+
+  final AccessibilityDisplay display;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final data = MediaQuery.of(context);
+    return MediaQuery(
+      data: data.copyWith(
+        disableAnimations: data.disableAnimations || display.reduceMotion,
+        highContrast: data.highContrast || display.increaseContrast,
+      ),
+      child: child,
     );
   }
 }

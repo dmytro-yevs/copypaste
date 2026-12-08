@@ -8,6 +8,9 @@ class SmsModuleAccessState {
     required this.notificationGranted,
     required this.shizuku,
     required this.adbCommands,
+    this.consentAvailable = false,
+    this.consentEnabled = false,
+    this.consentListening = false,
   });
 
   /// The separate CopyPaste SMS app, the only holder of SMS access.
@@ -17,7 +20,21 @@ class SmsModuleAccessState {
   final AndroidShizukuState shizuku;
   final String adbCommands;
 
+  /// SMS User Consent through Google Play services: one tap and one Allow per
+  /// code, with no SMS permission. The default way to get codes.
+  final bool consentAvailable;
+
+  /// An SMS module is enabled, so waiting for a code can start.
+  final bool consentEnabled;
+
+  /// Android is waiting for the next code, for up to five minutes.
+  final bool consentListening;
+
+  /// The CopyPaste SMS companion copies every new code without a tap.
   bool get granted => smsGranted && notificationGranted;
+
+  /// SMS Codes can run: through the companion, or one consented code at a time.
+  bool get ready => notificationGranted && (smsGranted || consentAvailable);
 }
 
 /// The outcome of applying the enabled SMS modules to native monitoring.
@@ -42,6 +59,9 @@ abstract interface class ModuleAccessRepository {
   Stream<SmsModuleAccessState> get smsChanges;
   Future<SmsModuleAccessState> configureSms();
   Future<SmsModuleAccessState> requestSmsNotifications();
+
+  /// Waits five minutes for the next code; Android asks before sharing it.
+  Future<SmsModuleAccessState> waitForSmsCode();
   Future<bool> openShizuku();
   Future<void> installSmsApp();
   Future<SmsMonitoringStatus> synchronize();

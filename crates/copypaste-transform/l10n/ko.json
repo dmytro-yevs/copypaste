@@ -3,6 +3,11 @@
     "structure.json_format": {
       "name": "JSON 서식 지정",
       "description": "숫자, 이스케이프, 키 순서를 작성된 그대로 유지하며 JSON을 들여씁니다.",
+      "keywords": [
+        "정렬",
+        "들여쓰기",
+        "보기 좋게"
+      ],
       "params": {
         "indent": {
           "label": "들여쓰기",
@@ -27,6 +32,11 @@
     "structure.json_validate": {
       "name": "JSON 검증",
       "description": "텍스트가 올바른 JSON인지 확인하고 문제 위치를 보여 줍니다. 텍스트는 바꾸지 않습니다.",
+      "keywords": [
+        "검증",
+        "구문",
+        "검사"
+      ],
       "params": {
         "lenient": {
           "label": "주석과 후행 쉼표 허용"
@@ -36,6 +46,11 @@
     "structure.json_sort_keys": {
       "name": "JSON 키 정렬",
       "description": "객체 키를 코드 포인트 순으로 정렬합니다. 배열 순서는 유지됩니다.",
+      "keywords": [
+        "정렬",
+        "알파벳순",
+        "키"
+      ],
       "params": {
         "recursive": {
           "label": "중첩된 객체 포함"
@@ -44,15 +59,28 @@
     },
     "structure.json_quote": {
       "name": "JSON 문자열로 감싸기",
-      "description": "텍스트를 JSON 문자열 리터럴로 감싸고 따옴표와 줄바꿈을 이스케이프합니다."
+      "description": "텍스트를 JSON 문자열 리터럴로 감싸고 따옴표와 줄바꿈을 이스케이프합니다.",
+      "keywords": [
+        "이스케이프",
+        "문자열",
+        "따옴표"
+      ]
     },
     "structure.json_unquote": {
       "name": "JSON 문자열 풀기",
-      "description": "JSON 문자열 리터럴을 일반 텍스트로 되돌립니다. 이중 인코딩된 JSON도 처리합니다."
+      "description": "JSON 문자열 리터럴을 일반 텍스트로 되돌립니다. 이중 인코딩된 JSON도 처리합니다.",
+      "keywords": [
+        "이스케이프 해제",
+        "문자열",
+        "따옴표 제거"
+      ]
     },
     "structure.yaml_to_json": {
       "name": "YAML을 JSON으로",
       "description": "YAML 문서 하나를 JSON으로 변환합니다.",
+      "keywords": [
+        "변환"
+      ],
       "params": {
         "indent": {
           "label": "들여쓰기",
@@ -74,6 +102,11 @@
     "structure.csv_to_json": {
       "name": "CSV를 JSON으로",
       "description": "CSV 또는 TSV 행을 JSON으로 변환합니다. 값은 텍스트로 유지됩니다.",
+      "keywords": [
+        "스프레드시트",
+        "표",
+        "변환"
+      ],
       "params": {
         "header": {
           "label": "첫 행을 헤더로 사용"
@@ -92,6 +125,11 @@
     "structure.xml_format": {
       "name": "XML 서식 지정",
       "description": "텍스트를 바꾸지 않고 XML 요소를 들여씁니다. 외부 엔터티는 불러오지 않습니다.",
+      "keywords": [
+        "정렬",
+        "들여쓰기",
+        "보기 좋게"
+      ],
       "params": {
         "indent": {
           "label": "들여쓰기",
@@ -115,6 +153,9 @@
     "encode.base64_encode": {
       "name": "Base64 인코딩",
       "description": "",
+      "keywords": [
+        "인코딩"
+      ],
       "params": {
         "variant": {
           "label": "알파벳",
@@ -134,6 +175,9 @@
     "encode.base64_decode": {
       "name": "Base64 디코딩",
       "description": "표준 또는 URL 안전 Base64를 디코딩하며 줄바꿈, 빠진 패딩, data: URI 접두사는 무시합니다.",
+      "keywords": [
+        "디코딩"
+      ],
       "params": {
         "output": {
           "label": "출력",
@@ -147,6 +191,11 @@
     "encode.url_encode": {
       "name": "URL 구성 요소 인코딩",
       "description": "문자, 숫자, - . _ ~ 를 제외한 모든 문자를 퍼센트 인코딩합니다. 쿼리 값이나 경로 조각에 사용합니다.",
+      "keywords": [
+        "퍼센트 인코딩",
+        "인코딩",
+        "쿼리"
+      ],
       "params": {
         "space": {
           "label": "공백 인코딩 방식",
@@ -159,11 +208,21 @@
     },
     "encode.url_encode_full": {
       "name": "전체 URL 인코딩",
-      "description": "URL에 허용되지 않는 문자만 인코딩하고 구조와 기존 %XX 시퀀스는 유지합니다."
+      "description": "URL에 허용되지 않는 문자만 인코딩하고 구조와 기존 %XX 시퀀스는 유지합니다.",
+      "keywords": [
+        "링크",
+        "퍼센트 인코딩",
+        "주소"
+      ]
     },
     "encode.url_decode": {
       "name": "URL 디코딩",
       "description": "%XX 시퀀스를 디코딩하고 잘못된 시퀀스는 위치를 알려 줍니다.",
+      "keywords": [
+        "디코딩",
+        "퍼센트 인코딩",
+        "링크"
+      ],
       "params": {
         "plus_as_space": {
           "label": "+를 공백으로 처리"
@@ -195,11 +254,21 @@
     },
     "encode.hex_decode": {
       "name": "16진수 디코딩",
-      "description": "16진수를 다시 텍스트로 바꾸며 공백과 0x 접두사는 무시합니다."
+      "description": "16진수를 다시 텍스트로 바꾸며 공백과 0x 접두사는 무시합니다.",
+      "keywords": [
+        "16진수",
+        "바이트",
+        "디코딩"
+      ]
     },
     "encode.html_encode": {
       "name": "HTML 엔티티 인코딩",
       "description": "& < > \" '를 HTML 엔티티로 바꾸고, 선택하면 ASCII가 아닌 모든 문자를 숫자 참조로 바꿉니다.",
+      "keywords": [
+        "엔티티",
+        "이스케이프",
+        "특수 문자"
+      ],
       "params": {
         "scope": {
           "label": "인코딩할 문자",
@@ -212,19 +281,39 @@
     },
     "encode.html_decode": {
       "name": "HTML 엔티티 디코딩",
-      "description": "모든 HTML5 이름 엔티티와 숫자 참조를 디코딩합니다. 알 수 없는 엔티티는 그대로 둡니다."
+      "description": "모든 HTML5 이름 엔티티와 숫자 참조를 디코딩합니다. 알 수 없는 엔티티는 그대로 둡니다.",
+      "keywords": [
+        "엔티티",
+        "이스케이프 해제",
+        "디코딩"
+      ]
     },
     "encode.backslash_escape": {
       "name": "백슬래시 이스케이프",
-      "description": "백슬래시, 큰따옴표, 줄바꿈, 탭, 제어 문자를 C 및 JSON 방식으로 이스케이프합니다."
+      "description": "백슬래시, 큰따옴표, 줄바꿈, 탭, 제어 문자를 C 및 JSON 방식으로 이스케이프합니다.",
+      "keywords": [
+        "이스케이프",
+        "백슬래시",
+        "문자열"
+      ]
     },
     "encode.backslash_unescape": {
       "name": "백슬래시 이스케이프 해제",
-      "description": "\\n, \\t, \\\", \\uXXXX, \\xXX 등의 이스케이프를 문자로 되돌립니다. 알 수 없는 이스케이프는 경고와 함께 그대로 둡니다."
+      "description": "\\n, \\t, \\\", \\uXXXX, \\xXX 등의 이스케이프를 문자로 되돌립니다. 알 수 없는 이스케이프는 경고와 함께 그대로 둡니다.",
+      "keywords": [
+        "이스케이프 해제",
+        "백슬래시",
+        "문자열"
+      ]
     },
     "encode.unicode_escape": {
       "name": "유니코드 이스케이프",
       "description": "ASCII가 아닌 모든 문자를 \\uXXXX 이스케이프로 씁니다.",
+      "keywords": [
+        "이스케이프",
+        "코드 포인트",
+        "특수 문자"
+      ],
       "params": {
         "astral": {
           "label": "U+FFFF를 넘는 문자",
@@ -237,7 +326,12 @@
     },
     "encode.unicode_unescape": {
       "name": "유니코드 이스케이프 해제",
-      "description": "\\uXXXX와 \\u{...} 이스케이프를 문자로 되돌리고 나머지 텍스트는 그대로 둡니다."
+      "description": "\\uXXXX와 \\u{...} 이스케이프를 문자로 되돌리고 나머지 텍스트는 그대로 둡니다.",
+      "keywords": [
+        "이스케이프 해제",
+        "코드 포인트",
+        "특수 문자"
+      ]
     }
   },
   "case": {
@@ -276,6 +370,11 @@
     "case.title": {
       "name": "제목 스타일",
       "description": "단어의 첫 글자를 대문자로 바꿉니다. 헤드라인 스타일은 짧은 단어를 소문자로 둡니다.",
+      "keywords": [
+        "첫 글자 대문자",
+        "제목",
+        "헤드라인"
+      ],
       "params": {
         "style": {
           "label": "스타일",
@@ -370,7 +469,12 @@
     },
     "case.swap": {
       "name": "대소문자 바꾸기",
-      "description": ""
+      "description": "",
+      "keywords": [
+        "반전",
+        "대소문자",
+        "전환"
+      ]
     }
   },
   "hash": {
@@ -445,6 +549,9 @@
     "hash.crc32": {
       "name": "CRC-32 체크섬",
       "description": "ZIP과 PNG에서 쓰는 IEEE 다항식을 사용합니다. 표시된 그대로의 텍스트를 UTF-8로 해시하며 줄바꿈을 추가하지 않습니다.",
+      "keywords": [
+        "체크섬"
+      ],
       "params": {
         "output": {
           "label": "출력",
@@ -459,11 +566,21 @@
   "lines": {
     "lines.trim": {
       "name": "앞뒤 공백 제거",
-      "description": "텍스트 앞뒤의 공백과 줄바꿈을 제거합니다."
+      "description": "텍스트 앞뒤의 공백과 줄바꿈을 제거합니다.",
+      "keywords": [
+        "공백",
+        "다듬기",
+        "앞뒤 공백"
+      ]
     },
     "lines.trim_each": {
       "name": "각 줄 공백 제거",
       "description": "각 줄의 앞, 뒤 또는 양쪽 공백을 제거합니다.",
+      "keywords": [
+        "줄 끝 공백",
+        "다듬기",
+        "각 줄"
+      ],
       "params": {
         "sides": {
           "label": "위치",
@@ -478,6 +595,11 @@
     "lines.collapse_whitespace": {
       "name": "공백 합치기",
       "description": "연속된 공백과 탭을 공백 하나로 바꿉니다.",
+      "keywords": [
+        "공백",
+        "탭",
+        "정규화"
+      ],
       "params": {
         "keep_line_breaks": {
           "label": "줄바꿈 유지"
@@ -499,6 +621,11 @@
     "lines.sort": {
       "name": "줄 정렬",
       "description": "줄을 알파벳순, 자연순, 숫자순 또는 길이순으로 정렬합니다.",
+      "keywords": [
+        "정렬",
+        "알파벳순",
+        "오름차순"
+      ],
       "params": {
         "order": {
           "label": "순서",
@@ -522,6 +649,11 @@
     "lines.dedupe": {
       "name": "중복 줄 제거",
       "description": "각 줄의 첫 번째 항목을 원래 순서대로 남깁니다.",
+      "keywords": [
+        "중복",
+        "중복 제거",
+        "고유"
+      ],
       "params": {
         "case_sensitive": {
           "label": "대소문자 구분"
@@ -533,7 +665,11 @@
     },
     "lines.reverse": {
       "name": "줄 순서 뒤집기",
-      "description": ""
+      "description": "",
+      "keywords": [
+        "뒤집기",
+        "역순"
+      ]
     },
     "lines.join": {
       "name": "줄 합치기",
@@ -563,6 +699,11 @@
     "lines.unwrap": {
       "name": "문단 줄바꿈 풀기",
       "description": "PDF에서 복사한 텍스트처럼 문단 안에서 강제로 나뉜 줄을 이어 붙입니다.",
+      "keywords": [
+        "줄바꿈",
+        "단락",
+        "하이픈"
+      ],
       "params": {
         "dehyphenate": {
           "label": "하이픈으로 나뉜 단어 잇기"
@@ -572,6 +713,12 @@
     "lines.prefix": {
       "name": "줄 앞에 접두사 추가",
       "description": "각 줄 앞에 글머리 기호, 번호, 인용 표시 또는 사용자 지정 텍스트를 추가합니다.",
+      "keywords": [
+        "글머리 기호",
+        "목록",
+        "번호",
+        "인용"
+      ],
       "params": {
         "style": {
           "label": "스타일",
@@ -595,11 +742,23 @@
   "clean": {
     "clean.invisible": {
       "name": "보이지 않는 문자 제거",
-      "description": "폭이 없는 문자, 양방향 제어 문자, 소프트 하이픈을 삭제하고 줄바꿈 없는 공백을 일반 공백으로 바꿉니다."
+      "description": "폭이 없는 문자, 양방향 제어 문자, 소프트 하이픈을 삭제하고 줄바꿈 없는 공백을 일반 공백으로 바꿉니다.",
+      "keywords": [
+        "보이지 않는 문자",
+        "폭 없는 공백",
+        "숨은 문자",
+        "줄바꿈 없는 공백"
+      ]
     },
     "clean.quotes": {
       "name": "따옴표 곧게 하기",
       "description": "둥근 따옴표를 곧은 따옴표로 바꾸고, 선택하면 대시를 하이픈으로 바꿉니다.",
+      "keywords": [
+        "따옴표",
+        "둥근 따옴표",
+        "곧은 따옴표",
+        "대시"
+      ],
       "params": {
         "dashes": {
           "label": "대시도 곧게 하기"

@@ -3,10 +3,13 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../../app/theme/app_switch_frame.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
+import '../../../platform/macos/macos_paste_access.dart';
 import '../../../platform/startup/launch_at_login.dart';
+import '../../../shared/macos_paste_access_text.dart';
 import '../../../shared/setup_setting_row.dart';
 import '../controller/macos_onboarding_setup.dart';
 import 'quick_paste_shortcut_row.dart';
+import 'setup_step_heading.dart';
 
 class MacosSetupStep extends StatelessWidget {
   const MacosSetupStep({super.key, required this.setup});
@@ -17,11 +20,28 @@ class MacosSetupStep extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Text(
-        context.l10n.onboardingMacosTitle,
-        style: Theme.of(context).typography.h1,
-      ),
-      const Gap(AppSpacing.xxl),
+      SetupStepHeading(title: context.l10n.onboardingMacosTitle),
+      if (setup.pasteAccess case final access? when access.applies) ...[
+        Card(
+          child: SetupSettingRow(
+            icon: LucideIcons.clipboardPaste,
+            title: context.l10n.sharedPasteAccessTitle,
+            description: macosPasteAccessText(context.l10n, access),
+            statusIcon: access == MacosPasteAccess.allowed
+                ? LucideIcons.circleCheck
+                : null,
+            action: access.blocksCapture
+                ? Button.ghost(
+                    onPressed: setup.busy
+                        ? null
+                        : setup.openPasteAccessSettings,
+                    child: Text(context.l10n.commonOpenSettings),
+                  )
+                : null,
+          ),
+        ),
+        const Gap(AppSpacing.lg),
+      ],
       Card(
         child: SetupSettingRow(
           icon: LucideIcons.keyboard,
@@ -46,7 +66,7 @@ class MacosSetupStep extends StatelessWidget {
           icon: LucideIcons.power,
           title: context.l10n.onboardingStartAtLogin,
           description: setup.launchAtLoginAvailable
-              ? null
+              ? context.l10n.onboardingStartAtLoginDescription
               : context.l10n.onboardingMacosStartAtLoginUnavailable,
           action: Semantics(
             label: context.l10n.onboardingStartAtLoginSemantics,

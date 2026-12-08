@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sms_code_tile_label">SMS-Code</string>
+    <string name="sms_code_tile_waiting">Wartet</string>
+    <string name="sms_code_channel_name">SMS-Codes</string>
+    <string name="sms_code_channel_description">Fragt, ob der Code aus einer neuen SMS kopiert werden soll.</string>
+    <string name="sms_code_received_title">Code empfangen</string>
+    <string name="sms_code_received_text">Tippen, damit CopyPaste ihn kopiert</string>
+</resources>

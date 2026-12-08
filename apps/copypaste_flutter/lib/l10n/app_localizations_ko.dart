@@ -51,6 +51,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get commonClear => '지우기';
 
   @override
+  String get commonUndo => '실행 취소';
+
+  @override
   String get commonPin => '고정';
 
   @override
@@ -58,6 +61,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get commonChoose => '선택';
+
+  @override
+  String get commonListSeparator => ', ';
+
+  @override
+  String get commonDetailSeparator => ' · ';
 
   @override
   String get settingsLanguageTitle => '언어';
@@ -156,6 +165,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsRuntimeEncryptedBackupFileType => 'CopyPaste 암호화된 백업';
+
+  @override
+  String get settingsPortableBackupFileType => 'CopyPaste 휴대용 백업';
 
   @override
   String get settingsRuntimeNotificationImage => '이미지';
@@ -258,6 +270,27 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get updateInstallationBlocked =>
       '기기 보호 기능(Play Protect, Auto Blocker)이 이 업데이트를 차단했습니다. 해당 설정에서 허용한 다음 다시 확인하십시오.';
+
+  @override
+  String get updateDeveloperUnverified =>
+      'Android가 이 업데이트를 차단했습니다: 확인되지 않은 개발자입니다.';
+
+  @override
+  String get updateVerificationUnavailable =>
+      'Android가 이 업데이트를 확인하지 못했습니다. 온라인에서 다시 시도하세요.';
+
+  @override
+  String get updateUnverifiedAllowTitle => '확인되지 않은 개발자의 앱 허용';
+
+  @override
+  String get updateUnverifiedAllowDescription =>
+      '개발자 옵션에서 설정합니다. 처음 한 번 24시간 기다립니다.';
+
+  @override
+  String get updateInstallGuideAction => '설치 가이드';
+
+  @override
+  String get updateAdbInstallTitle => '컴퓨터에서 설치';
 
   @override
   String get updateInstallationConflict => '업데이트가 설치된 앱과 충돌합니다.';
@@ -377,7 +410,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickPasteClearHistoryTitle => '기록을 지우시겠습니까?';
 
   @override
-  String get quickPasteClearHistoryMessage => '고정된 클립은 기록에 유지됩니다.';
+  String get quickPasteClearHistoryMessage =>
+      '고정된 클립은 유지됩니다. 페어링된 기기에서도 지워집니다.';
 
   @override
   String get quickPasteClearHistoryFailed => '기록을 삭제할 수 없습니다.';
@@ -639,6 +673,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get platformCaptureNotificationBody => 'CopyPaste에 새 클립이 추가되었습니다.';
 
   @override
+  String get captureTooLargeTitle => '복사본이 너무 커서 저장되지 않았습니다';
+
+  @override
   String get platformPairingNotificationTitle => '페어링 요청';
 
   @override
@@ -662,6 +699,27 @@ class AppLocalizationsKo extends AppLocalizations {
   String get platformFilesOnlyRegular => '일반 파일만 가져올 수 있습니다.';
 
   @override
+  String get platformFilePickerBusy => '파일 선택기가 이미 열려 있습니다.';
+
+  @override
+  String get platformFilePickerClosed => '파일 선택기가 닫혔습니다.';
+
+  @override
+  String get platformFolderSelectionFailed => '폴더를 선택할 수 없습니다.';
+
+  @override
+  String get platformFolderUnavailable => '선택한 폴더를 사용할 수 없습니다.';
+
+  @override
+  String get platformFileOverSizeLimit => '파일이 설정의 크기 한도를 초과합니다.';
+
+  @override
+  String get platformFileReadFailed => '파일을 읽을 수 없습니다. 접근 권한과 여유 공간을 확인하세요.';
+
+  @override
+  String get platformSelectedFilesUnreadable => '선택한 파일을 읽을 수 없습니다.';
+
+  @override
   String get platformModulesUnavailable => '이 기기에서는 모듈을 사용할 수 없습니다.';
 
   @override
@@ -669,6 +727,20 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get platformSmsAccessVerifyFailed => 'SMS 접근 권한을 확인할 수 없습니다.';
+
+  @override
+  String get platformSmsAppMissing => '먼저 CopyPaste SMS를 설치하세요.';
+
+  @override
+  String get platformSmsShizukuUnavailable =>
+      'Shizuku를 시작하거나 ADB 설정 명령을 사용하세요.';
+
+  @override
+  String get platformSmsAccessDenied =>
+      'SMS 접근 권한이 부여되지 않았습니다. 권한을 확인하거나 ADB 설정을 사용하세요.';
+
+  @override
+  String get platformSmsAppDownloadFailed => 'CopyPaste SMS 다운로드를 열 수 없습니다.';
 
   @override
   String get platformUpdatesUnavailableHere => '여기에서는 앱 업데이트를 사용할 수 없습니다.';
@@ -691,6 +763,33 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get platformUpdateMacosUnsupported =>
       '이 macOS 설치본은 자동으로 업데이트할 수 없습니다.';
+
+  @override
+  String get platformUpdateUnsignedInstallation =>
+      '여기서 업데이트하려면 서명된 CopyPaste 릴리스를 설치하세요.';
+
+  @override
+  String get platformUpdateAppImageNotWritable =>
+      '여기서 업데이트하려면 CopyPaste를 쓰기 가능한 AppImage로 설치하세요.';
+
+  @override
+  String get platformUpdateArchitectureUnsupported =>
+      '이 아키텍처에서는 자동 업데이트를 사용할 수 없습니다.';
+
+  @override
+  String get platformUpdatePackageSourceMissing =>
+      '이 설치본에는 신뢰할 수 있는 패키지 출처가 없습니다.';
+
+  @override
+  String get platformUpdatePackageSourceInvalid => '이 설치본의 패키지 정보가 잘못되었습니다.';
+
+  @override
+  String get platformUpdatePackageKitUnavailable =>
+      'PackageKit 서비스를 사용할 수 없습니다.';
+
+  @override
+  String get platformUpdatePackageKitUnsupported =>
+      '이 시스템의 PackageKit은 로컬 패키지를 설치할 수 없습니다.';
 
   @override
   String get platformUpdateStartFailed => 'CopyPaste가 업데이트를 시작할 수 없습니다.';
@@ -794,6 +893,24 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsSectionTransforms => '텍스트 변환';
+
+  @override
+  String get settingsGroupApp => '앱';
+
+  @override
+  String get settingsGroupCapture => '수집';
+
+  @override
+  String get settingsGroupPasting => '붙여넣기';
+
+  @override
+  String get settingsGroupSyncAndData => '동기화 및 데이터';
+
+  @override
+  String get settingsGroupExtensions => '확장';
+
+  @override
+  String get settingsGroupSupport => '지원';
 
   @override
   String get pasteQueueSettingsTitle => 'Paste Queue';
@@ -1351,6 +1468,10 @@ class AppLocalizationsKo extends AppLocalizations {
       '클립보드 수집을 일시 정지하거나 재개합니다.';
 
   @override
+  String get settingsPasteAccessSearchDescription =>
+      'CopyPaste가 다른 앱의 복사 내용을 저장하도록 허용합니다.';
+
+  @override
   String get settingsCaptureStateUnavailable => '상태를 알 수 없음';
 
   @override
@@ -1361,6 +1482,15 @@ class AppLocalizationsKo extends AppLocalizations {
       '현재 CopyPaste가 이 기기에서 클립보드 변경 사항을 받고 있지 않습니다.';
 
   @override
+  String get settingsLinuxClipboardAccessTitle => '클립보드 접근';
+
+  @override
+  String get settingsLinuxClipboardAccessReady => '준비되었습니다.';
+
+  @override
+  String get settingsCaptureCheckAgain => '다시 확인';
+
+  @override
   String get settingsRetentionTitle => '보관 기간';
 
   @override
@@ -1368,6 +1498,43 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsRetentionForever => '영구 보관';
+
+  @override
+  String settingsRetentionForeverQuotaHint(String quota) {
+    return '고정되지 않은 클립은 $quota 초과 시에만 제거됩니다.';
+  }
+
+  @override
+  String settingsRetentionForeverLimitsHint(String quota, String items) {
+    return '고정되지 않은 클립은 $quota 또는 $items 초과 시에만 제거됩니다.';
+  }
+
+  @override
+  String get settingsHistoryLimitTitle => '항목 수 제한';
+
+  @override
+  String get settingsHistoryLimitDescription => '기록에 보관할 최대 클립 수입니다.';
+
+  @override
+  String get settingsHistoryLimitKeywords =>
+      '항목 개수 최대 클립 items count clips maximum';
+
+  @override
+  String get settingsHistoryLimitNone => '제한 없음';
+
+  @override
+  String settingsHistoryLimitItems(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString개',
+    );
+    return '$_temp0';
+  }
 
   @override
   String get settingsStorageQuotaTitle => '저장 공간 할당량';
@@ -1485,7 +1652,193 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRestoreDialogMessage => '백업이 이 기기의 기록을 대체합니다. 설정은 유지됩니다.';
 
   @override
+  String get settingsClearHistoryTitle => '기록 지우기';
+
+  @override
+  String get settingsClearHistoryDescription => '고정하지 않은 클립을 모두 삭제합니다.';
+
+  @override
   String get settingsRestoreFailed => '백업을 복원할 수 없습니다.';
+
+  @override
+  String get settingsImportHistoryTitle => '기록 가져오기';
+
+  @override
+  String get settingsImportHistoryDescription =>
+      '다른 클립보드 앱이나 내보낸 파일에서 클립을 추가합니다.';
+
+  @override
+  String get settingsImportHistoryAndroidDescription =>
+      'CopyPaste 텍스트 내보내기 파일에서 클립을 추가합니다.';
+
+  @override
+  String get settingsImportAction => '가져오기';
+
+  @override
+  String get historyImportChooseFile => '파일 선택…';
+
+  @override
+  String get historyImportNoSources => '다른 클립보드 앱을 찾지 못했습니다';
+
+  @override
+  String get historyImportReading => '클립을 읽는 중…';
+
+  @override
+  String historyImportClipCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '클립 $countString개',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyImportNothing => '가져올 클립이 없습니다';
+
+  @override
+  String historyImportProgress(int processed, int total) {
+    final intl.NumberFormat processedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String processedString = processedNumberFormat.format(processed);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return '$processedString / $totalString';
+  }
+
+  @override
+  String get historyImportFailed => '기록을 가져올 수 없습니다';
+
+  @override
+  String get historyImportNotFound => '해당 클립보드 기록을 찾을 수 없습니다.';
+
+  @override
+  String get historyImportUnsupported => 'CopyPaste에서 이 파일을 가져올 수 없습니다.';
+
+  @override
+  String get historyImportPermission =>
+      'CopyPaste가 다른 앱의 데이터를 읽도록 허용한 다음 다시 시도하세요.';
+
+  @override
+  String get historyImportFileType => '클립보드 기록';
+
+  @override
+  String get settingsPortableBackupTitle => '휴대용 백업';
+
+  @override
+  String get settingsPortableBackupDescription => '암호 문구로 보호되며 어느 기기에서나 복원됩니다.';
+
+  @override
+  String get settingsPortableBackupKeywords =>
+      '휴대용 암호문구 이동 전송 새기기 복원 예약 portable passphrase move transfer new device restore schedule';
+
+  @override
+  String get settingsPortableRestoreTitle => '휴대용 백업 복원';
+
+  @override
+  String get settingsPortableRestoreDescription => '휴대용 백업의 클립을 이 기기에 추가합니다.';
+
+  @override
+  String get settingsPortableBackupDialogTitle => '백업 암호 문구 설정';
+
+  @override
+  String get settingsPortableBackupDialogMessage => '복원할 때 필요합니다. 복구할 수 없습니다.';
+
+  @override
+  String get settingsPortableRestoreDialogTitle => '백업 암호 문구 입력';
+
+  @override
+  String get settingsPassphraseField => '암호 문구';
+
+  @override
+  String get settingsPassphraseRepeatField => '암호 문구 다시 입력';
+
+  @override
+  String get settingsPassphraseMismatch => '암호 문구가 일치하지 않습니다.';
+
+  @override
+  String get settingsPortableBackupFailed => '휴대용 백업을 만들 수 없습니다.';
+
+  @override
+  String get settingsPortableRestoreFailed => '휴대용 백업을 복원할 수 없습니다.';
+
+  @override
+  String get settingsPortableWrongPassphrase => '이 암호 문구로 백업을 열 수 없습니다.';
+
+  @override
+  String get settingsPortableDamaged => '백업 파일이 손상되었습니다.';
+
+  @override
+  String get settingsPortableNotBackup => 'CopyPaste 휴대용 백업이 아닙니다.';
+
+  @override
+  String get settingsPortableNewer => '최신 CopyPaste로 만들어졌습니다. 복원하려면 업데이트하세요.';
+
+  @override
+  String settingsPortableRestoreDone(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString개 항목을 추가했습니다',
+      zero: '추가할 새 항목이 없습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsBackupScheduleTitle => '예약 백업';
+
+  @override
+  String get settingsBackupScheduleDescription => '선택한 폴더에 휴대용 백업을 저장합니다.';
+
+  @override
+  String settingsBackupScheduleLast(String date) {
+    return '마지막 백업: $date';
+  }
+
+  @override
+  String get settingsBackupScheduleNoneYet => '아직 백업이 없습니다';
+
+  @override
+  String get settingsBackupScheduleFailed => '마지막 백업에 실패했습니다. 폴더를 확인하세요.';
+
+  @override
+  String get settingsBackupIntervalOff => '끔';
+
+  @override
+  String get settingsBackupIntervalDaily => '매일';
+
+  @override
+  String get settingsBackupIntervalWeekly => '매주';
+
+  @override
+  String get settingsBackupFolderTitle => '백업 폴더';
+
+  @override
+  String get settingsBackupKeepTitle => '보관할 사본 수';
+
+  @override
+  String get settingsBackupKeepDescription => '오래된 예약 사본은 삭제됩니다.';
+
+  @override
+  String get settingsBackupScheduleDialogTitle => '예약 백업 켜기';
+
+  @override
+  String get settingsBackupScheduleDialogMessage =>
+      '사본은 이 암호 문구를 사용합니다. 복원할 때 필요합니다.';
+
+  @override
+  String get settingsBackupScheduleAction => '켜기';
 
   @override
   String get settingsSyncSwitchTitle => '동기화';
@@ -1523,11 +1876,20 @@ class AppLocalizationsKo extends AppLocalizations {
       '로컬 네트워크 검색 local network discovery';
 
   @override
-  String get settingsRelayTitle => '릴레이 서버';
+  String get settingsAwayTitle => '외부에서';
 
   @override
-  String get settingsRelayDescription =>
-      '자체 릴레이를 통해 네트워크 간에 동기화합니다. 비워 두면 꺼집니다.';
+  String get settingsAwayDescription => '서로 다른 네트워크의 기기를 동기화하는 방법입니다.';
+
+  @override
+  String get settingsAwayKeywords =>
+      '외부 인터넷 원격 네트워크 릴레이 클라우드 라우터 away internet remote network relay cloud router';
+
+  @override
+  String get settingsRelayTitle => '내 릴레이';
+
+  @override
+  String get settingsRelayDescription => '직접 운영하는 작은 서버입니다. 주소나 링크를 붙여 넣으세요.';
 
   @override
   String get settingsRelayKeywords =>
@@ -1547,6 +1909,58 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsRelayUnreachable => '릴레이에 연결할 수 없습니다.';
+
+  @override
+  String get settingsRelayTest => '테스트';
+
+  @override
+  String get settingsRelayScan => 'QR 코드 스캔';
+
+  @override
+  String get settingsRelayTesting => '릴레이 테스트 중…';
+
+  @override
+  String get settingsRelayWorks => '릴레이가 작동합니다.';
+
+  @override
+  String get settingsRelayInvalid => 'wss:// 주소나 릴레이 링크를 입력하세요.';
+
+  @override
+  String get settingsRelayInsecure => '네트워크 밖의 릴레이에는 wss://를 사용하세요.';
+
+  @override
+  String get settingsRelayScanInvalid => '이 QR 코드는 릴레이 링크가 아닙니다.';
+
+  @override
+  String get settingsRelayScanUnavailable => '스캐너를 열 수 없습니다. 주소를 붙여 넣으세요.';
+
+  @override
+  String get settingsRelayOfferTitle => '다른 기기가 릴레이를 사용 중입니다';
+
+  @override
+  String get settingsRelayLinkTitle => '릴레이를 찾았습니다';
+
+  @override
+  String settingsRelayProposalMessage(String host) {
+    return '이 기기의 동기화에 $host을(를) 사용할까요?';
+  }
+
+  @override
+  String get settingsRelayProposalUse => '릴레이 사용';
+
+  @override
+  String get settingsCloudModuleTitle => '클라우드 모듈';
+
+  @override
+  String get settingsCloudModuleDescription =>
+      '기기가 오프라인이어도 내 Supabase로 동기화합니다.';
+
+  @override
+  String get settingsCloudModuleKeywords =>
+      '클라우드 supabase 모듈 인터넷 오프라인 cloud supabase module internet offline';
+
+  @override
+  String get settingsCloudModuleOpen => '모듈 열기';
 
   @override
   String get settingsPortMappingTitle => '라우터 포트 매핑';
@@ -1574,7 +1988,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsExcludedAppsAndroidDescription =>
-      '제외된 앱이 있으면 자동 수집이 일시 중지됩니다.';
+      '접근성 수집은 이 앱만 건너뛰고, 다른 방법은 일시 중지됩니다.';
 
   @override
   String get settingsExcludedAppsUnsupportedDescription =>
@@ -1638,6 +2052,36 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsSecretUnlockNever => '안 함';
+
+  @override
+  String get settingsAppLockTitle => '앱 잠금';
+
+  @override
+  String get settingsAppLockDescription =>
+      'CopyPaste를 열 때 지문이나 암호를 요청하는 시점입니다.';
+
+  @override
+  String get settingsAppLockKeywords =>
+      '앱 잠금 암호 지문 생체 인증 열기 보호 app lock password fingerprint touch id windows hello biometrics open protect';
+
+  @override
+  String get settingsAppLockOff => '끔';
+
+  @override
+  String get settingsAppLockImmediately => '매번';
+
+  @override
+  String settingsAppLockAfterMinutes(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count분 후',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get settingsAppLockAfterOneHour => '1시간 후';
 
   @override
   String get settingsSkipTransientTitle => '임시 클립보드 건너뛰기';
@@ -1846,6 +2290,22 @@ class AppLocalizationsKo extends AppLocalizations {
       'Quick Paste에 Paste Queue를 표시합니다.';
 
   @override
+  String get settingsQuickPastePlacementTitle => '여는 위치';
+
+  @override
+  String get settingsQuickPastePlacementDescription =>
+      'Quick Paste가 나타나는 위치입니다.';
+
+  @override
+  String get settingsQuickPastePlacementCaret => '텍스트 커서';
+
+  @override
+  String get settingsQuickPastePlacementPointer => '마우스 포인터';
+
+  @override
+  String get settingsQuickPastePlacementCenter => '화면 가운데';
+
+  @override
   String get settingsAccessibilityRequiredTitle => '손쉬운 사용 권한 필요';
 
   @override
@@ -1970,6 +2430,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get devicesDetailProfileUpdated => '프로필 업데이트 시각';
+
+  @override
+  String get devicesDetailAdvanced => '고급';
 
   @override
   String get devicesValueUnavailable => '사용할 수 없음';
@@ -2113,6 +2576,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingSendingRequest => '페어링 요청을 보내는 중…';
 
   @override
+  String get pairingNearbyOpenAddDevice => '다른 기기에서 ‘기기 추가’를 연 뒤 다시 시도하세요.';
+
+  @override
   String get pairingCreatingInvitation => '페어링 초대를 만드는 중입니다.';
 
   @override
@@ -2171,9 +2637,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingConfirm => '확인';
 
   @override
-  String get pairingAccept => '수락';
-
-  @override
   String get pairingJoinDevice => '기기 페어링';
 
   @override
@@ -2216,23 +2679,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingIdleDescription => '기기를 추가하려면 페어링을 시작하십시오.';
 
   @override
-  String get pairingProtectedUnavailableTitle => '보호된 페어링을 사용할 수 없음';
-
-  @override
-  String get pairingProtectedUnavailableMessage =>
-      '이 페어링 세션은 전용 보호 창에서 열어야 합니다.';
-
-  @override
-  String get pairingCancel => '페어링 취소';
-
-  @override
   String get pairingClose => '페어링 닫기';
-
-  @override
-  String get pairingOrEnterCode => '또는 페어링 코드 입력';
-
-  @override
-  String get pairingJoinSecurely => '안전하게 페어링';
 
   @override
   String get pairingProtectedWaitingDescription =>
@@ -2255,6 +2702,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pairingSecurePresentationUnavailable => '보안 페어링 화면을 사용할 수 없습니다.';
+
+  @override
+  String get pairingLocalNetworkDenied => '이 Wi-Fi로 페어링하려면 \'근처 기기\'를 허용하세요.';
 
   @override
   String get pairingVerificationCodeRequired => '먼저 확인 코드를 표시하고 비교하십시오.';
@@ -2378,6 +2828,166 @@ class AppLocalizationsKo extends AppLocalizations {
     );
     return '클립 $_temp0 보냄 · 클립 $_temp1 받음';
   }
+
+  @override
+  String get syncIssueVersionMismatchTitle => '호환되지 않는 버전';
+
+  @override
+  String get syncIssueVersionMismatchMessage => '두 기기 모두에서 CopyPaste를 업데이트하세요.';
+
+  @override
+  String get syncIssueConnectionLostTitle => '연결 중단됨';
+
+  @override
+  String get syncIssueConnectionLostMessage => '동기화가 끝나기 전에 연결이 끊어졌습니다.';
+
+  @override
+  String get syncIssueSecureChannelInterruptedTitle => '보안 연결 중단됨';
+
+  @override
+  String get syncIssueSecureChannelInterruptedMessage => '암호화된 연결을 확인할 수 없습니다.';
+
+  @override
+  String get syncIssueTimedOutTitle => '기기가 응답하지 않음';
+
+  @override
+  String get syncIssueTimedOutMessage => '기기가 제시간에 응답하지 않았습니다.';
+
+  @override
+  String get syncIssueHistoryBusyTitle => '기록 사용 중';
+
+  @override
+  String get syncIssueHistoryBusyMessage => '기록이 사용 중입니다. 동기화가 자동으로 다시 시도됩니다.';
+
+  @override
+  String get syncIssueResourcesUnavailableTitle => '리소스를 사용할 수 없음';
+
+  @override
+  String get syncIssueResourcesUnavailableMessage =>
+      '이 기기에서 동기화에 필요한 리소스를 할당할 수 없습니다.';
+
+  @override
+  String get syncIssueHistoryUnavailableTitle => '기록을 사용할 수 없음';
+
+  @override
+  String get syncIssueHistoryUnavailableMessage => '이 기기에서 기록을 읽거나 저장할 수 없습니다.';
+
+  @override
+  String get syncIssueStorageFullTitle => '저장 공간 부족';
+
+  @override
+  String get syncIssueStorageFullMessage => '동기화를 계속하려면 이 기기의 저장 공간을 확보하세요.';
+
+  @override
+  String get syncIssueStoragePermissionDeniedTitle => '저장 공간 접근 거부됨';
+
+  @override
+  String get syncIssueStoragePermissionDeniedMessage =>
+      '이 기기에서 CopyPaste의 저장 공간 접근을 다시 허용하세요.';
+
+  @override
+  String get syncIssueHistoryLockedTitle => '기록 잠김';
+
+  @override
+  String get syncIssueHistoryLockedMessage =>
+      '동기화를 계속하려면 이 기기의 보안 저장소 잠금을 해제하세요.';
+
+  @override
+  String get syncIssueHistoryCorruptTitle => '기록 무결성 문제';
+
+  @override
+  String get syncIssueHistoryCorruptMessage => '이 기기에서 기록이 무결성 검사를 통과하지 못했습니다.';
+
+  @override
+  String get syncIssueHistoryIncompatibleTitle => '지원되지 않는 기록 버전';
+
+  @override
+  String get syncIssueHistoryIncompatibleMessage =>
+      '이 기록에는 호환되는 CopyPaste 버전이 필요합니다.';
+
+  @override
+  String get syncIssueLocalPayloadInvalidTitle => '기록 데이터를 열 수 없음';
+
+  @override
+  String get syncIssueLocalPayloadInvalidMessage =>
+      '저장된 클립보드 데이터를 확인하거나 열 수 없습니다.';
+
+  @override
+  String get syncIssueEncryptionUnavailableTitle => '암호화를 사용할 수 없음';
+
+  @override
+  String get syncIssueEncryptionUnavailableMessage =>
+      '보안 저장소에서 클립보드 데이터를 암호화할 수 없습니다.';
+
+  @override
+  String get syncIssueMembershipUnavailableTitle => '기기 그룹을 사용할 수 없음';
+
+  @override
+  String get syncIssueMembershipUnavailableMessage =>
+      '페어링된 기기 그룹을 읽거나 저장할 수 없습니다.';
+
+  @override
+  String get syncIssueMembershipRejectedTitle => '기기 그룹 거부됨';
+
+  @override
+  String get syncIssueMembershipRejectedMessage => '기기 그룹 업데이트를 확인할 수 없습니다.';
+
+  @override
+  String get syncIssueInvalidPeerDataTitle => '잘못된 데이터 수신';
+
+  @override
+  String get syncIssueInvalidPeerDataMessage => '이 기기에서 받은 데이터를 확인할 수 없습니다.';
+
+  @override
+  String get syncIssueProtocolLimitTitle => '동기화 한도 초과';
+
+  @override
+  String get syncIssueProtocolLimitMessage => '이 기기의 데이터가 동기화 한도를 초과합니다.';
+
+  @override
+  String get syncIssueLocalProtocolErrorTitle => '동기화 데이터를 준비할 수 없음';
+
+  @override
+  String get syncIssueLocalProtocolErrorMessage =>
+      '이 기기에서 동기화할 클립을 준비할 수 없습니다.';
+
+  @override
+  String get syncIssueItemsTooLargeTitle => '클립이 크기 한도를 초과함';
+
+  @override
+  String get syncIssueItemsTooLargeMessage => '이 클립은 동기화 크기 한도를 초과합니다.';
+
+  @override
+  String get syncIssueItemsUnavailableTitle => '일부 클립을 사용할 수 없음';
+
+  @override
+  String get syncIssueItemsUnavailableMessage => '요청한 일부 클립이 전송되지 않았습니다.';
+
+  @override
+  String get syncIssueItemsRejectedTitle => '일부 클립 검증 실패';
+
+  @override
+  String get syncIssueItemsRejectedMessage => '일부 클립을 확인할 수 없습니다.';
+
+  @override
+  String get syncIssueClockSkewTitle => '기기 시간 확인 필요';
+
+  @override
+  String get syncIssueClockSkewMessage =>
+      '일부 클립의 시간이 미래로 되어 있습니다. 두 기기의 시계를 확인하세요.';
+
+  @override
+  String get syncIssueMorePendingTitle => '대기 중인 클립 있음';
+
+  @override
+  String get syncIssueMorePendingMessage => '다음 묶음을 기다리는 중입니다.';
+
+  @override
+  String get syncIssueUnknownFailureTitle => '동기화 중단됨';
+
+  @override
+  String get syncIssueUnknownFailureMessage =>
+      '동기화가 완료되지 않았습니다. 원인이 보고되지 않았습니다.';
 
   @override
   String syncHeaderSemanticsLabel(String status) {
@@ -2594,7 +3204,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get historyTagsErrorSave =>
-      '태그 변경 사항을 저장할 수 없습니다. 64자 이하의 고유한 이름을 사용하고 고정된 클립을 선택하십시오.';
+      '태그 변경 사항을 저장할 수 없습니다. 64자 이하의 고유한 이름을 사용하고(태그는 최대 500개) 고정된 클립을 선택하십시오.';
 
   @override
   String get historyTags => '태그';
@@ -2668,10 +3278,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyUnavailableTitle => '기록을 사용할 수 없음';
 
   @override
-  String get historyEmptyTitle => '클립을 찾을 수 없음';
+  String get historyEmptyTitle => '아직 클립이 없습니다';
 
   @override
-  String get historyEmptyMessage => '수집된 클립과 일치하는 기록이 여기에 표시됩니다.';
+  String get historyEmptyMessage => '복사한 내용이 여기에 표시됩니다.';
+
+  @override
+  String historyEmptyQuickPaste(String shortcut) {
+    return '무언가를 복사한 다음 $shortcut을(를) 눌러 붙여넣으세요.';
+  }
+
+  @override
+  String get historyEmptyAndroid => '무언가를 복사하거나 CopyPaste로 공유하세요.';
 
   @override
   String historySearchNoMatchesTitle(String query) {
@@ -2896,6 +3514,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyMetadataType => '유형';
 
   @override
+  String get historyMetadataFormats => '형식';
+
+  @override
+  String get historyFormatLinks => '링크';
+
+  @override
   String get historyMetadataPath => '경로';
 
   @override
@@ -2930,10 +3554,26 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyDeleteClipTitle => '이 클립을 삭제하시겠습니까?';
 
   @override
+  String historyDeletedToast(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '클립 $count개를 삭제함',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get historyDeletePairedDevices => '페어링된 기기에서도 삭제됩니다.';
+
+  @override
   String get historyBulkTagTooltip => '선택한 고정 클립에 태그 지정';
 
   @override
   String get historyBulkExit => '선택 종료';
+
+  @override
+  String get historyBulkSelectAll => '모두 선택';
 
   @override
   String get historyBulkPin => '선택 항목 고정';
@@ -3108,6 +3748,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboardingQuickPasteShortcutDescription => '모든 앱에서';
 
   @override
+  String get onboardingTrustLine =>
+      '암호화하여 저장합니다. 비밀은 숨겨집니다. 개인정보 보호에서 앱을 제외하세요.';
+
+  @override
+  String get onboardingStartAtLoginDescription => '로그인하자마자 복사한 내용을 수집합니다.';
+
+  @override
   String get onboardingStartAtLoginEnableFailed =>
       '로그인 시 시작을 켤 수 없습니다. 이 기능 없이 계속할 수 있습니다.';
 
@@ -3125,7 +3772,27 @@ class AppLocalizationsKo extends AppLocalizations {
   String get onboardingAutoPasteEnabled => '자동 붙여넣기 켜짐';
 
   @override
-  String get onboardingAutoPasteOptional => '자동 붙여넣기용 선택 사항';
+  String get onboardingAutoPasteOptional => '선택 사항. 사용하던 앱에 붙여 넣습니다.';
+
+  @override
+  String get sharedPasteAccessTitle => '다른 앱에서 붙여넣기';
+
+  @override
+  String get sharedPasteAccessAllowed => '허용됨: CopyPaste가 모든 복사를 저장합니다';
+
+  @override
+  String get sharedPasteAccessNotAsked => 'macOS가 물으면 허용을 선택하십시오';
+
+  @override
+  String get sharedPasteAccessAsk =>
+      '복사할 때마다 macOS가 묻습니다. CopyPaste를 허용으로 설정하십시오';
+
+  @override
+  String get sharedPasteAccessDenied =>
+      '복사 내용이 저장되지 않습니다. CopyPaste를 허용으로 설정하십시오';
+
+  @override
+  String get sharedPasteAccessOpenFailed => '개인정보 보호 및 보안 설정을 열 수 없습니다.';
 
   @override
   String get onboardingMacosStartAtLoginUnavailable =>
@@ -3220,6 +3887,12 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get onboardingLinuxSessionUnsupported =>
       '지원되는 X11 또는 Wayland 데스크톱 세션이 감지되지 않았습니다.';
+
+  @override
+  String get onboardingLinuxCapture => '클립보드 수집';
+
+  @override
+  String get onboardingLinuxCaptureReady => '준비되었습니다.';
 
   @override
   String get onboardingLinuxCompanion => 'GNOME 또는 KDE 컴패니언';
@@ -3521,8 +4194,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modulesCloseSmsAccess => 'SMS 접근 권한 닫기';
 
   @override
-  String get modulesSmsReady =>
-      '접근 권한이 준비되었습니다. 새 코드 복사를 시작하려면 SMS Codes를 켜십시오.';
+  String get modulesSmsReady => '접근 권한이 준비되었습니다. 새 코드 복사를 시작하려면 SMS 코드를 켜십시오.';
 
   @override
   String get modulesSmsAllowAccess => '새 SMS 메시지의 코드를 복사하려면 접근을 허용하십시오.';
@@ -3531,7 +4203,29 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modulesSmsNotification => 'SMS 알림';
 
   @override
-  String get modulesSmsNotificationDescription => 'SMS Codes 실행 중 필요';
+  String get modulesSmsNotificationDescription => 'SMS 코드 실행 중 필요';
+
+  @override
+  String get modulesSmsConsent => '코드마다 한 번 탭';
+
+  @override
+  String get modulesSmsConsentDescription => '빠른 설정에서 SMS 코드를 탭한 뒤 허용';
+
+  @override
+  String get modulesSmsConsentListening => '다음 코드를 5분 동안 기다리는 중';
+
+  @override
+  String get modulesSmsConsentUnavailable =>
+      'Google Play 서비스가 필요합니다. CopyPaste SMS를 사용하세요.';
+
+  @override
+  String get modulesSmsWaitForCode => '코드 기다리기';
+
+  @override
+  String get modulesSmsConsentFailed => '코드 대기를 시작할 수 없습니다.';
+
+  @override
+  String get modulesSmsAutomaticOptional => '선택 사항: 탭 없이 모든 코드 복사';
 
   @override
   String get modulesSmsApp => 'CopyPaste SMS';
@@ -3574,6 +4268,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get modulesCatalogSignatureInvalid => '모듈 카탈로그 서명이 유효하지 않습니다.';
+
+  @override
+  String get modulesCatalogOutdated => '모듈 카탈로그가 오래되었습니다.';
 
   @override
   String get modulesMarketplaceConnectFailed => '모듈 마켓플레이스에 연결할 수 없습니다.';
@@ -3696,7 +4393,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get modulesSmsAllowNotifications =>
-      'SMS Codes가 백그라운드에서 계속 작동하도록 알림을 허용하십시오.';
+      'SMS 코드가 백그라운드에서 계속 작동하도록 알림을 허용하십시오.';
 
   @override
   String get modulesSmsNotGranted => 'SMS 접근 권한이 부여되지 않았습니다.';
@@ -3718,6 +4415,48 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get onboardingLinuxWaylandClipboardUnavailable =>
       '이 Wayland 세션에서는 클립보드 접근을 사용할 수 없습니다. 서명된 GNOME 또는 KDE 컴패니언을 켠 다음 다시 확인하십시오.';
+
+  @override
+  String get sharedLinuxCaptureWaylandUnreachable =>
+      'Wayland 디스플레이에 연결할 수 없습니다. CopyPaste를 다시 시작하십시오.';
+
+  @override
+  String get sharedLinuxCaptureXwaylandOnly =>
+      'XWayland에만 연결할 수 있습니다. 데스크톱에서 CopyPaste를 시작하십시오.';
+
+  @override
+  String get sharedLinuxCaptureDataControlMissing =>
+      '이 컴포지터는 클립보드 접근을 차단합니다. X11 세션을 사용하십시오.';
+
+  @override
+  String get sharedLinuxCaptureCompanionRequired =>
+      '수집하려면 데스크톱 컴패니언이 필요합니다. 설정을 열어 추가하십시오.';
+
+  @override
+  String get sharedLinuxCaptureCompanionOutdated =>
+      '데스크톱 컴패니언이 오래되었습니다. 설정을 열어 업데이트하십시오.';
+
+  @override
+  String get sharedLinuxCaptureNoSeat =>
+      '컴포지터가 입력 시트를 보고하지 않습니다. 로그아웃한 후 다시 로그인하십시오.';
+
+  @override
+  String get sharedLinuxCaptureSandboxed =>
+      '샌드박스가 클립보드를 숨깁니다. deb 패키지나 AppImage를 설치하십시오.';
+
+  @override
+  String get sharedLinuxCaptureX11Unreachable =>
+      'X11 디스플레이를 열 수 없습니다. CopyPaste를 다시 시작하십시오.';
+
+  @override
+  String get sharedLinuxCaptureXfixesMissing =>
+      'X 서버에 XFixes 2가 없습니다. 업데이트하거나 Wayland를 사용하십시오.';
+
+  @override
+  String get sharedLinuxCaptureReconnecting => '클립보드 연결이 끊겼습니다. 다시 연결하는 중…';
+
+  @override
+  String get sharedLinuxCaptureUnavailable => '클립보드 수집을 사용할 수 없습니다. 다시 확인하십시오.';
 
   @override
   String get historyMoreActions => '추가 작업';
@@ -3742,6 +4481,24 @@ class AppLocalizationsKo extends AppLocalizations {
     });
     return '$_temp0';
   }
+
+  @override
+  String deviceAuthReasonUnlockApp(String platform) {
+    String _temp0 = intl.Intl.selectLogic(platform, {
+      'macos': 'CopyPaste 잠금 해제',
+      'other': 'CopyPaste 잠금 해제',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get appLockTitle => 'CopyPaste가 잠겨 있습니다';
+
+  @override
+  String get appLockMessage => '잠금을 해제하면 기록을 볼 수 있습니다.';
+
+  @override
+  String get appLockUnlock => '잠금 해제';
 
   @override
   String get commonOn => '켜짐';
@@ -3885,6 +4642,14 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get settingsHistoryLimitConfirmTitle => '항목 수 제한을 줄이시겠습니까?';
+
+  @override
+  String settingsHistoryLimitConfirmMessage(String limit) {
+    return '새 제한: $limit. 초과하면 고정되지 않은 오래된 클립부터 영구 삭제됩니다.';
+  }
+
+  @override
   String get settingsLimitConfirmAction => '한도 적용';
 
   @override
@@ -3912,6 +4677,15 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsRestoreDoneTitle => '기록을 복원했습니다';
 
   @override
+  String get historyImportDoneTitle => '기록을 가져왔습니다';
+
+  @override
+  String get historyImportCancelledTitle => '가져오기를 중지했습니다';
+
+  @override
+  String get historyImportCancelledMessage => '이미 추가된 클립은 기록에 남습니다.';
+
+  @override
   String settingsExportedTextClips(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -3927,6 +4701,48 @@ class AppLocalizationsKo extends AppLocalizations {
       count,
       locale: localeName,
       other: '$count개는 읽을 수 없었습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportImportedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '클립 $countString개를 가져왔습니다',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedDuplicates(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '중복 $countString개 건너뜀',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String historyImportSkippedClips(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString개 건너뜀',
     );
     return '$_temp0';
   }
@@ -4070,7 +4886,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String trayRecentlySkipped(int count) {
-    return '최근 건너뜀 ($count)';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '최근 건너뜀 ($count)',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4223,7 +5044,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String transformsPipelineSteps(int count) {
-    return '단계: $count';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count단계',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -4246,6 +5072,9 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get transformsNotTextMessage =>
       '이 클립은 이미지, 파일 또는 색상입니다. 텍스트 클립을 선택하거나 텍스트를 복사하세요.';
+
+  @override
+  String get transformsPlainTextHint => '결과는 서식 없는 일반 텍스트입니다.';
 
   @override
   String get transformsNothingTitle => '변환할 내용 없음';
@@ -4616,6 +5445,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickAccessTierFull => '전체: 모든 클립을 백그라운드에서 저장';
 
   @override
+  String get quickAccessTierAccessibility => '접근성: 감지한 복사를 앱과 함께 저장';
+
+  @override
   String get quickAccessTierPanelCollecting => '클립 키보드: 선택된 동안 모든 클립을 저장';
 
   @override
@@ -4700,7 +5532,18 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickAccessWidgetKeywords => '홈 화면 위젯 런처 최근';
 
   @override
-  String get snippetsClipTooLarge => '너무 커서 편집할 수 없습니다. 이 클립은 읽기 전용으로 열립니다.';
+  String get quickAccessShareTargetTitle => '공유 메뉴의 Paste Queue';
+
+  @override
+  String get quickAccessShareTargetDescription =>
+      '텍스트나 이미지를 공유할 때 ‘붙여넣기 대기열에 추가’를 표시합니다.';
+
+  @override
+  String get quickAccessShareTargetKeywords =>
+      '공유 메뉴 보내기 대기열 붙여넣기 paste queue 추가';
+
+  @override
+  String get snippetsClipTooLarge => '256KB를 넘어 이 클립은 읽기 전용으로 열립니다.';
 
   @override
   String get snippetsConcealedConfirmAction => '계속';
@@ -4754,6 +5597,58 @@ class AppLocalizationsKo extends AppLocalizations {
   String get quickPasteUnlockSecrets => '비밀 클립 잠금 해제';
 
   @override
+  String quickPasteSelectedClip(
+    int position,
+    int count,
+    String kind,
+    String preview,
+  ) {
+    return '$count개 중 $position번째, $kind, $preview';
+  }
+
+  @override
+  String quickPasteSelectedClipFromApp(
+    int position,
+    int count,
+    String kind,
+    String app,
+    String preview,
+  ) {
+    return '$count개 중 $position번째, $app의 $kind, $preview';
+  }
+
+  @override
+  String quickPasteResultCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '결과 $count개',
+      zero: '결과 없음',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String quickPasteResultCountMore(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '결과 $count개 이상',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get quickPasteAutoPasteNeedsAccessibility =>
+      '손쉬운 사용 권한이 꺼져 있어 Enter는 복사만 합니다';
+
+  @override
+  String get quickPasteAutoPasteNeedsKeyboard => '키보드 제어가 꺼져 있어 Enter는 복사만 합니다';
+
+  @override
+  String get quickPasteEnableAutoPaste => '자동 붙여넣기 켜기';
+
+  @override
   String quickPastePastingWith(String name) {
     return '붙여넣기 변환: $name';
   }
@@ -4768,9 +5663,6 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get quickPasteDefaultSkippedMessage => '대신 원본을 사용했습니다.';
-
-  @override
-  String get quickPastePasteManually => '직접 붙여넣으세요.';
 
   @override
   String get rulesLoadFailed => '콘텐츠 규칙을 불러올 수 없습니다.';
@@ -5063,12 +5955,27 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rulesSizeValue(int count, String unit) {
-    String _temp0 = intl.Intl.selectLogic(unit, {
-      'lines': '줄',
-      'bytes': '바이트',
-      'other': '자',
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count줄',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count바이트',
+    );
+    String _temp2 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count자',
+    );
+    String _temp3 = intl.Intl.selectLogic(unit, {
+      'lines': '$_temp0',
+      'bytes': '$_temp1',
+      'other': '$_temp2',
     });
-    return '$count$_temp0';
+    return '$_temp3';
   }
 
   @override
@@ -5143,7 +6050,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesUnknownConditionNotice => '이 조건은 최신 버전의 CopyPaste에서 만들어졌습니다.';
 
   @override
-  String get rulesSourceAppNotice => 'Android에서는 클립 키보드로 복사한 클립만 일치합니다.';
+  String get rulesSourceAppNotice => 'Android에서는 키보드나 접근성으로 수집한 클립만 일치합니다.';
 
   @override
   String get rulesPrivacyMarkerNotice => '모든 시스템이 모든 표시를 제공하지는 않습니다.';
@@ -5165,6 +6072,7 @@ class AppLocalizationsKo extends AppLocalizations {
     String _temp0 = intl.Intl.selectLogic(type, {
       'dont_save': '저장 안 함',
       'mark_secret': '비밀로 표시',
+      'hide_from_integrations': '연동에서 숨기기',
       'delete_after': '다음 시간 후 삭제',
       'add_tags': '태그 추가',
       'transform': '변환',
@@ -5352,6 +6260,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesTraceSecret => '비밀로 저장';
 
   @override
+  String get rulesTraceHidden => '연동에서 숨김';
+
+  @override
   String rulesTraceExpires(String duration) {
     return '$duration 후 삭제';
   }
@@ -5370,11 +6281,19 @@ class AppLocalizationsKo extends AppLocalizations {
   String get rulesTraceOutput => '변환된 텍스트';
 
   @override
+  String get rulesTraceMatches => '일치한 텍스트';
+
+  @override
   String get rulesPreviewTitle => '기존 클립에 적용';
 
   @override
   String rulesPreviewRunning(int count) {
-    return '최근 클립 $count개를 확인하는 중…';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '최근 클립 $count개를 확인하는 중…',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5411,6 +6330,16 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String rulesPreviewHidden(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count개가 연동에서 숨겨짐',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String rulesPreviewExpiring(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,
@@ -5432,7 +6361,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String rulesPreviewTruncated(int count) {
-    return '최근 클립 $count개만 확인했습니다.';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '최근 클립 $count개만 확인했습니다.',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -5557,6 +6491,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historyActionKeep => '유지';
 
   @override
+  String get historyActionHideFromIntegrations => '연동에서 숨기기';
+
+  @override
+  String get historyActionShowToIntegrations => '연동에 표시';
+
+  @override
   String get historyNewClip => '새 클립';
 
   @override
@@ -5580,6 +6520,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get historyKeepFailed => '이 클립을 유지할 수 없습니다.';
+
+  @override
+  String get historyIntegrationsFailed => '연동에 보이는 항목을 변경할 수 없습니다.';
 
   @override
   String get historyExplainFailed => '설명을 불러올 수 없습니다.';
@@ -5680,6 +6623,56 @@ class AppLocalizationsKo extends AppLocalizations {
   String get modulesPromptNotificationBody => 'CopyPaste를 열어 응답하세요.';
 
   @override
+  String get clientApprovalTitle => '다른 앱의 이 요청을 허용할까요?';
+
+  @override
+  String clientApprovalImportFile(String file) {
+    return '$file을(를) 기록으로 가져옵니다.';
+  }
+
+  @override
+  String get clientApprovalDeleteAll => '고정되지 않은 클립을 모두 삭제합니다.';
+
+  @override
+  String clientApprovalBackup(String file) {
+    return '기록 백업을 $file(으)로 저장합니다.';
+  }
+
+  @override
+  String clientApprovalRestore(String file) {
+    return '기록을 백업 $file(으)로 바꿉니다.';
+  }
+
+  @override
+  String clientApprovalSendClips(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '클립 $count개를 페어링된 기기로 보냅니다.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String clientApprovalRestoreAdd(String file) {
+    return '백업 $file의 항목을 기록에 추가합니다.';
+  }
+
+  @override
+  String clientApprovalImportHistory(String app) {
+    return '$app의 클립보드 기록을 가져옵니다.';
+  }
+
+  @override
+  String get clientApprovalHint => '터미널 등에서 직접 시작한 경우에만 허용하세요.';
+
+  @override
+  String get clientApprovalAllow => '허용';
+
+  @override
+  String get clientApprovalDeny => '허용 안 함';
+
+  @override
   String get modulesUnknownDevice => '알 수 없는 기기';
 
   @override
@@ -5764,6 +6757,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String get diagnosticsLogLevelDescription => '이 기기에서 기록하는 세부 정보의 양입니다.';
 
   @override
+  String get diagnosticsRecentProblemsTitle => '최근 문제';
+
+  @override
+  String get diagnosticsRecentProblemsDescription =>
+      'CopyPaste 시작 이후의 오류(최신순).';
+
+  @override
+  String get diagnosticsRecentProblemsEmpty => 'CopyPaste 시작 이후 문제 없음';
+
+  @override
+  String get diagnosticsTooLargeTitle => '너무 커서 저장되지 않은 복사';
+
+  @override
+  String get diagnosticsTooLargeDescription => '마지막 시작 이후 크기 제한으로 거부된 수입니다.';
+
+  @override
   String get onboardingAndroidCaptureMethod => '감지 방법';
 
   @override
@@ -5788,7 +6797,95 @@ class AppLocalizationsKo extends AppLocalizations {
       '보이지 않는 1픽셀 창이 클립보드를 읽도록 합니다.';
 
   @override
+  String get onboardingAndroidLogAccess => '로그 액세스';
+
+  @override
+  String get onboardingAndroidLogAccessAsking => 'Android가 물으면 일회성 액세스를 허용하세요';
+
+  @override
+  String get onboardingAndroidLogAccessDenied => '거부됨. 대신 오버레이 확인으로 캡처합니다.';
+
+  @override
+  String get onboardingAndroidRestrictedSettings => '스위치가 회색인가요?';
+
+  @override
+  String get onboardingAndroidRestrictedSettingsDescription =>
+      '앱 정보 → ⋮ → 제한된 설정 허용';
+
+  @override
+  String get onboardingAndroidAppInfo => '앱 정보';
+
+  @override
+  String get onboardingAndroidAppInfoFailed => '앱 정보를 열 수 없습니다.';
+
+  @override
+  String get onboardingAndroidScreenshotAccessFailed => '사진 액세스를 요청할 수 없습니다.';
+
+  @override
   String get onboardingAndroidOverlaySettingsFailed => '오버레이 설정을 열 수 없습니다.';
+
+  @override
+  String get onboardingAndroidAccessibility => '접근성(CopyPaste Access)';
+
+  @override
+  String get onboardingAndroidAccessibilityDescription =>
+      'ADB나 폴링 없이 감지한 복사를 해당 앱과 함께 저장합니다.';
+
+  @override
+  String get onboardingAndroidAccessApp => 'CopyPaste Access';
+
+  @override
+  String get onboardingAndroidAccessAppDescription => '접근성을 사용하는 유일한 별도 앱';
+
+  @override
+  String get onboardingAndroidAccessRestricted => '제한된 설정 허용';
+
+  @override
+  String get onboardingAndroidAccessRestrictedDescription =>
+      '차단된 경우: 앱 정보 → ⋮ → 제한된 설정 허용';
+
+  @override
+  String get onboardingAndroidAccessService => 'CopyPaste Access 켜기';
+
+  @override
+  String get onboardingAndroidAccessServiceDescription => '접근성 설정에서 찾을 수 있습니다.';
+
+  @override
+  String get onboardingAndroidAccessTurnOn => '켜기';
+
+  @override
+  String get onboardingAndroidAccessLimits =>
+      '앞에 있는 앱과 복사 탭을 감지하며 일부 복사는 놓칠 수 있습니다.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureTitle =>
+      'CopyPaste Access가 읽는 정보';
+
+  @override
+  String get onboardingAndroidAccessDisclosureApp => '앞에 있는 앱.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureLabels =>
+      '복사를 알아보기 위해 탭한 버튼의 레이블.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNotices =>
+      'Android와 앱의 ‘복사됨’ 알림.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureNothingElse =>
+      '화면의 다른 내용은 읽지 않으며 아무것도 저장하지 않습니다.';
+
+  @override
+  String get onboardingAndroidAccessDisclosureDevice =>
+      '클립은 사용자가 설정한 동기화를 제외하고 이 기기에만 남습니다.';
+
+  @override
+  String get onboardingAndroidAccessDownloadFailed =>
+      'CopyPaste Access 다운로드를 열 수 없습니다.';
+
+  @override
+  String get onboardingAndroidAccessSettingsFailed => '설정을 열 수 없습니다.';
 
   @override
   String get settingsBackgroundSyncTitle => '백그라운드 동기화';
@@ -5967,12 +7064,50 @@ class AppLocalizationsKo extends AppLocalizations {
       '업데이트를 미리 받아 검증해 바로 설치할 수 있게 합니다.';
 
   @override
+  String get settingsWhatsNewTitle => '새로운 기능';
+
+  @override
+  String get settingsWhatsNewDescription => '이 버전의 릴리스 노트';
+
+  @override
+  String get settingsDocumentationTitle => '문서';
+
+  @override
+  String get settingsDocumentationDescription => '가이드와 자주 묻는 질문에 대한 답변';
+
+  @override
+  String get settingsReportProblemTitle => '문제 신고';
+
+  @override
+  String get settingsReportProblemDescription =>
+      '미리 채워진 GitHub 이슈를 엽니다. 추가할 내용은 직접 선택합니다';
+
+  @override
+  String get settingsOpenPageAction => '열기';
+
+  @override
+  String get settingsReportProblemAction => '신고';
+
+  @override
+  String get settingsHelpKeywords =>
+      '도움말 피드백 버그 변경사항 help feedback bug issue changelog github';
+
+  @override
+  String get settingsPageOpenFailed => '브라우저에서 페이지를 열 수 없습니다.';
+
+  @override
   String settingsUpdateDownloadedReady(String available) {
     return 'CopyPaste $available을(를) 다운로드했으며 설치할 수 있습니다.';
   }
 
   @override
   String get devicesSpaceTitle => '내 스페이스';
+
+  @override
+  String get devicesLocalNetworkTitle => '근처 기기';
+
+  @override
+  String get devicesLocalNetworkDescription => '이 Wi-Fi에서 페어링하고 동기화하는 데 필요';
 
   @override
   String devicesSpaceSummary(int count) {
@@ -5989,6 +7124,17 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get devicesSpaceWaitingForKey => '새 키 필요';
+
+  @override
+  String get devicesNewBadge => '새 기기';
+
+  @override
+  String devicesAddedBy(String name) {
+    return '$name에서 추가함';
+  }
+
+  @override
+  String get devicesJoinedWithAccount => '클라우드 계정으로 참여함';
 
   @override
   String get devicesSpaceRemovedTitle => '스페이스 없음';
@@ -6013,11 +7159,13 @@ class AppLocalizationsKo extends AppLocalizations {
       '모든 기기에서 제거되며 지금부터 동기화되는 내용은 읽을 수 없습니다.';
 
   @override
-  String get devicesRemoveNewPassphrase => '새 동기화 암호 문구(선택)';
+  String get devicesRemoveKeepPrompt => '이 기기들도 제거됩니다. 유지할 기기를 선택하세요.';
 
   @override
-  String get devicesRemoveNewPassphraseHint =>
-      '제거된 기기는 현재 암호 문구를 알고 있습니다. 새로 설정하지 않으면 초대로만 기기를 추가하세요.';
+  String get devicesRemoveNewPassphrase => '새 동기화 암호 문구(예: 무작위 단어 4개)';
+
+  @override
+  String get devicesRemoveNewPassphraseHint => '제거된 기기는 암호 문구와 세션을 알고 있습니다.';
 
   @override
   String get devicesRemoveSignOutOthers => '다른 기기를 클라우드 계정에서 로그아웃';
@@ -6084,6 +7232,48 @@ class AppLocalizationsKo extends AppLocalizations {
       '전역 키보드 단축키입니다. 사용하지 않는 단축키는 끌 수 있습니다.';
 
   @override
+  String get shortcutsTitle => '키보드 단축키';
+
+  @override
+  String get shortcutsSettingDescription => '앱의 모든 단축키를 한 목록에서';
+
+  @override
+  String get shortcutsShowAction => '보기';
+
+  @override
+  String get shortcutsRefresh => '새로고침';
+
+  @override
+  String get shortcutsCloseOverlay => '패널 또는 페이지 닫기';
+
+  @override
+  String get shortcutsFullScreen => '전체 화면';
+
+  @override
+  String get shortcutsCloseWindow => '창 닫기';
+
+  @override
+  String get shortcutsMoveSelection => '이전 또는 다음 클립';
+
+  @override
+  String get shortcutsFirstLast => '첫 번째 또는 마지막 클립';
+
+  @override
+  String get shortcutsPage => '이전 또는 다음 페이지';
+
+  @override
+  String get shortcutsSelectAll => '모두 선택';
+
+  @override
+  String get shortcutsInvertPaste => '붙여넣기 대신 복사, 또는 그 반대';
+
+  @override
+  String get shortcutsPickClip => '클립 1~9 붙여넣기';
+
+  @override
+  String get shortcutsNextTab => '다음 또는 이전 탭';
+
+  @override
   String get settingsShortcutEnabledLabel => '이 단축키 끄기';
 
   @override
@@ -6097,6 +7287,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get modulesDetails => '세부 정보';
+
+  @override
+  String get modulesDetailsInstructions => '사용 방법';
 
   @override
   String get modulesDetailsFeatures => '추가 기능';
@@ -6157,6 +7350,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get errorRateLimited => '시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.';
+
+  @override
+  String get errorPairingLimit => '최대 16대의 기기를 페어링할 수 있습니다. 먼저 하나를 제거하세요.';
 
   @override
   String devicesSyncFailedWith(String devices) {

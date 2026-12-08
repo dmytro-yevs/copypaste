@@ -91,6 +91,13 @@ pub trait RestApi: Send + Sync {
     {
         async { Ok(Vec::new()) }
     }
+    /// The highest epoch any envelope names; `None` without envelopes.
+    fn newest_space_epoch(
+        &self,
+        _token: &str,
+    ) -> impl Future<Output = Result<Option<u64>, TransportFault>> + Send {
+        async { Ok(None) }
+    }
     fn insert_space_envelopes(
         &self,
         _token: &str,
@@ -102,6 +109,32 @@ pub trait RestApi: Send + Sync {
         &self,
         _token: &str,
         _sender: &str,
+        _before_epoch: u64,
+    ) -> impl Future<Output = Result<(), TransportFault>> + Send {
+        async { Ok(()) }
+    }
+    /// Signed announcements of `from_epoch` and later; `None` when the
+    /// backend keeps none, and any later epoch then stops uploads.
+    fn fetch_space_announcements(
+        &self,
+        _token: &str,
+        _from_epoch: u64,
+    ) -> impl Future<
+        Output = Result<Option<Vec<copypaste_sync::space::SpaceAnnouncement>>, TransportFault>,
+    > + Send {
+        async { Ok(None) }
+    }
+    fn insert_space_announcement(
+        &self,
+        _token: &str,
+        _row: &copypaste_sync::space::SpaceAnnouncement,
+    ) -> impl Future<Output = Result<(), TransportFault>> + Send {
+        async { Ok(()) }
+    }
+    fn delete_space_announcements(
+        &self,
+        _token: &str,
+        _signer: &str,
         _before_epoch: u64,
     ) -> impl Future<Output = Result<(), TransportFault>> + Send {
         async { Ok(()) }

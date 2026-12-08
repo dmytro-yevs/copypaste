@@ -368,7 +368,7 @@ class ModulesController extends ChangeNotifier {
         false;
     if (sms && enabled) {
       final state = await _access?.smsState();
-      if (state?.granted != true) {
+      if (state?.ready != true) {
         throw ModulesException(AppStrings.current.modulesSmsSetupRequired);
       }
     }

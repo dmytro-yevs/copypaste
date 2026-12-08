@@ -13,8 +13,10 @@ enum SettingsOperation {
   backgroundSync,
   skipSecret,
   secretUnlock,
+  appLock,
   skipTransient,
   retention,
+  historyLimit,
   storageQuota,
   maxFileSize,
   excludedApps,
@@ -34,10 +36,20 @@ enum SettingsOperation {
   blockScreenshots,
   exportText,
   backup,
-  restore;
+  restore,
+  portableBackup,
+  portableRestore,
+  backupSchedule;
 
   bool get transfersHistory =>
-      this == exportText || this == backup || this == restore;
+      this == exportText ||
+      this == backup ||
+      this == restore ||
+      this == portableBackup ||
+      this == portableRestore;
+
+  /// Changes history in place, so it runs alone.
+  bool get replacesHistory => this == restore || this == portableRestore;
 
   /// Writes the runtime settings record.
   bool get writesSettings =>
@@ -45,7 +57,8 @@ enum SettingsOperation {
       this != capture &&
       this != screenshotCapture &&
       this != backgroundSync &&
-      this != blockScreenshots;
+      this != blockScreenshots &&
+      this != backupSchedule;
 
   /// Writes the capture or screenshot capture state.
   bool get writesCapture => this == capture || this == screenshotCapture;
@@ -57,6 +70,7 @@ class CaptureSettingsState {
     this.settingsHealth,
     this.captureWatch = false,
     this.captureRevision = 0,
+    this.rejectedTooLarge = 0,
     required this.running,
     required this.paused,
     required this.epoch,
@@ -64,6 +78,9 @@ class CaptureSettingsState {
 
   final bool captureWatch;
   final int captureRevision;
+
+  /// Copies refused for their size since the runtime started.
+  final int rejectedTooLarge;
   final bool running;
   final bool paused;
   final int epoch;
@@ -139,6 +156,17 @@ enum FileStorageMode {
 /// How much the runtime log records on this device.
 enum RuntimeLogLevel { error, warning, info, debug }
 
+/// When opening CopyPaste asks the device owner: never, whenever it hides,
+/// or after a while without use. Sleep and a screen lock always lock it.
+enum AppLock {
+  off,
+  immediately,
+  oneMinute,
+  fiveMinutes,
+  fifteenMinutes,
+  oneHour,
+}
+
 /// When revealing or using a secret clip asks the device owner: every time,
 /// once until the device locks or sleeps, for a while after a verification,
 /// or never.
@@ -158,8 +186,10 @@ class RuntimeSettings {
     this.maxFileSizeBytes = 64 * 1024 * 1024,
     this.skipSecret = true,
     this.secretUnlock = SecretUnlock.session,
+    this.appLock = AppLock.off,
     this.skipTransient = true,
     required this.retentionDays,
+    this.historyLimit = 0,
     required this.storageQuotaBytes,
     required this.excludedAppIds,
     required this.lanVisibility,
@@ -182,8 +212,12 @@ class RuntimeSettings {
   final StorageUsage? storageUsage;
   final bool skipSecret;
   final SecretUnlock secretUnlock;
+  final AppLock appLock;
   final bool skipTransient;
   final int retentionDays;
+
+  /// Items kept before the oldest unpinned go; zero keeps every item.
+  final int historyLimit;
   final int storageQuotaBytes;
   final int maxFileSizeBytes;
   final List<String> excludedAppIds;
@@ -211,8 +245,10 @@ class RuntimeSettingsChange {
     this.maxFileSizeBytes,
     this.skipSecret,
     this.secretUnlock,
+    this.appLock,
     this.skipTransient,
     this.retentionDays,
+    this.historyLimit,
     this.storageQuotaBytes,
     this.excludedAppIds,
     this.lanVisibility,
@@ -232,8 +268,10 @@ class RuntimeSettingsChange {
 
   final bool? skipSecret;
   final SecretUnlock? secretUnlock;
+  final AppLock? appLock;
   final bool? skipTransient;
   final int? retentionDays;
+  final int? historyLimit;
   final int? storageQuotaBytes;
   final int? maxFileSizeBytes;
   final List<String>? excludedAppIds;
@@ -273,12 +311,13 @@ class BackupResult {
 }
 
 /// A Settings data operation that reports its progress.
-enum DataTransferKind { textExport, backup }
+enum DataTransferKind { textExport, backup, portableBackup, portableRestore }
 
 /// Progress of the running text export or backup.
 ///
 /// [processed] and [total] are null until the runtime reports a total. Export
-/// counts history rows and backup counts database pages.
+/// counts history rows, backup counts database pages and a portable backup or
+/// restore counts records.
 class DataTransferProgress {
   const DataTransferProgress(this.kind, {this.processed, this.total});
 

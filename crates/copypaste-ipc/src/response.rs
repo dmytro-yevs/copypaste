@@ -474,6 +474,9 @@ pub enum ResponseData {
         /// device owner first.
         #[serde(default)]
         locked: bool,
+        /// Opening the app or Quick Paste asks the device owner first.
+        #[serde(default)]
+        app_locked: bool,
     },
     Item(Item),
     ImagePreview(ImagePreview),
@@ -509,6 +512,9 @@ pub enum ResponseData {
     SkipLog(Vec<crate::rules::SkipEvent>),
     StorageFootprint(crate::storage::StorageFootprint),
     UpgradeBackups(Vec<crate::storage::UpgradeBackupInfo>),
+    BackupSchedule(crate::backup::BackupScheduleState),
+    ImportSources(Vec<crate::import_sources::DetectedImportSource>),
+    ImportPreview(crate::import_sources::ImportPreview),
     Empty {},
 }
 

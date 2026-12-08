@@ -616,9 +616,13 @@ class _PairingInspectorState extends State<PairingInspector> {
     }
   }
 
+  /// A nearby request fails when the other device is not showing Add
+  /// device, the only time it answers one.
   Widget _pairingError() => StateView.error(
     title: context.l10n.pairingActionFailed,
-    message: widget.controller.errorMessage,
+    message: widget.controller.pairingEntryMode == PairingEntryMode.nearby
+        ? context.l10n.pairingNearbyOpenAddDevice
+        : widget.controller.errorMessage,
   );
 
   String _modeTitle(PairingEntryMode mode) {

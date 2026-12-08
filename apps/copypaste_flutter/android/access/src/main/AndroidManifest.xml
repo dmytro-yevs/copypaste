@@ -1,0 +1,37 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Declared by both apps; only packages signed with the CopyPaste key hold it. -->
+    <permission
+        android:name="com.copypaste.app.permission.CAPTURE_BRIDGE"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.copypaste.app.permission.CAPTURE_BRIDGE" />
+
+    <queries>
+        <package android:name="com.copypaste.app" />
+        <!-- Its localized "copied" notices identify the Android 13+ clipboard overlay. -->
+        <package android:name="com.android.systemui" />
+    </queries>
+
+    <application
+        android:allowBackup="false"
+        android:label="CopyPaste Access">
+        <!-- Off until the user turns it on in Accessibility settings. -->
+        <service
+            android:name=".CopyDetectionService"
+            android:exported="true"
+            android:label="CopyPaste Access"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/copy_detection_service" />
+        </service>
+        <provider
+            android:name=".CaptureBridgeProvider"
+            android:authorities="${applicationId}.bridge"
+            android:exported="true"
+            android:readPermission="com.copypaste.app.permission.CAPTURE_BRIDGE"
+            android:writePermission="com.copypaste.app.permission.CAPTURE_BRIDGE" />
+    </application>
+</manifest>

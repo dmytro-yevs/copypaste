@@ -2,6 +2,7 @@ package com.copypaste.app
 
 import android.content.Context
 import android.content.ClipboardManager
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -83,6 +84,23 @@ internal object BackgroundClipboardMonitor : BackgroundCaptureMonitor {
     @Synchronized
     override fun isListening(): Boolean = reader?.isAlive == true && process?.isAlive == true
 
+    /** A declined reader stays silent, so a dump decides whether it sees other apps. */
+    private fun probeAccess(runGeneration: Long, context: Context) {
+        main.post {
+            if (generation == runGeneration) AndroidCaptureState.setLogAccess(context, LogAccessStatus.ASKING)
+        }
+        Thread({
+            val granted = LogAccess.probe(context)
+            main.post {
+                if (generation != runGeneration) return@post
+                AndroidCaptureState.setLogAccess(
+                    context, if (granted) LogAccessStatus.GRANTED else LogAccessStatus.DENIED,
+                )
+                if (!granted) ClipboardCaptureService.reselect(context)
+            }
+        }, "copypaste-log-access").apply { isDaemon = true }.start()
+    }
+
     private fun readLogcat(
         runGeneration: Long,
         hostId: Long,
@@ -106,6 +124,7 @@ internal object BackgroundClipboardMonitor : BackgroundCaptureMonitor {
             }
             started = true
             main.post { if (generation == runGeneration) onStarted(true) }
+            if (Build.VERSION.SDK_INT >= LogAccess.consentSdk) probeAccess(runGeneration, context)
             BufferedReader(InputStreamReader(logcat.inputStream)).use { input ->
                 while (!Thread.currentThread().isInterrupted && generation == runGeneration) {
                     val line = input.readLine() ?: break

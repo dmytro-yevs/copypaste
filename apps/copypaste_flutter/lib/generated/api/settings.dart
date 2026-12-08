@@ -8,7 +8,7 @@ import 'error.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `runtime_settings_health`, `runtime_settings`
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`, `from`, `from`
 
 Future<RuntimeSettingsData> getRuntimeSettings() =>
     RustLib.instance.api.crateApiSettingsGetRuntimeSettings();
@@ -16,6 +16,16 @@ Future<RuntimeSettingsData> getRuntimeSettings() =>
 Future<RuntimeSettingsData> updateRuntimeSettings({
   required RuntimeSettingsPatch patch,
 }) => RustLib.instance.api.crateApiSettingsUpdateRuntimeSettings(patch: patch);
+
+/// When opening the app or Quick Paste asks the device owner to verify.
+enum RuntimeAppLock {
+  off,
+  immediately,
+  oneMinute,
+  fiveMinutes,
+  fifteenMinutes,
+  oneHour,
+}
 
 /// Link to captured files, or keep an encrypted copy that outlives them.
 enum RuntimeFileStorage { link, copy }
@@ -40,6 +50,9 @@ class RuntimeSettingsData {
   final bool skipSecret;
   final bool skipTransient;
   final int retentionDays;
+
+  /// Zero keeps every item.
+  final int historyLimit;
   final BigInt storageQuotaBytes;
   final List<String> excludedAppIds;
   final bool lanVisibility;
@@ -60,6 +73,7 @@ class RuntimeSettingsData {
   final bool restoreClipboardOnStart;
   final RuntimeLogLevel logLevel;
   final RuntimeSecretUnlock secretUnlock;
+  final RuntimeAppLock appLock;
 
   /// Absent when the runtime did not report it; never an estimate.
   final RuntimeStorageUsage? storageUsage;
@@ -69,6 +83,7 @@ class RuntimeSettingsData {
     required this.skipSecret,
     required this.skipTransient,
     required this.retentionDays,
+    required this.historyLimit,
     required this.storageQuotaBytes,
     required this.excludedAppIds,
     required this.lanVisibility,
@@ -85,6 +100,7 @@ class RuntimeSettingsData {
     required this.restoreClipboardOnStart,
     required this.logLevel,
     required this.secretUnlock,
+    required this.appLock,
     this.storageUsage,
   });
 
@@ -94,6 +110,7 @@ class RuntimeSettingsData {
       skipSecret.hashCode ^
       skipTransient.hashCode ^
       retentionDays.hashCode ^
+      historyLimit.hashCode ^
       storageQuotaBytes.hashCode ^
       excludedAppIds.hashCode ^
       lanVisibility.hashCode ^
@@ -110,6 +127,7 @@ class RuntimeSettingsData {
       restoreClipboardOnStart.hashCode ^
       logLevel.hashCode ^
       secretUnlock.hashCode ^
+      appLock.hashCode ^
       storageUsage.hashCode;
 
   @override
@@ -121,6 +139,7 @@ class RuntimeSettingsData {
           skipSecret == other.skipSecret &&
           skipTransient == other.skipTransient &&
           retentionDays == other.retentionDays &&
+          historyLimit == other.historyLimit &&
           storageQuotaBytes == other.storageQuotaBytes &&
           excludedAppIds == other.excludedAppIds &&
           lanVisibility == other.lanVisibility &&
@@ -137,6 +156,7 @@ class RuntimeSettingsData {
           restoreClipboardOnStart == other.restoreClipboardOnStart &&
           logLevel == other.logLevel &&
           secretUnlock == other.secretUnlock &&
+          appLock == other.appLock &&
           storageUsage == other.storageUsage;
 }
 
@@ -168,6 +188,7 @@ class RuntimeSettingsPatch {
   final bool? skipSecret;
   final bool? skipTransient;
   final int? retentionDays;
+  final int? historyLimit;
   final BigInt? storageQuotaBytes;
   final List<String>? excludedAppIds;
   final bool? lanVisibility;
@@ -186,12 +207,14 @@ class RuntimeSettingsPatch {
   final bool? restoreClipboardOnStart;
   final RuntimeLogLevel? logLevel;
   final RuntimeSecretUnlock? secretUnlock;
+  final RuntimeAppLock? appLock;
 
   const RuntimeSettingsPatch({
     this.maxFileSizeBytes,
     this.skipSecret,
     this.skipTransient,
     this.retentionDays,
+    this.historyLimit,
     this.storageQuotaBytes,
     this.excludedAppIds,
     this.lanVisibility,
@@ -208,6 +231,7 @@ class RuntimeSettingsPatch {
     this.restoreClipboardOnStart,
     this.logLevel,
     this.secretUnlock,
+    this.appLock,
   });
 
   static Future<RuntimeSettingsPatch> default_() =>
@@ -219,6 +243,7 @@ class RuntimeSettingsPatch {
       skipSecret.hashCode ^
       skipTransient.hashCode ^
       retentionDays.hashCode ^
+      historyLimit.hashCode ^
       storageQuotaBytes.hashCode ^
       excludedAppIds.hashCode ^
       lanVisibility.hashCode ^
@@ -234,7 +259,8 @@ class RuntimeSettingsPatch {
       autoDownloadFiles.hashCode ^
       restoreClipboardOnStart.hashCode ^
       logLevel.hashCode ^
-      secretUnlock.hashCode;
+      secretUnlock.hashCode ^
+      appLock.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -245,6 +271,7 @@ class RuntimeSettingsPatch {
           skipSecret == other.skipSecret &&
           skipTransient == other.skipTransient &&
           retentionDays == other.retentionDays &&
+          historyLimit == other.historyLimit &&
           storageQuotaBytes == other.storageQuotaBytes &&
           excludedAppIds == other.excludedAppIds &&
           lanVisibility == other.lanVisibility &&
@@ -260,7 +287,8 @@ class RuntimeSettingsPatch {
           autoDownloadFiles == other.autoDownloadFiles &&
           restoreClipboardOnStart == other.restoreClipboardOnStart &&
           logLevel == other.logLevel &&
-          secretUnlock == other.secretUnlock;
+          secretUnlock == other.secretUnlock &&
+          appLock == other.appLock;
 }
 
 /// History weighed against the storage quota, from one settings reply.

@@ -165,19 +165,26 @@ class TransformStep {
 sealed class TransformSource {
   const TransformSource();
 
-  const factory TransformSource.clip(String id, {bool text}) =
+  const factory TransformSource.clip(String id, {bool text, bool formatted}) =
       TransformClipSource;
   const factory TransformSource.text(String text) = TransformTextSource;
   const factory TransformSource.clipboard() = TransformClipboardSource;
 }
 
 class TransformClipSource extends TransformSource {
-  const TransformClipSource(this.id, {this.text = true});
+  const TransformClipSource(
+    this.id, {
+    this.text = true,
+    this.formatted = false,
+  });
 
   final String id;
 
   /// False for an image, file or color clip, which transforms cannot read.
   final bool text;
+
+  /// The clip also keeps formatted forms, which a plain-text result drops.
+  final bool formatted;
 }
 
 class TransformTextSource extends TransformSource {

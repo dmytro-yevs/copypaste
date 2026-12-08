@@ -125,6 +125,17 @@ class RuntimeHistoryRepository
   }
 
   @override
+  Future<HistoryClipAnnotations> setHiddenFromIntegrations(
+    String clipId, {
+    required bool hidden,
+  }) async {
+    _ensureActive();
+    return _fromRuntimeAnnotations(
+      await clips.setClipHiddenFromIntegrations(id: clipId, hidden: hidden),
+    );
+  }
+
+  @override
   Future<RuleTrace> ruleTrace(String clipId) {
     _ensureActive();
     return _rules.clipTrace(clipId);
@@ -500,7 +511,7 @@ class RuntimeHistoryRepository
       throw HistoryFileOperationException(ErrorText.describe(error));
     } on PlatformException catch (error) {
       throw HistoryFileOperationException(
-        error.message ?? AppStrings.current.historyFileErrorAccess,
+        ErrorText.reason(error) ?? AppStrings.current.historyFileErrorAccess,
       );
     }
   }
@@ -667,6 +678,23 @@ HistoryClip _fromRuntimeClip(clips.Clip clip, {bool includeBody = false}) {
             sizeBytes: imageDetails.sizeBytes.toInt(),
           ),
     annotations: _fromRuntimeAnnotations(clip.annotations),
+    formats: clip.formats,
+    richPreview: switch (clip.richPreview) {
+      final runs? when includeBody => [
+        for (final run in runs)
+          HistoryRichRun(
+            run.text,
+            bold: run.bold,
+            italic: run.italic,
+            underline: run.underline,
+            strike: run.strike,
+            code: run.code,
+            link: run.link,
+            heading: run.heading,
+          ),
+      ],
+      _ => null,
+    },
   );
 }
 
@@ -689,6 +717,7 @@ HistoryClipAnnotations _fromRuntimeAnnotations(
     },
     ruleTagIds: state.ruleTagIds,
     keep: state.keep,
+    hiddenFromIntegrations: state.hiddenFromIntegrations,
   );
 }
 

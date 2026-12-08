@@ -152,7 +152,11 @@ void main() {
       );
       expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
       expect(find.text('Disabled in Task Manager'), findsOneWidget);
-      await tester.tap(find.widgetWithText(Button, 'Open Settings'));
+      // Setup's trust line and descriptions put the row below the fold.
+      final openSettings = find.widgetWithText(Button, 'Open Settings');
+      await tester.ensureVisible(openSettings);
+      await tester.pumpAndSettle();
+      await tester.tap(openSettings);
       expect(startup.settingsOpened, 1);
 
       startup.status = LaunchAtLoginStatus.enabled;

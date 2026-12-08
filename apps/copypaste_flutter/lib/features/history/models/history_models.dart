@@ -256,6 +256,7 @@ class HistoryClipAnnotations {
     this.provenance,
     this.ruleTagIds = const [],
     this.keep = false,
+    this.hiddenFromIntegrations = false,
   });
 
   static const none = HistoryClipAnnotations();
@@ -273,6 +274,10 @@ class HistoryClipAnnotations {
   /// The user chose to keep the clip, which cancels any expiry.
   final bool keep;
 
+  /// Modules that read history do not see the clip: the user or a content
+  /// rule hid it.
+  final bool hiddenFromIntegrations;
+
   @override
   bool operator ==(Object other) =>
       other is HistoryClipAnnotations &&
@@ -280,7 +285,8 @@ class HistoryClipAnnotations {
       other.ruleSecret == ruleSecret &&
       other.provenance == provenance &&
       listEquals(other.ruleTagIds, ruleTagIds) &&
-      other.keep == keep;
+      other.keep == keep &&
+      other.hiddenFromIntegrations == hiddenFromIntegrations;
 
   @override
   int get hashCode => Object.hash(
@@ -289,7 +295,35 @@ class HistoryClipAnnotations {
     provenance,
     Object.hashAll(ruleTagIds),
     keep,
+    hiddenFromIntegrations,
   );
+}
+
+/// Text in one style, from a clip's formatted form. A link keeps its text
+/// and never its target.
+@immutable
+class HistoryRichRun {
+  const HistoryRichRun(
+    this.text, {
+    this.bold = false,
+    this.italic = false,
+    this.underline = false,
+    this.strike = false,
+    this.code = false,
+    this.link = false,
+    this.heading = 0,
+  });
+
+  final String text;
+  final bool bold;
+  final bool italic;
+  final bool underline;
+  final bool strike;
+  final bool code;
+  final bool link;
+
+  /// Level 1 to 6 on a heading line, 0 elsewhere.
+  final int heading;
 }
 
 /// Compact item data returned by a page query.
@@ -316,6 +350,8 @@ class HistoryClip {
     this.colorRgba,
     this.tooLargeToSync = false,
     this.annotations = HistoryClipAnnotations.none,
+    this.formats = const [],
+    this.richPreview,
   });
 
   /// The authenticated secret flag the user or the source app set.
@@ -349,13 +385,24 @@ class HistoryClip {
   final bool tooLargeToSync;
   final HistoryClipAnnotations annotations;
 
+  /// Content types of the other forms the clip keeps, in offer order.
+  final List<String> formats;
+
+  /// The formatted form as styled text; only with [body].
+  final List<HistoryRichRun>? richPreview;
+
   HistoryClipKind get contentKind =>
       kind ?? HistoryClipKindX.fromContentType(contentType);
 
-  /// HTML or RTF, whose formatting copying as plain text drops.
+  /// HTML or RTF, as the clip itself or one of its other forms, whose
+  /// formatting copying as plain text drops.
   bool get richText {
-    final type = contentType.split(';').first.trim().toLowerCase();
-    return type == 'text/html' || type == 'text/rtf';
+    bool rich(String type) {
+      final base = type.split(';').first.trim().toLowerCase();
+      return base == 'text/html' || base == 'text/rtf';
+    }
+
+    return rich(contentType) || (contentKind.isTextual && formats.any(rich));
   }
 
   ClipVisibility get visibility => ClipVisibility(
@@ -396,6 +443,8 @@ class HistoryClip {
     colorRgba: colorRgba,
     tooLargeToSync: tooLargeToSync,
     annotations: annotations ?? this.annotations,
+    formats: formats,
+    richPreview: clearBody ? null : richPreview,
   );
 }
 
@@ -444,6 +493,21 @@ class HistoryGroupCounts {
   int? day(DateTime date) {
     final local = date.toLocal();
     return _days[DateTime(local.year, local.month, local.day)];
+  }
+
+  /// The counts less [clips], which the list no longer shows.
+  HistoryGroupCounts without(Iterable<HistoryClip> clips) {
+    var pinned = this.pinned;
+    final days = Map.of(_days);
+    for (final clip in clips) {
+      if (clip.pinned) {
+        pinned--;
+        continue;
+      }
+      final day = historyCalendarDay(clip.createdAt);
+      if (days[day] case final count? when count > 0) days[day] = count - 1;
+    }
+    return HistoryGroupCounts(pinned: pinned < 0 ? 0 : pinned, days: days);
   }
 
   @override

@@ -84,3 +84,29 @@ grant usage on schema storage to anon, authenticated, service_role;
 grant all on storage.objects to anon, authenticated, service_role;
 grant select on storage.buckets to anon, authenticated, service_role;
 grant execute on function storage.foldername(text) to anon, authenticated, service_role;
+
+-- pg_cron, which Supabase provides and a stock server lacks: the job table and
+-- the two functions the migrations call, so the audit can check that they
+-- schedule retention. Nothing runs the jobs.
+create schema if not exists cron;
+create table if not exists cron.job (
+    jobid    bigserial primary key,
+    schedule text not null,
+    command  text not null,
+    jobname  text unique,
+    active   boolean not null default true
+);
+create or replace function cron.schedule(job_name text, schedule text, command text)
+    returns bigint
+    language sql
+    as $$
+    insert into cron.job (jobname, schedule, command) values (job_name, schedule, command)
+    on conflict (jobname) do update set schedule = excluded.schedule, command = excluded.command
+    returning jobid
+$$;
+create or replace function cron.unschedule(job_name text) returns boolean
+    language sql
+    as $$
+    with gone as (delete from cron.job where jobname = job_name returning 1)
+    select exists (select 1 from gone)
+$$;
