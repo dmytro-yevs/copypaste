@@ -2637,6 +2637,16 @@ void main() {
       tester,
     ) async {
       final repository = _Repository();
+      // Copy options list plain text only for a rich clip.
+      repository.clips[1] = HistoryClip(
+        id: 'recent',
+        contentType: 'text/html',
+        preview: 'Recent clip',
+        createdAt: DateTime.utc(2026),
+        pinned: false,
+        sourceApp: 'Editor',
+        sourceAppIconId: 'app:editor',
+      );
       final host = _ContextHost();
       final controller = QuickPasteController(
         repository: repository,

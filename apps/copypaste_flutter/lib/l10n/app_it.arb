@@ -1121,6 +1121,8 @@
   "pairingDecisionRejected": "Rifiutato",
   "pairingDecisionWaiting": "In attesa di conferma",
   "pairingDecisionUnknown": "Risposta non nota",
+  "pairingCodeNotAccepted": "Codice non accettato. Potrebbe essere scaduto; controlla l'altro dispositivo.",
+  "pairingDecisionAfterLocalConfirm": "Visibile dopo la tua conferma",
   "syncHeaderDeviceCount": "{count, plural, one{{count} dispositivo} many{{count} dispositivi} other{{count} dispositivi}}",
   "historyClipLineCount": "{count, plural, one{{count} riga} many{{count} righe} other{{count} righe}}",
   "appNavigationLabel": "Navigazione principale",

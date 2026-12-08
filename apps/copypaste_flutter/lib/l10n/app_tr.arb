@@ -1121,6 +1121,8 @@
   "pairingDecisionRejected": "Reddedildi",
   "pairingDecisionWaiting": "Onay bekleniyor",
   "pairingDecisionUnknown": "Yanıt bilinmiyor",
+  "pairingCodeNotAccepted": "Kod kabul edilmedi. Süresi dolmuş olabilir; diğer cihazı kontrol edin.",
+  "pairingDecisionAfterLocalConfirm": "Onayladıktan sonra gösterilir",
   "syncHeaderDeviceCount": "{count, plural, one{{count} cihaz} other{{count} cihaz}}",
   "historyClipLineCount": "{count, plural, one{{count} satır} other{{count} satır}}",
   "appNavigationLabel": "Ana gezinme",

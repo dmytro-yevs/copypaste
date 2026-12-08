@@ -77,12 +77,12 @@ void main() {
     final repository = FakePasteQueueRepository();
     final controller = await _open(tester, repository);
     expect(find.byKey(const ValueKey('paste-queue-empty')), findsOne);
-    expect(
-      tester
-          .widget<Button>(find.byKey(const ValueKey('paste-queue-paste-next')))
-          .onPressed,
-      isNull,
-    );
+    for (final key in ['paste-queue-paste-next', 'paste-queue-paste-all']) {
+      expect(
+        tester.widget<Button>(find.byKey(ValueKey(key))).onPressed,
+        isNull,
+      );
+    }
 
     await tester.tap(find.text('Start collecting').last);
     await tester.pumpAndSettle();

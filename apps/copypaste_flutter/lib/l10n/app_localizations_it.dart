@@ -4119,6 +4119,14 @@ class AppLocalizationsIt extends AppLocalizations {
   String get pairingDecisionUnknown => 'Risposta non nota';
 
   @override
+  String get pairingCodeNotAccepted =>
+      'Codice non accettato. Potrebbe essere scaduto; controlla l\'altro dispositivo.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm =>
+      'Visibile dopo la tua conferma';
+
+  @override
   String syncHeaderDeviceCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

@@ -263,6 +263,37 @@ void main() {
     },
     variant: TargetPlatformVariant({TargetPlatform.android}),
   );
+
+  testWidgets('a tag created for clips is assigned and Escape closes', (
+    tester,
+  ) async {
+    final repository = _Repository();
+    addTearDown(repository.events.close);
+    final controller = HistoryController(repository);
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await tester.pumpWidget(_app(controller));
+    final name = find.byKey(const ValueKey('history-tag-name'));
+    await tester.tap(find.text('Tag both'));
+    await tester.pumpAndSettle();
+    // Nothing in the editor is focused yet.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(name, findsNothing);
+
+    await tester.tap(find.text('Tag both'));
+    await tester.pumpAndSettle();
+    await tester.enterText(name, 'Home');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pumpAndSettle();
+    expect(repository.catalogue.map((tag) => tag.id), contains('new'));
+    expect(repository.assignments['a'], containsAll(['work', 'new']));
+    expect(repository.assignments['b'], ['new']);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(name, findsNothing);
+    expect(controller.tags.names(['work', 'new']), ['Work', 'Home']);
+  });
 }
 
 Widget _app(HistoryController controller) => ShadcnApp(

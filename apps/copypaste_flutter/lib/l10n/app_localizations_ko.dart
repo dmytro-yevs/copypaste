@@ -3810,6 +3810,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get pairingDecisionUnknown => '응답을 알 수 없음';
 
   @override
+  String get pairingCodeNotAccepted =>
+      '코드가 수락되지 않았습니다. 만료되었을 수 있으니 다른 기기를 확인하세요.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm => '확인 후 표시됩니다';
+
+  @override
   String syncHeaderDeviceCount(int count) {
     String _temp0 = intl.Intl.pluralLogic(
       count,

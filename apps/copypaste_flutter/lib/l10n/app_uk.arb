@@ -1121,6 +1121,8 @@
   "pairingDecisionRejected": "Відхилено",
   "pairingDecisionWaiting": "Очікування підтвердження",
   "pairingDecisionUnknown": "Відповідь невідома",
+  "pairingCodeNotAccepted": "Код не прийнято. Можливо, він застарів; перевірте інший пристрій.",
+  "pairingDecisionAfterLocalConfirm": "З'явиться після вашого підтвердження",
   "syncHeaderDeviceCount": "{count, plural, one{{count} пристрій} few{{count} пристрої} many{{count} пристроїв} other{{count} пристрою}}",
   "historyClipLineCount": "{count, plural, one{{count} рядок} few{{count} рядки} many{{count} рядків} other{{count} рядка}}",
   "appNavigationLabel": "Головна навігація",

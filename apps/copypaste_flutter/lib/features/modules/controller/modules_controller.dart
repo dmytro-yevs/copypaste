@@ -94,14 +94,12 @@ class ModulesController extends ChangeNotifier {
       _operation?.moduleId == id ? _operation : null;
   String get query => _query;
 
-  /// Installed modules first, then installable ones, unavailable ones last;
-  /// the catalog order holds within each group.
+  /// Installed and installable modules in catalog order, unavailable ones
+  /// last. Installing does not move a row, so the next row's Install button
+  /// never slides under the pointer.
   List<MarketplaceModule> get catalog {
-    int rank(MarketplaceModule module) => installedModule(module.id) != null
-        ? 0
-        : module.canInstall
-        ? 1
-        : 2;
+    int rank(MarketplaceModule module) =>
+        installedModule(module.id) != null || module.canInstall ? 0 : 1;
     final matching = _catalog
         .where((module) => _matches(module.title, module.description))
         .toList();

@@ -393,7 +393,7 @@ void main() {
       progress = controller.pairingProgress!;
       expect(progress.statusOf(2), PairingStepStatus.current);
       expect(progress.localDecision, PairingLocalDecision.undecided);
-      expect(progress.peerDecision, PairingPeerDecision.unknown);
+      expect(progress.peerDecision, PairingPeerDecision.undisclosed);
 
       // A confirmation that never left this device must not count as sent.
       gateway.session.confirmError = StateError('offline');
@@ -925,6 +925,17 @@ void main() {
     },
   );
 
+  test('a failed join is titled as a pairing failure', () async {
+    await controller.start();
+    await controller.openCodeEntry();
+    gateway.joinError = StateError('refused');
+
+    await controller.joinFromProtectedInput(code: 'A1B2C3D4', address: '');
+
+    expect(controller.errorMessage, isNotNull);
+    expect(controller.errorTitle, 'Pairing failed');
+  });
+
   test(
     'protects the app surface for the complete inspector lifetime',
     () async {
@@ -1059,6 +1070,7 @@ class _FakeDevicesGateway implements DevicesGateway, NearbyPairingGateway {
   DevicesPairingSession? incoming;
   String? nearbyAddress;
   Object? nearbyPairingError;
+  Object? joinError;
   @override
   Future<DevicesPairingSession?> incomingPairing() async {
     final result = incoming;
@@ -1107,6 +1119,7 @@ class _FakeDevicesGateway implements DevicesGateway, NearbyPairingGateway {
   }) async {
     joinedCodes.add(code);
     joinedAddresses.add(address);
+    if (joinError case final error?) throw error;
     return session;
   }
 

@@ -42,6 +42,8 @@ class ModuleViewHost extends StatefulWidget {
     this.enabled = true,
     this.inDrawer = false,
     this.onFinished,
+    this.heading,
+    this.submitSlot,
   });
 
   final ModuleViewController controller;
@@ -49,6 +51,12 @@ class ModuleViewHost extends StatefulWidget {
   final bool enabled;
   final bool inDrawer;
   final ValueChanged<ModuleResult>? onFinished;
+
+  /// The title shown above the host, which a section does not repeat.
+  final String? heading;
+
+  /// Where the view's only form puts its submit button.
+  final ModuleFormSubmitSlot? submitSlot;
 
   @override
   State<ModuleViewHost> createState() => _ModuleViewHostState();
@@ -183,6 +191,10 @@ class _ModuleViewHostState extends State<ModuleViewHost> {
         listenable: Listenable.merge([views, _modules]),
         builder: (context, _) {
           final view = views.view;
+          final forms = view?.sections
+              .expand((section) => section.items)
+              .whereType<ModuleViewForm>()
+              .length;
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -212,6 +224,7 @@ class _ModuleViewHostState extends State<ModuleViewHost> {
                     'module-view-${views.moduleId}-${_layers.length}',
                   ),
                   view: view,
+                  heading: widget.heading,
                   enabled: widget.enabled && !views.busy,
                   onAction: (action) => unawaited(_act(action)),
                   onCopy: widget.services.clipboard.writeText,
@@ -226,6 +239,7 @@ class _ModuleViewHostState extends State<ModuleViewHost> {
                         _pickers.build(draft, field),
                     onSubmit: (action) => unawaited(_act(action)),
                     onPreview: _preview,
+                    submitSlot: forms == 1 ? widget.submitSlot : null,
                   ),
                 ),
             ],
@@ -307,7 +321,8 @@ Future<bool> _verifyOwner(BuildContext context, ModuleViewServices services) {
 }
 
 /// A drawer showing one module view; a result that is not a view closes it.
-class ModuleViewDrawer extends StatelessWidget {
+/// The submit button of the view's form stays in the fixed footer.
+class ModuleViewDrawer extends StatefulWidget {
   const ModuleViewDrawer({
     super.key,
     required this.title,
@@ -322,18 +337,35 @@ class ModuleViewDrawer extends StatelessWidget {
   final ValueChanged<ModuleResult> onFinished;
 
   @override
+  State<ModuleViewDrawer> createState() => _ModuleViewDrawerState();
+}
+
+class _ModuleViewDrawerState extends State<ModuleViewDrawer> {
+  final _submit = ModuleFormSubmitSlot();
+
+  @override
+  void dispose() {
+    _submit.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => CallbackShortcuts(
     bindings: {
       const SingleActivator(LogicalKeyboardKey.escape): () =>
           unawaited(closeDrawer<void>(context)),
     },
     child: ConstrainedBox(
-      key: ValueKey('module-view-drawer-${controller.moduleId}'),
+      key: ValueKey('module-view-drawer-${widget.controller.moduleId}'),
       constraints: AppOverlays.drawerContentConstraints(context),
       child: Scaffold(
         headers: [
           AppBar(
-            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            title: Text(
+              widget.title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
             trailing: [
               AppTooltip(
                 tooltip: (context) =>
@@ -355,13 +387,16 @@ class ModuleViewDrawer extends StatelessWidget {
           ),
           const Divider(),
         ],
+        footers: [ModuleFormSubmitFooter(slot: _submit)],
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: ModuleViewHost(
-            controller: controller,
-            services: services,
+            controller: widget.controller,
+            services: widget.services,
             inDrawer: true,
-            onFinished: onFinished,
+            onFinished: widget.onFinished,
+            heading: widget.title,
+            submitSlot: _submit,
           ),
         ),
       ),

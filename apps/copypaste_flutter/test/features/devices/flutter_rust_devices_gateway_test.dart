@@ -5,6 +5,7 @@ import 'package:copypaste_flutter/features/devices/device_presentation.dart';
 import 'package:copypaste_flutter/features/devices/devices_gateway.dart';
 import 'package:copypaste_flutter/features/devices/flutter_rust_devices_gateway.dart';
 import 'package:copypaste_flutter/generated/api/devices.dart' as frb;
+import 'package:copypaste_flutter/generated/api/error.dart' as frb;
 import 'package:copypaste_flutter/generated/api/pairing.dart' as frb;
 import 'package:copypaste_flutter/generated/api/runtime.dart' as frb;
 import 'package:copypaste_flutter/generated/api/device_sync.dart' as frb;
@@ -172,6 +173,24 @@ void main() {
     expect(session.ceremony.state, PairingState.handshaking);
   });
 
+  test('a refused pairing code reads as possibly expired', () async {
+    api.joinError = const frb.RuntimeError(
+      code: 'pairing_code',
+      message: 'the other device did not accept this pairing code',
+    );
+
+    await expectLater(
+      gateway.joinFromProtectedInput(code: 'A1B2C3D4', address: ''),
+      throwsA(
+        isA<DevicesSyncException>().having(
+          (error) => error.message,
+          'message',
+          'Code not accepted. It may have expired; check the other device.',
+        ),
+      ),
+    );
+  });
+
   test('passes a decoded versioned pairing URI to Rust unchanged', () async {
     const uri = 'copypaste://pair/v1?code=SECRET&address=192.0.2.10%3A47654';
 
@@ -241,6 +260,7 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
   final List<String> joinedAddresses = [];
   final List<String> joinedUris = [];
   final List<String> confirmedVerificationCodes = [];
+  frb.RuntimeError? joinError;
   final StreamController<frb.RuntimeEvent> _watch =
       StreamController<frb.RuntimeEvent>.broadcast();
   int _nextWatchId = 1;
@@ -278,6 +298,7 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
   }) async {
     joinedCodes.add(code);
     joinedAddresses.add(address);
+    if (joinError case final error?) throw error;
     return const frb.PairingCeremony(
       ceremonyId: 'join-ceremony-id',
       replacesPairing: false,

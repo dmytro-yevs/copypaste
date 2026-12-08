@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:copypaste_flutter/app/theme/app_motion.dart';
 import 'package:copypaste_flutter/app/theme/app_theme.dart';
 import 'package:copypaste_flutter/features/history/presentation/secret_spoiler.dart';
 import 'package:copypaste_flutter/features/history/controller/history_spoiler_controller.dart';
@@ -10,7 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 void main() {
-  testWidgets('dust draws frames only while it is on screen', (tester) async {
+  testWidgets('dust draws frames at 30 fps only while it is seen', (
+    tester,
+  ) async {
     final controller = HistorySpoilerController(null);
     addTearDown(controller.dispose);
     final scroll = ScrollController();
@@ -34,24 +37,43 @@ void main() {
         ),
       ),
     );
+    const step = AppMotion.spoilerDustFrame;
     Future<void> frames() async {
       for (var frame = 0; frame < 5; frame++) {
-        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(step);
       }
     }
 
+    // Whether the dust asks for a frame within one dust step.
+    Future<bool> drifts() async {
+      await tester.pump();
+      await tester.binding.delayed(step * 1.5);
+      return tester.binding.hasScheduledFrame;
+    }
+
     await frames();
-    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    expect(tester.binding.transientCallbackCount, 0);
+    await tester.pump();
+    await tester.binding.delayed(step * 0.5);
+    expect(tester.binding.hasScheduledFrame, isFalse);
+    expect(await drifts(), isTrue);
 
     // Scrolled out of view, yet still built inside the list's cache extent.
     scroll.jumpTo(100);
     await frames();
     expect(find.byType(SecretSpoiler, skipOffstage: false), findsOneWidget);
-    expect(tester.binding.transientCallbackCount, 0);
+    expect(await drifts(), isFalse);
 
     scroll.jumpTo(0);
     await frames();
-    expect(tester.binding.transientCallbackCount, greaterThan(0));
+    expect(await drifts(), isTrue);
+
+    // Another application in front: the dust holds still until it resumes.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await frames();
+    expect(await drifts(), isFalse);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    expect(await drifts(), isTrue);
   });
 
   for (final scale in [1.0, 2.0]) {

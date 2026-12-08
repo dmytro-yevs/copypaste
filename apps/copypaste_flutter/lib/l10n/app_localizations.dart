@@ -6849,6 +6849,18 @@ abstract class AppLocalizations {
   /// **'Answer not known'**
   String get pairingDecisionUnknown;
 
+  /// Error shown when the other device refused the entered or scanned pairing code, usually because it rotated or was mistyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Code not accepted. It may have expired; check the other device.'**
+  String get pairingCodeNotAccepted;
+
+  /// Status of the other device's pairing decision before this device confirms; its answer is shown only after this device confirms.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown after you confirm'**
+  String get pairingDecisionAfterLocalConfirm;
+
   /// Number of paired devices shown after the synchronization status in the application header, such as: Up to date · 3 devices.
   ///
   /// In en, this message translates to:

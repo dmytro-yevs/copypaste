@@ -76,6 +76,10 @@ class _TagsEditorState extends State<_TagsEditor> {
         _editingId = null;
         _name.clear();
       });
+      // The field was disabled while saving; it is enabled from the next frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _nameFocus.requestFocus();
+      });
     }
   }
 
@@ -113,280 +117,282 @@ class _TagsEditorState extends State<_TagsEditor> {
             const SingleActivator(LogicalKeyboardKey.escape): () =>
                 _escape(context),
           },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(
-              minWidth: AppOverlaySize.compactEditorMinWidth,
-            ),
-            child: SizedBox(
-              width: AppOverlaySize.compactEditorMaxWidth,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(strings.historyTags).semiBold(),
-                  const Gap(AppSpacing.md),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (tags.loading && tags.tags.isEmpty)
-                            const StateView.loading()
-                          else if (tags.error != null)
-                            StateView.error(
-                              title: strings.historyTagsLoadFailedTitle,
-                              onRetry: () => unawaited(tags.load(tags.clipIds)),
-                            )
-                          else if (tags.tags.isEmpty)
-                            StateView.empty(
-                              title: strings.historyTagsEmpty,
-                              compact: true,
-                            ),
-                          for (final tag in tags.tags)
-                            if (_deletingId == tag.id)
-                              Column(
-                                mainAxisSize: MainAxisSize.min,
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  Text(tag.name),
-                                  Row(
-                                    mainAxisAlignment: MainAxisAlignment.end,
-                                    spacing: AppSpacing.sm,
-                                    children: [
-                                      Button.outline(
-                                        onPressed: tags.busy
-                                            ? null
-                                            : () => setState(
-                                                () => _deletingId = null,
-                                              ),
-                                        child: Text(strings.commonCancel),
-                                      ),
-                                      Button.destructive(
-                                        onPressed: tags.busy
-                                            ? null
-                                            : () async {
-                                                if (await tags.delete(tag.id) &&
-                                                    mounted) {
-                                                  setState(
-                                                    () => _deletingId = null,
-                                                  );
-                                                }
-                                              },
-                                        child: Text(strings.commonDelete),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+          // Escape reaches the bindings while the name field is unfocused or
+          // disabled, since focus then stays in this scope.
+          child: FocusScope(
+            autofocus: true,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: AppOverlaySize.compactEditorMinWidth,
+              ),
+              child: SizedBox(
+                width: AppOverlaySize.compactEditorMaxWidth,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(strings.historyTags).semiBold(),
+                    const Gap(AppSpacing.md),
+                    Flexible(
+                      child: SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (tags.loading && tags.tags.isEmpty)
+                              const StateView.loading()
+                            else if (tags.error != null)
+                              StateView.error(
+                                title: strings.historyTagsLoadFailedTitle,
+                                onRetry: () =>
+                                    unawaited(tags.load(tags.clipIds)),
                               )
-                            else
-                              Row(
-                                spacing: AppSpacing.sm,
-                                children: [
-                                  Expanded(
-                                    child: tags.clipIds.isEmpty
-                                        ? Text(tag.name)
-                                        : Checkbox(
-                                            state:
-                                                tags.assignedCount(tag.id) ==
-                                                    tags.clipIds.length
-                                                ? CheckboxState.checked
-                                                : tags.assignedCount(tag.id) ==
-                                                      0
-                                                ? CheckboxState.unchecked
-                                                : CheckboxState.indeterminate,
-                                            onChanged: tags.busy
-                                                ? null
-                                                : (_) => tags.assign(
-                                                    tag.id,
-                                                    tags.assignedCount(
-                                                          tag.id,
-                                                        ) !=
-                                                        tags.clipIds.length,
-                                                  ),
-                                            trailing: Flexible(
-                                              child: Text(tag.name),
-                                            ),
-                                          ),
-                                  ),
-                                  OverlayAnchor(
-                                    anchor: (
-                                      'history-tag-actions',
-                                      _tags,
-                                      tag.id,
-                                    ),
-                                    child: ComponentTheme<SelectTheme>(
-                                      data: AppTheme.selectTheme(
-                                        context,
-                                        variant: AppSelectVariant.inlineAction,
-                                        labels: [
-                                          strings.historyTagRename,
-                                          strings.commonDelete,
-                                        ],
-                                        anchor: LinkedAnchor(
-                                          (
-                                            'history-tag-actions',
-                                            _tags,
-                                            tag.id,
-                                          ),
-                                          registry: OverlayAnchorRegistry.of(
-                                            context,
-                                          ),
-                                        ),
-                                      ),
-                                      child: AppTooltip(
-                                        tooltip: (_) => TooltipContainer(
-                                          child: Text(
-                                            strings.historyTagActions,
-                                          ),
-                                        ),
-                                        child: Select<_TagAction>(
-                                          key: ValueKey(
-                                            'history-tag-actions-${tag.id}',
-                                          ),
-                                          enabled: !tags.busy,
-                                          value: null,
-                                          expandIcon: null,
-                                          placeholder: const AppIconFrame(
-                                            size: AppIconSize.sm,
-                                            child: Icon(
-                                              LucideIcons.ellipsis,
-                                              size: AppIconSize.sm,
-                                            ),
-                                          ),
-                                          itemBuilder: (context, _) =>
-                                              const AppIconFrame(
-                                                size: AppIconSize.sm,
-                                                child: Icon(
-                                                  LucideIcons.ellipsis,
-                                                  size: AppIconSize.sm,
-                                                ),
-                                              ),
-                                          onChanged: (action) {
-                                            if (action == _TagAction.rename) {
-                                              _edit(tag);
-                                            }
-                                            if (action == _TagAction.delete) {
-                                              setState(() {
-                                                _deletingId = tag.id;
-                                                _editingId = null;
-                                                _name.clear();
-                                              });
-                                            }
-                                          },
-                                          popup:
-                                              SelectPopup<_TagAction>.noVirtualization(
-                                                items: SelectItemList(
-                                                  children: [
-                                                    SelectItemButton<
-                                                      _TagAction
-                                                    >(
-                                                      value: _TagAction.rename,
-                                                      child: Row(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          const AppIconFrame(
-                                                            size:
-                                                                AppIconSize.sm,
-                                                            child: Icon(
-                                                              LucideIcons
-                                                                  .pencil,
-                                                              size: AppIconSize
-                                                                  .sm,
-                                                            ),
-                                                          ),
-                                                          const Gap(
-                                                            AppSpacing.sm,
-                                                          ),
-                                                          Text(
-                                                            strings
-                                                                .historyTagRename,
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                    SelectItemButton<
-                                                      _TagAction
-                                                    >(
-                                                      value: _TagAction.delete,
-                                                      child: Row(
-                                                        mainAxisSize:
-                                                            MainAxisSize.min,
-                                                        children: [
-                                                          const AppIconFrame(
-                                                            size:
-                                                                AppIconSize.sm,
-                                                            child: Icon(
-                                                              LucideIcons
-                                                                  .trash2,
-                                                              size: AppIconSize
-                                                                  .sm,
-                                                            ),
-                                                          ),
-                                                          const Gap(
-                                                            AppSpacing.sm,
-                                                          ),
-                                                          Text(
-                                                            strings
-                                                                .commonDelete,
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ],
-                                                ),
-                                              ).call,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ],
+                            else if (tags.tags.isEmpty)
+                              StateView.empty(
+                                title: strings.historyTagsEmpty,
+                                compact: true,
                               ),
-                        ],
+                            for (final tag in tags.tags)
+                              if (_deletingId == tag.id)
+                                Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(tag.name),
+                                    Row(
+                                      mainAxisAlignment: MainAxisAlignment.end,
+                                      spacing: AppSpacing.sm,
+                                      children: [
+                                        Button.outline(
+                                          onPressed: tags.busy
+                                              ? null
+                                              : () => setState(
+                                                  () => _deletingId = null,
+                                                ),
+                                          child: Text(strings.commonCancel),
+                                        ),
+                                        Button.destructive(
+                                          onPressed: tags.busy
+                                              ? null
+                                              : () async {
+                                                  if (await tags.delete(
+                                                        tag.id,
+                                                      ) &&
+                                                      mounted) {
+                                                    setState(
+                                                      () => _deletingId = null,
+                                                    );
+                                                  }
+                                                },
+                                          child: Text(strings.commonDelete),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                )
+                              else
+                                Row(
+                                  spacing: AppSpacing.sm,
+                                  children: [
+                                    Expanded(
+                                      child: tags.clipIds.isEmpty
+                                          ? Text(tag.name)
+                                          : Checkbox(
+                                              state:
+                                                  tags.assignedCount(tag.id) ==
+                                                      tags.clipIds.length
+                                                  ? CheckboxState.checked
+                                                  : tags.assignedCount(
+                                                          tag.id,
+                                                        ) ==
+                                                        0
+                                                  ? CheckboxState.unchecked
+                                                  : CheckboxState.indeterminate,
+                                              onChanged: tags.busy
+                                                  ? null
+                                                  : (_) => tags.assign(
+                                                      tag.id,
+                                                      tags.assignedCount(
+                                                            tag.id,
+                                                          ) !=
+                                                          tags.clipIds.length,
+                                                    ),
+                                              trailing: Flexible(
+                                                child: Text(tag.name),
+                                              ),
+                                            ),
+                                    ),
+                                    OverlayAnchor(
+                                      anchor: (
+                                        'history-tag-actions',
+                                        _tags,
+                                        tag.id,
+                                      ),
+                                      child: ComponentTheme<SelectTheme>(
+                                        data: AppTheme.selectTheme(
+                                          context,
+                                          variant:
+                                              AppSelectVariant.inlineAction,
+                                          labels: [
+                                            strings.historyTagRename,
+                                            strings.commonDelete,
+                                          ],
+                                          anchor: LinkedAnchor(
+                                            (
+                                              'history-tag-actions',
+                                              _tags,
+                                              tag.id,
+                                            ),
+                                            registry: OverlayAnchorRegistry.of(
+                                              context,
+                                            ),
+                                          ),
+                                        ),
+                                        child: AppTooltip(
+                                          tooltip: (_) => TooltipContainer(
+                                            child: Text(
+                                              strings.historyTagActions,
+                                            ),
+                                          ),
+                                          child: Select<_TagAction>(
+                                            key: ValueKey(
+                                              'history-tag-actions-${tag.id}',
+                                            ),
+                                            enabled: !tags.busy,
+                                            value: null,
+                                            expandIcon: null,
+                                            placeholder: const AppIconFrame(
+                                              size: AppIconSize.sm,
+                                              child: Icon(
+                                                LucideIcons.ellipsis,
+                                                size: AppIconSize.sm,
+                                              ),
+                                            ),
+                                            itemBuilder: (context, _) =>
+                                                const AppIconFrame(
+                                                  size: AppIconSize.sm,
+                                                  child: Icon(
+                                                    LucideIcons.ellipsis,
+                                                    size: AppIconSize.sm,
+                                                  ),
+                                                ),
+                                            onChanged: (action) {
+                                              if (action == _TagAction.rename) {
+                                                _edit(tag);
+                                              }
+                                              if (action == _TagAction.delete) {
+                                                setState(() {
+                                                  _deletingId = tag.id;
+                                                  _editingId = null;
+                                                  _name.clear();
+                                                });
+                                              }
+                                            },
+                                            popup: SelectPopup<_TagAction>.noVirtualization(
+                                              items: SelectItemList(
+                                                children: [
+                                                  SelectItemButton<_TagAction>(
+                                                    value: _TagAction.rename,
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        const AppIconFrame(
+                                                          size: AppIconSize.sm,
+                                                          child: Icon(
+                                                            LucideIcons.pencil,
+                                                            size:
+                                                                AppIconSize.sm,
+                                                          ),
+                                                        ),
+                                                        const Gap(
+                                                          AppSpacing.sm,
+                                                        ),
+                                                        Text(
+                                                          strings
+                                                              .historyTagRename,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                  SelectItemButton<_TagAction>(
+                                                    value: _TagAction.delete,
+                                                    child: Row(
+                                                      mainAxisSize:
+                                                          MainAxisSize.min,
+                                                      children: [
+                                                        const AppIconFrame(
+                                                          size: AppIconSize.sm,
+                                                          child: Icon(
+                                                            LucideIcons.trash2,
+                                                            size:
+                                                                AppIconSize.sm,
+                                                          ),
+                                                        ),
+                                                        const Gap(
+                                                          AppSpacing.sm,
+                                                        ),
+                                                        Text(
+                                                          strings.commonDelete,
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ).call,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                  const Gap(AppSpacing.md),
-                  TextField(
-                    key: const ValueKey('history-tag-name'),
-                    controller: _name,
-                    focusNode: _nameFocus,
-                    autofocus: widget.clipIds.isEmpty,
-                    enabled: !tags.busy && !tags.loading,
-                    maxLength: 64,
-                    placeholder: Text(strings.historyTagNamePlaceholder),
-                    decoration: AppOverlays.dialogFieldDecoration(context),
-                    onSubmitted: (_) => _save(),
-                    skipInputFeatureFocusTraversal: true,
-                    features: [
-                      InputFeature.trailing(
-                        Semantics(
-                          label: _editingId == null
-                              ? strings.historyCreateTag
-                              : strings.historySaveTag,
-                          button: true,
-                          child: Button.ghost(
-                            key: const ValueKey('history-tag-submit'),
-                            style: AppTheme.inputFeatureButtonStyle,
-                            onPressed:
-                                tags.busy ||
-                                    tags.loading ||
-                                    _name.text.trim().isEmpty
-                                ? null
-                                : _save,
-                            child: AppIconFrame(
-                              child: Icon(
-                                _editingId == null
-                                    ? LucideIcons.plus
-                                    : LucideIcons.check,
+                    const Gap(AppSpacing.md),
+                    TextField(
+                      key: const ValueKey('history-tag-name'),
+                      controller: _name,
+                      focusNode: _nameFocus,
+                      autofocus: widget.clipIds.isEmpty,
+                      enabled: !tags.busy && !tags.loading,
+                      maxLength: 64,
+                      placeholder: Text(strings.historyTagNamePlaceholder),
+                      decoration: AppOverlays.dialogFieldDecoration(context),
+                      onSubmitted: (_) => _save(),
+                      skipInputFeatureFocusTraversal: true,
+                      features: [
+                        InputFeature.trailing(
+                          Semantics(
+                            label: _editingId == null
+                                ? strings.historyCreateTag
+                                : strings.historySaveTag,
+                            button: true,
+                            child: Button.ghost(
+                              key: const ValueKey('history-tag-submit'),
+                              style: AppTheme.inputFeatureButtonStyle,
+                              onPressed:
+                                  tags.busy ||
+                                      tags.loading ||
+                                      _name.text.trim().isEmpty
+                                  ? null
+                                  : _save,
+                              child: AppIconFrame(
+                                child: Icon(
+                                  _editingId == null
+                                      ? LucideIcons.plus
+                                      : LucideIcons.check,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

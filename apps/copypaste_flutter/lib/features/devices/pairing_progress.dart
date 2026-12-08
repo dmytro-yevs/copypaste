@@ -11,8 +11,9 @@ enum PairingLocalDecision { undecided, sending, confirmed, rejected }
 /// The other party's decision as far as this device can tell.
 ///
 /// The runtime reports the remote decision only through the terminal state and
-/// never says who ended a ceremony, so [unknown] covers every other moment.
-enum PairingPeerDecision { unknown, waiting, confirmed }
+/// never says who ended a ceremony. Before this device confirms, the answer is
+/// [undisclosed]; after an unattributed end it is [unknown].
+enum PairingPeerDecision { unknown, undisclosed, waiting, confirmed }
 
 /// Where a pairing ceremony stands, derived only from observed runtime state.
 class PairingProgress {
@@ -179,6 +180,7 @@ class PairingProgress {
     PairingState.awaitingConfirmation
         when decisionRequest == true && !decisionInFlight =>
       PairingPeerDecision.waiting,
+    PairingState.awaitingConfirmation => PairingPeerDecision.undisclosed,
     _ => PairingPeerDecision.unknown,
   };
 }

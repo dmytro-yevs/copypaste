@@ -179,10 +179,7 @@ fn detected_os() -> (Option<String>, Option<String>) {
     DETECTED
         .get_or_init(|| {
             let os = os_info::get();
-            let name = match os.os_type() {
-                os_info::Type::Unknown => None,
-                known => bounded_text(known.to_string(), 64),
-            };
+            let name = os_type_name(os.os_type());
             let version = match os.version() {
                 os_info::Version::Unknown => None,
                 known => bounded_text(known.to_string(), 64),
@@ -190,6 +187,15 @@ fn detected_os() -> (Option<String>, Option<String>) {
             (name, version)
         })
         .clone()
+}
+
+/// `os_info` names macOS "Mac OS"; every other name is kept as it reports it.
+fn os_type_name(os_type: os_info::Type) -> Option<String> {
+    match os_type {
+        os_info::Type::Unknown => None,
+        os_info::Type::Macos => Some("macOS".to_string()),
+        known => bounded_text(known.to_string(), 64),
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -417,6 +423,16 @@ mod tests {
         for value in ["", "unknown", "1", "2", "255", "256"] {
             assert_eq!(linux_chassis_class(value), DeviceClass::Unknown);
         }
+    }
+
+    #[test]
+    fn names_macos_by_its_product_name() {
+        assert_eq!(os_type_name(os_info::Type::Macos).as_deref(), Some("macOS"));
+        assert_eq!(
+            os_type_name(os_info::Type::Windows).as_deref(),
+            Some("Windows")
+        );
+        assert_eq!(os_type_name(os_info::Type::Unknown), None);
     }
 
     #[test]

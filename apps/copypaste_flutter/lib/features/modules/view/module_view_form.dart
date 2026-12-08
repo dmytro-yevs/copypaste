@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
@@ -24,9 +25,14 @@ class ModuleViewFormCard extends StatefulWidget {
     this.fieldBuilder,
     this.enabled = true,
     this.autofocus = false,
+    this.submitSlot,
   });
 
   final ModuleViewForm form;
+
+  /// Shows the submit button there, such as a drawer's fixed footer, instead
+  /// of below the fields.
+  final ModuleFormSubmitSlot? submitSlot;
 
   /// Receives the submit action with the field values as `values`.
   final ValueChanged<ModuleViewAction> onSubmit;
@@ -68,10 +74,13 @@ class _ModuleViewFormCardState extends State<ModuleViewFormCard> {
   String? _preview;
   int _previewRequest = 0;
 
+  bool get _ready => widget.enabled && _draft.valid && !_draft.busy;
+
   @override
   void initState() {
     super.initState();
     _draft.addListener(_changed);
+    widget.submitSlot?._attach(this);
     if (widget.form.preview != null) unawaited(_renderPreview());
     if (widget.autofocus) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -80,7 +89,19 @@ class _ModuleViewFormCardState extends State<ModuleViewFormCard> {
     }
   }
 
+  @override
+  void didUpdateWidget(ModuleViewFormCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.submitSlot != widget.submitSlot) {
+      oldWidget.submitSlot?._detach(this);
+      widget.submitSlot?._attach(this);
+    } else if (oldWidget.enabled != widget.enabled) {
+      widget.submitSlot?._changed();
+    }
+  }
+
   void _changed() {
+    widget.submitSlot?._changed();
     if (widget.form.preview == null) return;
     _previewTimer?.cancel();
     _previewTimer = Timer(_previewDelay, () => unawaited(_renderPreview()));
@@ -96,7 +117,7 @@ class _ModuleViewFormCardState extends State<ModuleViewFormCard> {
   }
 
   void _submit() {
-    if (!widget.enabled || !_draft.valid || _draft.busy) return;
+    if (!_ready) return;
     widget.onSubmit(
       widget.form.submit.withArguments({'values': _draft.values}),
     );
@@ -105,6 +126,7 @@ class _ModuleViewFormCardState extends State<ModuleViewFormCard> {
   @override
   void dispose() {
     _previewTimer?.cancel();
+    widget.submitSlot?._detach(this);
     _draft.removeListener(_changed);
     unawaited(_draft.close());
     for (final controller in _texts.values) {
@@ -158,23 +180,92 @@ class _ModuleViewFormCardState extends State<ModuleViewFormCard> {
             ),
             const Gap(AppSpacing.md),
           ],
-          ListenableBuilder(
-            listenable: _draft,
-            builder: (context, _) => Button.primary(
-              key: ValueKey('module-form-submit-${widget.form.submit.command}'),
-              style: AppTheme.actionButtonStyle(const ButtonStyle.primary()),
-              alignment: AppTheme.moduleSettingsActionAlignment,
-              onPressed: widget.enabled && _draft.valid && !_draft.busy
-                  ? _submit
-                  : null,
-              child: Text(
-                widget.form.submit.title,
-                textAlign: TextAlign.center,
-              ),
+          if (widget.submitSlot == null)
+            ListenableBuilder(
+              listenable: _draft,
+              builder: (context, _) =>
+                  _submitButton(widget.form.submit, _ready ? _submit : null),
             ),
-          ),
         ],
       ),
     );
   }
+}
+
+Widget _submitButton(ModuleViewAction action, VoidCallback? onPressed) =>
+    Button.primary(
+      key: ValueKey('module-form-submit-${action.command}'),
+      style: AppTheme.actionButtonStyle(const ButtonStyle.primary()),
+      alignment: AppTheme.moduleSettingsActionAlignment,
+      onPressed: onPressed,
+      child: Text(action.title, textAlign: TextAlign.center),
+    );
+
+/// Where the shown [ModuleViewFormCard] given this slot puts its submit
+/// button; [ModuleFormSubmitFooter] renders it.
+class ModuleFormSubmitSlot extends ChangeNotifier {
+  _ModuleViewFormCardState? _form;
+  bool _disposed = false;
+
+  void _attach(_ModuleViewFormCardState form) {
+    _form = form;
+    _changed();
+  }
+
+  void _detach(_ModuleViewFormCardState form) {
+    if (!identical(_form, form)) return;
+    _form = null;
+    _changed();
+  }
+
+  /// A form attaches and detaches while the tree builds, when listeners
+  /// cannot rebuild yet.
+  void _changed() {
+    if (_disposed) return;
+    final scheduler = SchedulerBinding.instance;
+    if (scheduler.schedulerPhase != SchedulerPhase.persistentCallbacks) {
+      notifyListeners();
+      return;
+    }
+    scheduler.addPostFrameCallback((_) {
+      if (!_disposed) notifyListeners();
+    });
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+}
+
+/// A drawer footer holding the submit button of the form in [slot], and
+/// nothing while no form is shown.
+class ModuleFormSubmitFooter extends StatelessWidget {
+  const ModuleFormSubmitFooter({super.key, required this.slot});
+
+  final ModuleFormSubmitSlot slot;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: slot,
+    builder: (context, _) {
+      final form = slot._form;
+      if (form == null) return const SizedBox.shrink();
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.lg),
+            child: _submitButton(
+              form.widget.form.submit,
+              form._ready ? form._submit : null,
+            ),
+          ),
+        ],
+      );
+    },
+  );
 }

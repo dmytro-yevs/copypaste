@@ -107,6 +107,7 @@ struct Invitation {
     code: PairingCode,
     expires_at: Instant,
     control: watch::Sender<LocalDecision>,
+    refused_attempt_seen: bool,
 }
 
 struct Active {
@@ -206,6 +207,7 @@ impl PairingManager {
             code: short_code,
             expires_at: self.now() + PAIRING_INVITE_TTL,
             control,
+            refused_attempt_seen: false,
         });
         drop(state);
         self.changed();
@@ -242,6 +244,21 @@ impl PairingManager {
                 },
             }),
             _ => None,
+        }
+    }
+
+    /// True only for the first refused attempt against the invitation on
+    /// screen, so a burst of them reaches the log once.
+    pub(super) fn first_refused_attempt(&self, pairing_id: &str) -> bool {
+        match &mut *self.lock() {
+            PairingState::Invited(invite)
+                if invite.status.pairing_id.as_deref() == Some(pairing_id)
+                    && !invite.refused_attempt_seen =>
+            {
+                invite.refused_attempt_seen = true;
+                true
+            }
+            _ => false,
         }
     }
 
@@ -724,6 +741,19 @@ mod tests {
             manager.create_invite(None).unwrap().pairing_id,
             first.pairing_id
         );
+    }
+
+    #[test]
+    fn a_refused_attempt_is_reported_once_per_invitation() {
+        let (manager, _clock) = controlled_manager();
+        let first = manager.create_invite(None).unwrap();
+        assert!(manager.first_refused_attempt(&first.pairing_id));
+        assert!(!manager.first_refused_attempt(&first.pairing_id));
+        assert!(!manager.first_refused_attempt("another-invitation"));
+
+        manager.cancel();
+        let second = manager.create_invite(None).unwrap();
+        assert!(manager.first_refused_attempt(&second.pairing_id));
     }
 
     #[test]
