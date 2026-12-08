@@ -496,6 +496,59 @@ async fn secret_choice_persists_and_publishes_an_item_event_without_copying() {
     );
 }
 
+#[tokio::test]
+async fn a_single_clip_and_search_results_keep_the_tags_of_a_pinned_clip() {
+    use copypaste_ipc::HistoryTagMutation;
+    let (runtime, _dir) = fixture();
+    seed_text(&runtime, "tagged", "tagged text");
+    let pin = runtime
+        .request(
+            1,
+            Method::Pin {
+                id: "tagged".into(),
+                pinned: true,
+            },
+        )
+        .await;
+    assert!(pin.ok, "{pin:?}");
+    let save = HistoryTagMutation::Save {
+        id: None,
+        name: "Work".into(),
+    };
+    assert!(runtime
+        .store
+        .mutate_history_tags(&runtime.keyring.item_key(), &save)
+        .is_ok());
+    let tag = runtime.store.history_tags(&[]).unwrap().tags.remove(0).id;
+    let assign = HistoryTagMutation::Assign {
+        clip_ids: vec!["tagged".into()],
+        tag_ids: vec![tag.clone()],
+        assigned: true,
+    };
+    assert!(runtime
+        .store
+        .mutate_history_tags(&runtime.keyring.item_key(), &assign)
+        .is_ok());
+
+    let got = runtime
+        .request(
+            2,
+            Method::Get {
+                id: "tagged".into(),
+            },
+        )
+        .await;
+    let Some(ResponseData::Item(item)) = got.data else {
+        panic!("expected item: {got:?}");
+    };
+    assert_eq!(item.tag_ids, std::slice::from_ref(&tag));
+    let page = runtime.page(
+        runtime.store.get("tagged").unwrap().into_iter().collect(),
+        None,
+    );
+    assert_eq!(page.items[0].tag_ids, [tag]);
+}
+
 pub(crate) fn seed_text(runtime: &Runtime, id: &str, value: &str) {
     let (nonce, content_ciphertext) =
         copypaste_core::encrypt(value.as_bytes(), &runtime.keyring.item_key(), id).unwrap();

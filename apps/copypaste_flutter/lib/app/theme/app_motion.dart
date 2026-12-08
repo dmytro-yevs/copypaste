@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/widgets.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/scheduler.dart' show Ticker, TickerCallback;
@@ -18,6 +19,11 @@ abstract final class AppMotion {
   static const double selectionScrollVelocityScalar = 50;
   static const Duration emphasized = Duration(milliseconds: 300);
   static const Duration spoilerDust = Duration(seconds: 3);
+
+  /// Dust advances at 30 fps rather than on every display frame.
+  static const Duration spoilerDustFrame = Duration(
+    microseconds: 1000000 ~/ 30,
+  );
   static const Duration spoilerReveal = Duration(milliseconds: 350);
   static const Curve spoilerRevealCurve = Curves.easeOut;
   static const Duration settingsHighlightHold = Duration(milliseconds: 1200);
@@ -268,27 +274,30 @@ class AppNavigationMotion {
 /// Owns the canonical dust and explicit reveal transitions for confidential clips.
 class AppSpoilerMotion {
   AppSpoilerMotion({required TickerProvider vsync})
-    : dust = AnimationController(vsync: vsync, duration: AppMotion.spoilerDust),
-      reveal = AnimationController(
+    : reveal = AnimationController(
         vsync: vsync,
         duration: AppMotion.spoilerReveal,
       );
-  final AnimationController dust;
+  final _dust = _SpoilerDustClock();
   final AnimationController reveal;
 
-  /// Dust drifts only while [drifting]. Each of its frames redraws the whole
+  /// Dust phase in `[0, 1)` over [AppMotion.spoilerDust].
+  ValueListenable<double> get dust => _dust;
+
+  /// Dust drifts only while [drifting]. Each of its steps redraws the whole
   /// window, so dust that nobody can see must not keep the application drawing.
+  /// Stopped dust keeps its phase and resumes from it.
   void conceal({required bool drifting}) {
     reveal.reset();
-    if (!drifting) {
-      dust.stop();
-    } else if (!dust.isAnimating) {
-      dust.repeat();
+    if (drifting) {
+      _dust.start();
+    } else {
+      _dust.stop();
     }
   }
 
   void open({required bool reducedMotion}) {
-    dust.stop();
+    _dust.stop();
     if (reducedMotion) {
       reveal.value = 1;
     } else {
@@ -297,7 +306,38 @@ class AppSpoilerMotion {
   }
 
   void dispose() {
-    dust.dispose();
+    _dust.dispose();
     reveal.dispose();
+  }
+}
+
+/// A ticker would request a window frame on every vsync; this clock requests
+/// one only when the phase advances, every [AppMotion.spoilerDustFrame].
+class _SpoilerDustClock extends ValueNotifier<double> {
+  _SpoilerDustClock() : super(0);
+  Timer? _timer;
+
+  void start() {
+    if (_timer != null) return;
+    final from = value;
+    final step =
+        AppMotion.spoilerDustFrame.inMicroseconds /
+        AppMotion.spoilerDust.inMicroseconds;
+    // A late timer reports the skipped steps in its tick, so speed holds.
+    _timer = Timer.periodic(
+      AppMotion.spoilerDustFrame,
+      (timer) => value = (from + timer.tick * step) % 1,
+    );
+  }
+
+  void stop() {
+    _timer?.cancel();
+    _timer = null;
+  }
+
+  @override
+  void dispose() {
+    stop();
+    super.dispose();
   }
 }

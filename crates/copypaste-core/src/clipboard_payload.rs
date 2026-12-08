@@ -230,6 +230,10 @@ pub enum ClipboardWriteError {
     UnsupportedContent,
     #[error("the system clipboard could not be written")]
     Failed,
+    /// Nothing was written: the clipboard already holds this content, or a
+    /// newer copy that capture has not read yet.
+    #[error("the system clipboard was left as it is")]
+    Unchanged,
 }
 
 #[cfg(test)]

@@ -4852,6 +4852,12 @@ abstract class AppLocalizations {
   /// **'Reveal a QR code, scan one, or enter a pairing code in this protected window.'**
   String get pairingProtectedWaitingDescription;
 
+  /// Badge with the time left before the pairing code expires; 's' is the abbreviation for seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires in {seconds}s'**
+  String pairingExpiresInSeconds(int seconds);
+
   /// Error when the scanned QR code is not a pairing code. CopyPaste is the product name.
   ///
   /// In en, this message translates to:
@@ -8120,6 +8126,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Answer not known'**
   String get pairingDecisionUnknown;
+
+  /// Error shown when the other device refused the entered or scanned pairing code, usually because it rotated or was mistyped.
+  ///
+  /// In en, this message translates to:
+  /// **'Code not accepted. It may have expired; check the other device.'**
+  String get pairingCodeNotAccepted;
+
+  /// Status of the other device's pairing decision before this device confirms; its answer is shown only after this device confirms.
+  ///
+  /// In en, this message translates to:
+  /// **'Shown after you confirm'**
+  String get pairingDecisionAfterLocalConfirm;
 
   /// Number of paired devices shown after the synchronization status in the application header, such as: Up to date · 3 devices.
   ///

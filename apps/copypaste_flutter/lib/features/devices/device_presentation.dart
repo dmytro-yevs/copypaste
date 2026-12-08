@@ -141,6 +141,7 @@ abstract final class DevicePresentation {
   static IconData pairingPeerDecisionIcon(PairingPeerDecision decision) =>
       switch (decision) {
         PairingPeerDecision.unknown => LucideIcons.circleHelp,
+        PairingPeerDecision.undisclosed ||
         PairingPeerDecision.waiting => LucideIcons.hourglass,
         PairingPeerDecision.confirmed => LucideIcons.circleCheck,
       };
@@ -149,6 +150,8 @@ abstract final class DevicePresentation {
     final strings = AppStrings.current;
     return switch (decision) {
       PairingPeerDecision.unknown => strings.pairingDecisionUnknown,
+      PairingPeerDecision.undisclosed =>
+        strings.pairingDecisionAfterLocalConfirm,
       PairingPeerDecision.waiting => strings.pairingDecisionWaiting,
       PairingPeerDecision.confirmed => strings.pairingDecisionConfirmed,
     };
@@ -158,6 +161,7 @@ abstract final class DevicePresentation {
       switch (decision) {
         PairingPeerDecision.confirmed => AppStatusTone.success,
         PairingPeerDecision.unknown ||
+        PairingPeerDecision.undisclosed ||
         PairingPeerDecision.waiting => AppStatusTone.muted,
       };
 

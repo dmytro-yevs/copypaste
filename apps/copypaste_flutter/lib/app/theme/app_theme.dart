@@ -1289,9 +1289,10 @@ abstract final class AppTheme {
   );
 
   static const _primaryButtonTheme = PrimaryButtonTheme(
+    decoration: _primaryButtonDecoration,
     padding: _buttonPadding,
-    textStyle: _buttonTextStyle,
-    iconTheme: _buttonIconTheme,
+    textStyle: _primaryButtonTextStyle,
+    iconTheme: _primaryButtonIconTheme,
     margin: _buttonMargin,
   );
 
@@ -1596,6 +1597,39 @@ abstract final class AppTheme {
     IconThemeData value,
   ) {
     return value.copyWith(size: AppIconSize.sm);
+  }
+
+  /// The stock disabled primary keeps a solid grey fill under its white
+  /// label, which reads as an active control; it takes the muted surface.
+  static Decoration _primaryButtonDecoration(
+    BuildContext context,
+    Set<WidgetState> states,
+    Decoration value,
+  ) {
+    if (value is! BoxDecoration || !states.contains(WidgetState.disabled)) {
+      return value;
+    }
+    return value.copyWith(color: Theme.of(context).colorScheme.muted);
+  }
+
+  static TextStyle _primaryButtonTextStyle(
+    BuildContext context,
+    Set<WidgetState> states,
+    TextStyle value,
+  ) {
+    final style = _buttonTextStyle(context, states, value);
+    if (!states.contains(WidgetState.disabled)) return style;
+    return style.copyWith(color: Theme.of(context).colorScheme.mutedForeground);
+  }
+
+  static IconThemeData _primaryButtonIconTheme(
+    BuildContext context,
+    Set<WidgetState> states,
+    IconThemeData value,
+  ) {
+    final theme = _buttonIconTheme(context, states, value);
+    if (!states.contains(WidgetState.disabled)) return theme;
+    return theme.copyWith(color: Theme.of(context).colorScheme.mutedForeground);
   }
 
   /// Adds the shared border only to an explicitly marked action button.

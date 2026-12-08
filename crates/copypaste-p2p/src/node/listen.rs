@@ -234,6 +234,14 @@ async fn serve_peer<S, F, P>(
             if relayed && pending.is_some() {
                 node.relay.note_invitation_failure();
             }
+            if pending_pairing_id
+                .as_deref()
+                .is_some_and(|id| node.pairing.first_refused_attempt(id))
+            {
+                super::pairing_ceremony::log_pairing_failure(
+                    "an attempt did not match the pairing code on screen",
+                );
+            }
             debug!(%addr, error = %e, "inbound peer handshake failed");
             return;
         }

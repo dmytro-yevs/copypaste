@@ -616,11 +616,9 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
     active: active,
     tooltip: _selectedOption(options, value).label,
     child: ComponentTheme<SelectTheme>(
-      data: AppTheme.selectTheme(
+      data: _filterSelectTheme(
         context,
-        variant: compact
-            ? AppSelectVariant.compactToolbar
-            : AppSelectVariant.toolbar,
+        compact: compact,
         labels: options.map((option) => option.label),
       ),
       child: Select<_HistoryFilterOption<T>>(
@@ -636,6 +634,26 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
       ),
     ),
   );
+
+  /// Filter popups list every option the window has room for; the popover
+  /// still bounds them to the window and scrolls the rest.
+  SelectTheme _filterSelectTheme(
+    BuildContext context, {
+    required bool compact,
+    required Iterable<String> labels,
+  }) {
+    final theme = AppTheme.selectTheme(
+      context,
+      variant: compact
+          ? AppSelectVariant.compactToolbar
+          : AppSelectVariant.toolbar,
+      labels: labels,
+    );
+    return theme.copyWith(
+      popupConstraints: () => (theme.popupConstraints ?? const BoxConstraints())
+          .copyWith(maxHeight: double.infinity),
+    );
+  }
 
   BoxConstraints? _selectConstraints(BuildContext context, bool compact) =>
       compact

@@ -55,6 +55,7 @@ ModuleView _library(List<String> ids) => ModuleView(
 const _editor = ModuleView(
   sections: [
     ModuleViewSection(
+      title: 'Edit',
       items: [
         ModuleViewForm(
           fields: [
@@ -146,6 +147,20 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('module-view-row-s2')));
     await tester.pumpAndSettle();
     expect(arguments['edit'], {'id': 's2'});
+    final drawer = find.byKey(ValueKey('module-view-drawer-${_module.id}'));
+    // The drawer header names the view once, and Save stays in the fixed
+    // footer outside the scrolling body.
+    expect(
+      find.descendant(of: drawer, matching: find.text('Edit')),
+      findsOneWidget,
+    );
+    expect(
+      find.ancestor(
+        of: find.byKey(const ValueKey('module-form-submit-save')),
+        matching: find.byType(Scrollable),
+      ),
+      findsNothing,
+    );
     await tester.enterText(find.byKey(const ValueKey('title')), 'Renamed');
     await tester.pump();
     await tester.tap(find.byKey(const ValueKey('module-form-submit-save')));

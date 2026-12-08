@@ -388,7 +388,6 @@ class _PairingInspectorState extends State<PairingInspector> {
           allowLowercaseAlphabet: true,
           allowUppercaseAlphabet: true,
           onlyUppercaseAlphabet: true,
-          obscured: true,
         ),
       );
     }
@@ -442,7 +441,20 @@ class _PairingInspectorState extends State<PairingInspector> {
             key: const ValueKey<String>('pairing-invite-details'),
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l10n.pairingCode).small().muted(),
+              Row(
+                children: [
+                  Expanded(child: Text(l10n.pairingCode).small().muted()),
+                  if (ceremony.expiresIn case final remaining?)
+                    SecondaryBadge(
+                      key: const ValueKey<String>('pairing-invite-expiry'),
+                      child: Text(
+                        l10n.pairingExpiresInSeconds(
+                          remaining.inSeconds.clamp(0, 9999),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
               const Gap(AppSpacing.xs),
               SelectableText(
                 invitation.code,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:copypaste_flutter/l10n/l10n.dart';
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
 import '../../../app/theme/app_tokens.dart';
@@ -18,6 +19,7 @@ class SecretSpoiler extends StatefulWidget {
     required this.controller,
     required this.child,
     this.unlock,
+    this.stillWhileInactive = true,
   });
   final String clipId;
   final HistorySpoilerController controller;
@@ -26,6 +28,11 @@ class SecretSpoiler extends StatefulWidget {
   /// Asks the device owner before the clip is revealed; it stays concealed
   /// unless this answers true.
   final Future<bool> Function()? unlock;
+
+  /// Whether the dust stops while the application is inactive, which on
+  /// desktop means another application is in front. A host whose own focused
+  /// window leaves the application inactive turns this off.
+  final bool stillWhileInactive;
 
   @override
   State<SecretSpoiler> createState() => _SecretSpoilerState();
@@ -47,11 +54,13 @@ class _SecretSpoilerState extends State<SecretSpoiler>
   bool _dustSeen = true;
   bool _dustPainted = true;
   int _unseenTicks = 0;
+  AppLifecycleState? _lifecycle;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _lifecycle = WidgetsBinding.instance.lifecycleState;
     widget.controller.addListener(_changed);
     _motion.dust.addListener(_dustTicked);
   }
@@ -89,11 +98,17 @@ class _SecretSpoilerState extends State<SecretSpoiler>
       }
     } else {
       _motion.conceal(
-        drifting: _dustSeen && !AppMotion.reducedMotionOf(context),
+        drifting: _dustSeen && _attended && !AppMotion.reducedMotionOf(context),
       );
     }
     _revealed = revealed;
   }
+
+  bool get _attended => switch (_lifecycle) {
+    null || AppLifecycleState.resumed => true,
+    AppLifecycleState.inactive => !widget.stillWhileInactive,
+    _ => false,
+  };
 
   void _dustTicked() {
     if (_dustPainted) {
@@ -132,6 +147,8 @@ class _SecretSpoilerState extends State<SecretSpoiler>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _lifecycle = state;
+    if (mounted && !_revealed) _updateMotion();
     if ((state == AppLifecycleState.hidden ||
             state == AppLifecycleState.paused ||
             state == AppLifecycleState.detached) &&
@@ -182,13 +199,16 @@ class _SecretSpoilerState extends State<SecretSpoiler>
                   onPressed: () => unawaited(_reveal()),
                   child: ExcludeSemantics(
                     child: SizedBox.expand(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        child: CustomPaint(
-                          painter: _DustPainter(
-                            _motion.dust,
-                            color,
-                            _dustWasPainted,
+                      // Dust steps repaint only this layer, not the row.
+                      child: RepaintBoundary(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          child: CustomPaint(
+                            painter: _DustPainter(
+                              _motion.dust,
+                              color,
+                              _dustWasPainted,
+                            ),
                           ),
                         ),
                       ),
@@ -225,7 +245,7 @@ class _RevealClipper extends CustomClipper<Path> {
 
 class _DustPainter extends CustomPainter {
   _DustPainter(this.time, this.color, this.onPaint) : super(repaint: time);
-  final Animation<double> time;
+  final ValueListenable<double> time;
   final Color color;
 
   /// Reports that the dust reached the screen in this frame.

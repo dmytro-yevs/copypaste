@@ -2698,6 +2698,11 @@ class AppLocalizationsJa extends AppLocalizations {
       'この保護されたウインドウで、QR コードを表示するか、QR コードをスキャンするか、ペアリングコードを入力してください。';
 
   @override
+  String pairingExpiresInSeconds(int seconds) {
+    return '残り $seconds 秒';
+  }
+
+  @override
   String get pairingInvalidQr => 'CopyPaste のペアリング用 QR コードをスキャンしてください。';
 
   @override
@@ -4579,6 +4584,13 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get pairingDecisionUnknown => '回答は不明';
+
+  @override
+  String get pairingCodeNotAccepted =>
+      'コードが受け入れられませんでした。期限切れの可能性があります。もう一方のデバイスを確認してください。';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm => '確認後に表示されます';
 
   @override
   String syncHeaderDeviceCount(int count) {

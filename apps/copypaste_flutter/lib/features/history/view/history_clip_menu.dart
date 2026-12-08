@@ -269,7 +269,7 @@ List<MenuItem> historyClipMenuItems(
         ),
         shortcut: desktopShortcut(LogicalKeyboardKey.keyC),
       ),
-    if (clip.contentKind.isTextual)
+    if (clip.richText)
       item(
         'copy-plain',
         LucideIcons.alignLeft,
@@ -467,7 +467,6 @@ Future<void> _editClip(
     return;
   }
   if (!context.mounted) return;
-  final type = detail.contentType.toLowerCase();
   final id = await showClipEditDrawer(
     context,
     clips: edits.clipEdits,
@@ -475,7 +474,7 @@ Future<void> _editClip(
     clip: ClipEditTarget(
       id: detail.id,
       text: detail.body ?? detail.preview,
-      rich: type.contains('html') || type.contains('rtf'),
+      rich: detail.richText,
     ),
     onCopy: (text) => controller.transfers.copyTextFrom(detail.id, text),
   );

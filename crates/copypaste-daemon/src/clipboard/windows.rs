@@ -465,6 +465,10 @@ impl ClipboardSource for WindowsClipboard {
         }
     }
 
+    fn generation(&mut self) -> Option<i64> {
+        self.sequence_number()
+    }
+
     fn retry_required(&mut self) -> bool {
         self.sequence_number()
             .map(|count| !self.tracker.is_current(count))

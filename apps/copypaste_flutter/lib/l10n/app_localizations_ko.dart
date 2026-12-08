@@ -2686,6 +2686,11 @@ class AppLocalizationsKo extends AppLocalizations {
       '이 보호된 창에서 QR 코드를 표시하거나, 스캔하거나, 페어링 코드를 입력하십시오.';
 
   @override
+  String pairingExpiresInSeconds(int seconds) {
+    return '$seconds초 후 만료';
+  }
+
+  @override
   String get pairingInvalidQr => 'CopyPaste 페어링 QR 코드를 스캔하십시오.';
 
   @override
@@ -4560,6 +4565,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get pairingDecisionUnknown => '응답을 알 수 없음';
+
+  @override
+  String get pairingCodeNotAccepted =>
+      '코드가 수락되지 않았습니다. 만료되었을 수 있으니 다른 기기를 확인하세요.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm => '확인 후 표시됩니다';
 
   @override
   String syncHeaderDeviceCount(int count) {

@@ -2889,6 +2889,11 @@ class AppLocalizationsDe extends AppLocalizations {
       'In diesem geschützten Fenster einen QR-Code einblenden, einen scannen oder einen Kopplungscode eingeben.';
 
   @override
+  String pairingExpiresInSeconds(int seconds) {
+    return 'Läuft in $seconds s ab';
+  }
+
+  @override
   String get pairingInvalidQr =>
       'Einen QR-Code zur CopyPaste-Kopplung scannen.';
 
@@ -4916,6 +4921,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get pairingDecisionUnknown => 'Antwort nicht bekannt';
+
+  @override
+  String get pairingCodeNotAccepted =>
+      'Code nicht akzeptiert. Er ist eventuell abgelaufen; prüfe das andere Gerät.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm =>
+      'Sichtbar nach deiner Bestätigung';
 
   @override
   String syncHeaderDeviceCount(int count) {

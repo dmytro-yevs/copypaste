@@ -147,6 +147,10 @@ impl AppState {
         self.host.backend_name()
     }
 
+    pub fn host(&self) -> &DaemonHost {
+        &self.host
+    }
+
     /// A capture succeeded: the same copy feedback the runtime asks for.
     pub fn copy_feedback(&self) {
         copypaste_runtime::RuntimeHost::copy_feedback(self.host.as_ref());

@@ -24,9 +24,14 @@ class ModuleViewSections extends StatefulWidget {
     this.enabled = true,
     this.formBuilder,
     this.preferenceBuilder,
+    this.heading,
   });
 
   final ModuleView view;
+
+  /// The title already shown above the view; a section titled the same does
+  /// not repeat it.
+  final String? heading;
   final ValueChanged<ModuleViewAction> onAction;
   final Future<void> Function(String text) onCopy;
   final bool enabled;
@@ -94,7 +99,7 @@ class _ModuleViewSectionsState extends State<ModuleViewSections> {
     children: [
       for (final (index, section) in widget.view.sections.indexed) ...[
         if (index > 0) const Gap(AppSpacing.lg),
-        if (section.title case final title?) ...[
+        if (section.title case final title? when title != widget.heading) ...[
           Text(title).semiBold(),
           const Gap(AppSpacing.sm),
         ],

@@ -335,7 +335,6 @@ class DevicesList extends StatelessWidget {
           )
         : const ButtonStyle.card();
     return Semantics(
-      label: statusTone == null ? statusLabel : null,
       selected: selected,
       button: true,
       child: Button.card(
@@ -402,10 +401,12 @@ class DevicesList extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (ping != null) ...[
+                if (ping != null || statusTone == null) ...[
                   const Gap(AppSpacing.md),
                   Text(
-                    stackedPing
+                    ping == null
+                        ? statusLabel
+                        : stackedPing
                         ? context.l10n.devicesCardPingStacked(ping)
                         : context.l10n.devicesCardPing(ping),
                     style: AppTheme.deviceCardTextStyle(context, muted: true),

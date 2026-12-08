@@ -153,6 +153,7 @@ class DevicesController extends ChangeNotifier {
           ? strings.devicesScanInvalidTitle
           : strings.devicesScannerUnavailableTitle;
     }
+    if (_errorIsPairingFailure) return strings.pairingStateFailed;
     return _lastErrorWasAction
         ? strings.devicesActionFailedTitle
         : strings.devicesRefreshFailedTitle;

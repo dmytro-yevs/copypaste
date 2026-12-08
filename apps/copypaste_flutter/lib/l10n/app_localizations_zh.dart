@@ -2617,6 +2617,11 @@ class AppLocalizationsZh extends AppLocalizations {
       '在此受保护窗口中显示二维码、扫描二维码或输入配对代码。';
 
   @override
+  String pairingExpiresInSeconds(int seconds) {
+    return '$seconds 秒后过期';
+  }
+
+  @override
   String get pairingInvalidQr => '请扫描 CopyPaste 配对二维码。';
 
   @override
@@ -4436,6 +4441,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get pairingDecisionUnknown => '答复未知';
+
+  @override
+  String get pairingCodeNotAccepted => '代码未被接受。它可能已过期，请检查另一台设备。';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm => '确认后显示';
 
   @override
   String syncHeaderDeviceCount(int count) {

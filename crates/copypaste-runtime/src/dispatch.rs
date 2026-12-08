@@ -1057,6 +1057,7 @@ impl Runtime {
                 }
                 Ok((mut item, _)) => {
                     item.annotations = self.annotations_of(&item.id);
+                    self.attach_pinned_tags(std::slice::from_mut(&mut item));
                     Response::ok(id, ResponseData::Item(item))
                 }
                 Err(error) => decrypt_error(id, &error),
@@ -1095,6 +1096,7 @@ impl Runtime {
                             });
                     }
                 }
+                self.attach_pinned_tags(std::slice::from_mut(&mut item));
                 Response::ok(id, ResponseData::Item(item))
             }
             Err(error) => decrypt_error(id, &error),
@@ -1717,25 +1719,11 @@ impl Runtime {
             skipped_undecryptable: 0,
             next_cursor,
         };
-        let pinned: Vec<String> = rows
-            .iter()
-            .filter(|row| row.pinned)
-            .map(|row| row.id.clone())
-            .collect();
-        let mut tags = if pinned.is_empty() {
-            Default::default()
-        } else {
-            self.store.item_tag_ids(&pinned).unwrap_or_else(|error| {
-                tracing::warn!(?error, "showing a history page without tags");
-                Default::default()
-            })
-        };
         for (row, (preview, annotations)) in rows.into_iter().zip(previews) {
             match preview {
                 Some(preview) => {
                     let mut item =
                         preview.into_item(&row, &origins[&row.id], self.meta.device_id());
-                    item.tag_ids = tags.remove(&row.id).unwrap_or_default();
                     item.annotations = annotations;
                     page.items.push(item);
                 }
@@ -1743,7 +1731,28 @@ impl Runtime {
             }
         }
         self.name_formats(&mut page.items);
+        self.attach_pinned_tags(&mut page.items);
         page
+    }
+
+    /// Every response that can replace a History row carries the tags of a
+    /// pinned clip, so the row keeps them.
+    fn attach_pinned_tags(&self, items: &mut [Item]) {
+        let pinned: Vec<String> = items
+            .iter()
+            .filter(|item| item.pinned)
+            .map(|item| item.id.clone())
+            .collect();
+        if pinned.is_empty() {
+            return;
+        }
+        let mut tags = self.store.item_tag_ids(&pinned).unwrap_or_else(|error| {
+            tracing::warn!(?error, "showing clips without their tags");
+            Default::default()
+        });
+        for item in items.iter_mut().filter(|item| item.pinned) {
+            item.tag_ids = tags.remove(&item.id).unwrap_or_default();
+        }
     }
 
     pub(crate) fn decrypt_page(&self, rows: Vec<StoredItem>) -> ItemPage {
@@ -1780,6 +1789,7 @@ impl Runtime {
             }
         }
         self.name_formats(&mut page.items);
+        self.attach_pinned_tags(&mut page.items);
         page
     }
 }

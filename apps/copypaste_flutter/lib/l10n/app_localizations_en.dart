@@ -2823,6 +2823,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'Reveal a QR code, scan one, or enter a pairing code in this protected window.';
 
   @override
+  String pairingExpiresInSeconds(int seconds) {
+    return 'Expires in ${seconds}s';
+  }
+
+  @override
   String get pairingInvalidQr => 'Scan a CopyPaste pairing QR code.';
 
   @override
@@ -4795,6 +4800,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pairingDecisionUnknown => 'Answer not known';
+
+  @override
+  String get pairingCodeNotAccepted =>
+      'Code not accepted. It may have expired; check the other device.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm => 'Shown after you confirm';
 
   @override
   String syncHeaderDeviceCount(int count) {

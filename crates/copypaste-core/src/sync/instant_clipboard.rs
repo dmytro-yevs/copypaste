@@ -88,16 +88,19 @@ impl InstantClipboard {
         {
             metadata.source_reference = None;
         }
-        match write(&payload) {
-            Ok(()) => {
-                if store
-                    .set_state(APPLIED_STAMP, &row.created_at.to_string())
-                    .is_err()
-                {
-                    tracing::warn!("could not persist the instant clipboard stamp");
-                }
-                true
-            }
+        let written = write(&payload);
+        if matches!(written, Ok(()) | Err(ClipboardWriteError::Unchanged))
+            && store
+                .set_state(APPLIED_STAMP, &row.created_at.to_string())
+                .is_err()
+        {
+            tracing::warn!("could not persist the instant clipboard stamp");
+        }
+        match written {
+            Ok(()) => true,
+            // Rewriting what the clipboard holds is a fresh copy to every other
+            // clipboard reader, which can echo it back here as a newer version.
+            Err(ClipboardWriteError::Unchanged) => false,
             Err(_) => {
                 tracing::warn!("could not apply a received clip to the system clipboard");
                 false
@@ -186,6 +189,29 @@ mod tests {
             ConfigData::default,
             |_| Ok(())
         ));
+    }
+
+    #[test]
+    fn content_the_clipboard_already_holds_is_settled_without_a_write_or_feedback() {
+        let f = fixture();
+        f.source()
+            .apply_version(&version("received", "already held", 100))
+            .unwrap();
+        let row = f.store.get("received").unwrap().unwrap();
+        let gate = InstantClipboard::default();
+        assert!(
+            !gate.apply(&f.store, &f.keyring, &row, ConfigData::default, |_| Err(
+                ClipboardWriteError::Unchanged
+            ))
+        );
+        let mut writes = 0;
+        assert!(
+            !gate.apply(&f.store, &f.keyring, &row, ConfigData::default, |_| {
+                writes += 1;
+                Ok(())
+            })
+        );
+        assert_eq!(writes, 0, "a settled version is not offered again");
     }
 
     fn receiving_source(

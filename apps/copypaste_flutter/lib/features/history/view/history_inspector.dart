@@ -671,7 +671,7 @@ class _HistoryInspectorState extends State<HistoryInspector> {
           ),
         ),
       ),
-      if (clip.contentKind.isTextual)
+      if (clip.richText)
         Semantics(
           label: context.l10n.historyCopyOptions,
           button: true,

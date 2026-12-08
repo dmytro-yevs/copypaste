@@ -269,6 +269,7 @@ impl ClipboardSource for MacOsClipboard {
             // acknowledged as belonging to this already-observed generation.
             let observation = crate::macos_workspace::source_observation();
             let count = unsafe { pb.changeCount() } as i64;
+            let checkpoint = self.tracker.checkpoint();
             match self.tracker.observe(count) {
                 Change::Unchanged => {
                     self.source_coverage.unchanged(count, observation);
@@ -328,6 +329,7 @@ impl ClipboardSource for MacOsClipboard {
                     super::source_coverage::Decision::unavailable(count, observation)
                 });
             let current_count = unsafe { pb.changeCount() } as i64;
+            let coverage = self.source_coverage;
             self.source_coverage.consume(
                 count,
                 observation,
@@ -340,7 +342,7 @@ impl ClipboardSource for MacOsClipboard {
                 }
                     as i64)
             };
-            decision.materialize(
+            let captured = decision.materialize(
                 &policy.settings.excluded_app_bundle_ids,
                 || {
                     let observation = crate::macos_workspace::source_observation();
@@ -488,7 +490,24 @@ impl ClipboardSource for MacOsClipboard {
                     capture.source_policy = source_policy;
                     read_valid().then_some(capture)
                 },
-            )
+            );
+            // A foreground change during the read invalidates it, but the
+            // copy is still current: read it again rather than lose it.
+            if captured.is_none() && !read_valid() && unsafe { pb.changeCount() } as i64 == count {
+                self.tracker.reoffer(count, checkpoint);
+                self.source_coverage = coverage;
+                debug!(
+                    change_count = count,
+                    "clipboard read invalidated by a foreground change; retrying"
+                );
+            }
+            captured
+        })
+    }
+
+    fn generation(&mut self) -> Option<i64> {
+        autoreleasepool(|_pool| {
+            Some(unsafe { NSPasteboard::generalPasteboard().changeCount() } as i64)
         })
     }
 

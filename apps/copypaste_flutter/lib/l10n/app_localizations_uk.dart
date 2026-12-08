@@ -2899,6 +2899,11 @@ class AppLocalizationsUk extends AppLocalizations {
       'Покажіть QR-код, відскануйте QR-код іншого пристрою або введіть код сполучення в цьому захищеному вікні.';
 
   @override
+  String pairingExpiresInSeconds(int seconds) {
+    return 'Діє ще $seconds с';
+  }
+
+  @override
   String get pairingInvalidQr => 'Відскануйте QR-код сполучення CopyPaste.';
 
   @override
@@ -4929,6 +4934,14 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get pairingDecisionUnknown => 'Відповідь невідома';
+
+  @override
+  String get pairingCodeNotAccepted =>
+      'Код не прийнято. Можливо, він застарів; перевірте інший пристрій.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm =>
+      'З\'явиться після вашого підтвердження';
 
   @override
   String syncHeaderDeviceCount(int count) {

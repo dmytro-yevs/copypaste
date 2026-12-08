@@ -2852,6 +2852,11 @@ class AppLocalizationsTr extends AppLocalizations {
       'Bu korumalı pencerede bir QR kodu gösterin, bir QR kodu tarayın veya eşleme kodu girin.';
 
   @override
+  String pairingExpiresInSeconds(int seconds) {
+    return '$seconds sn içinde sona erer';
+  }
+
+  @override
   String get pairingInvalidQr => 'Bir CopyPaste eşleme QR kodu tarayın.';
 
   @override
@@ -4834,6 +4839,14 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get pairingDecisionUnknown => 'Yanıt bilinmiyor';
+
+  @override
+  String get pairingCodeNotAccepted =>
+      'Kod kabul edilmedi. Süresi dolmuş olabilir; diğer cihazı kontrol edin.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm =>
+      'Onayladıktan sonra gösterilir';
 
   @override
   String syncHeaderDeviceCount(int count) {

@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use subtle::ConstantTimeEq;
 use tokio::sync::watch;
-use tracing::debug;
+use tracing::{debug, info};
 use zeroize::Zeroizing;
 
 use super::dial::resolve;
@@ -132,7 +132,11 @@ impl Node {
                 .map(|session| (session, token)),
             (None, None, _) => Err(TransportError::Handshake),
         };
-        let (session, token) = connected.map_err(|_| {
+        let (session, token) = connected.map_err(|error| {
+            log_pairing_failure(match error {
+                TransportError::Io(_) => "the other device could not be reached",
+                _ => "the other device did not accept the code; it may be wrong or expired",
+            });
             self.pairing.finish(
                 &pairing_id,
                 PairingPhase::Failed,
@@ -155,6 +159,7 @@ impl Node {
         {
             Ok(established) => established,
             Err(error) => {
+                log_pairing_failure(establish_failure_reason(error));
                 self.pairing
                     .finish(&pairing_id, PairingPhase::Failed, Some(error));
                 return Err(error);
@@ -230,6 +235,7 @@ impl Node {
         let (session, peer, shown) = match established {
             Ok(established) => established,
             Err(error) => {
+                log_pairing_failure(establish_failure_reason(error));
                 self.pairing
                     .finish(pairing_id, PairingPhase::Failed, Some(error));
                 self.republish();
@@ -297,6 +303,7 @@ impl Node {
             })
         })();
         let Ok(proposal) = proposal else {
+            log_pairing_failure("the pairing could not be saved");
             self.pairing.finish(
                 &pairing_id,
                 PairingPhase::Failed,
@@ -310,9 +317,12 @@ impl Node {
             exchange_decisions(&mut session, control, proposal),
         )
         .await;
+        let peer_declined = matches!(decision, Ok(Err(DecisionEnd::PeerDeclined)));
         let (phase, error) = match decision {
             Err(_) => (PairingPhase::TimedOut, None),
-            Ok(Err(DecisionEnd::Rejected)) => (PairingPhase::Rejected, None),
+            Ok(Err(DecisionEnd::Rejected | DecisionEnd::PeerDeclined)) => {
+                (PairingPhase::Rejected, None)
+            }
             Ok(Err(DecisionEnd::Cancelled)) => (PairingPhase::Cancelled, None),
             Ok(Err(DecisionEnd::TimedOut)) => (PairingPhase::TimedOut, None),
             Ok(Err(DecisionEnd::Failed)) => (PairingPhase::Failed, Some(NodeError::Session)),
@@ -341,10 +351,44 @@ impl Node {
                 }
             }
         };
+        if let Some(reason) = outcome_failure_reason(phase, error, peer_declined) {
+            log_pairing_failure(reason);
+        }
         self.pairing.finish(&pairing_id, phase, error);
         self.republish();
         let _ = session.close().await;
     }
+}
+
+/// One line per pairing that did not complete, naming only its category:
+/// codes, keys and device identities never reach the log.
+pub(super) fn log_pairing_failure(reason: &'static str) {
+    info!("pairing did not complete: {reason}");
+}
+
+fn establish_failure_reason(error: NodeError) -> &'static str {
+    match error {
+        NodeError::Timeout => "the other device stopped responding",
+        NodeError::Handshake => "the other device is not compatible",
+        _ => "the connection failed",
+    }
+}
+
+fn outcome_failure_reason(
+    phase: PairingPhase,
+    error: Option<NodeError>,
+    peer_declined: bool,
+) -> Option<&'static str> {
+    Some(match (phase, error) {
+        (PairingPhase::Confirmed, _) => return None,
+        (PairingPhase::Rejected, _) if peer_declined => "the other device rejected or cancelled it",
+        (PairingPhase::Rejected, _) => "rejected on this device",
+        (PairingPhase::Cancelled, _) => "cancelled on this device",
+        (PairingPhase::TimedOut, Some(NodeError::Timeout)) => "the other device stopped responding",
+        (PairingPhase::TimedOut, _) => "confirmation timed out",
+        (_, Some(NodeError::PeerStore)) => "the pairing could not be saved",
+        _ => "the connection failed",
+    })
 }
 
 struct LocalIdentity {
@@ -487,6 +531,7 @@ async fn reveal_committed_sas(
 
 enum DecisionEnd {
     Rejected,
+    PeerDeclined,
     Cancelled,
     TimedOut,
     Failed,
@@ -534,7 +579,7 @@ async fn exchange_decisions(
                         remote_accepted = true;
                     }
                     Ok(Some(PairingMessage::Decision { accept: false, .. })) => {
-                        return Err(DecisionEnd::Rejected);
+                        return Err(DecisionEnd::PeerDeclined);
                     }
                     _ => return Err(DecisionEnd::Failed),
                 }

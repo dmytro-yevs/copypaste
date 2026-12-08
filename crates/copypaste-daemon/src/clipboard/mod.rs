@@ -307,6 +307,12 @@ pub trait ClipboardSource: Send {
         true
     }
 
+    /// The platform's clipboard change counter, read without touching the
+    /// contents. `None` when the backend has no such counter.
+    fn generation(&mut self) -> Option<i64> {
+        None
+    }
+
     /// Whether an event-driven backend needs a timed retry after a wakeup.
     /// This includes temporary failure to read its authoritative change marker.
     fn retry_required(&mut self) -> bool {

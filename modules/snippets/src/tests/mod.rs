@@ -147,6 +147,25 @@ fn results(output: ModuleOutput) -> Vec<(String, bool)> {
 }
 
 #[test]
+fn an_empty_library_notice_keeps_its_title_on_its_own_line() {
+    let (mut module, _, _) = module();
+    let empty = view(invoke(&mut module, "library", json!({})));
+    let notice = empty
+        .sections
+        .iter()
+        .flat_map(|section| &section.items)
+        .find_map(|item| match item {
+            ViewItem::Notice { text, .. } => Some(text.as_str()),
+            _ => None,
+        })
+        .expect("an empty-library notice");
+    assert_eq!(
+        notice,
+        "No snippets yet\nGive a snippet an abbreviation, then type it in Quick Paste."
+    );
+}
+
+#[test]
 fn library_rules_hold_and_every_view_matches_the_manifest() {
     let (mut module, fake, _) = module();
     let first = save(&mut module, &fake, "Signature", "sig", "Best regards");

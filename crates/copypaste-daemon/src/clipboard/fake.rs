@@ -300,6 +300,10 @@ impl ClipboardSource for FakeClipboard {
         !self.tracker.is_current(self.change_count)
     }
 
+    fn generation(&mut self) -> Option<i64> {
+        Some(self.change_count)
+    }
+
     fn set_contents(&mut self, text: &str, _options: super::WriteOptions) -> anyhow::Result<()> {
         let pre = self.change_count;
         // §3.3 step 2, from the count the write will land in — the fake's stand

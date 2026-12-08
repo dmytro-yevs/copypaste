@@ -82,7 +82,9 @@ impl From<crate::ClipboardWriteError> for HistoryError {
     fn from(error: crate::ClipboardWriteError) -> Self {
         match error {
             crate::ClipboardWriteError::UnsupportedContent => Self::Unsupported,
-            crate::ClipboardWriteError::Failed => Self::Clipboard,
+            crate::ClipboardWriteError::Failed | crate::ClipboardWriteError::Unchanged => {
+                Self::Clipboard
+            }
         }
     }
 }

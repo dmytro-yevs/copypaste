@@ -2894,6 +2894,11 @@ class AppLocalizationsPt extends AppLocalizations {
       'Revele um código QR, escaneie um ou insira um código de pareamento nesta janela protegida.';
 
   @override
+  String pairingExpiresInSeconds(int seconds) {
+    return 'Expira em $seconds s';
+  }
+
+  @override
   String get pairingInvalidQr =>
       'Escaneie um código QR de pareamento do CopyPaste.';
 
@@ -4932,6 +4937,13 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get pairingDecisionUnknown => 'Resposta desconhecida';
+
+  @override
+  String get pairingCodeNotAccepted =>
+      'Código não aceito. Ele pode ter expirado; verifique o outro dispositivo.';
+
+  @override
+  String get pairingDecisionAfterLocalConfirm => 'Exibido após sua confirmação';
 
   @override
   String syncHeaderDeviceCount(int count) {

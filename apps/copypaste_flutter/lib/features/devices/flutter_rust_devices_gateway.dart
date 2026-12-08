@@ -195,8 +195,12 @@ class FlutterRustDevicesGateway
 
   @override
   Future<DevicesPairingSession> joinPairingUri(String uri) async {
-    final ceremony = await _api.joinPairingUri(uri: uri);
-    return FlutterRustPairingSession(api: _api, ceremony: ceremony);
+    try {
+      final ceremony = await _api.joinPairingUri(uri: uri);
+      return FlutterRustPairingSession(api: _api, ceremony: ceremony);
+    } on frb.RuntimeError catch (error) {
+      throw _joinFailure(error);
+    }
   }
 
   @override
@@ -216,13 +220,21 @@ class FlutterRustDevicesGateway
       );
       return FlutterRustPairingSession(api: _api, ceremony: ceremony);
     } on frb.RuntimeError catch (error) {
-      // No address and no relay to redeem the code through.
-      if (error.code == 'pairing_address') {
-        throw DevicesSyncException(AppStrings.current.pairingAddressMissing);
-      }
-      rethrow;
+      throw _joinFailure(error);
     }
   }
+
+  static Object _joinFailure(frb.RuntimeError error) => switch (error.code) {
+    // No address and no relay to redeem the code through.
+    'pairing_address' => DevicesSyncException(
+      AppStrings.current.pairingAddressMissing,
+    ),
+    // A rotated invitation is indistinguishable from a mistyped code.
+    'pairing_code' => DevicesSyncException(
+      AppStrings.current.pairingCodeNotAccepted,
+    ),
+    _ => error,
+  };
 
   @override
   Future<void> dispose() async {
