@@ -5919,6 +5919,36 @@ abstract class AppLocalizations {
   /// **'Pinned'**
   String get historySectionPinned;
 
+  /// Band in the History search results that precedes the clips which do not contain the words searched for.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar results'**
+  String get historySectionSimilar;
+
+  /// Short label on a History search result that does not contain the words searched for, because it is similar in meaning or spelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar'**
+  String get historySearchSimilarBadge;
+
+  /// Tooltip and spoken name of the Similar label on a History search result.
+  ///
+  /// In en, this message translates to:
+  /// **'Similar in meaning or spelling, not an exact text match'**
+  String get historySearchSimilarHint;
+
+  /// Note above the History results when the search found no clip with the words typed and lists only similar ones. {query} is the search text as typed, shortened when long.
+  ///
+  /// In en, this message translates to:
+  /// **'No exact matches for “{query}”. Showing similar results.'**
+  String historySearchNoExactMatches(String query);
+
+  /// Name of the button that shows the active History search text in a narrow toolbar and reopens the search field. {query} is the search text.
+  ///
+  /// In en, this message translates to:
+  /// **'Search: {query}'**
+  String historySearchActive(String query);
+
   /// Section heading in the History list above clips captured today.
   ///
   /// In en, this message translates to:

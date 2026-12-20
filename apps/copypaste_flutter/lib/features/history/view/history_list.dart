@@ -11,6 +11,7 @@ import 'package:copypaste_flutter/features/history/controller/history_errors.dar
 import 'package:copypaste_flutter/features/history/controller/history_window_controller.dart';
 import 'package:copypaste_flutter/features/history/controller/history_window_index.dart';
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
+import 'package:copypaste_flutter/features/history/presentation/history_search_match.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/shared/state_view.dart';
 import 'package:flutter/foundation.dart';
@@ -247,14 +248,49 @@ class HistoryListState extends State<HistoryList> {
       orderedIds: orderedIds,
       fallbackId: _firstVisibleClip,
     );
-    if (id != null) unawaited(_reveal(id));
+    if (id != null) unawaited(_reveal(id).then((_) => _focusRow(id)));
   }
 
   void _selectClip(String id) {
     if (controller.selection.selectedId != id) {
       unawaited(controller.selection.select(id));
     }
-    unawaited(_reveal(id));
+    unawaited(_reveal(id).then((_) => _focusRow(id)));
+  }
+
+  /// Gives the keyboard to the row of the selected clip, so the focus ring
+  /// and the selection are always on the same row.
+  void _focusRow(String id) {
+    if (!mounted || controller.selection.selectedId != id) return;
+    final card = _cardOf(id);
+    if (card != null) {
+      card.focusRow();
+      return;
+    }
+    // The row is built in the next frame when the scroll just reached it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && controller.selection.selectedId == id) {
+        _cardOf(id)?.focusRow();
+      }
+    });
+  }
+
+  /// The card in the list row of [id]. Found below the row's own key: the
+  /// card itself cannot carry a global key, as a dragged pinned clip copies
+  /// its subtree.
+  HistoryClipCardState? _cardOf(String id) {
+    HistoryClipCardState? found;
+    void visit(Element element) {
+      if (found != null) return;
+      if (element is StatefulElement && element.state is HistoryClipCardState) {
+        found = element.state as HistoryClipCardState;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    _clipKeys[id]?.currentContext?.visitChildElements(visit);
+    return found;
   }
 
   /// Moves the keyboard from the search field to the first result.
@@ -346,6 +382,22 @@ class HistoryListState extends State<HistoryList> {
       if (span != null) return;
       await WidgetsBinding.instance.endOfFrame;
     }
+  }
+
+  /// The text searched for, or null without a search.
+  String? get _searchedText {
+    final query = controller.window.query;
+    return query.hasSearch ? query.search : null;
+  }
+
+  /// Whether every clip found is a similar result and no more can load, so
+  /// the search is known to have no exact match.
+  bool get _hasNoExactMatch {
+    final search = _searchedText;
+    if (search == null || controller.window.canLoadMore) return false;
+    final items = controller.window.items;
+    return items.isNotEmpty &&
+        items.every((clip) => historyClipIsSimilarMatch(clip, search));
   }
 
   void _clearSearch() {
@@ -461,6 +513,7 @@ class HistoryListState extends State<HistoryList> {
     }
     final now = DateTime.now();
     final pages = controller.window.windowPages;
+    final similarTo = _searchedText;
     String? previousSectionKey;
     final pageRows = <List<HistoryListRow>?>[];
     for (final page in pages) {
@@ -474,6 +527,7 @@ class HistoryListState extends State<HistoryList> {
                 now: now,
                 isSectionCollapsed: controller.window.isSectionCollapsed,
                 initialSectionKey: previousSectionKey,
+                similarTo: similarTo,
               ),
       );
       previousSectionKey = _pageFinalSectionKey(page, now);
@@ -495,6 +549,10 @@ class HistoryListState extends State<HistoryList> {
         if (controller.window.skippedUndecryptable > 0) ...[
           const Gap(AppSpacing.md),
           _SkippedRowsWarning(count: controller.window.skippedUndecryptable),
+        ],
+        if (_hasNoExactMatch) ...[
+          const Gap(AppSpacing.md),
+          _NoExactMatchNotice(search: _searchedText!),
         ],
         // The list's own top inset completes the toolbar gap.
         const Gap(AppSpacing.md - AppTheme.focusRingInset),
@@ -596,7 +654,9 @@ class HistoryListState extends State<HistoryList> {
     if (page.ids.isEmpty) return null;
     final last = page.ids.length - 1;
     if (page.pinnedIds.contains(page.ids[last])) return 'pinned';
-    if (controller.window.query.sort == HistorySort.relevance) return null;
+    if (controller.window.query.sort == HistorySort.relevance) {
+      return historyRelevanceSectionKey(page.items, _searchedText);
+    }
     return historyDateSectionKey(
       DateTime.fromMillisecondsSinceEpoch(page.createdAtMillis[last]),
       now,
@@ -604,11 +664,14 @@ class HistoryListState extends State<HistoryList> {
   }
 
   Widget _clipRow(HistoryClip clip) {
+    final search = _searchedText;
+    final similar = search != null && historyClipIsSimilarMatch(clip, search);
     final child = Padding(
       padding: historyRowPadding,
       child: HistoryClipCard(
         clip: clip,
         controller: controller,
+        similar: similar,
         selected: controller.bulk.isBulkSelecting
             ? controller.bulk.isBulkSelected(clip.id)
             : controller.selection.selectedId == clip.id,
@@ -637,6 +700,7 @@ class HistoryListState extends State<HistoryList> {
             onSelected(clip);
           }
         },
+        onListKey: (event) => _handleKey(_focus, event),
         onDragSelection: (position, scrollable) =>
             widget.onDragSelection(clip.id, position, scrollable),
       ),
@@ -702,6 +766,40 @@ class _SkippedRowsWarning extends StatelessWidget {
       leading: const AppIconFrame(child: Icon(LucideIcons.triangleAlert)),
       title: Text(context.l10n.historySkippedRowsTitle(count)),
       content: Text(context.l10n.historySkippedRowsMessage),
+    );
+  }
+}
+
+/// Says the search found no clip with the words typed, only similar ones.
+class _NoExactMatchNotice extends StatelessWidget {
+  const _NoExactMatchNotice({required this.search});
+
+  final String search;
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = search.trim().characters;
+    final quoted = trimmed.length > HistoryListState._quotedSearchLength
+        ? '${trimmed.take(HistoryListState._quotedSearchLength)}…'
+        : trimmed.string;
+    return Semantics(
+      key: const ValueKey<String>('history-no-exact-match'),
+      liveRegion: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSpacing.sm,
+        children: [
+          const AppIconFrame(
+            size: AppIconSize.sm,
+            child: Icon(LucideIcons.info, size: AppIconSize.sm),
+          ),
+          Expanded(
+            child: Text(
+              context.l10n.historySearchNoExactMatches(quoted),
+            ).muted(),
+          ),
+        ],
+      ),
     );
   }
 }

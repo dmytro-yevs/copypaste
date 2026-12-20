@@ -2,6 +2,7 @@ import 'package:copypaste_flutter/app/theme/app_icon_frame.dart';
 import 'package:copypaste_flutter/app/theme/app_theme.dart';
 import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
+import 'package:copypaste_flutter/features/history/presentation/history_search_match.dart';
 import 'package:copypaste_flutter/l10n/l10n.dart';
 import 'package:copypaste_flutter/shared/system_date_time.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
@@ -31,9 +32,10 @@ class HistoryClipRow extends HistoryListRow {
   final HistoryClip clip;
 }
 
-enum HistorySectionKind { pinned, today, yesterday, date }
+enum HistorySectionKind { pinned, similar, today, yesterday, date }
 
-/// A History group: the pinned clips or one local calendar day.
+/// A History group: the pinned clips, the similar search results or one
+/// local calendar day.
 class HistorySection {
   const HistorySection(this.kind, {this.date});
 
@@ -42,6 +44,7 @@ class HistorySection {
 
   String get key => switch (kind) {
     HistorySectionKind.pinned => 'pinned',
+    HistorySectionKind.similar => 'similar',
     HistorySectionKind.today => 'today',
     HistorySectionKind.yesterday => 'yesterday',
     HistorySectionKind.date =>
@@ -50,14 +53,20 @@ class HistorySection {
 
   String label(BuildContext context) => switch (kind) {
     HistorySectionKind.pinned => context.l10n.historySectionPinned,
+    HistorySectionKind.similar => context.l10n.historySectionSimilar,
     HistorySectionKind.today => context.l10n.historySectionToday,
     HistorySectionKind.yesterday => context.l10n.historySectionYesterday,
     HistorySectionKind.date => formatSystemDate(context, date!),
   };
 
+  /// Whether the band folds its group. Similar results stay listed, so
+  /// keyboard navigation never lands on a hidden row.
+  bool get collapsible => kind != HistorySectionKind.similar;
+
   /// The exact number of clips in the group; null while it is not known.
   int? count(HistoryGroupCounts? counts) => switch (kind) {
     HistorySectionKind.pinned => counts?.pinned,
+    HistorySectionKind.similar => null,
     _ => date == null ? null : counts?.day(date!),
   };
 
@@ -65,7 +74,9 @@ class HistorySection {
   String? detail(BuildContext context) => switch (kind) {
     HistorySectionKind.today ||
     HistorySectionKind.yesterday => formatSystemWeekdayDate(context, date!),
-    HistorySectionKind.pinned || HistorySectionKind.date => null,
+    HistorySectionKind.pinned ||
+    HistorySectionKind.similar ||
+    HistorySectionKind.date => null,
   };
 }
 
@@ -87,6 +98,39 @@ class HistorySectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = section.label(context);
+    if (!section.collapsible) {
+      return Padding(
+        padding: historyRowPadding,
+        child: Semantics(
+          header: true,
+          label: label,
+          child: ExcludeSemantics(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Row(
+                key: ValueKey<String>('history-section-${section.key}'),
+                spacing: AppSpacing.sm,
+                children: [
+                  const AppIconFrame(
+                    size: AppIconSize.sm,
+                    child: Icon(LucideIcons.sparkles, size: AppIconSize.sm),
+                  ),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: AppTheme.historySectionTextStyle(
+                        context,
+                        emphasized: true,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
     final detail = section.detail(context);
     final count = switch (this.count) {
       final count? => context.l10n.historySectionClipCount(count),
@@ -170,14 +214,27 @@ class HistorySectionHeader extends StatelessWidget {
 bool historyRowHasDayBand(HistoryClip clip, HistorySort sort) =>
     !clip.pinned && sort != HistorySort.relevance;
 
+/// The group key of the last unpinned clip of a relevance page: `similar`
+/// when it is a similar result of [search], else null.
+String? historyRelevanceSectionKey(List<HistoryClip>? items, String? search) {
+  if (items == null || search == null) return null;
+  final unpinned = items.where((item) => !item.pinned);
+  return unpinned.isNotEmpty && historyClipIsSimilarMatch(unpinned.last, search)
+      ? 'similar'
+      : null;
+}
+
 /// The rows of one page of clips under their group headers. A page that
 /// continues the group [initialSectionKey] does not repeat its header.
+/// With [similarTo] set, relevance order puts a band before the clips that
+/// do not contain the search words.
 List<HistoryListRow> historyListRows(
   List<HistoryClip> items, {
   required HistorySort sort,
   required DateTime now,
   required bool Function(String) isSectionCollapsed,
   String? initialSectionKey,
+  String? similarTo,
 }) {
   final rows = <HistoryListRow>[];
   final pinned = items.where((item) => item.pinned);
@@ -194,7 +251,18 @@ List<HistoryListRow> historyListRows(
 
   final unpinned = items.where((item) => !item.pinned).toList();
   if (sort == HistorySort.relevance) {
-    rows.addAll(unpinned.map(HistoryClipRow.new));
+    var inSimilar = initialSectionKey == 'similar';
+    for (final clip in unpinned) {
+      if (!inSimilar && similarTo != null) {
+        inSimilar = historyClipIsSimilarMatch(clip, similarTo);
+        if (inSimilar) {
+          rows.add(
+            const HistorySectionRow(HistorySection(HistorySectionKind.similar)),
+          );
+        }
+      }
+      rows.add(HistoryClipRow(clip));
+    }
     return rows;
   }
 

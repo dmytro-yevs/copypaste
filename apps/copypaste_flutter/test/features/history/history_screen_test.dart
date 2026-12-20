@@ -3098,6 +3098,223 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('search results say which clips only resemble the words', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    HistoryClip clip(String id, String preview) => HistoryClip(
+      id: id,
+      contentType: 'text',
+      preview: preview,
+      createdAt: DateTime(2026, 1, 2, 12),
+      pinned: false,
+    );
+    final repository = _ScreenRepository()
+      ..page = HistoryClipPage(
+        items: [clip('budget', 'Quarterly budget'), clip('late', 'Invoice')],
+      );
+    final controller = HistoryController(repository);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('history-similar-badge')), findsNothing);
+
+    Future<void> search(String text) async {
+      await tester.enterText(find.byType(TextField).first, text);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+    }
+
+    // Nothing contains the words: the list says so and marks every row.
+    await search('zzqzzq94631');
+    expect(
+      find.byKey(const ValueKey('history-no-exact-match')),
+      findsOneWidget,
+    );
+    expect(
+      find.text('No exact matches for “zzqzzq94631”. Showing similar results.'),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('history-similar-badge')),
+      findsNWidgets(2),
+    );
+    expect(find.text('Similar results'), findsOneWidget);
+
+    // One clip does contain them: only the others stay marked.
+    repository.page = HistoryClipPage(
+      items: [clip('hit', 'zzqzzq94631 token'), clip('late', 'Invoice')],
+    );
+    await search('zzqzzq9463');
+    expect(find.byKey(const ValueKey('history-no-exact-match')), findsNothing);
+    expect(find.byKey(const ValueKey('history-similar-badge')), findsOneWidget);
+    expect(find.text('Similar results'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.byKey(const ValueKey('history-clip-hit'))).dy,
+      lessThan(
+        tester.getTopLeft(find.byKey(const ValueKey('history-clip-late'))).dy,
+      ),
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a clip the new search does not list leaves the inspector', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    HistoryClip clip(String id, String preview) => HistoryClip(
+      id: id,
+      contentType: 'text',
+      preview: preview,
+      createdAt: DateTime(2026, 1, 2, 12),
+      pinned: false,
+    );
+    final repository = _ScreenRepository()
+      ..page = HistoryClipPage(
+        items: [clip('old', 'Quarterly budget'), clip('keep', 'Invoice')],
+      );
+    final controller = HistoryController(repository);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Quarterly budget'));
+    await tester.pumpAndSettle();
+    expect(controller.selection.selectedId, 'old');
+
+    // A search that still lists the selected clip keeps it selected.
+    await tester.enterText(find.byType(TextField).first, 'budget');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(controller.selection.selectedId, 'old');
+
+    repository.page = HistoryClipPage(items: [clip('keep', 'Invoice')]);
+    await tester.enterText(find.byType(TextField).first, 'invoice');
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(controller.selection.selectedId, isNull);
+    expect(controller.selection.selectedClip, isNull);
+    expect(
+      find.byKey(const ValueKey<String>('history-detail-inspector-close')),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Down from the search puts the focus ring on the first result', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1400, 900));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = _ScreenRepository()
+      ..page = HistoryClipPage(
+        items: [
+          for (var index = 0; index < 3; index++)
+            HistoryClip(
+              id: 'clip-$index',
+              contentType: 'text',
+              preview: 'Clip $index',
+              createdAt: DateTime(2026, 1, 2, 12, 59 - index),
+              pinned: false,
+            ),
+        ],
+      );
+    final controller = HistoryController(repository);
+    addTearDown(controller.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(child: HistoryScreen(controller: controller)),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Key? focusedRow() => FocusManager.instance.primaryFocus?.context
+        ?.findAncestorWidgetOfExactType<Button>()
+        ?.key;
+
+    await tester.tap(find.byType(TextField).first);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(controller.selection.selectedId, 'clip-0');
+    expect(focusedRow(), const ValueKey<String>('history-clip-clip-0'));
+
+    // The ring follows the selection down the list.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pumpAndSettle();
+    expect(controller.selection.selectedId, 'clip-1');
+    expect(focusedRow(), const ValueKey<String>('history-clip-clip-1'));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'a collapsed toolbar keeps the active search text and clears it',
+    (tester) async {
+      final repository = _ScreenRepository();
+      final controller = HistoryController(repository);
+      addTearDown(controller.dispose);
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      Future<void> pump(double width) async {
+        await tester.binding.setSurfaceSize(Size(width, 800));
+        await tester.pumpWidget(
+          ShadcnApp(
+            theme: AppTheme.light,
+            builder: AppTheme.builder,
+            home: Scaffold(child: HistoryScreen(controller: controller)),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      await pump(1400);
+      await tester.enterText(find.byType(TextField).first, 'invoice');
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+
+      // The field closes once it loses the keyboard.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      await pump(450);
+      final toggle = find.byKey(
+        const ValueKey<String>('history-search-toggle'),
+      );
+      expect(find.byType(TextField), findsNothing);
+      expect(
+        find.descendant(of: toggle, matching: find.text('invoice')),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Search: invoice'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(
+        find.byKey(const ValueKey<String>('history-search-clear')),
+      );
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(controller.window.query.search, isEmpty);
+      expect(find.text('invoice'), findsNothing);
+      expect(
+        find.byKey(const ValueKey<String>('history-search-clear')),
+        findsNothing,
+      );
+    },
+  );
+
   testWidgets('the arrow keys move the selection and keep it in view', (
     tester,
   ) async {

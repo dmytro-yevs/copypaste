@@ -3312,6 +3312,25 @@ class AppLocalizationsKo extends AppLocalizations {
   String get historySectionPinned => '고정됨';
 
   @override
+  String get historySectionSimilar => '유사한 결과';
+
+  @override
+  String get historySearchSimilarBadge => '유사';
+
+  @override
+  String get historySearchSimilarHint => '의미나 철자가 비슷한 항목이며 텍스트가 정확히 일치하지는 않습니다';
+
+  @override
+  String historySearchNoExactMatches(String query) {
+    return '“$query”와(과) 정확히 일치하는 항목이 없습니다. 유사한 결과를 표시합니다.';
+  }
+
+  @override
+  String historySearchActive(String query) {
+    return '검색: $query';
+  }
+
+  @override
   String get historySectionToday => '오늘';
 
   @override

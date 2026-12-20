@@ -34,20 +34,29 @@ class HistoryClipCard extends StatefulWidget {
     required this.showKindLabel,
     required this.onPressed,
     required this.onDragSelection,
+    this.onListKey,
+    this.similar = false,
   });
 
   final HistoryClip clip;
   final HistoryController controller;
   final bool selected;
   final bool showKindLabel;
+
+  /// Marks a search result that does not contain the words searched for.
+  final bool similar;
   final VoidCallback onPressed;
   final void Function(Offset, ScrollableState) onDragSelection;
 
+  /// The list's key handling. A focused row sits outside the list's own
+  /// focus node, so its arrow, page and shortcut keys are passed on here.
+  final KeyEventResult Function(KeyEvent event)? onListKey;
+
   @override
-  State<HistoryClipCard> createState() => _HistoryClipCardState();
+  State<HistoryClipCard> createState() => HistoryClipCardState();
 }
 
-class _HistoryClipCardState extends State<HistoryClipCard> {
+class HistoryClipCardState extends State<HistoryClipCard> {
   final _focus = FocusNode(skipTraversal: true);
   late final _buttonFocus = FocusNode(onKeyEvent: _handleKey);
   bool _hovered = false;
@@ -64,6 +73,9 @@ class _HistoryClipCardState extends State<HistoryClipCard> {
     super.dispose();
   }
 
+  /// Moves the keyboard to the row, so its focus ring shows where it is.
+  void focusRow() => _buttonFocus.requestFocus();
+
   bool get _actionsEnabled =>
       !widget.controller.bulk.isBulkSelecting &&
       !widget.controller.bulk.isBulkMutating;
@@ -77,6 +89,9 @@ class _HistoryClipCardState extends State<HistoryClipCard> {
   );
 
   KeyEventResult _handleKey(FocusNode node, KeyEvent event) {
+    if (widget.onListKey?.call(event) == KeyEventResult.handled) {
+      return KeyEventResult.handled;
+    }
     if (event is! KeyDownEvent ||
         !_actionsEnabled ||
         (event.logicalKey != LogicalKeyboardKey.enter &&
@@ -280,6 +295,7 @@ class _HistoryClipCardState extends State<HistoryClipCard> {
                                 clip: clip,
                                 controller: controller,
                                 showKindLabel: widget.showKindLabel,
+                                similar: widget.similar,
                                 timeVisible: !showActions,
                               ),
                             ],
@@ -661,12 +677,14 @@ class _ClipMeta extends StatelessWidget {
     required this.clip,
     required this.controller,
     required this.showKindLabel,
+    required this.similar,
     required this.timeVisible,
   });
 
   final HistoryClip clip;
   final HistoryController controller;
   final bool showKindLabel;
+  final bool similar;
 
   /// False while the row actions cover the end of the line.
   final bool timeVisible;
@@ -721,6 +739,35 @@ class _ClipMeta extends StatelessWidget {
                         ),
                 ),
                 if (showKindLabel) TextSpan(text: ' ${clip.contentKind.label}'),
+                if (similar) ...[
+                  _gap,
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.middle,
+                    child: AppTooltip(
+                      tooltip: (context) => TooltipContainer(
+                        child: Text(context.l10n.historySearchSimilarHint),
+                      ),
+                      child: Semantics(
+                        key: const ValueKey<String>('history-similar-badge'),
+                        label: context.l10n.historySearchSimilarHint,
+                        child: ExcludeSemantics(
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: AppSpacing.xxs,
+                            children: [
+                              icon(LucideIcons.sparkles),
+                              Text(
+                                context.l10n.historySearchSimilarBadge,
+                                style: style,
+                                strutStyle: strutStyle,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
                 if (formats != null) ...[_gap, TextSpan(text: formats)],
                 if (expiresAt != null) ...[
                   _gap,
