@@ -47,6 +47,12 @@ runs:
         path: ${{ steps.paths.outputs.PUB-CACHE-PATH }}
         key: ${{ steps.paths.outputs.PUB-CACHE-KEY }}-${{ hashFiles('**/pubspec.lock') }}
         restore-keys: ${{ steps.paths.outputs.PUB-CACHE-KEY }}-
+    - name: Provide unzip for the Windows SDK archive
+      if: runner.os == 'Windows'
+      shell: bash
+      # Windows images from 20261207 no longer ship unzip, and flutter-action needs it.
+      # https://github.com/actions/runner-images/issues/15504
+      run: command -v unzip >/dev/null 2>&1 || choco install unzip --version=6.0.0.20250209 -y --no-progress
     - name: Install Flutter
       if: runner.os != 'Linux' || runner.arch != 'ARM64'
       uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
