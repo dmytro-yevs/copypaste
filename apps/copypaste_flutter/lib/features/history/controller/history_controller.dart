@@ -198,6 +198,13 @@ class HistoryController extends ChangeNotifier {
   final DeviceAuthenticator? _authenticator;
   SecretCaptureProtection? _secretCapture;
 
+  /// Runs [shown], which presents [clip] outside its spoiler, with screen
+  /// capture blocked as for a revealed secret.
+  Future<T> showingSecret<T>(HistoryClip clip, Future<T> Function() shown) {
+    final capture = _secretCapture;
+    return capture == null || !clip.masked ? shown() : capture.hold(shown);
+  }
+
   /// Asks the device owner before a masked clip is revealed or handed out.
   late final secrets = HistorySecretGate(
     switch (_repository) {
