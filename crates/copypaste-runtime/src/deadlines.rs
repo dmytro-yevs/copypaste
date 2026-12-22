@@ -4,12 +4,12 @@
 //! memory (a clipboard restore, an idle stop), and rows the store holds (clip
 //! expiry, the purge of sealed originals, 30-day retention). The task sleeps
 //! until the earliest one, but only within the short horizon of one hour.
-//! Anything later holds no timer at all: it is picked up by a sweep at start,
-//! on system resume, on sync receipt and on the first request after a quiet
-//! spell, each of which re-arms the task. With no deadline the task holds no
-//! timer. Tokio sleeps on a clock that may stop while the system sleeps, so
-//! hosts report resume; only when they cannot is a short-horizon sleep capped
-//! at one minute.
+//! A later store deadline holds no timer: a sweep at start, on system resume,
+//! on sync receipt and on the first request after a quiet spell re-arms the
+//! task. A later in-memory timer wakes it once per horizon. With no deadline
+//! the task holds no timer. Tokio sleeps on a clock that may stop while the
+//! system sleeps, so hosts report resume; only when they cannot is a
+//! short-horizon sleep capped at one minute.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
@@ -21,7 +21,7 @@ use tokio::sync::{watch, Notify};
 
 use crate::Runtime;
 
-/// Deadlines further away than this hold no timer.
+/// Store deadlines further away than this hold no timer.
 pub(crate) const SHORT_HORIZON_MS: i64 = 60 * 60 * 1000;
 /// The sleep cap while no resume signal is available.
 const FALLBACK_SLEEP: Duration = Duration::from_secs(60);
@@ -138,15 +138,13 @@ impl Deadlines {
     /// How long the task sleeps from `now`, or `None` for no timer.
     pub(crate) fn next_wait(&self, now: i64) -> Option<Duration> {
         let state = self.lock();
-        let earliest = state
-            .timers
-            .values()
-            .map(|timer| timer.at)
-            .chain(state.store_next)
-            .min()?;
-        let remaining = earliest.saturating_sub(now);
+        let timer_next = state.timers.values().map(|timer| timer.at).min();
+        let earliest = timer_next.into_iter().chain(state.store_next).min()?;
+        let mut remaining = earliest.saturating_sub(now);
         if remaining > SHORT_HORIZON_MS {
-            return None;
+            // No sweep catches an in-memory timer, so it re-arms each horizon.
+            timer_next?;
+            remaining = SHORT_HORIZON_MS;
         }
         let wait = Duration::from_millis(u64::try_from(remaining).unwrap_or(0));
         Some(if self.resume_signal.load(Ordering::Acquire) {
@@ -449,5 +447,18 @@ mod tests {
 
         runtime.set_resume_signal(false);
         assert_eq!(runtime.deadlines.next_wait(now), Some(FALLBACK_SLEEP));
+    }
+
+    #[test]
+    fn a_long_horizon_in_memory_timer_still_arms_the_task() {
+        let (runtime, _dir) = fixture();
+        let now = runtime.deadlines.now();
+        let _fired = counter(&runtime, "far", now + 2 * SHORT_HORIZON_MS);
+        assert_eq!(
+            runtime.deadlines.next_wait(now),
+            Some(Duration::from_millis(
+                u64::try_from(SHORT_HORIZON_MS).unwrap()
+            ))
+        );
     }
 }
