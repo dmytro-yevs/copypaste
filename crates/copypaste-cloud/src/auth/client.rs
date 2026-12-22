@@ -577,6 +577,17 @@ mod tests {
         assert!(matches!(err, AuthError::Malformed), "{err:?}");
     }
 
+    #[tokio::test]
+    async fn an_oversized_2xx_is_malformed() {
+        let body = format!(r#"{{"padding":"{}"}}"#, "x".repeat(128 * 1024));
+        let stub = Stub::start(vec![Reply::json(200, &body)], 1).await;
+        let err = client(&stub)
+            .sign_in("a@b.co", &password())
+            .await
+            .unwrap_err();
+        assert!(matches!(err, AuthError::Malformed), "{err:?}");
+    }
+
     // -- redaction ----------------------------------------------------------
 
     #[test]
