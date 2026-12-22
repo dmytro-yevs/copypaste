@@ -18,7 +18,7 @@
     <string name="ime_kind_image">Image</string>
     <string name="ime_kind_file">File</string>
     <string name="ime_current_clipboard">Current clipboard</string>
-    <string name="ime_secret_item">Secret item, double-tap and authenticate to insert</string>
+    <string name="ime_secret_item">Secret clip, double-tap and authenticate to insert</string>
     <string name="ime_pinned">Pinned</string>
     <string name="ime_loading">Loading clips…</string>
     <string name="ime_locked">Unlock your device to see your clips</string>
@@ -49,7 +49,7 @@
     <string name="ime_image_not_accepted">This field doesn\'t accept images</string>
     <string name="ime_file_not_accepted">This field doesn\'t accept files</string>
     <string name="ime_item_unavailable">This clip is no longer available</string>
-    <string name="ime_unlock_failed">Couldn\'t unlock secret items</string>
+    <string name="ime_unlock_failed">Couldn\'t unlock secret clips</string>
     <string name="ime_masked_mode">Password field: previews hidden</string>
     <string name="ime_private_field">Private field: nothing is saved</string>
     <string name="ime_masked_summary">•••••• · %1$s</string>

@@ -26,9 +26,9 @@
     <string name="widget_kind_file">File</string>
     <string name="widget_kind_color">Color</string>
     <string name="widget_kind_code">Code</string>
-    <string name="widget_secret_item">Secret item</string>
+    <string name="widget_secret_item">Secret clip</string>
     <string name="widget_secret_description">%1$s, secret. Double-tap and authenticate to copy.</string>
     <string name="widget_copied">Copied</string>
     <string name="widget_copy_failed">Couldn\'t copy</string>
-    <string name="widget_auth_reason">Copy a secret item</string>
+    <string name="widget_auth_reason">Copy a secret clip</string>
 </resources>

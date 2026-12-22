@@ -34,7 +34,7 @@
     <string name="quick_access_transform_error">Nie udało się wczytać przekształceń</string>
     <string name="quick_access_transform_retry">Ponów</string>
     <string name="quick_access_transform_none">Brak dostępnych przekształceń</string>
-    <string name="quick_access_transform_empty_source">Nie ma czego przekształcić. Skopiuj tekst lub wybierz element historii.</string>
+    <string name="quick_access_transform_empty_source">Nie ma czego przekształcić. Skopiuj tekst lub wybierz wpis z historii.</string>
     <string name="quick_access_transform_not_text">Przekształcenia działają na tekście.</string>
     <string name="quick_access_transform_too_large">Za duże do przekształcenia</string>
     <string name="quick_access_transform_no_changes">Bez zmian</string>

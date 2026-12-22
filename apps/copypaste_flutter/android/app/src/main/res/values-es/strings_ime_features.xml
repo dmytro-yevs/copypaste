@@ -24,7 +24,7 @@
     <string name="ime_queue_collect">Encolar las próximas copias</string>
     <string name="ime_queue_collect_hint">Recoge mientras el teclado o la app de CopyPaste están abiertos</string>
     <string name="ime_queue_edited">Editado</string>
-    <string name="ime_queue_empty">La cola está vacía. Mantén pulsado un elemento y elige Añadir a la cola.</string>
+    <string name="ime_queue_empty">La cola está vacía. Mantén pulsado un recorte y elige Añadir a la cola.</string>
     <string name="ime_queue_error">No se pudo cargar la cola</string>
     <string name="ime_queue_failed">No se pudo actualizar la cola</string>
     <string name="ime_queue_files_not_insertable">Aquí no se pueden insertar archivos</string>
@@ -84,24 +84,24 @@
     <string name="ime_transforms_no_changes">Sin cambios</string>
     <string name="ime_transforms_no_matches">No hay transformaciones que coincidan</string>
     <string name="ime_transforms_not_text">Las transformaciones funcionan con texto</string>
-    <string name="ime_transforms_nothing">Nada que transformar. Copia texto o elige un elemento del historial.</string>
+    <string name="ime_transforms_nothing">Nada que transformar. Copia texto o elige un recorte del historial.</string>
     <string name="ime_transforms_param">%1$s: %2$s</string>
     <string name="ime_transforms_password">Las transformaciones no están disponibles en campos de contraseña</string>
-    <string name="ime_transforms_pick_hint">Mantén pulsado un elemento y elige Transformar</string>
+    <string name="ime_transforms_pick_hint">Mantén pulsado un recorte y elige Transformar</string>
     <string name="ime_transforms_pick_history">Elegir del historial</string>
     <string name="ime_transforms_pipelines">Secuencias</string>
     <string name="ime_transforms_previewing">Actualizando vista previa…</string>
     <string name="ime_transforms_recent">Recientes</string>
     <string name="ime_transforms_results">Resultados</string>
-    <string name="ime_transforms_saved">Guardado como un elemento nuevo</string>
+    <string name="ime_transforms_saved">Guardado como un recorte nuevo</string>
     <string name="ime_transforms_sensitive">El resultado es confidencial y está oculto.</string>
     <string name="ime_transforms_source_clipboard">Portapapeles</string>
-    <string name="ime_transforms_source_history">Elemento del historial</string>
+    <string name="ime_transforms_source_history">Recorte del historial</string>
     <string name="ime_transforms_source_selection">Selección</string>
     <string name="ime_transforms_too_large">Demasiado grande para insertarlo aquí. Cópialo en su lugar.</string>
     <string name="ime_transforms_too_large_input">Demasiado grande para transformar</string>
     <plurals name="ime_queue_unavailable">
-        <item quantity="one">%d elemento ya no está disponible</item>
-        <item quantity="other">%d elementos ya no están disponibles</item>
+        <item quantity="one">%d recorte ya no está disponible</item>
+        <item quantity="other">%d recortes ya no están disponibles</item>
     </plurals>
 </resources>

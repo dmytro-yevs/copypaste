@@ -26,9 +26,9 @@
     <string name="widget_kind_file">Datei</string>
     <string name="widget_kind_color">Farbe</string>
     <string name="widget_kind_code">Code</string>
-    <string name="widget_secret_item">Geheimes Element</string>
+    <string name="widget_secret_item">Geheimer Eintrag</string>
     <string name="widget_secret_description">%1$s, geheim. Doppeltippen und bestätigen, um zu kopieren.</string>
     <string name="widget_copied">Kopiert</string>
     <string name="widget_copy_failed">Kopieren fehlgeschlagen</string>
-    <string name="widget_auth_reason">Geheimes Element kopieren</string>
+    <string name="widget_auth_reason">Geheimen Eintrag kopieren</string>
 </resources>

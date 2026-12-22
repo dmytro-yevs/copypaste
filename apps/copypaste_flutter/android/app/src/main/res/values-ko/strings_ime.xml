@@ -18,7 +18,7 @@
     <string name="ime_kind_image">이미지</string>
     <string name="ime_kind_file">파일</string>
     <string name="ime_current_clipboard">현재 클립보드</string>
-    <string name="ime_secret_item">비밀 항목, 두 번 탭하고 인증하면 삽입됩니다</string>
+    <string name="ime_secret_item">비밀 클립, 두 번 탭하고 인증하면 삽입됩니다</string>
     <string name="ime_pinned">고정됨</string>
     <string name="ime_loading">클립을 불러오는 중…</string>
     <string name="ime_locked">클립을 보려면 기기 잠금을 해제하세요</string>
@@ -49,7 +49,7 @@
     <string name="ime_image_not_accepted">이 입력란은 이미지를 받지 않습니다</string>
     <string name="ime_file_not_accepted">이 입력란은 파일을 받지 않습니다</string>
     <string name="ime_item_unavailable">이 클립은 더 이상 사용할 수 없습니다</string>
-    <string name="ime_unlock_failed">비밀 항목의 잠금을 해제할 수 없습니다</string>
+    <string name="ime_unlock_failed">비밀 클립의 잠금을 해제할 수 없습니다</string>
     <string name="ime_masked_mode">비밀번호 입력란: 미리보기 숨김</string>
     <string name="ime_private_field">비공개 입력란: 아무것도 저장되지 않습니다</string>
     <string name="ime_masked_summary">•••••• · %1$s</string>

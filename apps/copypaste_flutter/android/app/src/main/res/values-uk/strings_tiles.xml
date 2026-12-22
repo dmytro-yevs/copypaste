@@ -34,7 +34,7 @@
     <string name="quick_access_transform_error">Не вдалося завантажити перетворення</string>
     <string name="quick_access_transform_retry">Повторити</string>
     <string name="quick_access_transform_none">Немає доступних перетворень</string>
-    <string name="quick_access_transform_empty_source">Нічого перетворювати. Скопіюйте текст або виберіть елемент історії.</string>
+    <string name="quick_access_transform_empty_source">Нічого перетворювати. Скопіюйте текст або виберіть кліп з історії.</string>
     <string name="quick_access_transform_not_text">Перетворення працюють із текстом.</string>
     <string name="quick_access_transform_too_large">Завеликий для перетворення</string>
     <string name="quick_access_transform_no_changes">Без змін</string>

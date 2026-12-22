@@ -34,7 +34,7 @@
     <string name="quick_access_transform_error">无法加载转换</string>
     <string name="quick_access_transform_retry">重试</string>
     <string name="quick_access_transform_none">没有可用的转换</string>
-    <string name="quick_access_transform_empty_source">没有可转换的内容。请复制一些文本或选择一个历史记录项。</string>
+    <string name="quick_access_transform_empty_source">没有可转换的内容。请复制一些文本或从历史记录中选择一个剪贴项。</string>
     <string name="quick_access_transform_not_text">转换适用于文本。</string>
     <string name="quick_access_transform_too_large">内容过大，无法转换</string>
     <string name="quick_access_transform_no_changes">无更改</string>

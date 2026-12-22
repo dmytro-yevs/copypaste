@@ -18,7 +18,7 @@
     <string name="ime_kind_image">画像</string>
     <string name="ime_kind_file">ファイル</string>
     <string name="ime_current_clipboard">現在のクリップボード</string>
-    <string name="ime_secret_item">シークレット項目。ダブルタップして認証すると挿入します</string>
+    <string name="ime_secret_item">シークレットクリップ。ダブルタップして認証すると挿入します</string>
     <string name="ime_pinned">ピン留め</string>
     <string name="ime_loading">クリップを読み込んでいます…</string>
     <string name="ime_locked">クリップを表示するにはデバイスのロックを解除してください</string>
@@ -49,7 +49,7 @@
     <string name="ime_image_not_accepted">このフィールドは画像を受け付けません</string>
     <string name="ime_file_not_accepted">このフィールドはファイルを受け付けません</string>
     <string name="ime_item_unavailable">このクリップは利用できなくなりました</string>
-    <string name="ime_unlock_failed">シークレット項目のロックを解除できませんでした</string>
+    <string name="ime_unlock_failed">シークレットクリップのロックを解除できませんでした</string>
     <string name="ime_masked_mode">パスワード欄: プレビューを非表示</string>
     <string name="ime_private_field">プライベート欄: 何も保存されません</string>
     <string name="ime_masked_summary">•••••• · %1$s</string>

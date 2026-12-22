@@ -25,9 +25,9 @@
     <string name="widget_kind_file">파일</string>
     <string name="widget_kind_color">색상</string>
     <string name="widget_kind_code">코드</string>
-    <string name="widget_secret_item">비밀 항목</string>
+    <string name="widget_secret_item">비밀 클립</string>
     <string name="widget_secret_description">%1$s, 비밀. 두 번 탭하고 인증하면 복사합니다.</string>
     <string name="widget_copied">복사됨</string>
     <string name="widget_copy_failed">복사하지 못했습니다</string>
-    <string name="widget_auth_reason">비밀 항목 복사</string>
+    <string name="widget_auth_reason">비밀 클립 복사</string>
 </resources>

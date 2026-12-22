@@ -18,7 +18,7 @@
     <string name="ime_kind_image">Bild</string>
     <string name="ime_kind_file">Datei</string>
     <string name="ime_current_clipboard">Aktuelle Zwischenablage</string>
-    <string name="ime_secret_item">Geheimes Element, zum Einfügen doppelt tippen und bestätigen</string>
+    <string name="ime_secret_item">Geheimer Eintrag, zum Einfügen doppelt tippen und bestätigen</string>
     <string name="ime_pinned">Angeheftet</string>
     <string name="ime_loading">Clips werden geladen…</string>
     <string name="ime_locked">Entsperre dein Gerät, um deine Clips zu sehen</string>
@@ -49,7 +49,7 @@
     <string name="ime_image_not_accepted">Dieses Feld akzeptiert keine Bilder</string>
     <string name="ime_file_not_accepted">Dieses Feld akzeptiert keine Dateien</string>
     <string name="ime_item_unavailable">Dieser Clip ist nicht mehr verfügbar</string>
-    <string name="ime_unlock_failed">Geheime Elemente konnten nicht entsperrt werden</string>
+    <string name="ime_unlock_failed">Geheime Einträge konnten nicht entsperrt werden</string>
     <string name="ime_masked_mode">Passwortfeld: Vorschauen ausgeblendet</string>
     <string name="ime_private_field">Privates Feld: Es wird nichts gespeichert</string>
     <string name="ime_masked_summary">•••••• · %1$s</string>

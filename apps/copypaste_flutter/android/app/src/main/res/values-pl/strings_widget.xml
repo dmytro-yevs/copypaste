@@ -28,9 +28,9 @@
     <string name="widget_kind_file">Plik</string>
     <string name="widget_kind_color">Kolor</string>
     <string name="widget_kind_code">Kod</string>
-    <string name="widget_secret_item">Element tajny</string>
+    <string name="widget_secret_item">Tajny wpis</string>
     <string name="widget_secret_description">%1$s, tajne. Dotknij dwukrotnie i uwierzytelnij się, aby skopiować.</string>
     <string name="widget_copied">Skopiowano</string>
     <string name="widget_copy_failed">Nie udało się skopiować</string>
-    <string name="widget_auth_reason">Kopiuj element tajny</string>
+    <string name="widget_auth_reason">Skopiuj tajny wpis</string>
 </resources>

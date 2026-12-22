@@ -18,7 +18,7 @@
     <string name="ime_kind_image">Obraz</string>
     <string name="ime_kind_file">Plik</string>
     <string name="ime_current_clipboard">Bieżący schowek</string>
-    <string name="ime_secret_item">Element tajny, dotknij dwukrotnie i uwierzytelnij się, aby wstawić</string>
+    <string name="ime_secret_item">Tajny wpis, dotknij dwukrotnie i uwierzytelnij się, aby wstawić</string>
     <string name="ime_pinned">Przypięty</string>
     <string name="ime_loading">Wczytywanie klipów…</string>
     <string name="ime_locked">Odblokuj urządzenie, aby zobaczyć klipy</string>
@@ -49,7 +49,7 @@
     <string name="ime_image_not_accepted">To pole nie przyjmuje obrazów</string>
     <string name="ime_file_not_accepted">To pole nie przyjmuje plików</string>
     <string name="ime_item_unavailable">Ten klip nie jest już dostępny</string>
-    <string name="ime_unlock_failed">Nie udało się odblokować tajnych elementów</string>
+    <string name="ime_unlock_failed">Nie udało się odblokować tajnych wpisów</string>
     <string name="ime_masked_mode">Pole hasła: podglądy ukryte</string>
     <string name="ime_private_field">Pole prywatne: nic nie jest zapisywane</string>
     <string name="ime_masked_summary">•••••• · %1$s</string>

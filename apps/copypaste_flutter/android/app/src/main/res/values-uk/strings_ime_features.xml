@@ -24,7 +24,7 @@
     <string name="ime_queue_collect">Додавати наступні копії в чергу</string>
     <string name="ime_queue_collect_hint">Збирає, поки відкрито клавіатуру або застосунок CopyPaste</string>
     <string name="ime_queue_edited">Змінено</string>
-    <string name="ime_queue_empty">Черга порожня. Утримуйте елемент і виберіть «Додати до черги».</string>
+    <string name="ime_queue_empty">Черга порожня. Утримуйте кліп і виберіть «Додати до черги».</string>
     <string name="ime_queue_error">Не вдалося завантажити чергу</string>
     <string name="ime_queue_failed">Не вдалося оновити чергу</string>
     <string name="ime_queue_files_not_insertable">Сюди не можна вставляти файли</string>
@@ -84,26 +84,26 @@
     <string name="ime_transforms_no_changes">Без змін</string>
     <string name="ime_transforms_no_matches">Немає відповідних перетворень</string>
     <string name="ime_transforms_not_text">Перетворення працюють із текстом</string>
-    <string name="ime_transforms_nothing">Немає що перетворювати. Скопіюйте текст або виберіть елемент з історії.</string>
+    <string name="ime_transforms_nothing">Немає що перетворювати. Скопіюйте текст або виберіть кліп з історії.</string>
     <string name="ime_transforms_param">%1$s: %2$s</string>
     <string name="ime_transforms_password">У полях пароля перетворення вимкнено</string>
-    <string name="ime_transforms_pick_hint">Утримуйте елемент, а потім виберіть «Перетворити»</string>
+    <string name="ime_transforms_pick_hint">Утримуйте кліп, а потім виберіть «Перетворити»</string>
     <string name="ime_transforms_pick_history">Вибрати з історії</string>
     <string name="ime_transforms_pipelines">Конвеєри</string>
     <string name="ime_transforms_previewing">Оновлення попереднього перегляду…</string>
     <string name="ime_transforms_recent">Нещодавні</string>
     <string name="ime_transforms_results">Результати</string>
-    <string name="ime_transforms_saved">Збережено як новий елемент</string>
+    <string name="ime_transforms_saved">Збережено як новий кліп</string>
     <string name="ime_transforms_sensitive">Результат конфіденційний і прихований.</string>
     <string name="ime_transforms_source_clipboard">Буфер обміну</string>
-    <string name="ime_transforms_source_history">Елемент історії</string>
+    <string name="ime_transforms_source_history">Кліп з історії</string>
     <string name="ime_transforms_source_selection">Виділене</string>
     <string name="ime_transforms_too_large">Завелике, щоб вставити сюди. Скопіюйте натомість.</string>
     <string name="ime_transforms_too_large_input">Завеликий для перетворення</string>
     <plurals name="ime_queue_unavailable">
-        <item quantity="one">%d елемент більше недоступний</item>
-        <item quantity="few">%d елементи більше недоступні</item>
-        <item quantity="many">%d елементів більше недоступні</item>
-        <item quantity="other">%d елемента більше недоступні</item>
+        <item quantity="one">%d кліп більше недоступний</item>
+        <item quantity="few">%d кліпи більше недоступні</item>
+        <item quantity="many">%d кліпів більше недоступні</item>
+        <item quantity="other">%d кліпу більше недоступні</item>
     </plurals>
 </resources>

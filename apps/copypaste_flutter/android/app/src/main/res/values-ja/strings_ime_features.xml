@@ -24,7 +24,7 @@
     <string name="ime_queue_collect">次のコピーをキューに追加</string>
     <string name="ime_queue_collect_hint">CopyPaste キーボードまたはアプリを開いている間に収集します</string>
     <string name="ime_queue_edited">編集済み</string>
-    <string name="ime_queue_empty">キューは空です。項目を長押しして「キューに追加」を選んでください。</string>
+    <string name="ime_queue_empty">キューは空です。クリップを長押しして「キューに追加」を選んでください。</string>
     <string name="ime_queue_error">キューを読み込めませんでした</string>
     <string name="ime_queue_failed">キューを更新できませんでした</string>
     <string name="ime_queue_files_not_insertable">ここにはファイルを挿入できません</string>
@@ -84,23 +84,23 @@
     <string name="ime_transforms_no_changes">変更なし</string>
     <string name="ime_transforms_no_matches">一致する変換はありません</string>
     <string name="ime_transforms_not_text">変換はテキストに対して行います</string>
-    <string name="ime_transforms_nothing">変換するものがありません. テキストをコピーするか、履歴の項目を選んでください。</string>
+    <string name="ime_transforms_nothing">変換するものがありません. テキストをコピーするか、履歴のクリップを選んでください。</string>
     <string name="ime_transforms_param">%1$s: %2$s</string>
     <string name="ime_transforms_password">パスワード欄では変換を使えません</string>
-    <string name="ime_transforms_pick_hint">項目を長押しして「変換」を選んでください</string>
+    <string name="ime_transforms_pick_hint">クリップを長押しして「変換」を選んでください</string>
     <string name="ime_transforms_pick_history">履歴から選ぶ</string>
     <string name="ime_transforms_pipelines">パイプライン</string>
     <string name="ime_transforms_previewing">プレビューを更新中…</string>
     <string name="ime_transforms_recent">最近</string>
     <string name="ime_transforms_results">結果</string>
-    <string name="ime_transforms_saved">新しい項目として保存しました</string>
+    <string name="ime_transforms_saved">新しいクリップとして保存しました</string>
     <string name="ime_transforms_sensitive">結果は機密のため非表示です。</string>
     <string name="ime_transforms_source_clipboard">クリップボード</string>
-    <string name="ime_transforms_source_history">履歴の項目</string>
+    <string name="ime_transforms_source_history">履歴のクリップ</string>
     <string name="ime_transforms_source_selection">選択範囲</string>
     <string name="ime_transforms_too_large">大きすぎて挿入できません。代わりにコピーしてください。</string>
     <string name="ime_transforms_too_large_input">大きすぎて変換できません</string>
     <plurals name="ime_queue_unavailable">
-        <item quantity="other">%d 件の項目は利用できなくなりました</item>
+        <item quantity="other">%d 件のクリップは利用できなくなりました</item>
     </plurals>
 </resources>

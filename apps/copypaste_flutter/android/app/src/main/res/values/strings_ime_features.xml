@@ -84,7 +84,7 @@
     <string name="ime_transforms_no_changes">No changes</string>
     <string name="ime_transforms_no_matches">No transforms match</string>
     <string name="ime_transforms_not_text">Transforms work on text</string>
-    <string name="ime_transforms_nothing">Nothing to transform. Copy some text or pick a history item.</string>
+    <string name="ime_transforms_nothing">Nothing to transform. Copy some text or pick a clip from history.</string>
     <string name="ime_transforms_param">%1$s: %2$s</string>
     <string name="ime_transforms_password">Transforms are off in password fields</string>
     <string name="ime_transforms_pick_hint">Long-press a clip, then choose Transform</string>
@@ -96,12 +96,12 @@
     <string name="ime_transforms_saved">Saved as a new clip</string>
     <string name="ime_transforms_sensitive">The result is sensitive and hidden.</string>
     <string name="ime_transforms_source_clipboard">Clipboard</string>
-    <string name="ime_transforms_source_history">History item</string>
+    <string name="ime_transforms_source_history">History clip</string>
     <string name="ime_transforms_source_selection">Selection</string>
     <string name="ime_transforms_too_large">Too large to insert here. Copy it instead.</string>
     <string name="ime_transforms_too_large_input">Too large to transform</string>
     <plurals name="ime_queue_unavailable">
-        <item quantity="one">%d item is no longer available</item>
-        <item quantity="other">%d items are no longer available</item>
+        <item quantity="one">%d clip is no longer available</item>
+        <item quantity="other">%d clips are no longer available</item>
     </plurals>
 </resources>

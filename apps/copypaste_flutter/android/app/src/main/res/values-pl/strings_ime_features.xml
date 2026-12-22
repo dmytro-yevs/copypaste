@@ -24,7 +24,7 @@
     <string name="ime_queue_collect">Dodawaj kolejne kopie do kolejki</string>
     <string name="ime_queue_collect_hint">Zbiera, gdy klawiatura lub aplikacja CopyPaste jest otwarta</string>
     <string name="ime_queue_edited">Edytowano</string>
-    <string name="ime_queue_empty">Kolejka jest pusta. Przytrzymaj element i wybierz Dodaj do kolejki.</string>
+    <string name="ime_queue_empty">Kolejka jest pusta. Przytrzymaj wpis i wybierz Dodaj do kolejki.</string>
     <string name="ime_queue_error">Nie udało się wczytać kolejki</string>
     <string name="ime_queue_failed">Nie udało się zaktualizować kolejki</string>
     <string name="ime_queue_files_not_insertable">Tutaj nie można wstawiać plików</string>
@@ -84,26 +84,26 @@
     <string name="ime_transforms_no_changes">Brak zmian</string>
     <string name="ime_transforms_no_matches">Brak pasujących przekształceń</string>
     <string name="ime_transforms_not_text">Przekształcenia działają na tekście</string>
-    <string name="ime_transforms_nothing">Nie ma czego przekształcić. Skopiuj tekst lub wybierz element z historii.</string>
+    <string name="ime_transforms_nothing">Nie ma czego przekształcić. Skopiuj tekst lub wybierz wpis z historii.</string>
     <string name="ime_transforms_param">%1$s: %2$s</string>
     <string name="ime_transforms_password">Przekształcenia są wyłączone w polach haseł</string>
-    <string name="ime_transforms_pick_hint">Przytrzymaj element, a potem wybierz Przekształć</string>
+    <string name="ime_transforms_pick_hint">Przytrzymaj wpis, a potem wybierz Przekształć</string>
     <string name="ime_transforms_pick_history">Wybierz z historii</string>
     <string name="ime_transforms_pipelines">Potoki</string>
     <string name="ime_transforms_previewing">Aktualizowanie podglądu…</string>
     <string name="ime_transforms_recent">Ostatnie</string>
     <string name="ime_transforms_results">Wyniki</string>
-    <string name="ime_transforms_saved">Zapisano jako nowy element</string>
+    <string name="ime_transforms_saved">Zapisano jako nowy wpis</string>
     <string name="ime_transforms_sensitive">Wynik jest poufny i ukryty.</string>
     <string name="ime_transforms_source_clipboard">Schowek</string>
-    <string name="ime_transforms_source_history">Element historii</string>
+    <string name="ime_transforms_source_history">Wpis z historii</string>
     <string name="ime_transforms_source_selection">Zaznaczenie</string>
     <string name="ime_transforms_too_large">Za duże, by wstawić tutaj. Skopiuj zamiast tego.</string>
     <string name="ime_transforms_too_large_input">Za duże do przekształcenia</string>
     <plurals name="ime_queue_unavailable">
-        <item quantity="one">%d element nie jest już dostępny</item>
-        <item quantity="few">%d elementy nie są już dostępne</item>
-        <item quantity="many">%d elementów nie jest już dostępnych</item>
-        <item quantity="other">%d elementu nie jest już dostępne</item>
+        <item quantity="one">%d wpis nie jest już dostępny</item>
+        <item quantity="few">%d wpisy nie są już dostępne</item>
+        <item quantity="many">%d wpisów nie jest już dostępnych</item>
+        <item quantity="other">%d wpisu nie jest już dostępne</item>
     </plurals>
 </resources>

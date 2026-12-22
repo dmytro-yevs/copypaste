@@ -27,9 +27,9 @@
     <string name="widget_kind_file">Archivo</string>
     <string name="widget_kind_color">Color</string>
     <string name="widget_kind_code">Código</string>
-    <string name="widget_secret_item">Elemento secreto</string>
+    <string name="widget_secret_item">Recorte secreto</string>
     <string name="widget_secret_description">%1$s, secreto. Toca dos veces y autentícate para copiar.</string>
     <string name="widget_copied">Copiado</string>
     <string name="widget_copy_failed">No se pudo copiar</string>
-    <string name="widget_auth_reason">Copiar un elemento secreto</string>
+    <string name="widget_auth_reason">Copiar un recorte secreto</string>
 </resources>
