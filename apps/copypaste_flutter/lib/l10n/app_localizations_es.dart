@@ -3598,6 +3598,26 @@ class AppLocalizationsEs extends AppLocalizations {
   String get historySectionPinned => 'Fijados';
 
   @override
+  String get historySectionSimilar => 'Resultados similares';
+
+  @override
+  String get historySearchSimilarBadge => 'Similar';
+
+  @override
+  String get historySearchSimilarHint =>
+      'Similar en significado u ortografía, no una coincidencia exacta del texto';
+
+  @override
+  String historySearchNoExactMatches(String query) {
+    return 'Sin coincidencias exactas para «$query». Se muestran resultados similares.';
+  }
+
+  @override
+  String historySearchActive(String query) {
+    return 'Búsqueda: $query';
+  }
+
+  @override
   String get historySectionToday => 'Hoy';
 
   @override

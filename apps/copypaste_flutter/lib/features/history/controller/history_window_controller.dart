@@ -81,6 +81,10 @@ class HistoryWindowController {
   final Map<String, double> _quickPasteRecentRowExtents = <String, double>{};
   Timer? _searchTimer;
   HistoryQuery _query = const HistoryQuery();
+
+  /// Set by a query change: the first page read for it keeps the selection
+  /// only when it lists the selected clip.
+  bool _queryChangedSelection = false;
   HistoryFacets _facets = const HistoryFacets();
   HistoryLoadState _state = HistoryLoadState.initial;
   String? _nextCursor;
@@ -373,6 +377,7 @@ class HistoryWindowController {
       query = query.copyWith(sort: HistorySort.newest);
     }
     _query = query;
+    _queryChangedSelection = true;
     await reload();
   }
 
@@ -457,8 +462,16 @@ class HistoryWindowController {
       _skippedUndecryptable = page.skippedUndecryptable;
       _state = _items.isEmpty ? HistoryLoadState.empty : HistoryLoadState.ready;
       final selectedId = _history.selection.selectedId;
+      final queryChanged = _queryChangedSelection;
+      _queryChangedSelection = false;
       if (selectedId != null) {
-        unawaited(_history.selection.select(selectedId));
+        // A clip the new query does not list would keep its detail and
+        // actions beside results it is not part of.
+        if (queryChanged && !page.items.any((item) => item.id == selectedId)) {
+          _history.selection.clearSelection();
+        } else {
+          unawaited(_history.selection.select(selectedId));
+        }
       }
     } catch (error) {
       if (!isCurrent(epoch)) return;

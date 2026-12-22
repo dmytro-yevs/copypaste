@@ -3519,6 +3519,26 @@ class AppLocalizationsTr extends AppLocalizations {
   String get historySectionPinned => 'Sabitlenenler';
 
   @override
+  String get historySectionSimilar => 'Benzer sonuçlar';
+
+  @override
+  String get historySearchSimilarBadge => 'Benzer';
+
+  @override
+  String get historySearchSimilarHint =>
+      'Anlam veya yazım olarak benzer, metinle tam eşleşme değil';
+
+  @override
+  String historySearchNoExactMatches(String query) {
+    return '“$query” için tam eşleşme yok. Benzer sonuçlar gösteriliyor.';
+  }
+
+  @override
+  String historySearchActive(String query) {
+    return 'Arama: $query';
+  }
+
+  @override
   String get historySectionToday => 'Bugün';
 
   @override

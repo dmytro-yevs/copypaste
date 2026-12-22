@@ -3326,6 +3326,25 @@ class AppLocalizationsJa extends AppLocalizations {
   String get historySectionPinned => 'ピン留め';
 
   @override
+  String get historySectionSimilar => '類似の結果';
+
+  @override
+  String get historySearchSimilarBadge => '類似';
+
+  @override
+  String get historySearchSimilarHint => '意味または綴りが近い項目で、テキストの完全一致ではありません';
+
+  @override
+  String historySearchNoExactMatches(String query) {
+    return '「$query」に完全一致する項目はありません。類似の結果を表示しています。';
+  }
+
+  @override
+  String historySearchActive(String query) {
+    return '検索: $query';
+  }
+
+  @override
   String get historySectionToday => '今日';
 
   @override

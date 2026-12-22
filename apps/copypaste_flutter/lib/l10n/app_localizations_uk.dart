@@ -3594,6 +3594,26 @@ class AppLocalizationsUk extends AppLocalizations {
   String get historySectionPinned => 'Закріплені';
 
   @override
+  String get historySectionSimilar => 'Схожі результати';
+
+  @override
+  String get historySearchSimilarBadge => 'Схоже';
+
+  @override
+  String get historySearchSimilarHint =>
+      'Схоже за змістом або написанням, не точний збіг тексту';
+
+  @override
+  String historySearchNoExactMatches(String query) {
+    return 'Немає точних збігів для «$query». Показано схожі результати.';
+  }
+
+  @override
+  String historySearchActive(String query) {
+    return 'Пошук: $query';
+  }
+
+  @override
   String get historySectionToday => 'Сьогодні';
 
   @override

@@ -3228,6 +3228,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get historySectionPinned => '已置顶';
 
   @override
+  String get historySectionSimilar => '相似结果';
+
+  @override
+  String get historySearchSimilarBadge => '相似';
+
+  @override
+  String get historySearchSimilarHint => '含义或拼写相近，并非文本完全匹配';
+
+  @override
+  String historySearchNoExactMatches(String query) {
+    return '没有与“$query”完全匹配的内容，显示相似结果。';
+  }
+
+  @override
+  String historySearchActive(String query) {
+    return '搜索：$query';
+  }
+
+  @override
   String get historySectionToday => '今天';
 
   @override

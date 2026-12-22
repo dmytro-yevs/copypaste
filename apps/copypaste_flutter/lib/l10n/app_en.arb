@@ -4260,6 +4260,36 @@
   "@historySectionPinned": {
     "description": "Section heading in the History list above the pinned clips. Refers to several clips."
   },
+  "historySectionSimilar": "Similar results",
+  "@historySectionSimilar": {
+    "description": "Band in the History search results that precedes the clips which do not contain the words searched for."
+  },
+  "historySearchSimilarBadge": "Similar",
+  "@historySearchSimilarBadge": {
+    "description": "Short label on a History search result that does not contain the words searched for, because it is similar in meaning or spelling."
+  },
+  "historySearchSimilarHint": "Similar in meaning or spelling, not an exact text match",
+  "@historySearchSimilarHint": {
+    "description": "Tooltip and spoken name of the Similar label on a History search result."
+  },
+  "historySearchNoExactMatches": "No exact matches for “{query}”. Showing similar results.",
+  "@historySearchNoExactMatches": {
+    "description": "Note above the History results when the search found no clip with the words typed and lists only similar ones. {query} is the search text as typed, shortened when long.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "historySearchActive": "Search: {query}",
+  "@historySearchActive": {
+    "description": "Name of the button that shows the active History search text in a narrow toolbar and reopens the search field. {query} is the search text.",
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
   "historySectionToday": "Today",
   "@historySectionToday": {
     "description": "Section heading in the History list above clips captured today."

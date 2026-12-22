@@ -101,6 +101,9 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
       AppLayoutSize.historySearchMinWidth;
   static const double _toolbarGap = AppSpacing.sm;
   static const int _filterCount = 6;
+
+  /// The width of the search text a collapsed toolbar keeps visible.
+  static const double _activeSearchChipWidth = 168;
   bool _searchExpanded = false;
 
   @override
@@ -114,16 +117,21 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
         final newClip = _showsNewClipButton(context);
         final actionCount =
             _filterCount + 3 + (hasReset ? 1 : 0) + (newClip ? 1 : 0);
-        final compactFilters =
-            constraints.maxWidth < _expandedToolbarMinimumWidth(context);
+        final expandedMinimum = _expandedToolbarMinimumWidth(context);
+        final compactFilters = constraints.maxWidth < expandedMinimum;
         final collapseSearch =
             constraints.maxWidth <
             _minimumExpandedSearchWidth +
                 (_controlExtent(context) * actionCount) +
                 (_toolbarGap * actionCount);
+        // The active search shows its text and a clear button where the
+        // collapsed toolbar would otherwise show only the search icon.
+        final searchChip =
+            collapseSearch && widget.controller.window.query.hasSearch;
         final naturalWidth =
             _controlExtent(context) * (actionCount + 1) +
-            _toolbarGap * actionCount;
+            _toolbarGap * actionCount +
+            (searchChip ? _activeSearchChipWidth + _toolbarGap : 0);
         final toolbarScale = math.min(
           AppTheme.historyToolbarScale(context),
           constraints.maxWidth / naturalWidth,
@@ -162,27 +170,33 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
                   spacing: _toolbarGap,
                   children: [
                     _selectionButton(),
-                    AppFilterIndicator(
-                      active: widget.controller.window.query.hasSearch,
-                      tooltip: context.l10n.historySearch,
-                      child: Semantics(
-                        label: context.l10n.historySearch,
-                        button: true,
-                        child: Button.secondary(
-                          key: const ValueKey<String>('history-search-toggle'),
-                          style: AppTheme.historyToolbarIconStyle,
-                          onPressed: () =>
-                              setState(() => _searchExpanded = true),
-                          child: const AppIconFrame(
-                            size: AppIconSize.md,
-                            child: Icon(
-                              LucideIcons.search,
+                    if (searchChip)
+                      ..._activeSearch()
+                    else
+                      AppTooltip(
+                        tooltip: (_) => TooltipContainer(
+                          child: Text(context.l10n.historySearch),
+                        ),
+                        child: Semantics(
+                          label: context.l10n.historySearch,
+                          button: true,
+                          child: Button.secondary(
+                            key: const ValueKey<String>(
+                              'history-search-toggle',
+                            ),
+                            style: AppTheme.historyToolbarIconStyle,
+                            onPressed: () =>
+                                setState(() => _searchExpanded = true),
+                            child: const AppIconFrame(
                               size: AppIconSize.md,
+                              child: Icon(
+                                LucideIcons.search,
+                                size: AppIconSize.md,
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
                     ...filters,
                     if (hasReset) _resetButton(),
                     _importButton(),
@@ -217,6 +231,69 @@ class _HistoryToolbarState extends State<HistoryToolbar> {
       },
     );
   }
+
+  /// A collapsed toolbar's active search: its text, which reopens the field,
+  /// and a button that clears it.
+  List<Widget> _activeSearch() {
+    final search = widget.controller.window.query.search.trim();
+    final label = context.l10n.historySearchActive(search);
+    return [
+      AppTooltip(
+        tooltip: (_) => TooltipContainer(child: Text(label)),
+        child: Semantics(
+          label: label,
+          button: true,
+          excludeSemantics: true,
+          child: SizedBox(
+            width: _activeSearchChipWidth,
+            height: _controlExtent(context),
+            child: Button.secondary(
+              key: const ValueKey<String>('history-search-toggle'),
+              style: _labeledButtonStyle,
+              onPressed: () => setState(() => _searchExpanded = true),
+              child: Row(
+                spacing: AppSpacing.sm,
+                children: [
+                  const AppIconFrame(
+                    size: AppIconSize.md,
+                    child: Icon(LucideIcons.search, size: AppIconSize.md),
+                  ),
+                  Expanded(
+                    child: Text(
+                      search,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+      AppTooltip(
+        tooltip: (_) =>
+            TooltipContainer(child: Text(context.l10n.historyClearSearch)),
+        child: Semantics(
+          label: context.l10n.historyClearSearch,
+          button: true,
+          child: Button.secondary(
+            key: const ValueKey<String>('history-search-clear'),
+            style: AppTheme.historyToolbarIconStyle,
+            onPressed: _closeCompactSearch,
+            child: const AppIconFrame(
+              size: AppIconSize.md,
+              child: Icon(LucideIcons.x, size: AppIconSize.md),
+            ),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  /// The style of a toolbar button that holds text beside its icon.
+  AbstractButtonStyle get _labeledButtonStyle => const ButtonStyle.secondary()
+      .copyWith(decoration: AppTheme.softSelectDecoration);
 
   /// Android has no keyboard shortcut for a new clip, so it gets a button.
   bool _showsNewClipButton(BuildContext context) =>
