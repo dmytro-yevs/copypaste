@@ -93,6 +93,23 @@ VIAddVersionKey /LANG=1033 "FileDescription" "CopyPaste installer"
 Page directory
 Page instfiles
 
+; The uninstaller removes the whole install folder, so a folder that already
+; holds other files is accepted only when it is an existing CopyPaste install.
+Function .onVerifyInstDir
+  ${IfNot} ${FileExists} "$INSTDIR\CopyPaste.exe"
+    FindFirst $R0 $R1 "$INSTDIR\*"
+    ${DoUntil} $R1 == ""
+      ${If} $R1 != "."
+      ${AndIf} $R1 != ".."
+        FindClose $R0
+        Abort
+      ${EndIf}
+      FindNext $R0 $R1
+    ${Loop}
+    FindClose $R0
+  ${EndIf}
+FunctionEnd
+
 ; Sets $0 to 1 when FILE exists and a running process still holds it.
 !macro MarkFileInUse FILE
   ${If} ${FileExists} "${FILE}"

@@ -742,6 +742,8 @@ class ReleaseSafetyTest(unittest.TestCase):
         self.assertIn('File "${SOURCE_DIR}\\Uninstall.exe"', installer)
         self.assertIn("Call un.RemoveInstallDirFromUserPath", generator)
         self.assertIn("Call AddInstallDirToUserPath", installer)
+        # Uninstall removes the install folder, so only an empty or existing one is accepted.
+        self.assertIn("Function .onVerifyInstDir", installer)
         user_path = (ROOT / "packaging/windows/user-path.nsh").read_text(encoding="utf-8")
         self.assertIn('!include "${__FILEDIR__}\\user-path.nsh"', script)
         # The PATH keeps its expandable type, so other entries still expand.
