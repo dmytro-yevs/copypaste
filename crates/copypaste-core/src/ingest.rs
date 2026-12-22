@@ -60,6 +60,16 @@ pub(crate) enum DuplicatePayload {
     Omit,
 }
 
+/// Whether a pinned row with the same representation absorbs the write.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PinnedDuplicate {
+    /// An import restores pins, so importing the same item again collapses.
+    Absorb,
+    /// A capture belongs in History: the pin keeps its slot and the capture
+    /// gets its own row.
+    Skip,
+}
+
 /// Ingest failures.
 ///
 /// The `Display` text is deliberately free of detail: these strings can end up
@@ -200,6 +210,7 @@ pub(crate) fn ingest_text_batched(
         effects,
         None,
         DuplicatePayload::Omit,
+        PinnedDuplicate::Absorb,
     )
 }
 
@@ -226,6 +237,7 @@ pub(crate) fn ingest_binary_batched(
         batch.settings(),
         effects,
         None,
+        PinnedDuplicate::Absorb,
     )
 }
 
@@ -338,6 +350,7 @@ pub fn ingest_into_with_capture_source_metadata_with_current_retention(
         None,
         None,
         DuplicatePayload::Load,
+        PinnedDuplicate::Skip,
     )
     .map(|(ingested, _)| ingested)
 }
@@ -374,6 +387,7 @@ pub fn ingest_text_with_rules(
         Some(effects),
         Some(extras),
         DuplicatePayload::Omit,
+        PinnedDuplicate::Skip,
     )
     .map(|(ingested, _)| ingested)
 }
@@ -427,6 +441,7 @@ fn ingest_text(
     effects: Option<&CaptureEffects>,
     extras: Option<&[crate::Representation]>,
     duplicate_payload: DuplicatePayload,
+    pinned_duplicate: PinnedDuplicate,
 ) -> Result<(Ingested, bool), IngestError> {
     if content.trim().is_empty() {
         return Err(IngestError::Empty);
@@ -477,6 +492,7 @@ fn ingest_text(
         write.as_ref().map(|write| write as _),
         seal_extras.as_ref().map(|seal| seal as _),
         duplicate_payload,
+        pinned_duplicate,
     )?;
 
     if let Sweep::Now(current_settings) = sweep {
@@ -605,6 +621,7 @@ pub fn ingest_binary_with_rules(
         settings,
         effects,
         extras,
+        PinnedDuplicate::Skip,
     )?;
     enforce_retention(store, settings);
     Ok(ingested)
@@ -622,6 +639,7 @@ fn ingest_binary(
     settings: &copypaste_ipc::ConfigData,
     effects: Option<&CaptureEffects>,
     extras: Option<&[crate::Representation]>,
+    pinned_duplicate: PinnedDuplicate,
 ) -> Result<(Ingested, bool), IngestError> {
     if bytes.is_empty() {
         return Err(IngestError::Empty);
@@ -668,6 +686,7 @@ fn ingest_binary(
         write.as_ref().map(|write| write as _),
         seal_extras.as_ref().map(|seal| seal as _),
         DuplicatePayload::Omit,
+        pinned_duplicate,
     )?;
     Ok((ingested.into(), changed))
 }

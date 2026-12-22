@@ -1,7 +1,8 @@
 //! Authenticated copy and save policy shared by all platform hosts.
 use crate::history_error::HistoryError;
 use crate::history_item::{self, ItemOrigin};
-use crate::{ClipboardPayload, ItemKey, Store, StoredItem};
+use crate::ingest::IngestError;
+use crate::{ClipboardPayload, ItemKey, Keyring, Store, StoredItem};
 use std::path::Path;
 
 pub struct OpenedItem {
@@ -50,7 +51,15 @@ pub struct PreparedCopy {
     payload: ClipboardPayload,
     staged: Option<crate::file_transfer::PreparedFileCopy>,
     extras: Vec<crate::Representation>,
+    pin: Option<PinnedSource>,
 }
+
+/// A copied text pin, recorded in History as its own row once the copy lands.
+struct PinnedSource {
+    row: StoredItem,
+    local_device_id: String,
+}
+
 impl PreparedCopy {
     pub fn payload(&self) -> &ClipboardPayload {
         self.staged
@@ -149,24 +158,103 @@ pub fn prepare_copy(
     let content_type = if options.plain_text {
         copypaste_ipc::content_type::TEXT.to_owned()
     } else {
-        row.content_type
+        row.content_type.clone()
     };
+    let pin = (row.pinned && matches!(payload, ClipboardPayload::Text(_))).then(|| PinnedSource {
+        row: StoredItem {
+            content_ciphertext: Vec::new(),
+            ..row
+        },
+        local_device_id: options.local_device_id.to_owned(),
+    });
     Ok(PreparedCopy {
         item,
         content_type,
         payload,
         staged,
         extras,
+        pin,
     })
 }
 
 /// Commit recency only after the platform has successfully written the clipboard.
+/// A copied pin keeps its slot; the text it put there becomes a History row.
 pub fn finish_copy(
     store: &Store,
+    keyring: &Keyring,
+    settings: &dyn Fn() -> copypaste_ipc::ConfigData,
     mut prepared: PreparedCopy,
+    origin_of: impl FnOnce(&StoredItem) -> ItemOrigin,
 ) -> Result<copypaste_ipc::Item, HistoryError> {
+    if let (Some(pin), ClipboardPayload::Text(text)) = (&prepared.pin, prepared.payload()) {
+        if let Some(row) = record_pinned_copy(
+            store,
+            keyring,
+            settings,
+            &pin.row,
+            text.as_str(),
+            &prepared.content_type,
+            prepared.extras(),
+        )? {
+            let origin = origin_of(&row);
+            return Ok(history_item::from_payload(
+                &row,
+                prepared.payload(),
+                &origin,
+                &pin.local_device_id,
+                false,
+            ));
+        }
+    }
     prepared.item.created_at = note_copy(store, &prepared.item.id)?;
     Ok(prepared.item)
+}
+
+/// Records text copied from a pin through the capture path, with the pin's
+/// privacy and source app. `None` when that path refuses the text.
+fn record_pinned_copy(
+    store: &Store,
+    keyring: &Keyring,
+    settings: &dyn Fn() -> copypaste_ipc::ConfigData,
+    pin: &StoredItem,
+    text: &str,
+    content_type: &str,
+    extras: &[crate::Representation],
+) -> Result<Option<StoredItem>, HistoryError> {
+    let metadata = pin
+        .payload_metadata
+        .as_deref()
+        .and_then(|json| crate::PayloadMetadata::from_json(json, &pin.content_type))
+        .map(|metadata| crate::PayloadMetadata {
+            file: None,
+            source_app_icon: None,
+            ..metadata
+        })
+        .unwrap_or_else(|| crate::PayloadMetadata {
+            privacy: pin.clipboard_privacy(),
+            ..Default::default()
+        });
+    let classified =
+        metadata.credentials || !metadata.privacy.is_empty() || metadata.secret_override.is_some();
+    match crate::ingest::ingest_text_with_rules(
+        store,
+        keyring,
+        text,
+        content_type,
+        crate::now_ms(),
+        pin.app_bundle_id.as_deref(),
+        pin.app_name.as_deref(),
+        classified.then_some(&metadata),
+        &settings(),
+        settings,
+        &crate::rules::apply::CaptureEffects::default(),
+        extras,
+    ) {
+        Ok(ingested) => Ok(Some(ingested.into_item())),
+        Err(IngestError::Empty | IngestError::TooLarge | IngestError::InvalidMetadata) => Ok(None),
+        Err(IngestError::Crypto(error)) => Err(HistoryError::Decrypt(error)),
+        Err(IngestError::Storage(error)) => Err(HistoryError::Store(error)),
+    }
 }
 
 /// Called only after a native writer has successfully copied content from this row.
@@ -181,22 +269,28 @@ pub fn note_copy(store: &Store, id: &str) -> Result<i64, HistoryError> {
 /// Metadata-only validation avoids loading an image/file body for an OCR copy.
 pub fn copy_text(
     store: &Store,
+    keyring: &Keyring,
+    settings: &dyn Fn() -> copypaste_ipc::ConfigData,
     id: &str,
     text: &str,
     write: impl FnOnce(&ClipboardPayload) -> Result<(), crate::ClipboardWriteError>,
 ) -> Result<i64, HistoryError> {
-    copy_text_classified(store, id, text, |payload, _| write(payload))
+    copy_text_classified(store, keyring, settings, id, text, |payload, _| {
+        write(payload)
+    })
 }
 
 /// Derived copies carry their source classification to native clipboard hosts.
 pub fn copy_text_classified(
     store: &Store,
+    keyring: &Keyring,
+    settings: &dyn Fn() -> copypaste_ipc::ConfigData,
     id: &str,
     text: &str,
     write: impl FnOnce(&ClipboardPayload, bool) -> Result<(), crate::ClipboardWriteError>,
 ) -> Result<i64, HistoryError> {
-    let privacy = store
-        .live_clipboard_privacy(id)
+    let source = store
+        .live_row_metadata(id)
         .map_err(HistoryError::Store)?
         .ok_or(HistoryError::NotFound)?;
     if text.len() > copypaste_ipc::MAX_CONTENT_BYTES {
@@ -204,8 +298,16 @@ pub fn copy_text_classified(
     }
     write(
         &ClipboardPayload::Text(text.to_owned().into()),
-        privacy.secret,
+        source.clipboard_privacy().secret,
     )?;
+    if source.pinned {
+        let content_type = copypaste_ipc::content_type::TEXT;
+        if let Some(row) =
+            record_pinned_copy(store, keyring, settings, &source, text, content_type, &[])?
+        {
+            return Ok(row.created_at);
+        }
+    }
     note_copy(store, id)
 }
 

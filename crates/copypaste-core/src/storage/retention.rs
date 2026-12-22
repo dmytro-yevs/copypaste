@@ -318,11 +318,13 @@ pub(super) fn newest_live_with_hash(
 /// Raw `content_hash` alone is deliberately not a dedup identity: a text clip,
 /// a file, and an image can have identical bytes while retaining distinct user
 /// actions and paste behavior. The row comes back without its payload.
+/// With `pin_holding`, a pinned row matches only when it holds that id.
 pub(super) fn newest_live_with_representation(
     conn: &Connection,
     content_hash: &str,
     content_type: &str,
     since_ms: i64,
+    pin_holding: Option<&str>,
 ) -> rusqlite::Result<Option<StoredItem>> {
     if content_hash.is_empty() {
         return Ok(None);
@@ -332,20 +334,21 @@ pub(super) fn newest_live_with_representation(
         item_columns_preview_ci!(),
         " FROM clipboard_items ci \
           WHERE ci.content_hash = ?1 AND ci.content_type = ?2 AND ci.created_at >= ?3 \
-            AND ci.deleted = 0 \
+            AND ci.deleted = 0 AND (?4 IS NULL OR ci.pinned = 0 OR ci.id = ?4) \
           ORDER BY ci.created_at DESC, ci.id DESC LIMIT 1"
     ))?;
     let columns = ItemColumns::resolve(&stmt)?;
-    stmt.query_row(params![content_hash, content_type, since_ms], |row| {
-        row_to_item(row, &columns)
-    })
+    stmt.query_row(
+        params![content_hash, content_type, since_ms, pin_holding],
+        |row| row_to_item(row, &columns),
+    )
     .optional()
 }
 
 /// Moves a row's version stamp to `created_at`, in the caller's transaction.
 ///
-/// Forward only (T-37). `pinned` and `pin_order` are untouched, so a re-copied
-/// pin keeps its slot instead of jumping to the top of the list (INV-31).
+/// Forward only (T-37). `pinned` and `pin_order` are untouched, so a pin a
+/// bump reaches keeps its slot instead of jumping to the top (INV-31).
 pub(super) fn bump_in_tx(
     tx: &Transaction<'_>,
     existing: StoredItem,
@@ -727,30 +730,34 @@ mod tests {
         assert_eq!(s.get(&first.id).unwrap().unwrap().created_at, T0 + 600_000);
     }
 
-    /// T-39 names pinned rows explicitly, and INV-31 says what a bump may not
-    /// do to one: the stamp moves, the pinned slot does not.
+    /// A capture belongs in History even when a pin holds the same content:
+    /// the pin keeps its slot and stamp (INV-31), and the capture gets an
+    /// unpinned row that later captures bump.
     #[test]
-    fn a_pinned_row_is_bumped_in_place_rather_than_jumping_to_the_top() {
+    fn a_capture_matching_a_pin_gets_its_own_row_and_leaves_the_pin_alone() {
         let s = store();
         let pinned = s.insert(item("worth keeping", T0)).unwrap();
-        let other_pin = s.insert(item("also pinned", T0 + 1_000)).unwrap();
-        s.insert(item("ordinary", T0 + 2_000)).unwrap();
+        let ordinary = s.insert(item("ordinary", T0 + 2_000)).unwrap();
         s.set_pinned(&pinned.id, true).unwrap();
-        s.set_pinned(&other_pin.id, true).unwrap();
+        let pin = s.get(&pinned.id).unwrap().unwrap();
 
-        let again = s
+        let capture = s
             .insert_or_bump(item("worth keeping", T0 + 900_000))
             .unwrap();
+        assert!(!capture.is_bump());
+        assert_ne!(capture.item().id, pinned.id);
+        assert!(!capture.item().pinned);
+        assert_eq!(s.get(&pinned.id).unwrap().unwrap(), pin);
+
+        let again = s
+            .insert_or_bump(item("worth keeping", T0 + 1_800_000))
+            .unwrap();
         assert!(again.is_bump());
-        assert_eq!(again.item().id, pinned.id);
-        assert!(again.item().pinned, "the pin must survive the bump");
+        assert_eq!(again.item().id, capture.item().id);
+        assert_eq!(s.get(&pinned.id).unwrap().unwrap(), pin);
 
         let ids: Vec<String> = s.list(10, 0).unwrap().into_iter().map(|i| i.id).collect();
-        assert_eq!(
-            ids[0], pinned.id,
-            "pin order decides the pinned section, not recency"
-        );
-        assert_eq!(ids[1], other_pin.id);
+        assert_eq!(ids, [pinned.id, capture.item().id.clone(), ordinary.id]);
     }
 
     /// A re-copy after a delete is a genuinely new item: the tombstone keeps its

@@ -176,7 +176,7 @@ impl Store {
 mod tests {
     use super::super::test_support::{item, store, T0};
     use super::*;
-    use crate::ingest::DuplicatePayload;
+    use crate::ingest::{DuplicatePayload, PinnedDuplicate};
 
     fn sealed(content_type: &str, len: usize) -> SealedRepresentation {
         SealedRepresentation {
@@ -205,6 +205,7 @@ mod tests {
             None,
             Some(&seal),
             DuplicatePayload::Omit,
+            PinnedDuplicate::Skip,
         )
         .unwrap()
         .0
