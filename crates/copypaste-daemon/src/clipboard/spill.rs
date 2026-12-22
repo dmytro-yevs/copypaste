@@ -52,6 +52,7 @@ impl Spill {
         let (name, mime) = file_name(content_type)?;
         let folder = self.root.join(uuid::Uuid::new_v4().simple().to_string());
         let path = folder.join(name);
+        let reference = path.to_str()?.to_owned();
         let written = (|| {
             create_private_dir(&self.root, true)?;
             create_private_dir(&folder, false)?;
@@ -64,7 +65,6 @@ impl Spill {
             let _ = std::fs::remove_dir_all(&folder);
             return None;
         }
-        let reference = path.to_str()?.to_owned();
         let mut capture = Capture::text(String::new());
         capture.content_type = content_type::FILE.to_owned();
         capture.file_metadata =
@@ -105,6 +105,24 @@ impl Spill {
             if let Some(folder) = path.parent() {
                 let _ = std::fs::remove_dir_all(folder);
             }
+        }
+    }
+
+    /// Delete the value at `path` unless a clip references it, as after its
+    /// capture was refused or failed.
+    pub(crate) fn discard(data_dir: &Path, store: &copypaste_core::Store, path: &Path) {
+        let root = data_dir.join(FOLDER);
+        let Some(folder) = path
+            .parent()
+            .filter(|folder| folder.parent() == Some(&*root))
+        else {
+            return;
+        };
+        let referenced = path
+            .to_str()
+            .is_none_or(|reference| store.references_file(reference).unwrap_or(true));
+        if !referenced {
+            let _ = std::fs::remove_dir_all(folder);
         }
     }
 
@@ -264,6 +282,26 @@ mod tests {
         Spill::sweep(dir.path(), &store);
         assert!(!orphan.exists());
         assert!(!orphan.parent().unwrap().exists());
+    }
+
+    #[test]
+    fn a_value_whose_capture_was_refused_is_deleted_at_once() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = copypaste_core::Store::open_in_memory(&[3; 32]).unwrap();
+        let settings = copypaste_ipc::ConfigData::default();
+        let refused = Spill::new(dir.path())
+            .store(content_type::TEXT, b"long text", &settings)
+            .unwrap()
+            .file_path
+            .unwrap();
+        let outside = dir.path().join("kept.txt");
+        std::fs::write(&outside, b"not a spilled value").unwrap();
+
+        Spill::discard(dir.path(), &store, &refused);
+        Spill::discard(dir.path(), &store, &outside);
+
+        assert!(!refused.parent().unwrap().exists());
+        assert!(outside.exists());
     }
 
     /// A folder handle that may change the folder's times. Windows opens a

@@ -407,9 +407,11 @@ fn tick_with(state: &AppState, slot: &mut Option<PendingCapture>, startup: bool)
                 };
                 // Accept only the source reference and metadata; no file body is read.
                 if !crate::clipboard::CapturePolicy::new(&settings).allows_materialized(&capture) {
+                    discard_spilled(state, &capture);
                     return CaptureOutcome::PolicyCancelled;
                 }
                 if startup && unchanged_since_stop(state, Held::of_capture(generation, &capture)) {
+                    discard_spilled(state, &capture);
                     return CaptureOutcome::NoCapture;
                 }
                 let file_reference = if let Some(path) = capture.file_path.as_ref() {
@@ -443,6 +445,7 @@ fn tick_with(state: &AppState, slot: &mut Option<PendingCapture>, startup: bool)
                                 | FileTransferError::TooManyFiles { .. } => FileReadError::TooLarge,
                                 _ => FileReadError::ReadFailed,
                             });
+                            discard_spilled(state, &capture);
                             return CaptureOutcome::InputRejected;
                         }
                     }
@@ -460,7 +463,8 @@ fn tick_with(state: &AppState, slot: &mut Option<PendingCapture>, startup: bool)
             persist_pending(state, settings, privacy_epoch, slot)
         })
         .unwrap_or_else(|| {
-            if slot.take().is_some() {
+            if let Some(pending) = slot.take() {
+                discard_spilled(state, &pending.capture);
                 CaptureOutcome::AuthorityUnavailable
             } else {
                 CaptureOutcome::NoCapture
@@ -477,7 +481,7 @@ fn persist_pending(
     if pending.privacy_epoch != privacy_epoch
         || !crate::clipboard::CapturePolicy::new(&settings).allows_materialized(&pending.capture)
     {
-        *slot = None;
+        abandon(state, slot);
         return CaptureOutcome::PolicyCancelled;
     }
     #[cfg(test)]
@@ -486,7 +490,7 @@ fn persist_pending(
     }
     let plan = match evaluate_rules(state, pending) {
         CaptureDecision::Skip => {
-            *slot = None;
+            abandon(state, slot);
             return CaptureOutcome::PolicyCancelled;
         }
         CaptureDecision::Store(plan) => plan,
@@ -566,21 +570,35 @@ fn persist_pending(
         }
         // An empty clipboard is not a failure, and there is nothing to store.
         Err(IngestError::Empty) => {
-            *slot = None;
+            abandon(state, slot);
             CaptureOutcome::PolicyCancelled
         }
         // Over the size cap the user set. Reported once, at debug, rather than
         // as a tick failure: it is a decision they made, not a fault.
         Err(IngestError::TooLarge) => {
             debug!("clipboard item is over the configured size limit; not captured");
-            *slot = None;
+            abandon(state, slot);
             CaptureOutcome::PolicyCancelled
         }
         Err(error) if retryable_storage_error(&error) => CaptureOutcome::Retried,
         Err(error) => {
-            *slot = None;
+            abandon(state, slot);
             CaptureOutcome::Failed(error)
         }
+    }
+}
+
+/// Clears a capture that will not be stored.
+fn abandon(state: &AppState, slot: &mut Option<PendingCapture>) {
+    if let Some(pending) = slot.take() {
+        discard_spilled(state, &pending.capture);
+    }
+}
+
+/// A refused copy kept as a file leaves no plaintext behind.
+fn discard_spilled(state: &AppState, capture: &crate::clipboard::Capture) {
+    if let (Some(data_dir), Some(path)) = (state.db_path().parent(), capture.file_path.as_deref()) {
+        crate::clipboard::spill::Spill::discard(data_dir, state.store(), path);
     }
 }
 
