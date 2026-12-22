@@ -223,7 +223,7 @@ impl Tab {
             let value = if data_file {
                 self.stream
                     .bytes(u64::from(u16::MAX))?
-                    .and_then(|path| read_data_file(&media::utf8(path), limit))
+                    .and_then(|path| media::file_within(Path::new(&media::utf8(path)), limit))
             } else {
                 self.stream.bytes(limit)?
             };
@@ -247,14 +247,6 @@ impl Tab {
             }
         }
         Ok(pick)
-    }
-}
-
-/// A value CopyQ moved to its own file, within `limit`.
-fn read_data_file(path: &str, limit: u64) -> Option<Vec<u8>> {
-    match std::fs::metadata(path) {
-        Ok(metadata) if metadata.len() > limit => None,
-        _ => Some(std::fs::read(path).unwrap_or_default()),
     }
 }
 
