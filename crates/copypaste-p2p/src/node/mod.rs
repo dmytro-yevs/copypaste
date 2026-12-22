@@ -941,9 +941,10 @@ impl Node {
     /// Candidate endpoints for one trusted pairing, in freshness order.
     ///
     /// mDNS is only an address hint: every candidate still has to complete the
-    /// pairing's Noise handshake before it can affect peer state. Retaining the
-    /// previous authenticated address as a fallback handles transient discovery
-    /// loss, while preferring the current record handles DHCP changes.
+    /// pairing's Noise handshake before it can affect peer state. The previous
+    /// authenticated address goes first while the current record still lists
+    /// it, so an unreachable virtual interface in the record cannot stall the
+    /// dial. Otherwise the record leads, which handles DHCP changes.
     #[must_use]
     pub fn dial_candidates(&self, peer: &Peer) -> Vec<SocketAddr> {
         self.dial_candidates_with_sources(peer, false)
@@ -959,12 +960,21 @@ impl Node {
     ) -> Vec<DialCandidate> {
         let mut candidates = Vec::with_capacity(3);
         if let Some(found) = self.find(&peer.pairing_id) {
-            if peer.last_addr == Some(found.addr) {
+            let advertised_last = peer.last_addr.filter(|last_addr| {
+                *last_addr == found.addr
+                    || self
+                        .discovery
+                        .as_ref()
+                        .is_some_and(|discovery| discovery.advertises(&found, *last_addr))
+            });
+            if let Some(last_addr) = advertised_last {
                 candidates.push(DialCandidate::tcp(
-                    found.addr,
+                    last_addr,
                     DialCandidateSource::Persisted,
                 ));
-            } else if self.discovery_candidate_allowed(&peer.pairing_id, found.addr)
+            }
+            if advertised_last != Some(found.addr)
+                && self.discovery_candidate_allowed(&peer.pairing_id, found.addr)
                 && (!reserve_discovery
                     || self.reserve_unverified_discovery_candidate(&peer.pairing_id, found.addr))
             {

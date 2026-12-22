@@ -493,6 +493,46 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn an_advertised_last_address_is_dialled_before_the_preferred_record_address() {
+        let dir = tempfile::tempdir().unwrap();
+        let token = PairingToken::generate();
+        let pairing_id = token.pairing_id();
+        let node = Node::new(
+            PeerStore::open(&dir.path().join("peers.json"), &crate::peers::testutil::KEY).unwrap(),
+            Some(Discovery::dormant("client", 0).unwrap()),
+            0,
+            true,
+        );
+        let working: std::net::SocketAddr = "192.168.1.20:47654".parse().unwrap();
+        let bridge: std::net::SocketAddr = "192.168.64.1:47654".parse().unwrap();
+        let peer = Peer {
+            pairing_id: pairing_id.clone(),
+            device_id: None,
+            name: "server".into(),
+            psk: token.psk(),
+            last_addr: Some(working),
+            last_seen_ms: 0,
+            profile: None,
+            profile_observed_at_ms: 0,
+        };
+        node.peers().upsert(peer.clone()).unwrap();
+        node.discovery().unwrap().observe_endpoints_for_test(
+            DiscoveredPeer {
+                group_identity: None,
+                discovery_id: "server-two-interfaces".into(),
+                pairing_ids: vec![pairing_id],
+                name: "server".into(),
+                profile: None,
+                addr: bridge,
+                last_seen_ms: crate::now_ms(),
+            },
+            vec![bridge, working],
+        );
+
+        assert_eq!(node.dial_candidates(&peer), vec![working, bridge]);
+    }
+
+    #[tokio::test]
     async fn a_cancelled_cycle_never_commits_a_completed_sessions_cursor_or_profile() {
         let a_dir = tempfile::tempdir().unwrap();
         let b_dir = tempfile::tempdir().unwrap();

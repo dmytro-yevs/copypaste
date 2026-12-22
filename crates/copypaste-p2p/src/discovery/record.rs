@@ -320,6 +320,14 @@ pub(super) fn peer_from_resolved(
     )
 }
 
+pub(super) fn resolved_endpoints(resolved: &ResolvedService) -> Vec<SocketAddr> {
+    resolved
+        .addresses
+        .iter()
+        .map(|addr| SocketAddr::new(addr.to_ip_addr(), resolved.port))
+        .collect()
+}
+
 /// Keeps the mDNS fullname (which is attacker-controlled and can be long) out
 /// of the UI/IPC surface while remaining stable for this advertisement.
 fn discovery_id(fullname: &str) -> String {

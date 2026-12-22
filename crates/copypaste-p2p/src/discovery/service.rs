@@ -11,6 +11,7 @@
 //! receiver, so they can be driven from a plain `Vec` of events with no network
 //! and no daemon.
 
+use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 use std::time::Duration;
@@ -19,7 +20,7 @@ use mdns_sd::{DaemonEvent, ServiceDaemon, ServiceEvent};
 use tracing::{debug, warn};
 
 use super::names::{instance_of, sanitise_instance};
-use super::record::{build_service_info, peer_from_resolved};
+use super::record::{build_service_info, peer_from_resolved, resolved_endpoints};
 use super::table::{now_ms, DiscoveredPeer, PeerTable};
 use super::DiscoveryError;
 use crate::netif::{is_own_endpoint, LocalAddrs};
@@ -216,10 +217,25 @@ impl Discovery {
         lock(&self.shared.table).find(pairing_id, now_ms())
     }
 
+    /// Whether the record behind `found` still resolves to `addr`.
+    pub(crate) fn advertises(&self, found: &DiscoveredPeer, addr: SocketAddr) -> bool {
+        lock(&self.shared.table).advertises(&found.discovery_id, addr, now_ms())
+    }
+
     #[cfg(test)]
     pub(crate) fn observe_for_test(&self, peer: DiscoveredPeer) {
+        let endpoints = vec![peer.addr];
+        self.observe_endpoints_for_test(peer, endpoints);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn observe_endpoints_for_test(
+        &self,
+        peer: DiscoveredPeer,
+        endpoints: Vec<SocketAddr>,
+    ) {
         let fullname = format!("{}.local.", peer.discovery_id);
-        lock(&self.shared.table).observe(&fullname, peer, now_ms());
+        lock(&self.shared.table).observe_endpoints(&fullname, peer, endpoints, now_ms());
     }
 
     /// Update the advertised pairing ids after a new pairing.
@@ -337,7 +353,12 @@ fn browse_loop(shared: &Shared, events: impl IntoIterator<Item = ServiceEvent>) 
                 ) {
                     continue;
                 }
-                lock(&shared.table).observe(&resolved.fullname, peer, now);
+                lock(&shared.table).observe_endpoints(
+                    &resolved.fullname,
+                    peer,
+                    resolved_endpoints(&resolved),
+                    now,
+                );
             }
             ServiceEvent::ServiceRemoved(_, fullname) => {
                 lock(&shared.table).remove_service(&fullname);
