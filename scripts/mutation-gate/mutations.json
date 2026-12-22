@@ -137,15 +137,15 @@
         {
           "name": "any-client-may-unlock-secrets",
           "file": "crates/copypaste-ipc/src/policy.rs",
-          "find": "            Self::UnlockSecrets => P::STORE.app_only(),",
-          "replace": "            Self::UnlockSecrets => P::STORE,",
+          "find": "            Self::UnlockSecrets | Self::AppLock { .. } => P::STORE.app_only(),",
+          "replace": "            Self::UnlockSecrets => P::STORE,\n            Self::AppLock { .. } => P::STORE.app_only(),",
           "expect": "every_method_has_its_reviewed_privilege"
         },
         {
-          "name": "any-client-may-choose-the-cloud-endpoint",
+          "name": "any-client-may-sign-in-to-the-cloud",
           "file": "crates/copypaste-ipc/src/policy.rs",
-          "find": "            Self::CloudSetEndpoint { .. } => P::REACTOR.app_only(),",
-          "replace": "            Self::CloudSetEndpoint { .. } => P::REACTOR,",
+          "find": "            | Self::CloudChangePassphrase { .. } => P::REACTOR.app_only().long(),",
+          "replace": "            | Self::CloudChangePassphrase { .. } => P::REACTOR.long(),",
           "expect": "every_method_has_its_reviewed_privilege"
         }
       ]
