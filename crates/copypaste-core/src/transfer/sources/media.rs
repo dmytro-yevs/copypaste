@@ -48,9 +48,10 @@ fn decode_limits(limits: ReadLimits) -> Limits {
 /// read stays bounded even if the file grows after its size was checked.
 pub(super) fn file_within(path: &Path, limit: u64) -> Option<Vec<u8>> {
     match std::fs::metadata(path) {
+        Ok(metadata) if !metadata.is_file() => return Some(Vec::new()),
         Ok(metadata) if metadata.len() > limit => return None,
-        Ok(metadata) if metadata.is_file() => {}
-        _ => return Some(Vec::new()),
+        Ok(_) => {}
+        Err(_) => return Some(Vec::new()),
     }
     let mut bytes = Vec::new();
     let read = std::fs::File::open(path)

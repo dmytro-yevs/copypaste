@@ -800,22 +800,30 @@ mod tests {
     #[test]
     fn copying_a_pin_records_it_in_history_and_leaves_the_pin_in_place() {
         let (runtime, clipboard, _dir) = runtime();
-        let pinned = copypaste_core::ingest::ingest_into(
+        // Captured secret two minutes ago, so the pin sits outside the dedup
+        // bucket of the copy below.
+        let captured = now_ms() - 120_000;
+        let mut secret = copypaste_core::PayloadMetadata::default();
+        secret.set_secret(true, captured);
+        let config = runtime.settings.config();
+        let pinned = copypaste_core::ingest::ingest_text_with_rules(
             &runtime.store,
             &runtime.keyring,
             "pinned text",
             content_type::TEXT,
-            now_ms() - 120_000,
-            &runtime.settings.config(),
+            captured,
+            None,
+            None,
+            Some(&secret),
+            &config,
+            || runtime.settings.config(),
+            &copypaste_core::rules::apply::CaptureEffects::default(),
+            &[],
         )
         .unwrap()
         .into_item()
         .id;
         assert!(runtime.store.set_pinned(&pinned, true).unwrap());
-        assert!(runtime
-            .store
-            .set_secret(&runtime.keyring, &pinned, true)
-            .unwrap());
         let pin = runtime.store.get(&pinned).unwrap().unwrap();
 
         let copied = runtime.deliver_item(&pinned, false, true).unwrap().item;
