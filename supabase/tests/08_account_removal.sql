@@ -85,8 +85,17 @@ do $$ begin
     end;
 end $$;
 
--- Deleting an account removes that account and its rows, nothing else.
+-- Deleting an account waits for its files to be gone, then removes that
+-- account and its rows, nothing else.
 set local request.jwt.claim.sub = '22222222-2222-4222-8222-222222222222';
+do $$ begin
+    begin
+        perform public.delete_my_account();
+        raise exception 'The account was deleted with its files left behind';
+    exception when object_not_in_prerequisite_state then null;
+    end;
+end $$;
+delete from storage.objects where name like '22222222-2222-4222-8222-222222222222/%';
 do $$ begin perform public.delete_my_account(); end $$;
 reset role;
 do $$ begin
