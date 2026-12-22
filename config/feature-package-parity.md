@@ -246,9 +246,7 @@ Choosing where cloud sync sends history is also accepted only from the app: the 
 
 `Method::policy()` in `copypaste-ipc` is the single classification of every method (privilege, caller identity, readiness, reactor or blocking, admission). Its `match` has no wildcard arm, and the `every_method_has_its_reviewed_privilege` contract test lists who may call each method.
 
-Known limit:
-
-- `SnippetOp::SetPreference` is not privileged, so any same-user IPC caller can turn off `snippets.require_auth`. That is consistent with this model but is open for review (follow-up).
+Snippets preferences, including `require-auth`, are module preferences, so changing them is `ModuleOperation::SetPreferences`, which only the app may call (`per_operation_privilege_is_reviewed`).
 
 ### 4.3 Device authentication and peer identity on Linux
 
@@ -372,6 +370,5 @@ Still to measure:
    - widget "Copy next" (decision P4);
    - Android app and widget "Copy latest from other device" (decision A3).
 2. Report the target app from the Wayland companions so Quick Paste applies per-app default paste pipelines there (section 4.3).
-3. Decide whether `SnippetOp::SetPreference` (`snippets.require_auth`) should be a privileged operation (section 4.2).
-4. Add the AGENTS.md line in section 4.5.
-5. Record native evidence for every N row, then the resource measurements in section 5, before claiming any qualification.
+3. Add the AGENTS.md line in section 4.5.
+4. Record native evidence for every N row, then the resource measurements in section 5, before claiming any qualification.
