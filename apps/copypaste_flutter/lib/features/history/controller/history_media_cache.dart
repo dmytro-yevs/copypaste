@@ -47,6 +47,18 @@ class HistoryMediaCache {
 
   void forgetSpoilerContent(String id) => _spoilerContent.remove(id);
 
+  /// Drops the previews and secret content of deleted clips.
+  void forget(Iterable<String> ids) {
+    final deleted = ids.toSet();
+    retainWhere((id) => !deleted.contains(id));
+  }
+
+  /// Keeps the previews and secret content only of clips [keep] accepts.
+  void retainWhere(bool Function(String id) keep) {
+    _spoilerContent.removeWhere((id, _) => !keep(id));
+    _imagePreviews.removeWhere((key, _) => !keep(key.id));
+  }
+
   Future<HistoryImagePreview?> requestImagePreview(
     String id, {
     int? maxEdge,

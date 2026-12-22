@@ -1300,6 +1300,8 @@ impl Runtime {
     fn copy_text(&self, id: u64, item_id: &str, text: &str) -> Response {
         match history_actions::copy_text_classified(
             &self.store,
+            &self.keyring,
+            &|| self.settings.config(),
             item_id,
             text,
             |payload, secret| {

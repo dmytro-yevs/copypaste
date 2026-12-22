@@ -34,7 +34,7 @@
     <string name="quick_access_transform_error">No se pudieron cargar las transformaciones</string>
     <string name="quick_access_transform_retry">Reintentar</string>
     <string name="quick_access_transform_none">No hay transformaciones disponibles</string>
-    <string name="quick_access_transform_empty_source">Nada que transformar. Copia texto o elige un elemento del historial.</string>
+    <string name="quick_access_transform_empty_source">Nada que transformar. Copia texto o elige un recorte del historial.</string>
     <string name="quick_access_transform_not_text">Las transformaciones funcionan con texto.</string>
     <string name="quick_access_transform_too_large">Demasiado grande para transformar</string>
     <string name="quick_access_transform_no_changes">Sin cambios</string>

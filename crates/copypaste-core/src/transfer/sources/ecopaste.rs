@@ -8,7 +8,9 @@ use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 use super::snapshot::Snapshot;
-use super::{ImportPreview, ImportSource, Pick, ReadLimits, SourceError, SourceReader, SourceRow};
+use super::{
+    media, ImportPreview, ImportSource, Pick, ReadLimits, SourceError, SourceReader, SourceRow,
+};
 
 pub(super) fn locations(local_data: &Path) -> Vec<PathBuf> {
     vec![local_data
@@ -112,11 +114,7 @@ impl SourceReader for Reader {
                     ),
                     ("image", _) => {
                         if let Some(file) = self.image_file(&content) {
-                            let bytes = match std::fs::metadata(&file) {
-                                Ok(metadata) if metadata.len() > limits.image_bytes => None,
-                                _ => Some(std::fs::read(&file).unwrap_or_default()),
-                            };
-                            pick.image(bytes, limits);
+                            pick.image(media::file_within(&file, limits.image_bytes), limits);
                         }
                     }
                     _ => {}

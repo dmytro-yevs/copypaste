@@ -8,8 +8,8 @@ use std::path::{Path, PathBuf};
 
 use super::snapshot::Snapshot;
 use super::{
-    apple_seconds_to_ms, ImportPreview, ImportSource, Pick, ReadLimits, SourceError, SourceReader,
-    SourceRow,
+    apple_seconds_to_ms, media, ImportPreview, ImportSource, Pick, ReadLimits, SourceError,
+    SourceReader, SourceRow,
 };
 
 pub(super) fn locations(home: &Path) -> Vec<PathBuf> {
@@ -107,7 +107,7 @@ impl SourceReader for Reader {
                         })
                         .map(|name| self.images.join(name));
                     if let Some(file) = file {
-                        pick.image(read_within(&file, limits.image_bytes), limits);
+                        pick.image(media::file_within(&file, limits.image_bytes), limits);
                     }
                 }
                 _ => {}
@@ -117,15 +117,6 @@ impl SourceReader for Reader {
             }
         }
         Ok(())
-    }
-}
-
-/// A file's bytes, or `None` when it is over `limit`. A missing or
-/// unreadable file reads as empty, which no format accepts.
-fn read_within(path: &Path, limit: u64) -> Option<Vec<u8>> {
-    match std::fs::metadata(path) {
-        Ok(metadata) if metadata.len() > limit => None,
-        _ => Some(std::fs::read(path).unwrap_or_default()),
     }
 }
 

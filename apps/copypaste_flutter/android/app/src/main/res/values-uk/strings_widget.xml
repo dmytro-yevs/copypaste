@@ -28,9 +28,9 @@
     <string name="widget_kind_file">Файл</string>
     <string name="widget_kind_color">Колір</string>
     <string name="widget_kind_code">Код</string>
-    <string name="widget_secret_item">Секретний елемент</string>
+    <string name="widget_secret_item">Секретний кліп</string>
     <string name="widget_secret_description">%1$s, секретне. Двічі торкніться й підтвердьте особу, щоб скопіювати.</string>
     <string name="widget_copied">Скопійовано</string>
     <string name="widget_copy_failed">Не вдалося скопіювати</string>
-    <string name="widget_auth_reason">Скопіювати секретний елемент</string>
+    <string name="widget_auth_reason">Скопіювати секретний кліп</string>
 </resources>

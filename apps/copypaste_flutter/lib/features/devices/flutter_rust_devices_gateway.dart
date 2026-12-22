@@ -755,10 +755,19 @@ class FlutterRustPairingSession implements DevicesPairingSession {
   }
 
   void _setCeremony(frb.PairingCeremony next) {
+    final previous = _ceremony;
     _ceremony = _mapCeremony(next);
     if (_ceremony.state.isTerminal) {
       _pollTimer?.cancel();
       _pollTimer = null;
+    }
+    // Most polls repeat the last answer; the expiry is shown in whole seconds.
+    if (_ceremony.state == previous.state &&
+        _ceremony.peerName == previous.peerName &&
+        _ceremony.failureMessage == previous.failureMessage &&
+        _ceremony.replacesPairing == previous.replacesPairing &&
+        _ceremony.expiresIn?.inSeconds == previous.expiresIn?.inSeconds) {
+      return;
     }
     if (!_updates.isClosed) _updates.add(_ceremony);
   }

@@ -8,6 +8,10 @@
 use reqwest::{Response, StatusCode};
 
 use super::http::{error_detail, retry_after_secs};
+use crate::rest::body::{read_capped, read_prefix};
+
+/// Far above any session or error body GoTrue sends.
+const MAX_AUTH_BODY_BYTES: usize = 64 * 1024;
 
 /// Why an auth call failed.
 ///
@@ -161,24 +165,23 @@ pub(super) enum GrantKind {
 pub(super) async fn classify(response: Response, grant: GrantKind) -> Result<String, AuthError> {
     let status = response.status();
     if status.is_success() {
-        return response
-            .text()
+        let body = read_capped(response, MAX_AUTH_BODY_BYTES)
             .await
-            .map_err(|_| AuthError::Malformed)
-            .map(|text| {
-                if text.is_empty() {
-                    "{}".to_string()
-                } else {
-                    text
-                }
-            });
+            .map_err(|_| AuthError::Malformed)?;
+        let text = String::from_utf8_lossy(&body).into_owned();
+        return Ok(if text.is_empty() {
+            "{}".to_string()
+        } else {
+            text
+        });
     }
 
     let retry_after = retry_after_secs(response.headers());
     let code = status.as_u16();
     // Read the body before deciding so the failure is diagnosable. Only a
     // refused refresh reads it, for GoTrue's machine-readable code.
-    let body = response.text().await.unwrap_or_default();
+    let body =
+        String::from_utf8_lossy(&read_prefix(response, MAX_AUTH_BODY_BYTES).await).into_owned();
     let detail = error_detail(&body);
 
     if status == StatusCode::TOO_MANY_REQUESTS {

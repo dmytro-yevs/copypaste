@@ -145,6 +145,9 @@ async fn pump(
 
     // Ref 1 is the join (see `join_frame`), so the heartbeat counter starts at 2.
     let mut next_ref: u64 = 2;
+    // A half-open socket keeps accepting writes, so only an inbound frame
+    // since the last heartbeat proves the server is still there.
+    let mut heard = true;
 
     loop {
         tokio::select! {
@@ -181,6 +184,11 @@ async fn pump(
             }
 
             _ = heartbeat.tick() => {
+                if !heard {
+                    tracing::debug!("realtime heartbeat went unanswered; reconnecting");
+                    return Exit::Disconnected;
+                }
+                heard = false;
                 let frame = json!([Value::Null, next_ref.to_string(), "phoenix", "heartbeat", {}]);
                 next_ref += 1;
                 // Bound the write. On a half-open socket `send` can stall
@@ -204,6 +212,7 @@ async fn pump(
 
             frame = read.next() => {
                 let Some(frame) = frame else { return Exit::Disconnected };
+                heard = true;
                 let text = match frame {
                     Ok(Message::Text(t)) => t,
                     // Binary frames are not part of the Phoenix protocol here.
@@ -355,6 +364,31 @@ mod tests {
 
         assert!(waiting.is_finished(), "cancellation left backoff running");
         assert!(waiting.await.expect("backoff task panicked"));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_server_that_stops_answering_heartbeats_is_a_disconnect() {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let server = tokio::spawn(async move {
+            let (tcp, _) = listener.accept().await.unwrap();
+            let mut ws = accept_async(tcp).await.unwrap();
+            while let Some(Ok(_)) = ws.next().await {}
+        });
+        let (client, _) = connect_async(format!("ws://{address}")).await.unwrap();
+        let (tx, _events) = mpsc::channel(1);
+        let (_token_tx, mut token_rx) = watch::channel(String::from("token"));
+        let shutdown = CancellationToken::new();
+
+        let exit = tokio::time::timeout(
+            HEARTBEAT_INTERVAL * 3,
+            pump(client, &tx, &shutdown, &mut token_rx),
+        )
+        .await
+        .expect("an unanswered heartbeat ends the session");
+
+        assert!(matches!(exit, Exit::Disconnected));
+        server.abort();
     }
 
     #[tokio::test]

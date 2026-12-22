@@ -317,6 +317,26 @@ void main() {
     );
   });
 
+  test('module actions notify only when the active modules change', () async {
+    final modules = ModulesController(
+      repository: MemoryModulesRepository()..modules = [testModule],
+      marketplace: MemoryModuleMarketplace(),
+    );
+    addTearDown(modules.dispose);
+    await modules.initialize();
+    final actions = HistoryModuleActions(modules: modules);
+    addTearDown(actions.dispose);
+    var notifications = 0;
+    actions.addListener(() => notifications++);
+
+    modules.search('text');
+    expect(notifications, 0);
+
+    await modules.setEnabled(testModule.id, false);
+    expect(notifications, 1);
+    expect(actions.actionsFor(textClip('a')), isEmpty);
+  });
+
   testWidgets('a module that reads history offers hiding a clip from it', (
     tester,
   ) async {

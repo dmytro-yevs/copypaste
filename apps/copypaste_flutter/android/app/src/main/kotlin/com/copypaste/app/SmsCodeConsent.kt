@@ -20,7 +20,9 @@ import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 import com.google.android.gms.common.api.CommonStatusCodes
 import com.google.android.gms.common.api.Status
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /** Where SMS Codes gets message text from. */
 internal enum class SmsCodeSource { COMPANION, CONSENT, NONE }
@@ -56,7 +58,7 @@ internal object SmsCodeConsent {
     private const val notificationId = 2301
     private const val playServicesPackage = "com.google.android.gms"
     private const val maxMessageBytes = 65_536
-    private val worker = Executors.newSingleThreadExecutor()
+    private val worker = ThreadPoolExecutor(0, 1, 10L, TimeUnit.SECONDS, LinkedBlockingQueue())
 
     fun available(context: Context): Boolean = runCatching {
         GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) == ConnectionResult.SUCCESS

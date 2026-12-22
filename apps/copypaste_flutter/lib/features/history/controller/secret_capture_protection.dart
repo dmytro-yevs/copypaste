@@ -17,9 +17,25 @@ class SecretCaptureProtection {
   final HistorySpoilerController _spoilers;
   final TemporaryScreenshotProtection _protection;
   bool _blocked = false;
+  bool _disposed = false;
+  int _holds = 0;
 
   void _sync() {
-    if (_spoilers.hasRevealed != _blocked) _apply(!_blocked);
+    final blocked = _spoilers.hasRevealed || _holds > 0;
+    if (blocked != _blocked) _apply(blocked);
+  }
+
+  /// Keeps capture blocked until [shown] completes, for a secret shown
+  /// outside its spoiler.
+  Future<T> hold<T>(Future<T> Function() shown) async {
+    _holds++;
+    if (!_disposed) _sync();
+    try {
+      return await shown();
+    } finally {
+      _holds--;
+      if (!_disposed) _sync();
+    }
   }
 
   void _apply(bool blocked) {
@@ -32,6 +48,7 @@ class SecretCaptureProtection {
   }
 
   void dispose() {
+    _disposed = true;
     _spoilers.removeListener(_sync);
     if (_blocked) _apply(false);
   }

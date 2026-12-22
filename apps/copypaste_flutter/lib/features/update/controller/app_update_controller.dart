@@ -332,8 +332,10 @@ class AppUpdateController extends ChangeNotifier {
           release,
           onProgress: (progress) {
             if (_disposed) return;
+            final shown = (_downloadProgress * 100).round();
             _downloadProgress = progress.clamp(0, 1);
-            notifyListeners();
+            // Progress is shown in whole percent; chunks arrive far more often.
+            if ((_downloadProgress * 100).round() != shown) notifyListeners();
           },
         );
         if (_disposed) return;

@@ -25,9 +25,9 @@
     <string name="widget_kind_file">ファイル</string>
     <string name="widget_kind_color">カラー</string>
     <string name="widget_kind_code">コード</string>
-    <string name="widget_secret_item">シークレット項目</string>
+    <string name="widget_secret_item">シークレットクリップ</string>
     <string name="widget_secret_description">%1$s、シークレット。ダブルタップして認証するとコピーします。</string>
     <string name="widget_copied">コピーしました</string>
     <string name="widget_copy_failed">コピーできませんでした</string>
-    <string name="widget_auth_reason">シークレット項目をコピー</string>
+    <string name="widget_auth_reason">シークレットクリップをコピー</string>
 </resources>

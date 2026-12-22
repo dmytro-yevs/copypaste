@@ -24,7 +24,7 @@
     <string name="ime_queue_collect">Enfileirar as próximas cópias</string>
     <string name="ime_queue_collect_hint">Coleta enquanto o teclado ou o app CopyPaste está aberto</string>
     <string name="ime_queue_edited">Editado</string>
-    <string name="ime_queue_empty">A fila está vazia. Toque e segure um item e escolha Adicionar à fila.</string>
+    <string name="ime_queue_empty">A fila está vazia. Toque e segure um clipe e escolha Adicionar à fila.</string>
     <string name="ime_queue_error">Não foi possível carregar a fila</string>
     <string name="ime_queue_failed">Não foi possível atualizar a fila</string>
     <string name="ime_queue_files_not_insertable">Não é possível inserir arquivos aqui</string>
@@ -84,24 +84,24 @@
     <string name="ime_transforms_no_changes">Sem alterações</string>
     <string name="ime_transforms_no_matches">Nenhuma transformação corresponde</string>
     <string name="ime_transforms_not_text">As transformações funcionam com texto</string>
-    <string name="ime_transforms_nothing">Nada para transformar. Copie um texto ou escolha um item do histórico.</string>
+    <string name="ime_transforms_nothing">Nada para transformar. Copie um texto ou escolha um clipe do histórico.</string>
     <string name="ime_transforms_param">%1$s: %2$s</string>
     <string name="ime_transforms_password">As transformações ficam desativadas em campos de senha</string>
-    <string name="ime_transforms_pick_hint">Toque e segure um item e escolha Transformar</string>
+    <string name="ime_transforms_pick_hint">Toque e segure um clipe e escolha Transformar</string>
     <string name="ime_transforms_pick_history">Escolher do histórico</string>
     <string name="ime_transforms_pipelines">Pipelines</string>
     <string name="ime_transforms_previewing">Atualizando prévia…</string>
     <string name="ime_transforms_recent">Recentes</string>
     <string name="ime_transforms_results">Resultados</string>
-    <string name="ime_transforms_saved">Salvo como um novo item</string>
+    <string name="ime_transforms_saved">Salvo como um novo clipe</string>
     <string name="ime_transforms_sensitive">O resultado é confidencial e está oculto.</string>
     <string name="ime_transforms_source_clipboard">Área de transferência</string>
-    <string name="ime_transforms_source_history">Item do histórico</string>
+    <string name="ime_transforms_source_history">Clipe do histórico</string>
     <string name="ime_transforms_source_selection">Seleção</string>
     <string name="ime_transforms_too_large">Grande demais para inserir aqui. Copie em vez disso.</string>
     <string name="ime_transforms_too_large_input">Grande demais para transformar</string>
     <plurals name="ime_queue_unavailable">
-        <item quantity="one">%d item não está mais disponível</item>
-        <item quantity="other">%d itens não estão mais disponíveis</item>
+        <item quantity="one">%d clipe não está mais disponível</item>
+        <item quantity="other">%d clipes não estão mais disponíveis</item>
     </plurals>
 </resources>

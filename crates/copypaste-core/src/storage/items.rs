@@ -9,14 +9,14 @@ use rusqlite::{params, OptionalExtension};
 use super::connection::write_tx;
 use super::content_bytes::content_bytes_sql;
 use super::model::{
-    is_constraint_violation, item_columns, row_to_item, Ingest, ItemColumns, NewItem, StoreError,
-    StoredItem,
+    is_constraint_violation, item_columns, item_columns_preview_ci, row_to_item, Ingest,
+    ItemColumns, NewItem, StoreError, StoredItem,
 };
 use super::representations::SealedRepresentation;
 use super::retention::{bump_in_tx, find_in_bucket, live_count, newest_live_with_representation};
 use super::search::{delete_fts_row_in_tx, insert_fts_in_tx};
 use super::store::Store;
-use crate::ingest::DuplicatePayload;
+use crate::ingest::{DuplicatePayload, PinnedDuplicate};
 
 /// Runs on a row a capture just stored or promoted, inside its transaction.
 pub(crate) type AfterWrite<'a> = &'a dyn Fn(&rusqlite::Connection, &str) -> Result<(), StoreError>;
@@ -228,6 +228,20 @@ impl Store {
             .optional()?)
     }
 
+    /// One live row without its payload.
+    pub(crate) fn live_row_metadata(&self, id: &str) -> Result<Option<StoredItem>, StoreError> {
+        let conn = self.conn()?;
+        let mut stmt = conn.prepare_cached(concat!(
+            "SELECT ",
+            item_columns_preview_ci!(),
+            " FROM clipboard_items ci WHERE ci.id = ?1 AND ci.deleted = 0"
+        ))?;
+        let columns = ItemColumns::resolve(&stmt)?;
+        Ok(stmt
+            .query_row([id], |row| row_to_item(row, &columns))
+            .optional()?)
+    }
+
     /// The newest live content's ID and stamp, independently of pin order.
     /// Reads only ordering metadata, never the potentially large ciphertext.
     pub fn newest_live_key(&self) -> Result<Option<(String, i64)>, StoreError> {
@@ -265,8 +279,11 @@ impl Store {
     /// order come apart.
     ///
     /// A bump only ever moves the stamp *forward* (T-37), and it leaves
-    /// `pinned` / `pin_order` alone: a re-copied pin keeps its slot in the
-    /// pinned section rather than jumping to the top (manifest 06 INV-31).
+    /// `pinned` / `pin_order` alone (manifest 06 INV-31). A capture is not a
+    /// bump of a pin: the pin keeps its slot and stamp, and the capture gets
+    /// its own History row so it reaches peers at the top. A pin still absorbs
+    /// an import, a capture whose content-addressed id it already holds, and a
+    /// capture that lands in its dedup bucket.
     pub fn insert_or_bump(&self, mut item: NewItem) -> Result<Ingest, StoreError> {
         let sealed = (
             std::mem::take(&mut item.nonce),
@@ -280,6 +297,7 @@ impl Store {
             None,
             None,
             DuplicatePayload::Load,
+            PinnedDuplicate::Skip,
         )
         .map(|(ingested, _)| ingested)
     }
@@ -288,6 +306,7 @@ impl Store {
     /// `seal` runs only when a new row is written. A promoted row carries its
     /// payload with [`DuplicatePayload::Load`]; otherwise its ciphertext is
     /// empty and [`Store::get`] loads it on demand.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn insert_or_bump_late_sealed<E, F>(
         &self,
         mut item: NewItem,
@@ -296,6 +315,7 @@ impl Store {
         after: Option<AfterWrite<'_>>,
         representations: Option<RepresentationSeal<'_, E>>,
         duplicate_payload: DuplicatePayload,
+        pinned_duplicate: PinnedDuplicate,
     ) -> Result<(Ingest, bool), E>
     where
         E: From<StoreError>,
@@ -331,9 +351,15 @@ impl Store {
 
         // The probe and the bump share the insert's transaction, so no third
         // capture can land between finding the row and restamping it.
-        if let Some(existing) =
-            newest_live_with_representation(&tx, &item.content_hash, &item.content_type, i64::MIN)
-                .map_err(StoreError::from)?
+        let pin_holding = (pinned_duplicate == PinnedDuplicate::Skip).then_some(id.as_str());
+        if let Some(existing) = newest_live_with_representation(
+            &tx,
+            &item.content_hash,
+            &item.content_type,
+            i64::MIN,
+            pin_holding,
+        )
+        .map_err(StoreError::from)?
         {
             let previous = (existing.created_at, existing.payload_metadata.clone());
             let mut bumped = bump_in_tx(
@@ -710,7 +736,7 @@ mod tests {
         fts_dump, fts_row_count, item, plant_fts_row, store, KEY, T0,
     };
     use super::super::{Store, StoreError};
-    use crate::ingest::DuplicatePayload;
+    use crate::ingest::{DuplicatePayload, PinnedDuplicate};
 
     #[test]
     fn copied_rows_rise_without_replacing_payload_source_or_pin_order() {
@@ -757,6 +783,7 @@ mod tests {
                 None,
                 None,
                 load,
+                PinnedDuplicate::Skip,
             )
             .unwrap()
         };

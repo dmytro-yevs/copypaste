@@ -25,9 +25,9 @@
     <string name="widget_kind_file">文件</string>
     <string name="widget_kind_color">颜色</string>
     <string name="widget_kind_code">代码</string>
-    <string name="widget_secret_item">机密项目</string>
+    <string name="widget_secret_item">机密剪贴项</string>
     <string name="widget_secret_description">%1$s，机密。轻点两下并验证身份以复制。</string>
     <string name="widget_copied">已复制</string>
     <string name="widget_copy_failed">无法复制</string>
-    <string name="widget_auth_reason">复制机密项目</string>
+    <string name="widget_auth_reason">复制机密剪贴项</string>
 </resources>

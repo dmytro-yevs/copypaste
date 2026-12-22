@@ -3,7 +3,9 @@ package com.copypaste.app
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import java.util.concurrent.Executors
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /** Starts SMS monitoring at boot and when the CopyPaste SMS app reports a new message. */
 class SmsModuleReceiver : BroadcastReceiver() {
@@ -24,6 +26,6 @@ class SmsModuleReceiver : BroadcastReceiver() {
     }
     companion object {
         private const val inboxChangedAction = "com.copypaste.app.action.SMS_INBOX_CHANGED"
-        private val worker = Executors.newSingleThreadExecutor()
+        private val worker = ThreadPoolExecutor(0, 1, 10L, TimeUnit.SECONDS, LinkedBlockingQueue())
     }
 }

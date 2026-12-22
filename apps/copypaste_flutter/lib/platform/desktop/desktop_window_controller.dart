@@ -194,6 +194,7 @@ class DesktopWindowController implements TrayMenuSurface {
   Future<void>? _disposal;
   Future<void>? _taskbarRestoration;
   Future<void> _boundsWrite = Future<void>.value();
+  bool _boundsWriteQueued = false;
 
   Future<void> initialize() {
     if (_disposed) {
@@ -591,7 +592,12 @@ class DesktopWindowController implements TrayMenuSurface {
     if (!_persistenceReady || _disposed) {
       return;
     }
+    // Moves and live resizes report every step; a queued write that has not
+    // read the bounds yet will read the latest ones.
+    if (_boundsWriteQueued) return _boundsWrite;
+    _boundsWriteQueued = true;
     _boundsWrite = _boundsWrite.settled.then((_) async {
+      _boundsWriteQueued = false;
       if (!_persistenceReady || _disposed) {
         return;
       }

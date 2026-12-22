@@ -291,14 +291,14 @@ pub(crate) async fn cancel(ceremony_id: &str) -> Result<PairingCeremony, Runtime
 }
 
 pub(crate) async fn dispose(ceremony_id: &str) -> Result<(), RuntimeError> {
-    let expected = pairing_id(ceremony_id)?;
+    // The invitation leaves memory even when the runtime cannot be reached.
+    let expected = take(ceremony_id)?;
     let response = crate::client::request(Method::PairProgress).await?;
     if let Some(ResponseData::PairingProgress(progress)) = response.data {
         if progress.pairing_id.as_deref() == Some(expected.as_str()) {
             let _ = crate::client::request(Method::PairCancel).await?;
         }
     }
-    remove(ceremony_id);
     Ok(())
 }
 
@@ -325,6 +325,15 @@ fn protected_action_rejected() -> RuntimeError {
         "pairing_action_rejected".into(),
         "That pairing action is no longer available.".into(),
     )
+}
+
+fn take(ceremony_id: &str) -> Result<String, RuntimeError> {
+    ceremonies()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .remove(ceremony_id)
+        .map(|ceremony| ceremony.pairing_id)
+        .ok_or_else(RuntimeError::ceremony_not_found)
 }
 
 fn remove(ceremony_id: &str) {
@@ -515,6 +524,30 @@ mod tests {
             known_device: None,
             error_code: None,
         }
+    }
+
+    #[test]
+    fn disposing_takes_the_invitation_out_of_memory_first() {
+        let id = "test-disposed-invitation";
+        let token = copypaste_p2p::PairingToken::generate();
+        ceremonies().lock().unwrap().insert(
+            id.into(),
+            SecretCeremony {
+                invitation: Some(copypaste_ipc::PairingInviteData {
+                    code: token.to_code(),
+                    pairing_id: token.pairing_id(),
+                    listen_addr: None,
+                    expires_in_secs: 60,
+                }),
+                pairing_id: token.pairing_id(),
+            },
+        );
+
+        assert_eq!(take(id).unwrap(), token.pairing_id());
+        assert_eq!(
+            require(id).unwrap_err().code,
+            RuntimeError::ceremony_not_found().code
+        );
     }
 
     #[tokio::test]

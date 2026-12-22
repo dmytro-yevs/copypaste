@@ -37,7 +37,10 @@ fn plain_text_copy_converts_the_native_payload_and_preserves_the_original() {
     assert_eq!(prepared.item.content_type, "text/html");
     assert_eq!(prepared.item.content, html);
     assert_eq!(prepared.payload().plain_text(), Some("Hello & world"));
-    history_actions::finish_copy(&store, prepared).unwrap();
+    history_actions::finish_copy(&store, &keys, &|| Default::default(), prepared, |_| {
+        origin.clone()
+    })
+    .unwrap();
     let original = store.get(&row.id).unwrap().unwrap();
     assert_eq!(original.content_type, "text/html");
     let ClipboardPayload::Text(text) = ClipboardPayload::open(&original, &keys.item_key()).unwrap()

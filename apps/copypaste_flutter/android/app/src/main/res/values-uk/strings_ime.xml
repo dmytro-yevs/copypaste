@@ -18,7 +18,7 @@
     <string name="ime_kind_image">Зображення</string>
     <string name="ime_kind_file">Файл</string>
     <string name="ime_current_clipboard">Поточний буфер обміну</string>
-    <string name="ime_secret_item">Секретний елемент, двічі торкніться й підтвердьте особу, щоб вставити</string>
+    <string name="ime_secret_item">Секретний кліп, двічі торкніться й підтвердьте особу, щоб вставити</string>
     <string name="ime_pinned">Закріплено</string>
     <string name="ime_loading">Завантаження кліпів…</string>
     <string name="ime_locked">Розблокуйте пристрій, щоб побачити кліпи</string>
@@ -49,7 +49,7 @@
     <string name="ime_image_not_accepted">Це поле не приймає зображення</string>
     <string name="ime_file_not_accepted">Це поле не приймає файли</string>
     <string name="ime_item_unavailable">Цей кліп більше недоступний</string>
-    <string name="ime_unlock_failed">Не вдалося розблокувати секретні елементи</string>
+    <string name="ime_unlock_failed">Не вдалося розблокувати секретні кліпи</string>
     <string name="ime_masked_mode">Поле пароля: попередній перегляд приховано</string>
     <string name="ime_private_field">Приватне поле: нічого не зберігається</string>
     <string name="ime_masked_summary">•••••• · %1$s</string>

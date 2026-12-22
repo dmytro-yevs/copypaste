@@ -45,9 +45,19 @@ pub struct DiscoveredPeer {
 /// regardless of how many pairings it advertises.
 type PeerKey = String;
 
+/// Upper bound on endpoints retained per service; records are unauthenticated.
+const MAX_ADVERTISED_ENDPOINTS: usize = 16;
+
+#[derive(Debug)]
+struct Entry {
+    peer: DiscoveredPeer,
+    /// Every endpoint the record resolved to; `peer.addr` is the preferred one.
+    endpoints: Vec<SocketAddr>,
+}
+
 #[derive(Debug)]
 pub(super) struct PeerTable {
-    entries: HashMap<PeerKey, DiscoveredPeer>,
+    entries: HashMap<PeerKey, Entry>,
     ttl_ms: i64,
     max_peers: usize,
 }
@@ -67,10 +77,37 @@ impl PeerTable {
         }
     }
 
+    #[cfg(test)]
     pub(super) fn observe(&mut self, fullname: &str, peer: DiscoveredPeer, now_ms: i64) {
+        let endpoints = vec![peer.addr];
+        self.observe_endpoints(fullname, peer, endpoints, now_ms);
+    }
+
+    pub(super) fn observe_endpoints(
+        &mut self,
+        fullname: &str,
+        peer: DiscoveredPeer,
+        mut endpoints: Vec<SocketAddr>,
+        now_ms: i64,
+    ) {
         self.prune(now_ms);
-        self.entries.insert(fullname.to_string(), peer);
+        endpoints.truncate(MAX_ADVERTISED_ENDPOINTS);
+        self.entries
+            .insert(fullname.to_string(), Entry { peer, endpoints });
         self.enforce_cap();
+    }
+
+    /// Whether the service behind `discovery_id` still resolves to `addr`.
+    pub(super) fn advertises(&mut self, discovery_id: &str, addr: SocketAddr, now_ms: i64) -> bool {
+        self.prune(now_ms);
+        let addr = canonical_endpoint(addr);
+        self.entries.values().any(|entry| {
+            entry.peer.discovery_id == discovery_id
+                && entry
+                    .endpoints
+                    .iter()
+                    .any(|endpoint| canonical_endpoint(*endpoint) == addr)
+        })
     }
 
     pub(super) fn remove_service(&mut self, fullname: &str) {
@@ -82,7 +119,7 @@ impl PeerTable {
         // `now - last_seen` rather than a stored deadline, so a backwards step
         // of the wall clock expires entries early instead of stranding them.
         self.entries
-            .retain(|_, peer| is_peer_fresh_for(peer.last_seen_ms, now_ms, ttl));
+            .retain(|_, entry| is_peer_fresh_for(entry.peer.last_seen_ms, now_ms, ttl));
     }
 
     /// Evict least-recently-seen until we are inside the cap. A live peer
@@ -93,8 +130,9 @@ impl PeerTable {
                 .entries
                 .iter()
                 .min_by(|a, b| {
-                    a.1.last_seen_ms
-                        .cmp(&b.1.last_seen_ms)
+                    a.1.peer
+                        .last_seen_ms
+                        .cmp(&b.1.peer.last_seen_ms)
                         .then_with(|| a.0.cmp(b.0))
                 })
                 .map(|(key, _)| key.clone());
@@ -108,7 +146,7 @@ impl PeerTable {
     pub(super) fn snapshot(&mut self, now_ms: i64) -> Vec<DiscoveredPeer> {
         self.prune(now_ms);
         let mut endpoints: HashMap<SocketAddr, DiscoveredPeer> = HashMap::new();
-        for peer in self.entries.values() {
+        for peer in self.entries.values().map(|entry| &entry.peer) {
             let endpoint = canonical_endpoint(peer.addr);
             match endpoints.entry(endpoint) {
                 std::collections::hash_map::Entry::Vacant(slot) => {
@@ -151,6 +189,7 @@ impl PeerTable {
         self.prune(now_ms);
         self.entries
             .values()
+            .map(|entry| &entry.peer)
             .filter(|peer| peer.pairing_ids.iter().any(|id| id == pairing_id))
             .max_by(|a, b| {
                 a.last_seen_ms

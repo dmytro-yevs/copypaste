@@ -50,7 +50,7 @@ class ClipboardFloatingActivityTest {
         }
         val intent = QuickAccessActivity.authenticationIntent(
             org.robolectric.RuntimeEnvironment.getApplication(),
-            "Unlock secret items",
+            "Unlock secret clips",
             receiver,
         )
         val controller = Robolectric.buildActivity(QuickAccessActivity::class.java, intent).create()

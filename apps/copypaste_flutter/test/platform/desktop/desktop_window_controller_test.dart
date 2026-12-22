@@ -641,6 +641,41 @@ void main() {
       },
     );
 
+    test('coalesces bounds events that arrive during a write', () async {
+      final boundsReadStarted = Completer<void>();
+      final boundsReadGate = Completer<void>();
+      final host = _FakeDesktopWindowHost(
+        boundsReadStarted: boundsReadStarted,
+        boundsReadGate: boundsReadGate,
+      );
+      final geometryStore = _FakeGeometryStore();
+      final controller = DesktopWindowController(
+        host: host,
+        geometryStore: geometryStore,
+      );
+      addTearDown(controller.dispose);
+
+      await controller.initialize();
+      final saves = [host.requestBoundsChanged()];
+      await boundsReadStarted.future;
+      const latest = DesktopWindowBounds(
+        left: 40,
+        top: 30,
+        width: 900,
+        height: 700,
+      );
+      for (var step = 0; step < 5; step++) {
+        saves.add(host.requestBoundsChanged());
+      }
+      host.bounds = latest;
+      final writesBefore = geometryStore.writes;
+      boundsReadGate.complete();
+      await Future.wait(saves);
+
+      expect(geometryStore.writes - writesBefore, 2);
+      expect(geometryStore.lastWrittenBounds, latest);
+    });
+
     test('disposal prevents a pending geometry read from writing', () async {
       final boundsReadStarted = Completer<void>();
       final boundsReadGate = Completer<void>();
@@ -842,7 +877,9 @@ class _FakeDesktopWindowHost implements DesktopWindowHost {
 
   @override
   Future<DesktopWindowBounds> getBounds() async {
-    boundsReadStarted?.complete();
+    if (boundsReadStarted case final started? when !started.isCompleted) {
+      started.complete();
+    }
     await boundsReadGate?.future;
     return bounds;
   }
@@ -987,12 +1024,14 @@ class _FakeDesktopWindowHost implements DesktopWindowHost {
 class _FakeGeometryStore implements DesktopWindowGeometryStore {
   DesktopWindowBounds? storedBounds;
   DesktopWindowBounds? lastWrittenBounds;
+  int writes = 0;
 
   @override
   Future<DesktopWindowBounds?> read() async => storedBounds;
 
   @override
   Future<void> write(DesktopWindowBounds bounds) async {
+    writes += 1;
     lastWrittenBounds = bounds;
   }
 }

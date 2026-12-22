@@ -3,7 +3,7 @@
     <string name="capture_channel_name">Zapisano schowek</string>
     <string name="capture_channel_description">Potwierdza zapisanie zmiany schowka przez CopyPaste.</string>
     <string name="capture_title">Zapisano schowek</string>
-    <string name="capture_body_default">Do CopyPaste dodano nowy element.</string>
+    <string name="capture_body_default">Do CopyPaste dodano nowy wpis.</string>
     <string name="capture_image">Obraz</string>
     <string name="capture_image_size">Obraz · %1$d × %2$d</string>
     <string name="background_channel_name">Aktywność w tle</string>
@@ -11,7 +11,7 @@
     <string name="background_title">CopyPaste działa</string>
     <string name="background_text">Włączone funkcje działają w tle.</string>
     <string name="share_saved">Zapisano w CopyPaste</string>
-    <string name="share_failed">Nie można zapisać tego elementu w CopyPaste</string>
+    <string name="share_failed">Nie można zapisać tego wpisu w CopyPaste</string>
     <string name="chooser_open_file">Otwórz plik CopyPaste</string>
     <string name="pairing_invalid_qr">Zeskanuj kod QR parowania CopyPaste.</string>
     <string name="pairing_scanner_unavailable">Nie można otworzyć skanera Google. Zamiast tego wpisz kod parowania.</string>

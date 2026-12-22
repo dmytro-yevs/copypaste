@@ -1151,6 +1151,8 @@ async fn selection_copy_promotes_its_source_only_after_a_successful_native_write
     let stamp = copied.created_at;
     assert!(copypaste_core::history_actions::copy_text(
         &runtime.store,
+        &runtime.keyring,
+        &|| runtime.settings.config(),
         "source",
         "refused",
         |_| Err(ClipboardWriteError::Failed)

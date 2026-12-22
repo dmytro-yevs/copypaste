@@ -84,7 +84,7 @@
     <string name="ime_transforms_no_changes">Keine Änderungen</string>
     <string name="ime_transforms_no_matches">Keine passenden Umwandlungen</string>
     <string name="ime_transforms_not_text">Umwandlungen funktionieren mit Text</string>
-    <string name="ime_transforms_nothing">Nichts umzuwandeln. Kopieren Sie Text oder wählen Sie ein Element aus dem Verlauf.</string>
+    <string name="ime_transforms_nothing">Nichts umzuwandeln. Kopieren Sie Text oder wählen Sie einen Eintrag aus dem Verlauf.</string>
     <string name="ime_transforms_param">%1$s: %2$s</string>
     <string name="ime_transforms_password">Umwandlungen sind in Passwortfeldern deaktiviert</string>
     <string name="ime_transforms_pick_hint">Halten Sie einen Eintrag gedrückt und wählen Sie „Umwandeln“</string>

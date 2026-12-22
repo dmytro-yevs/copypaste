@@ -34,7 +34,7 @@
     <string name="quick_access_transform_error">変換を読み込めませんでした</string>
     <string name="quick_access_transform_retry">再試行</string>
     <string name="quick_access_transform_none">利用できる変換はありません</string>
-    <string name="quick_access_transform_empty_source">変換するものがありません。テキストをコピーするか、履歴の項目を選んでください。</string>
+    <string name="quick_access_transform_empty_source">変換するものがありません。テキストをコピーするか、履歴のクリップを選んでください。</string>
     <string name="quick_access_transform_not_text">変換はテキストに使えます。</string>
     <string name="quick_access_transform_too_large">大きすぎて変換できません</string>
     <string name="quick_access_transform_no_changes">変更はありません</string>

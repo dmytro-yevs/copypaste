@@ -243,6 +243,7 @@ class HistoryBulkController {
             await _scope.repository.delete(id);
             if (_scope.disposed) return false;
             _history.window.removeClip(id);
+            _media.forget([id]);
             _bulkSelectedIds.remove(id);
           } else {
             final pinned = action == _HistoryBulkMutation.pin;

@@ -174,7 +174,7 @@ impl<W: Write> SealWriter<W> {
             inner,
             stream: Some(stream),
             header,
-            pending: Zeroizing::new(Vec::with_capacity(CHUNK)),
+            pending: Zeroizing::new(Vec::with_capacity(CHUNK + 1)),
         })
     }
 
@@ -213,8 +213,17 @@ impl<W: Write> SealWriter<W> {
 }
 
 impl<W: Write> Write for SealWriter<W> {
+    /// Takes at most one chunk at a time, so the buffer never reallocates and
+    /// leaves no unzeroed plaintext behind.
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        self.pending.extend_from_slice(bytes);
+        let mut rest = bytes;
+        while !rest.is_empty() {
+            self.seal_full_chunks()?;
+            let room = CHUNK + 1 - self.pending.len();
+            let (now, later) = rest.split_at(room.min(rest.len()));
+            self.pending.extend_from_slice(now);
+            rest = later;
+        }
         self.seal_full_chunks()?;
         Ok(bytes.len())
     }
@@ -398,6 +407,15 @@ mod tests {
             SealWriter::new(Vec::new(), &FORMAT, "short"),
             Err(SealError::WeakPassphrase)
         ));
+    }
+
+    #[test]
+    fn a_large_write_keeps_the_plaintext_buffer_at_one_chunk() {
+        let mut writer = SealWriter::new(Vec::new(), &FORMAT, "correct horse").unwrap();
+        let capacity = writer.pending.capacity();
+        writer.write_all(&[3; 5 * CHUNK + 7]).unwrap();
+        assert_eq!(writer.pending.capacity(), capacity);
+        assert_eq!(writer.pending.len(), 7);
     }
 
     /// A stored key seals files the passphrase still opens.

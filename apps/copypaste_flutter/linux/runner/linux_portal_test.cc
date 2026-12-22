@@ -120,7 +120,8 @@ class PortalFixture {
 
   bool emit_shortcut_activated(const std::string& session_path,
                                const std::string& shortcut_id,
-                               const std::string& activation_token) {
+                               const std::string& activation_token,
+                               bool malformed = false) {
     GDBusConnection* server = nullptr;
     {
       std::lock_guard<std::mutex> lock(mutex_);
@@ -135,9 +136,12 @@ class PortalFixture {
     g_autoptr(GError) error = nullptr;
     const gboolean emitted = g_dbus_connection_emit_signal(
         server, nullptr, kPortalPath, kGlobalShortcuts, "Activated",
-        g_variant_new("(ost@a{sv})", session_path.c_str(), shortcut_id.c_str(),
-                      static_cast<guint64>(1), g_variant_builder_end(&options)),
+        malformed ? g_variant_new("(s)", shortcut_id.c_str())
+                  : g_variant_new("(ost@a{sv})", session_path.c_str(),
+                                  shortcut_id.c_str(), static_cast<guint64>(1),
+                                  g_variant_builder_end(&options)),
         &error);
+    if (malformed) g_variant_builder_clear(&options);
     const gboolean flushed = emitted && g_dbus_connection_flush_sync(
         server, nullptr, &error);
     g_object_unref(server);
@@ -1011,6 +1015,9 @@ void test_global_shortcuts_object_path_session_binds_and_activates() {
       "org.freedesktop.portal.GlobalShortcuts.BindShortcuts",
   }));
   synchronize_subscriptions(client.impl_);
+  g_assert_true(fixture.emit_shortcut_activated(
+      "/org/freedesktop/portal/desktop/session/shortcuts", "quick_paste",
+      "malformed-activation", true));
   g_assert_true(fixture.emit_shortcut_activated(
       "/org/freedesktop/portal/desktop/session/shortcuts", "quick_paste",
       "fixture-activation"));

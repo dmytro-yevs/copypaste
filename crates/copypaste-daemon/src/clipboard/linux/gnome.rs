@@ -426,12 +426,9 @@ fn worker(commands: mpsc::Receiver<Command>, state: Arc<Mutex<State>>, bridge: B
         return;
     }
     activate(&connection, &state, bridge);
-    loop {
-        let command = match commands.recv_timeout(RPC_TIMEOUT) {
-            Ok(command) => command,
-            Err(mpsc::RecvTimeoutError::Timeout) => continue,
-            Err(mpsc::RecvTimeoutError::Disconnected) => return,
-        };
+    // Owner changes arrive on the watch threads, so an idle worker has nothing
+    // to wake for.
+    while let Ok(command) = commands.recv() {
         if matches!(command, Command::Stop) {
             let _ = connection.close();
             return;

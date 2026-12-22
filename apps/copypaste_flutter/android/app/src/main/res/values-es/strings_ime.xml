@@ -18,7 +18,7 @@
     <string name="ime_kind_image">Imagen</string>
     <string name="ime_kind_file">Archivo</string>
     <string name="ime_current_clipboard">Portapapeles actual</string>
-    <string name="ime_secret_item">Elemento secreto, toca dos veces y autentícate para insertarlo</string>
+    <string name="ime_secret_item">Recorte secreto, toca dos veces y autentícate para insertarlo</string>
     <string name="ime_pinned">Fijado</string>
     <string name="ime_loading">Cargando clips…</string>
     <string name="ime_locked">Desbloquea el dispositivo para ver tus clips</string>
@@ -49,7 +49,7 @@
     <string name="ime_image_not_accepted">Este campo no admite imágenes</string>
     <string name="ime_file_not_accepted">Este campo no admite archivos</string>
     <string name="ime_item_unavailable">Este clip ya no está disponible</string>
-    <string name="ime_unlock_failed">No se pudieron desbloquear los elementos secretos</string>
+    <string name="ime_unlock_failed">No se pudieron desbloquear los recortes secretos</string>
     <string name="ime_masked_mode">Campo de contraseña: vistas previas ocultas</string>
     <string name="ime_private_field">Campo privado: no se guarda nada</string>
     <string name="ime_masked_summary">•••••• · %1$s</string>

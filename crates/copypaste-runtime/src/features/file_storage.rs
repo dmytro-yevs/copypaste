@@ -4,6 +4,7 @@
 
 use std::collections::VecDeque;
 use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use copypaste_core::file_download::{FileDownloadRequest, FileDownloads};
 use copypaste_core::file_transfer::FileTransferError;
@@ -15,13 +16,17 @@ use crate::Settings;
 
 /// Longest each queue may grow; later work is dropped and logged.
 const MAX_QUEUED: usize = 64;
+/// How long a waiting download rests before its origin is asked again; the
+/// rest doubles with each refusal up to the ceiling.
+const WAIT_RETRY_FLOOR: Duration = Duration::from_secs(30);
+const WAIT_RETRY_CEILING: Duration = Duration::from_secs(60 * 60);
 
 #[derive(Default)]
 struct Queues {
     copies: VecDeque<String>,
     downloads: VecDeque<String>,
     /// Downloads whose origin was unreachable, retried when it is seen again.
-    waiting: VecDeque<(String, String)>,
+    waiting: VecDeque<Waiting>,
     copying: bool,
     downloading: bool,
 }
@@ -41,6 +46,22 @@ pub(crate) struct FileJobs {
 enum Outcome {
     Done,
     Wait(String),
+}
+
+struct Waiting {
+    origin: String,
+    id: String,
+    refusals: u32,
+    since: Instant,
+}
+
+impl Waiting {
+    fn due(&self) -> bool {
+        let rest = WAIT_RETRY_FLOOR
+            .saturating_mul(1 << self.refusals.min(8))
+            .min(WAIT_RETRY_CEILING);
+        self.since.elapsed() >= rest
+    }
 }
 
 /// Whether files may be fetched from `origin` under the per-device policy.
@@ -132,14 +153,20 @@ impl FileJobs {
     /// A sync session with `device_id` succeeded; retry what waited on it.
     pub(crate) fn reachable(self: &Arc<Self>, device_id: &str) {
         let mut queues = self.queues();
-        if queues.waiting.is_empty() {
+        let now = Instant::now();
+        let mut ready = Vec::new();
+        for entry in queues
+            .waiting
+            .iter_mut()
+            .filter(|entry| entry.origin == device_id && entry.due())
+        {
+            entry.since = now;
+            ready.push(entry.id.clone());
+        }
+        if ready.is_empty() {
             return;
         }
-        let (ready, waiting): (VecDeque<_>, VecDeque<_>) = std::mem::take(&mut queues.waiting)
-            .into_iter()
-            .partition(|(origin, _)| origin == device_id);
-        queues.waiting = waiting;
-        for (_, id) in ready {
+        for id in ready {
             push(&mut queues.downloads, &id);
         }
         drop(queues);
@@ -149,7 +176,12 @@ impl FileJobs {
     /// Offers every waiting download again, for a cloud copy may now exist.
     pub(crate) fn retry_waiting(self: &Arc<Self>) {
         let mut queues = self.queues();
-        for (_, id) in std::mem::take(&mut queues.waiting) {
+        let waiting: Vec<String> = queues
+            .waiting
+            .iter()
+            .map(|entry| entry.id.clone())
+            .collect();
+        for id in waiting {
             push(&mut queues.downloads, &id);
         }
         drop(queues);
@@ -209,15 +241,8 @@ impl FileJobs {
                 |queues| &mut queues.downloads,
                 |queues| &mut queues.downloading,
             ) {
-                if let Outcome::Wait(origin) = jobs.download(&id).await {
-                    let mut queues = jobs.queues();
-                    if queues.waiting.len() >= MAX_QUEUED {
-                        queues.waiting.pop_front();
-                    }
-                    if !queues.waiting.iter().any(|(_, queued)| *queued == id) {
-                        queues.waiting.push_back((origin, id));
-                    }
-                }
+                let outcome = jobs.download(&id).await;
+                jobs.queues().settle(id, outcome);
             }
         });
         if !spawned {
@@ -291,6 +316,31 @@ impl FileJobs {
     }
 }
 
+impl Queues {
+    /// Keeps a download that has to wait, resting longer after each refusal.
+    fn settle(&mut self, id: String, outcome: Outcome) {
+        let Outcome::Wait(origin) = outcome else {
+            self.waiting.retain(|entry| entry.id != id);
+            return;
+        };
+        if let Some(entry) = self.waiting.iter_mut().find(|entry| entry.id == id) {
+            entry.origin = origin;
+            entry.refusals = entry.refusals.saturating_add(1);
+            entry.since = Instant::now();
+            return;
+        }
+        if self.waiting.len() >= MAX_QUEUED {
+            self.waiting.pop_front();
+        }
+        self.waiting.push_back(Waiting {
+            origin,
+            id,
+            refusals: 0,
+            since: Instant::now(),
+        });
+    }
+}
+
 /// Queues `id` once; false when it was already queued or the queue is full.
 fn push(queue: &mut VecDeque<String>, id: &str) -> bool {
     if queue.iter().any(|queued| queued == id) {
@@ -306,9 +356,31 @@ fn push(queue: &mut VecDeque<String>, id: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::{Outcome, WAIT_RETRY_FLOOR};
     use crate::tests::fixture;
     use copypaste_ipc::{ConfigPatch, FileStorageMode, Method};
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_refused_download_rests_longer_before_its_origin_is_asked_again() {
+        let (runtime, _dir) = fixture();
+        let jobs = &runtime.file_jobs;
+        jobs.queues()
+            .settle("file".into(), Outcome::Wait("peer".into()));
+        jobs.queues().waiting[0].since = Instant::now() - WAIT_RETRY_FLOOR;
+        jobs.reachable("peer");
+        assert_eq!(jobs.queues().downloads.pop_front().as_deref(), Some("file"));
+
+        jobs.queues()
+            .settle("file".into(), Outcome::Wait("peer".into()));
+        jobs.queues().waiting[0].since = Instant::now() - WAIT_RETRY_FLOOR;
+        jobs.reachable("peer");
+        assert!(jobs.queues().downloads.is_empty());
+        assert_eq!(jobs.queues().waiting[0].refusals, 1);
+
+        jobs.queues().settle("file".into(), Outcome::Done);
+        assert!(jobs.queues().waiting.is_empty());
+    }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn copy_mode_keeps_an_added_file_after_its_original_is_gone() {

@@ -7,8 +7,10 @@ and the impact.
 CopyPaste encrypts stored history, keeps keys in the platform keystore, and respects
 private and confidential clipboard markers when the operating system provides them.
 Pairing requires both devices to confirm the same code; its digits bind nonces
-both devices committed to before either revealed its own (pairing with versions
-before 0.1.8 uses digits from the handshake alone). A device answers a nearby
+both devices committed to before either revealed its own. Pairing with versions
+before 0.1.8 uses digits from the handshake alone, and so does short-code pairing
+when someone who knows the code and sits on the network path makes each device
+look like an older one to the other. A device answers a nearby
 pairing request only while it shows Add device. Modules are trusted native
 extensions and are not sandboxed.
 

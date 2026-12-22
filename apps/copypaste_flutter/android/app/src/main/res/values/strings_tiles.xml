@@ -36,7 +36,7 @@
     <string name="quick_access_transform_error">Couldn\'t load transforms</string>
     <string name="quick_access_transform_retry">Retry</string>
     <string name="quick_access_transform_none">No transforms available</string>
-    <string name="quick_access_transform_empty_source">Nothing to transform. Copy some text or pick a history item.</string>
+    <string name="quick_access_transform_empty_source">Nothing to transform. Copy some text or pick a clip from history.</string>
     <string name="quick_access_transform_not_text">Transforms work on text.</string>
     <string name="quick_access_transform_too_large">Too large to transform</string>
     <string name="quick_access_transform_no_changes">No changes</string>

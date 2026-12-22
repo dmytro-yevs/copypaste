@@ -1256,7 +1256,10 @@ jobs:
           chmod +x scripts/release/gen-cask.sh scripts/release/gen-formula.sh
           scripts/release/gen-cask.sh "$VERSION" "$(sha256sum "$dmg" | cut -d' ' -f1)" --out tap
           scripts/release/gen-formula.sh "$VERSION" "$(sha256sum "$tarball" | cut -d' ' -f1)" --out tap
-          git clone "https://x-access-token:${TAP_TOKEN}@github.com/dmytro-yevs/homebrew-copypaste.git" homebrew-tap
+          tap="https://x-access-token:${TAP_TOKEN}@github.com/dmytro-yevs/homebrew-copypaste.git"
+          git clone "$tap" homebrew-tap
+          # Later steps share this workspace; keep the token out of .git/config.
+          git -C homebrew-tap remote set-url origin https://github.com/dmytro-yevs/homebrew-copypaste.git
           mkdir -p homebrew-tap/Casks homebrew-tap/Formula
           cp tap/Casks/copypaste.rb homebrew-tap/Casks/copypaste.rb
           cp tap/Formula/copypaste-cli.rb homebrew-tap/Formula/copypaste-cli.rb
@@ -1266,7 +1269,7 @@ jobs:
           git add Casks/copypaste.rb Formula/copypaste-cli.rb
           if ! git diff --cached --quiet; then
             git commit -m "Release CopyPaste $VERSION"
-            git push origin HEAD:main
+            git push "$tap" HEAD:main
           fi
       - name: Submit Windows installer to winget
         env:

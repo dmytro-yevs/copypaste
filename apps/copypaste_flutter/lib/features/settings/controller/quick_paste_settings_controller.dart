@@ -440,7 +440,12 @@ class QuickPasteSettingsController extends ChangeNotifier
 
   Future<void> refreshAccessibility() async {
     if (!_supported) return;
-    if (await _readAccessibility()) notifyListeners();
+    final previous = _accessibilityGranted;
+    if (await _readAccessibility() &&
+        !_disposed &&
+        _accessibilityGranted != previous) {
+      notifyListeners();
+    }
   }
 
   /// Reads the permission; a failed read keeps the last confirmed state.

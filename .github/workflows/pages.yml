@@ -6,6 +6,7 @@ on:
     paths:
       - site/**
       - .github/media/**
+      - apps/copypaste_flutter/assets/brand/copypaste.png
       - .github/workflows/pages.yml
   workflow_dispatch:
 

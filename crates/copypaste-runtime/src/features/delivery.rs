@@ -212,7 +212,13 @@ impl Runtime {
             });
         }
         self.host.copy_feedback();
-        let item = history_actions::finish_copy(&self.store, prepared)?;
+        let item = history_actions::finish_copy(
+            &self.store,
+            &self.keyring,
+            &|| self.settings.config(),
+            prepared,
+            |row| self.meta.origin_of(row),
+        )?;
         self.changes.clipboard.changed(Some(&item.id));
         self.instant_clipboard
             .note_local(&self.store, item.created_at);
@@ -789,5 +795,56 @@ mod tests {
             }
         }
         assert_eq!(clipboard.0.lock().unwrap()[0].0.len(), body.len());
+    }
+
+    #[test]
+    fn copying_a_pin_records_it_in_history_and_leaves_the_pin_in_place() {
+        let (runtime, clipboard, _dir) = runtime();
+        // Captured secret two minutes ago, so the pin sits outside the dedup
+        // bucket of the copy below.
+        let captured = now_ms() - 120_000;
+        let mut secret = copypaste_core::PayloadMetadata::default();
+        secret.set_secret(true, captured);
+        let config = runtime.settings.config();
+        let pinned = copypaste_core::ingest::ingest_text_with_rules(
+            &runtime.store,
+            &runtime.keyring,
+            "pinned text",
+            content_type::TEXT,
+            captured,
+            None,
+            None,
+            Some(&secret),
+            &config,
+            || runtime.settings.config(),
+            &copypaste_core::rules::apply::CaptureEffects::default(),
+            &[],
+        )
+        .unwrap()
+        .into_item()
+        .id;
+        assert!(runtime.store.set_pinned(&pinned, true).unwrap());
+        let pin = runtime.store.get(&pinned).unwrap().unwrap();
+
+        let copied = runtime.deliver_item(&pinned, false, true).unwrap().item;
+        let copied = copied.unwrap();
+        assert_ne!(copied.id, pinned);
+        assert!(!copied.pinned);
+        assert!(copied.privacy.secret, "a secret pin records a secret row");
+        assert_eq!(clipboard.0.lock().unwrap()[0].0, "pinned text");
+        assert_eq!(runtime.store.get(&pinned).unwrap().unwrap(), pin);
+        let ids: Vec<String> = runtime
+            .store
+            .list(10, 0)
+            .unwrap()
+            .into_iter()
+            .map(|row| row.id)
+            .collect();
+        assert_eq!(ids, [pinned.clone(), copied.id.clone()]);
+
+        let again = runtime.deliver_item(&pinned, false, true).unwrap().item;
+        assert_eq!(again.unwrap().id, copied.id);
+        assert_eq!(runtime.store.count().unwrap(), 2);
+        assert_eq!(runtime.store.get(&pinned).unwrap().unwrap(), pin);
     }
 }

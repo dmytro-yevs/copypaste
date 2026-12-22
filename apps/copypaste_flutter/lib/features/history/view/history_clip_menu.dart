@@ -368,17 +368,23 @@ Future<void> runHistoryClipAction(
   }
   switch (action) {
     case HistoryClipAction.edit:
-      await _editClip(context, controller, clip.id);
+      await controller.showingSecret(
+        clip,
+        () => _editClip(context, controller, clip.id),
+      );
     case HistoryClipAction.transform:
       final transforms = capabilities.transforms;
       if (transforms == null) return;
-      await showTransformPalette(
-        context,
-        repository: transforms.transforms,
-        recents: transforms.transformRecents,
-        source: TransformSource.clip(
-          clip.id,
-          formatted: clip.formats.isNotEmpty,
+      await controller.showingSecret(
+        clip,
+        () => showTransformPalette(
+          context,
+          repository: transforms.transforms,
+          recents: transforms.transformRecents,
+          source: TransformSource.clip(
+            clip.id,
+            formatted: clip.formats.isNotEmpty,
+          ),
         ),
       );
     case HistoryClipAction.addToQueue:

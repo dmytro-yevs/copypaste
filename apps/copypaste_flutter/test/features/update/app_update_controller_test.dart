@@ -48,6 +48,28 @@ void main() {
     );
   }
 
+  test('download progress notifies once per shown percent', () async {
+    final repository = _FakeUpdateRepository(release: _release())
+      ..progressSteps = [
+        for (var chunk = 1; chunk <= 1000; chunk++) chunk / 1000,
+      ];
+    final controller = AppUpdateController(
+      repository: repository,
+      platform: _FakeUpdatePlatform(target: AppUpdateTarget.windows),
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    var progressNotifications = 0;
+    controller.addListener(() {
+      if (controller.phase == AppUpdatePhase.downloading) {
+        progressNotifications++;
+      }
+    });
+    await controller.install();
+    expect(repository.downloadCalls, 1);
+    expect(progressNotifications, lessThanOrEqualTo(101));
+  });
+
   test(
     'a background download is reused by install and skipped when metered',
     () async {
@@ -677,6 +699,7 @@ class _FakeUpdateRepository implements AppUpdateRepository {
   AppUpdateTarget? requestedTarget;
   int lookups = 0;
   int downloadCalls = 0;
+  List<double> progressSteps = const [1];
 
   @override
   Future<DownloadedAppUpdate> download(
@@ -684,7 +707,7 @@ class _FakeUpdateRepository implements AppUpdateRepository {
     required void Function(double progress) onProgress,
   }) async {
     downloadCalls += 1;
-    onProgress(1);
+    progressSteps.forEach(onProgress);
     return DownloadedAppUpdate(
       path: '/tmp/${release.asset!.name}',
       asset: release.asset!,

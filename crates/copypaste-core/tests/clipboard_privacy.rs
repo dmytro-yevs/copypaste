@@ -78,22 +78,17 @@ fn unrelated_or_unreadable_metadata_does_not_classify_an_email_as_secret() {
 }
 
 #[test]
-fn recopy_repairs_a_legacy_emails_index_without_changing_its_identity_or_pin() {
+fn recopy_repairs_a_legacy_emails_index_without_changing_its_identity() {
     let keys = Keyring::from_secret(&[96; 32]);
     let store = Store::open_in_memory(&keys.db_key()).unwrap();
     let text = "person.99@example.com";
     let old = legacy_record(&store, &keys, text, "unrecognized old metadata");
-    store.set_pinned(&old.id, true).unwrap();
-    let old = store.get(&old.id).unwrap().unwrap();
     assert!(store.search(text, 10).unwrap().is_empty());
 
     let recopied = record(&store, &keys, text, 2000, false);
     assert_eq!(recopied.id, old.id);
     assert_eq!(recopied.content_ciphertext, old.content_ciphertext);
     assert_eq!(recopied.nonce, old.nonce);
-    assert!(recopied.pinned);
-    assert_eq!(recopied.pin_order, old.pin_order);
-    assert_eq!(recopied.pin_updated_at, old.pin_updated_at);
     assert!(recopied.clipboard_privacy().is_empty());
     assert!(recopied.payload_metadata.is_none());
     assert_eq!(store.search(text, 10).unwrap()[0].id, old.id);

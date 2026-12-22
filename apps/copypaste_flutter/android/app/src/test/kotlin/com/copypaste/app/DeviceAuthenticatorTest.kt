@@ -53,13 +53,13 @@ class DeviceAuthenticatorTest {
 
         keyguard.setIsDeviceSecure(false)
         assertEquals(DeviceAuthenticator.Availability.NotConfigured, DeviceAuthenticator.availability(activity))
-        assertTrue(authenticator.authenticate("Unlock secret items") { outcomes += it })
+        assertTrue(authenticator.authenticate("Unlock secret clips") { outcomes += it })
         assertEquals(listOf(DeviceAuthenticator.Outcome.Unavailable), outcomes)
 
         keyguard.setIsDeviceSecure(true)
         assertEquals(DeviceAuthenticator.Availability.Available, DeviceAuthenticator.availability(activity))
-        assertTrue(authenticator.authenticate("Unlock secret items") { outcomes += it })
-        assertFalse(authenticator.authenticate("Copy a secret item") { outcomes += it })
+        assertTrue(authenticator.authenticate("Unlock secret clips") { outcomes += it })
+        assertFalse(authenticator.authenticate("Copy a secret clip") { outcomes += it })
         val started = shadowOf(activity).nextStartedActivityForResult
         assertEquals("android.app.action.CONFIRM_DEVICE_CREDENTIAL", started.intent.action)
         assertEquals(DeviceAuthenticator.CONFIRM_CREDENTIAL_REQUEST, started.requestCode)
@@ -81,7 +81,7 @@ class DeviceAuthenticatorTest {
         val authenticator = DeviceAuthenticator(activity, keys)
         val outcomes = mutableListOf<DeviceAuthenticator.Outcome>()
         fun confirm() {
-            authenticator.authenticate("Unlock secret items") { outcomes += it }
+            authenticator.authenticate("Unlock secret clips") { outcomes += it }
             authenticator.onActivityResult(DeviceAuthenticator.CONFIRM_CREDENTIAL_REQUEST, Activity.RESULT_OK)
         }
 
