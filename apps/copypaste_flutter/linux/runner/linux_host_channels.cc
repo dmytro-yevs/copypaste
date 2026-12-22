@@ -1597,7 +1597,8 @@ void bridge_call(GDBusConnection*, const gchar* sender, const gchar*, const gcha
           "Unknown qualification action.");
       return;
     }
-    qualification_transaction = g_uuid_string_random();
+    g_autofree gchar* transaction_id = g_uuid_string_random();
+    qualification_transaction = transaction_id;
     qualification_action = action;
     qualification_unmapped = false;
     g_dbus_connection_emit_signal(
@@ -1802,25 +1803,25 @@ void bridge_bus_acquired(GDBusConnection* connection, const gchar*, gpointer) {
   g_dbus_connection_register_object(connection, kBridgePath, node->interfaces[0],
                                     &kBridgeVTable, nullptr, nullptr, nullptr);
   bridge_connection = G_DBUS_CONNECTION(g_object_ref(connection));
-  g_dbus_connection_signal_subscribe(
-      connection, "org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
-      "/org/freedesktop/DBus", nullptr, G_DBUS_SIGNAL_FLAGS_NONE,
-      [](GDBusConnection*, const gchar*, const gchar*, const gchar*, const gchar*,
-         GVariant* parameters, gpointer) {
-        const gchar* name = nullptr;
-        const gchar* old_owner = nullptr;
-        const gchar* new_owner = nullptr;
-        g_variant_get(parameters, "(&s&s&s)", &name, &old_owner, &new_owner);
-        (void)new_owner;
-        if ((g_strcmp0(name, "app.copypaste.GnomeIntegration") == 0 ||
-             g_strcmp0(name, "org.kde.KWin") == 0) &&
-            ((!bridge_sender.empty() &&
-              g_strcmp0(old_owner, bridge_sender.c_str()) == 0) ||
-             (!bridge_waiter_owner.empty() &&
-              g_strcmp0(old_owner, bridge_waiter_owner.c_str()) == 0))) {
-          cancel_bridge();
-        }
-      }, nullptr, nullptr);
+  // Filter by name so unrelated bus clients do not wake this process.
+  for (const gchar* companion : {"app.copypaste.GnomeIntegration", "org.kde.KWin"}) {
+    g_dbus_connection_signal_subscribe(
+        connection, "org.freedesktop.DBus", "org.freedesktop.DBus", "NameOwnerChanged",
+        "/org/freedesktop/DBus", companion, G_DBUS_SIGNAL_FLAGS_NONE,
+        [](GDBusConnection*, const gchar*, const gchar*, const gchar*, const gchar*,
+           GVariant* parameters, gpointer) {
+          if (!g_variant_is_of_type(parameters, G_VARIANT_TYPE("(sss)"))) return;
+          const gchar* ignored = nullptr;
+          const gchar* old_owner = nullptr;
+          g_variant_get(parameters, "(&s&s&s)", &ignored, &old_owner, &ignored);
+          if ((!bridge_sender.empty() &&
+               g_strcmp0(old_owner, bridge_sender.c_str()) == 0) ||
+              (!bridge_waiter_owner.empty() &&
+               g_strcmp0(old_owner, bridge_waiter_owner.c_str()) == 0)) {
+            cancel_bridge();
+          }
+        }, nullptr, nullptr);
+  }
 }
 
 FlMethodChannel* create_channel(FlBinaryMessenger* messenger, const char* name,
