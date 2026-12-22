@@ -23,28 +23,43 @@ class HistoryModuleActions extends ChangeNotifier {
   HistoryModuleActions({
     required this.modules,
     this.services = const ModuleViewServices(),
-  }) {
-    modules.addListener(notifyListeners);
+  }) : _active = modules.activeModules {
+    modules.addListener(_modulesChanged);
   }
 
   final ModulesController modules;
   final ModuleViewServices services;
+  List<InstalledModule> _active;
 
   /// An enabled module reads history, so hiding a clip from it matters.
-  bool get readsHistory => modules.activeModules.any(
+  bool get readsHistory => _active.any(
     (module) => module.capabilities.contains(ModuleCapability.historyRead),
   );
 
   List<HistoryModuleClipAction> actionsFor(HistoryClip clip) => [
     if (clip.contentKind.isTextual)
-      for (final module in modules.activeModules)
+      for (final module in _active)
         for (final action in module.surfaces.itemActions)
           HistoryModuleClipAction(module: module, action: action),
   ];
 
+  /// Searches, progress and busy states of the modules leave the actions as
+  /// they are and must not rebuild History.
+  void _modulesChanged() {
+    final active = modules.activeModules;
+    if (active.length == _active.length &&
+        Iterable<int>.generate(
+          active.length,
+        ).every((index) => identical(active[index], _active[index]))) {
+      return;
+    }
+    _active = active;
+    notifyListeners();
+  }
+
   @override
   void dispose() {
-    modules.removeListener(notifyListeners);
+    modules.removeListener(_modulesChanged);
     super.dispose();
   }
 }

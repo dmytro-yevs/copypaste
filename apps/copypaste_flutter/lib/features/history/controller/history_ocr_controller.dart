@@ -18,6 +18,7 @@ class HistoryOcrController extends ChangeNotifier {
        _imageInput = imageInput,
        _clipboard = clipboard,
        _copyText = copyText {
+    _modulesState = _modulesSnapshot;
     _modules.addListener(_modulesChanged);
   }
 
@@ -30,6 +31,7 @@ class HistoryOcrController extends ChangeNotifier {
   bool _disposed = false;
   String? _text;
   String? _error;
+  late (bool, bool) _modulesState;
 
   bool get available {
     final module = _modules.installedModule('copypaste.ocr');
@@ -109,8 +111,15 @@ class HistoryOcrController extends ChangeNotifier {
     }
   }
 
+  (bool, bool) get _modulesSnapshot => (available, _modules.busy);
+
+  /// Only what [canRun] reads from the modules is worth a History rebuild.
   void _modulesChanged() {
-    if (!_disposed) notifyListeners();
+    if (_disposed) return;
+    final state = _modulesSnapshot;
+    if (state == _modulesState) return;
+    _modulesState = state;
+    notifyListeners();
   }
 
   @override

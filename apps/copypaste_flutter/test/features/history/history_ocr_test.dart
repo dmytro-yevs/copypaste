@@ -103,6 +103,21 @@ void main() {
     expect(f.ocr.errorMessage, contains('OCR is unavailable'));
   });
 
+  test('OCR notifies only when module changes affect running it', () async {
+    final f = await _fixture();
+    addTearDown(f.modules.dispose);
+    addTearDown(f.ocr.dispose);
+    var notifications = 0;
+    f.ocr.addListener(() => notifications++);
+
+    f.modules.search('ocr');
+    expect(notifications, 0);
+
+    await f.modules.setEnabled('copypaste.ocr', false);
+    expect(f.ocr.available, isFalse);
+    expect(notifications, greaterThan(0));
+  });
+
   for (final width in [320.0, 448.0, 816.0, 1400.0]) {
     for (final scale in [1.0, 2.0]) {
       testWidgets(
