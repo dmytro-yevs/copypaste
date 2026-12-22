@@ -2,8 +2,8 @@
 
 use crate::{manager::SearchConfiguration, ModuleError, ModuleManager};
 use copypaste_core::{
-    storage::ResourceRevisions, HistoryCursor, HistoryPage, HistoryQuery, SemanticMatches, Store,
-    StoreError,
+    storage::ResourceRevisions, HistoryCursor, HistoryPage, HistoryQuery, SemanticMatches,
+    SemanticWork, Store, StoreError,
 };
 use copypaste_module_sdk::{validate_embeddings, ModuleOutput};
 use std::{
@@ -64,6 +64,41 @@ fn settled_after_no_work(
 }
 
 const QUERY_CAPACITY: usize = 32;
+const FIRST_RETRY_DELAY: Duration = Duration::from_secs(5);
+const MAX_RETRY_DELAY: Duration = Duration::from_secs(30 * 60);
+
+/// A fragment that keeps failing to embed waits progressively longer, so it
+/// does not relaunch inference every few seconds. Other fragments go ahead.
+#[derive(Default)]
+struct FragmentRetry {
+    failed: Option<(String, String, usize)>,
+    failures: u32,
+    retry_at: Option<Instant>,
+}
+
+impl FragmentRetry {
+    fn key(work: &SemanticWork) -> (String, String, usize) {
+        (work.item_id.clone(), work.content_hash.clone(), work.offset)
+    }
+
+    fn admits(&self, work: &SemanticWork, now: Instant) -> bool {
+        self.failed.as_ref() != Some(&Self::key(work))
+            || self.retry_at.is_none_or(|retry_at| now >= retry_at)
+    }
+
+    fn failed(&mut self, work: &SemanticWork, now: Instant) {
+        let key = Self::key(work);
+        if self.failed.as_ref() != Some(&key) {
+            self.failed = Some(key);
+            self.failures = 0;
+        }
+        let delay = FIRST_RETRY_DELAY
+            .saturating_mul(1 << self.failures.min(16))
+            .min(MAX_RETRY_DELAY);
+        self.failures = self.failures.saturating_add(1);
+        self.retry_at = Some(now + delay);
+    }
+}
 pub(crate) type ChangeCallback = Arc<dyn Fn() + Send + Sync>;
 
 pub(crate) struct SearchBinding {
@@ -329,6 +364,7 @@ impl SemanticSearch {
         let mut handled_background = 0;
         let mut indexing = false;
         let mut dirty = false;
+        let mut retry = FragmentRetry::default();
         let mut last_maintenance = Instant::now() - Duration::from_secs(5);
         while !self.stopped.load(Ordering::Acquire) {
             let (iteration_background, iteration_urgent) = self
@@ -348,6 +384,7 @@ impl SemanticSearch {
                     }
                     current = config.scope.clone();
                     settled_revision = None;
+                    retry = FragmentRetry::default();
                     indexing = true;
                     self.store.clear_semantic_cache();
                     self.queries
@@ -417,6 +454,7 @@ impl SemanticSearch {
                                 let revision_changed = settled_revision.as_ref() != Some(&revision);
                                 if scope_changed || revision_changed || indexing {
                                     match self.store.semantic_work(&config.scope) {
+                                        Ok(Some(work)) if !retry.admits(&work, Instant::now()) => {}
                                         Ok(Some(work)) => {
                                             let result = self
                                                 .embeddings(&config, "passage", &work.text)
@@ -432,6 +470,9 @@ impl SemanticSearch {
                                                             .map_err(|_| ModuleError::State)
                                                     })
                                                 });
+                                            if result.is_err() {
+                                                retry.failed(&work, Instant::now());
+                                            }
                                             if matches!(result, Ok(true)) {
                                                 if let Ok(revision) =
                                                     self.store.resource_revisions()

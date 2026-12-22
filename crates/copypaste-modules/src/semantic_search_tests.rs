@@ -415,3 +415,28 @@ fn cached_query_vectors_survive_worker_exit_and_preserve_semantic_results() {
     service.shutdown();
     assert!(service.queries.lock().unwrap().is_empty());
 }
+
+#[test]
+fn a_failing_fragment_backs_off_without_holding_back_other_fragments() {
+    let work = |item: &str| SemanticWork {
+        item_id: item.into(),
+        content_hash: "hash".into(),
+        text: "text".into(),
+        offset: 0,
+        next_offset: 4,
+        complete: true,
+    };
+    let now = Instant::now();
+    let mut retry = FragmentRetry::default();
+    assert!(retry.admits(&work("a"), now));
+    retry.failed(&work("a"), now);
+    retry.failed(&work("a"), now);
+    assert!(!retry.admits(&work("a"), now + FIRST_RETRY_DELAY));
+    assert!(retry.admits(&work("a"), now + FIRST_RETRY_DELAY * 2));
+    assert!(retry.admits(&work("b"), now));
+    for _ in 0..64 {
+        retry.failed(&work("a"), now);
+    }
+    assert!(!retry.admits(&work("a"), now + MAX_RETRY_DELAY - Duration::from_secs(1)));
+    assert!(retry.admits(&work("a"), now + MAX_RETRY_DELAY));
+}
