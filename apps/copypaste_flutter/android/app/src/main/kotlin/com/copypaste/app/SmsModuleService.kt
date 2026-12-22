@@ -22,7 +22,8 @@ class SmsModuleService : Service() {
             return START_NOT_STICKY
         }
         if (monitor == null) monitor = SmsInboxMonitor(applicationContext).also {
-            it.start { started -> if (!started) stopSelf(startId) }
+            // Later starts only reuse this monitor, so a failed open stops every start.
+            it.start { started -> if (!started) stopSelf() }
         }
         else monitor?.changed()
         return START_STICKY
