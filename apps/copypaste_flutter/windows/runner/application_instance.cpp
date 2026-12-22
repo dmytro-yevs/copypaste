@@ -5,6 +5,8 @@
 namespace {
 constexpr ULONG_PTR kLaunchData = 0x43504c31;
 constexpr size_t kMaximumUriBytes = 8192;
+constexpr int kWindowLookupAttempts = 40;
+constexpr DWORD kWindowLookupIntervalMilliseconds = 50;
 }
 
 ApplicationInstance::ApplicationInstance() {
@@ -17,8 +19,15 @@ ApplicationInstance::~ApplicationInstance() {
 }
 
 bool ApplicationInstance::OpenExisting(const std::string& pairing_uri) const {
-  const HWND window = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"CopyPaste");
-  if (window == nullptr || pairing_uri.size() > kMaximumUriBytes) return false;
+  if (pairing_uri.size() > kMaximumUriBytes) return false;
+  // The primary instance owns the mutex before it has created its window.
+  HWND window = nullptr;
+  for (int attempt = 0; attempt < kWindowLookupAttempts; ++attempt) {
+    window = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"CopyPaste");
+    if (window != nullptr) break;
+    ::Sleep(kWindowLookupIntervalMilliseconds);
+  }
+  if (window == nullptr) return false;
   DWORD process_id = 0;
   ::GetWindowThreadProcessId(window, &process_id);
   ::AllowSetForegroundWindow(process_id);

@@ -52,7 +52,6 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   flutter::DartProject project(L"data");
   project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
 
-  RegisterPairingProtocol();
   std::string pending_pairing_uri;
   const auto pairing_argument = std::find_if(
       command_line_arguments.begin(), command_line_arguments.end(),
@@ -71,6 +70,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     ::CoUninitialize();
     return opened ? EXIT_SUCCESS : EXIT_FAILURE;
   }
+  RegisterPairingProtocol();
 
   const bool autostart =
       std::find(command_line_arguments.begin(), command_line_arguments.end(),
