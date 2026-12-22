@@ -137,10 +137,9 @@ void save_restore_token(const std::string& value) {
     return;
   }
   g_autoptr(GError) error = nullptr;
-  if (g_file_set_contents(restore_token_path().c_str(), value.c_str(), value.size(),
-                          &error)) {
-    g_chmod(restore_token_path().c_str(), 0600);
-  }
+  g_file_set_contents_full(restore_token_path().c_str(), value.c_str(),
+                           static_cast<gssize>(value.size()),
+                           G_FILE_SET_CONTENTS_CONSISTENT, 0600, &error);
 }
 
 std::string preferred_trigger(const ShortcutRequest& request) {
@@ -713,6 +712,7 @@ struct LinuxPortal::Impl : public std::enable_shared_from_this<LinuxPortal::Impl
         G_DBUS_SIGNAL_FLAGS_NONE,
         [](GDBusConnection*, const gchar*, const gchar*, const gchar*, const gchar*,
            GVariant* parameters, gpointer data) {
+          if (!g_variant_is_of_type(parameters, G_VARIANT_TYPE("(osta{sv})"))) return;
           const auto owner = *static_cast<std::shared_ptr<Impl>*>(data);
           const gchar* session = nullptr;
           const gchar* id = nullptr;
