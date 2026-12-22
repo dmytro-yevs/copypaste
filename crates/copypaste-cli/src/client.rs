@@ -88,6 +88,13 @@ impl Connection {
         };
         let line = serde_json::to_string(&request)
             .map_err(|e| CliError::local(format!("could not encode the request: {e}")))?;
+        // The daemon closes on an oversized frame, which reads as it being gone.
+        if line.len() > MAX_FRAME_BYTES {
+            return Err(CliError::local(format!(
+                "the request is larger than the {} MiB the daemon accepts",
+                MAX_FRAME_BYTES / (1024 * 1024)
+            )));
+        }
 
         before(deadline, self.framed.send(line))
             .await?
@@ -911,6 +918,20 @@ mod tests {
         let page = expect_page(into_data(response).unwrap()).unwrap();
         assert_eq!(page.items[0].content, "hi");
         assert_eq!(stub.ids(), [response_id]);
+    }
+
+    #[tokio::test]
+    async fn an_oversized_request_is_refused_before_it_is_sent() {
+        let (_server, client) = stream_pair().await.expect("stream pair");
+        let mut connection = Connection::from_stream(client);
+        let method = Method::Add {
+            content: "a".repeat(MAX_FRAME_BYTES),
+        };
+        let refused = connection
+            .call(method, Instant::now() + Duration::from_secs(5))
+            .await
+            .unwrap_err();
+        assert!(matches!(refused, CliError::Local(_)), "{refused:?}");
     }
 
     #[tokio::test]

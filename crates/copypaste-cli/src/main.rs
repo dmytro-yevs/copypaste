@@ -531,12 +531,14 @@ async fn watch(kinds: &[WatchKind], json: bool) -> Result<(), CliError> {
 /// Read an export file, or stdin.
 fn read_export(path: Option<&Path>) -> Result<ExportData, CliError> {
     let raw = match path {
-        Some(path) => std::fs::read_to_string(path).map_err(|e| {
-            // The user supplied the path, so naming *what went wrong* is
-            // useful; the path itself is scrubbed on the way out by
-            // `CliError::user_message` (the privacy contract).
-            CliError::local(format!("could not read the import file: {e}"))
-        })?,
+        Some(path) => std::fs::File::open(path)
+            .map_err(|e| {
+                // The user supplied the path, so naming *what went wrong* is
+                // useful; the path itself is scrubbed on the way out by
+                // `CliError::user_message` (the privacy contract).
+                CliError::local(format!("could not read the import file: {e}"))
+            })
+            .and_then(|file| read_bounded(file, "the import file"))?,
         None => {
             let stdin = std::io::stdin();
             if stdin.is_terminal() {
@@ -544,12 +546,7 @@ fn read_export(path: Option<&Path>) -> Result<ExportData, CliError> {
                     "nothing to import: pass a file, or pipe one on stdin",
                 ));
             }
-            let mut buffer = String::new();
-            stdin
-                .lock()
-                .read_to_string(&mut buffer)
-                .map_err(|e| CliError::local(format!("could not read stdin: {e}")))?;
-            buffer
+            read_bounded(stdin.lock(), "stdin")?
         }
     };
 
@@ -648,16 +645,34 @@ pub(crate) fn read_piped_text() -> Result<Option<String>, CliError> {
     if stdin.is_terminal() {
         return Ok(None);
     }
-    let mut buffer = String::new();
-    stdin
-        .lock()
-        .read_to_string(&mut buffer)
-        .map_err(|e| CliError::local(format!("could not read stdin: {e}")))?;
+    let buffer = read_bounded(stdin.lock(), "stdin")?;
     let content = strip_one_trailing_newline(&buffer);
     if content.is_empty() {
         return Err(CliError::local("nothing to read: stdin was empty"));
     }
     Ok(Some(content.to_string()))
+}
+
+/// All of `reader` as text, refused beyond what one request can carry rather
+/// than buffered without bound.
+fn read_bounded(reader: impl Read, what: &str) -> Result<String, CliError> {
+    let limit = copypaste_ipc::MAX_FRAME_BYTES as u64;
+    let mut bytes = Vec::new();
+    reader
+        .take(limit + 1)
+        .read_to_end(&mut bytes)
+        .map_err(|e| CliError::local(format!("could not read {what}: {e}")))?;
+    if bytes.len() as u64 > limit {
+        return Err(CliError::local(format!(
+            "{what} is larger than the {} MiB one request can carry",
+            limit / (1024 * 1024)
+        )));
+    }
+    String::from_utf8(bytes).map_err(|_| {
+        CliError::local(format!(
+            "could not read {what}: stream did not contain valid UTF-8"
+        ))
+    })
 }
 
 /// Drop the single trailing newline a shell adds, and nothing else.
@@ -1021,6 +1036,16 @@ mod tests {
     fn explicit_empty_text_is_refused() {
         let err = read_content(Some("")).unwrap_err();
         assert_eq!(err.exit_code(), error::EXIT_OTHER);
+    }
+
+    #[test]
+    fn input_beyond_one_request_is_refused_rather_than_buffered() {
+        let endless = read_bounded(std::io::repeat(b'a'), "stdin").unwrap_err();
+        assert!(
+            endless.user_message().contains("larger than"),
+            "{endless:?}"
+        );
+        assert_eq!(read_bounded(&b"text"[..], "stdin").unwrap(), "text");
     }
 
     #[test]
