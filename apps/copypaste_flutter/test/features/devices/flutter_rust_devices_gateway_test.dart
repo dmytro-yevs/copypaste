@@ -153,6 +153,30 @@ void main() {
     expect(api.disposedCeremonyIds, ['ceremony-id']);
   });
 
+  test('reports a polled ceremony only when what it shows changes', () async {
+    api.ceremonyStatus = frb.PairingCeremony(
+      ceremonyId: 'ceremony-id',
+      replacesPairing: false,
+      state: 'waiting_for_peer',
+      expiresInMs: BigInt.from(60400),
+    );
+    final session = await gateway.createInvitation();
+    final updates = <PairingCeremony>[];
+    final subscription = session.updates.listen(updates.add);
+    await Future<void>.delayed(const Duration(milliseconds: 1100));
+    expect(updates, isEmpty);
+
+    api.ceremonyStatus = const frb.PairingCeremony(
+      ceremonyId: 'ceremony-id',
+      replacesPairing: false,
+      state: 'handshaking',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    expect(updates.map((update) => update.state), [PairingState.handshaking]);
+    await subscription.cancel();
+    await session.dispose();
+  });
+
   test('maps one matching invitation result from Rust', () async {
     final session = await gateway.createInvitation();
     final invitation = await session.revealInvitation();
@@ -317,14 +341,16 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
     );
   }
 
-  @override
-  Future<frb.PairingCeremony> pairingCeremonyStatus({
-    required String ceremonyId,
-  }) async => const frb.PairingCeremony(
+  frb.PairingCeremony ceremonyStatus = const frb.PairingCeremony(
     ceremonyId: 'ceremony-id',
     replacesPairing: false,
     state: 'waiting_for_peer',
   );
+
+  @override
+  Future<frb.PairingCeremony> pairingCeremonyStatus({
+    required String ceremonyId,
+  }) async => ceremonyStatus;
 
   @override
   Future<List<frb.DiscoveredDevice>> rescanDevices() async => const [];
