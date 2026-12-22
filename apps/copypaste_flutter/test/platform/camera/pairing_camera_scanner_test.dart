@@ -63,6 +63,43 @@ void main() {
     expect(sink.payloads, isEmpty);
     await scanner.dispose();
   });
+
+  testWidgets('starts the camera after a resume during a slow open', (
+    tester,
+  ) async {
+    final source = _QueuedSource();
+    final scanner = PairingCameraScanner(
+      source: source,
+      coordinatorFactory: _coordinator,
+    );
+
+    final starting = scanner.start();
+    scanner.didChangeAppLifecycleState(AppLifecycleState.inactive);
+    scanner.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    final first = _FakeLease();
+    source.opens.single.complete(first);
+    await starting;
+    await tester.pump();
+    final second = _FakeLease();
+    source.opens.last.complete(second);
+    await tester.pump();
+
+    expect(first.disposed, isTrue);
+    expect(source.opens, hasLength(2));
+    expect(scanner.state.value, PairingCameraState.scanning);
+    await scanner.dispose();
+  });
+}
+
+class _QueuedSource implements PairingCameraSource {
+  final List<Completer<PairingCameraLease?>> opens = [];
+
+  @override
+  Future<PairingCameraLease?> open() {
+    final open = Completer<PairingCameraLease?>();
+    opens.add(open);
+    return open.future;
+  }
 }
 
 QrScanCoordinator _coordinator(void Function(QrScanProgress) progress) =>

@@ -60,6 +60,7 @@ class PairingCameraScanner with WidgetsBindingObserver {
   bool _disposed = false;
   bool _starting = false;
   bool _observingLifecycle = false;
+  bool _active = true;
   int _session = 0;
 
   Widget? get preview => _lease?.preview;
@@ -111,6 +112,15 @@ class PairingCameraScanner with WidgetsBindingObserver {
       }
     } finally {
       _starting = false;
+      // A resume during a slow open, such as the first permission prompt,
+      // was refused while this start was running.
+      if (_active &&
+          _desired &&
+          !_disposed &&
+          _lease == null &&
+          session != _session) {
+        unawaited(start());
+      }
     }
   }
 
@@ -127,6 +137,7 @@ class PairingCameraScanner with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     switch (state) {
       case AppLifecycleState.resumed:
+        _active = true;
         if (_desired) {
           unawaited(start());
         }
@@ -135,6 +146,7 @@ class PairingCameraScanner with WidgetsBindingObserver {
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
       case AppLifecycleState.hidden:
+        _active = false;
         unawaited(_closeSession());
     }
   }
