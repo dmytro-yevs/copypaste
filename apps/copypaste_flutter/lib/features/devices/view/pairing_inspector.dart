@@ -50,22 +50,58 @@ class _PairingInspectorState extends State<PairingInspector> {
   String _pairingCode = '';
   String? _validationMessage;
   PairingCameraScanner? _scanner;
+  PairingInvitation? _invitation;
 
   @override
   void initState() {
     super.initState();
     _codeFocusNode.addListener(_enterCodeCell);
     FocusManager.instance.addListener(_revealCodeCell);
+    widget.controller.addListener(_releaseUnused);
+    _invitation = widget.controller.invitation;
+  }
+
+  @override
+  void didUpdateWidget(covariant PairingInspector oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller) {
+      oldWidget.controller.removeListener(_releaseUnused);
+      widget.controller.addListener(_releaseUnused);
+      _releaseUnused();
+    }
   }
 
   @override
   void dispose() {
+    widget.controller.removeListener(_releaseUnused);
     FocusManager.instance.removeListener(_revealCodeCell);
     _codeFocusNode.dispose();
     _addressController.dispose();
     final scanner = _scanner;
     if (scanner != null) unawaited(scanner.dispose());
+    _evictInvitation();
     super.dispose();
+  }
+
+  /// A started ceremony replaces the camera preview, and a replaced invitation
+  /// must not stay decoded in the shared image cache.
+  void _releaseUnused() {
+    final scanner = _scanner;
+    if (scanner != null && widget.controller.pairing != null) {
+      _scanner = null;
+      unawaited(scanner.dispose());
+    }
+    if (!identical(widget.controller.invitation, _invitation)) {
+      _evictInvitation();
+      _invitation = widget.controller.invitation;
+    }
+  }
+
+  void _evictInvitation() {
+    final invitation = _invitation;
+    _invitation = null;
+    if (invitation == null) return;
+    PaintingBinding.instance.imageCache.evict(MemoryImage(invitation.qrPng));
   }
 
   @override

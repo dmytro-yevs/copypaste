@@ -969,6 +969,30 @@ void main() {
     );
   }
 
+  testWidgets('drops the invitation QR from the image cache on close', (
+    tester,
+  ) async {
+    final gateway = _ScreenGateway();
+    gateway.session.ceremony = const PairingCeremony(
+      state: PairingState.waitingForPeer,
+    );
+    final controller = DevicesController(
+      gateway: gateway,
+      captureProtection: _CaptureProtection(),
+    );
+    addTearDown(controller.dispose);
+    await _pumpDevices(tester, controller);
+    await tester.runAsync(controller.openInvitation);
+    await tester.pumpAndSettle();
+    final qr = MemoryImage(controller.invitation!.qrPng);
+    expect(PaintingBinding.instance.imageCache.containsKey(qr), isTrue);
+
+    await tester.runAsync(controller.closePairing);
+    await tester.pumpAndSettle();
+
+    expect(PaintingBinding.instance.imageCache.containsKey(qr), isFalse);
+  });
+
   for (final accept in [true, false]) {
     testWidgets(
       'shows the joined SAS immediately with Accept and Reject: $accept',
