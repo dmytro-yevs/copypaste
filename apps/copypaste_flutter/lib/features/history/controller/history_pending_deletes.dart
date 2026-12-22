@@ -99,13 +99,16 @@ class HistoryPendingDeletes {
     if (!_batches.remove(batch)) return;
     batch._timer?.cancel();
     var failed = false;
+    final deleted = <String>[];
     for (final id in batch.ids) {
       try {
         await _scope.repository.delete(id);
+        deleted.add(id);
       } catch (_) {
         failed = true;
       }
     }
+    if (!_scope.disposed) _history.media.forget(deleted);
     batch.ids.forEach(_scope.hidden.remove);
     batch._settled.complete();
     if (!failed || _scope.disposed) return;

@@ -217,6 +217,26 @@ void main() {
       },
     );
 
+    test('deleting a clip releases its cached preview', () async {
+      final repository = _HistoryRepository()
+        ..pages.add(Future.value(HistoryClipPage(items: [_clip('one')])));
+      final controller = HistoryController(repository);
+      addTearDown(controller.dispose);
+      await controller.initialize();
+      final preview = HistoryImagePreview(Uint8List(32), width: 8, height: 8);
+      repository.imagePreviewFutures.addAll([
+        Future.value(preview),
+        Future.value(preview),
+      ]);
+      await controller.media.requestImagePreview('one', maxEdge: 96);
+      await controller.media.requestImagePreview('one', maxEdge: 96);
+      expect(repository.imagePreviewEdges, hasLength(1));
+
+      expect(await controller.mutations.deleteClip('one'), isTrue);
+      await controller.media.requestImagePreview('one', maxEdge: 96);
+      expect(repository.imagePreviewEdges, hasLength(2));
+    });
+
     test(
       'media completion updates its future without rebuilding all History',
       () async {

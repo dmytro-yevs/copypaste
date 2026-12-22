@@ -149,7 +149,9 @@ class HistoryMutationController {
       if (_history.selection.selectedId == id) {
         _history.selection.clearSelection();
       }
-      _media.trimSourceIcons();
+      _media
+        ..forget([id])
+        ..trimSourceIcons();
       window.updateEmptyState();
       if (window.hasEvictedPages) window.afterWindowChange?.call();
       _scope.notify();
@@ -182,6 +184,7 @@ class HistoryMutationController {
         final selected = selection.selectedClip;
         if (selected != null && !selected.pinned) selection.clearSelection();
         await window.reload();
+        _media.retainWhere((id) => window.clipById(id) != null);
         return true;
       }
       window.keepPinnedOnly();
@@ -190,7 +193,9 @@ class HistoryMutationController {
       if (selectedId != null && window.clipById(selectedId) == null) {
         selection.clearSelection();
       }
-      _media.trimSourceIcons();
+      _media
+        ..retainWhere((id) => window.clipById(id) != null)
+        ..trimSourceIcons();
       _scope.notify();
       return true;
     } catch (_) {
