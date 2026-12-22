@@ -34,7 +34,7 @@ APP="${DIST}/${APP_NAME}.app"
 OUT="${DIST}/${APP_NAME}-v${VERSION}-macos-${ARCH}.dmg"
 
 [[ -d "$APP" ]] || {
-    echo "ERROR: $APP not found — run scripts/release/build-macos-app.sh first." >&2
+    echo "ERROR: $APP not found — run scripts/release/build-macos-flutter.sh, which calls this script." >&2
     exit 1
 }
 
