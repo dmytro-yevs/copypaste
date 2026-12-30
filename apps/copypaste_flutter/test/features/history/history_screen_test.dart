@@ -1957,10 +1957,11 @@ void main() {
     final actions = find.byKey(
       const ValueKey<String>('history-detail-actions'),
     );
-    final close = find.byKey(
-      const ValueKey<String>('history-detail-drawer-close'),
+    expect(detailCard, findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('history-detail-drawer-close')),
+      findsNothing,
     );
-    expect(find.descendant(of: detailCard, matching: close), findsNothing);
     expect(find.descendant(of: scrollContent, matching: actions), findsNothing);
     final metadata = find.byKey(
       const ValueKey<String>('history-detail-metadata'),
@@ -1974,7 +1975,10 @@ void main() {
     await tester.pump();
     expect(tester.getTopLeft(actions).dy, actionsTop);
 
-    await tester.tap(close);
+    final handle =
+        tester.getRect(find.byType(DrawerWrapper)).topCenter +
+        const Offset(0, AppSpacing.md);
+    await tester.dragFrom(handle, const Offset(0, 500));
     await tester.pumpAndSettle();
     expect(drawer, findsNothing);
     expect(drawerVisibility, [isTrue, isFalse]);

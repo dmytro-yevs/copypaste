@@ -393,6 +393,69 @@ void main() {
     }),
   );
 
+  testWidgets('a bottom drawer squares its corners at full height', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(400, 800);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final height = ValueNotifier<double>(300);
+    addTearDown(height.dispose);
+    await tester.pumpWidget(
+      ShadcnApp(
+        theme: AppTheme.light,
+        builder: AppTheme.builder,
+        home: Scaffold(
+          child: Builder(
+            builder: (context) => Button.primary(
+              onPressed: () => showOverlay<void>(
+                context,
+                AppOverlays.drawerConfiguration(context, guarded: true),
+                builder: (context) => ValueListenableBuilder(
+                  valueListenable: height,
+                  builder: (context, value, _) =>
+                      SizedBox(height: value, child: const Text('Body')),
+                ),
+              ),
+              child: const Text('Open'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+
+    const rounded = BorderRadius.vertical(top: Radius.circular(AppRadius.xl));
+    for (final (value, radius) in [
+      (300.0, rounded),
+      (2000.0, BorderRadius.zero),
+      (300.0, rounded),
+    ]) {
+      height.value = value;
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<DrawerWrapper>(find.byType(DrawerWrapper)).borderRadius,
+        radius,
+      );
+      expect(
+        tester
+            .widget<ClipRRect>(
+              find
+                  .ancestor(
+                    of: find.text('Body'),
+                    matching: find.byType(ClipRRect),
+                  )
+                  .first,
+            )
+            .borderRadius,
+        radius,
+      );
+    }
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('uses one compact dialog surface on wide layouts', (
     tester,
   ) async {

@@ -66,6 +66,11 @@ abstract final class AppOverlays {
     required Widget child,
   }) => _DrawerDismissal(onDismiss: onDismiss, child: child);
 
+  /// Whether drawers open at the window's side; narrower windows open them at
+  /// the bottom, where a drag handle closes them.
+  static bool drawerAtSide(BuildContext context) =>
+      MediaQuery.sizeOf(context).width >= AdaptiveBreakpoints.inspector;
+
   /// [guarded] drawers close only through their own dismissal, so an
   /// unsaved-changes prompt cannot be skipped by a barrier tap or a drag.
   /// Only [passive] drawers, which hold no work, may close while the window
@@ -76,8 +81,7 @@ abstract final class AppOverlays {
     bool passive = false,
   }) {
     final registry = OverlayAnchorRegistry.of(context);
-    final side =
-        MediaQuery.sizeOf(context).width >= AdaptiveBreakpoints.inspector;
+    final side = drawerAtSide(context);
     return _AppDrawerConfiguration(
       // Header actions target the body overlay through the library registry.
       anchor: registry.find(drawerBodyAnchor) == null
@@ -118,7 +122,7 @@ abstract final class AppOverlays {
   );
 
   static BoxConstraints drawerContentConstraints(BuildContext context) =>
-      MediaQuery.sizeOf(context).width >= AdaptiveBreakpoints.inspector
+      drawerAtSide(context)
       ? const BoxConstraints.tightFor(
           width: AppOverlaySize.drawerPanelWidth,
           height: double.infinity,
@@ -657,15 +661,13 @@ class _AppDrawerConfiguration extends DrawerConfiguration {
         : focused;
     if (previous != null && !previous.isCompleted) previous.remove();
     final scope = GlobalKey<_DrawerFocusScopeState>();
-    final drawer = _present<T>(context, (context) {
-      final content = builder(context);
-      return _DrawerFocusScope(
+    final drawer = _present<T>(
+      context,
+      _DrawerFocusScope(
         key: scope,
-        child: contentRadius == BorderRadius.zero
-            ? content
-            : ClipRRect(borderRadius: contentRadius, child: content),
-      );
-    });
+        child: Builder(builder: builder),
+      ),
+    );
     session.active = drawer;
     session.scope = scope;
     session.opener = opener;
@@ -694,36 +696,33 @@ class _AppDrawerConfiguration extends DrawerConfiguration {
     return drawer;
   }
 
+  /// The library fixes the corner radius on open, before the drawer's height
+  /// is known, so the application frame builds the library wrapper itself.
+  ///
   /// The stock drawer slides in for a fixed time; with reduced motion it
   /// opens already in place and closes on the next frame.
-  OverlayCompleter<T?> _present<T>(
-    BuildContext context,
-    WidgetBuilder builder,
-  ) {
-    if (!AppMotion.reducedMotionOf(context)) {
-      return super.show<T>(context, builder);
-    }
-    final controller = AppMotion.settledController();
-    final drawer = DrawerConfiguration(
-      anchor: anchor,
+  OverlayCompleter<T?> _present<T>(BuildContext context, Widget child) {
+    final controller = AppMotion.reducedMotionOf(context)
+        ? AppMotion.settledController()
+        : null;
+    final drawer = openRawDrawer<T>(
+      anchor: anchor ?? ContextAnchor(context),
       position: position,
-      expands: expands,
-      draggable: draggable,
       barrierDismissible: barrierDismissible,
-      backdropBuilder: backdropBuilder,
-      useSafeArea: useSafeArea,
-      showDragHandle: showDragHandle,
-      borderRadius: borderRadius,
-      dragHandleSize: dragHandleSize,
       transformBackdrop: transformBackdrop,
-      surfaceOpacity: surfaceOpacity,
-      surfaceBlur: surfaceBlur,
-      barrierColor: barrierColor,
+      useSafeArea: useSafeArea,
       animationController: controller,
-      autoOpen: false,
-      constraints: constraints,
-      alignment: alignment,
-    ).show<T>(context, builder);
+      autoOpen: controller == null,
+      builder: (context, extraSize, size, padding, stackIndex) => _DrawerFrame(
+        configuration: this,
+        extraSize: extraSize,
+        size: size,
+        padding: padding,
+        stackIndex: stackIndex,
+        child: Data<OverlayConfiguration>.inherit(data: this, child: child),
+      ),
+    );
+    if (controller == null) return drawer;
     // The closed drawer stops listening when its entry leaves, a frame later.
     unawaited(
       drawer.future.whenComplete(
@@ -835,6 +834,95 @@ class _RouteOverlayCompleter<T> extends OverlayCompleter<T?> {
 
   @override
   void dispose() {}
+}
+
+/// Rounds a bottom drawer's corners only while the window shows above it; one
+/// that takes the whole height meets the header with square corners.
+class _DrawerFrame extends StatefulWidget {
+  const _DrawerFrame({
+    required this.configuration,
+    required this.extraSize,
+    required this.size,
+    required this.padding,
+    required this.stackIndex,
+    required this.child,
+  });
+
+  final _AppDrawerConfiguration configuration;
+  final Size extraSize;
+  final Size size;
+  final EdgeInsets padding;
+  final int stackIndex;
+  final Widget child;
+
+  @override
+  State<_DrawerFrame> createState() => _DrawerFrameState();
+}
+
+class _DrawerFrameState extends State<_DrawerFrame> {
+  bool _fillsHeight = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _measureAfterLayout();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DrawerFrame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _measureAfterLayout();
+  }
+
+  void _measureAfterLayout() {
+    if (widget.configuration.position != OverlayPosition.bottom) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final box = context.findRenderObject()! as RenderBox;
+      final fillsHeight = box.size.height >= box.constraints.maxHeight;
+      if (fillsHeight != _fillsHeight) {
+        setState(() => _fillsHeight = fillsHeight);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final configuration = widget.configuration;
+    return NotificationListener<SizeChangedLayoutNotification>(
+      onNotification: (_) {
+        _measureAfterLayout();
+        return false;
+      },
+      child: SizeChangedLayoutNotifier(
+        child: DrawerWrapper(
+          position: configuration.position,
+          expands: configuration.expands,
+          draggable: configuration.draggable,
+          extraSize: widget.extraSize,
+          size: widget.size,
+          showDragHandle: configuration.showDragHandle ?? true,
+          dragHandleSize: configuration.dragHandleSize,
+          padding: widget.padding,
+          borderRadius: _fillsHeight
+              ? BorderRadius.zero
+              : configuration.borderRadius,
+          surfaceOpacity: configuration.surfaceOpacity,
+          surfaceBlur: configuration.surfaceBlur,
+          barrierColor: configuration.barrierColor,
+          stackIndex: widget.stackIndex,
+          child: configuration.contentRadius == BorderRadius.zero
+              ? widget.child
+              : ClipRRect(
+                  borderRadius: _fillsHeight
+                      ? BorderRadius.zero
+                      : configuration.contentRadius,
+                  child: widget.child,
+                ),
+        ),
+      ),
+    );
+  }
 }
 
 /// Gives drawer content its own focus scope and moves focus into it once the
