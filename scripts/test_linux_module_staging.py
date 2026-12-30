@@ -4,6 +4,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import shutil
 from pathlib import Path
 import tempfile
 import unittest
@@ -85,6 +86,7 @@ class LinuxModuleStagingTest(unittest.TestCase):
         self.downloads = self.root / "downloads"
         self.models = b"pinned English model"
         self.tokenizer = b"pinned tokenizer"
+        self.package_bound = ">=1.0.24, <2.0.0"
         self.write_source()
         self.write_downloads()
 
@@ -141,7 +143,7 @@ class LinuxModuleStagingTest(unittest.TestCase):
         name = next(name for name, package in self.packages.items() if package.resolve() == path.resolve())
         return SimpleNamespace(manifest={
             "id": self.module.MODULES[name], "version": "0.1.1",
-            "app_versions": ">=1.0.24, <2.0.0",
+            "app_versions": self.package_bound,
             "target": {"platform": "linux", "architecture": "x86_64"},
         })
 
@@ -157,6 +159,21 @@ class LinuxModuleStagingTest(unittest.TestCase):
         self.assertTrue((args.module_fixtures / "ocr/fixtures.json").is_file())
         self.assertEqual((args.module_fixtures / "semantic-search/minilm-en-v1/model.onnx").read_bytes(), self.models)
         self.assertFalse((args.module_fixtures / "semantic-search/e5-multilingual-v1").exists())
+
+    def test_accepts_a_kept_package_only_when_it_supports_the_application(self):
+        for bound, accepted in ((">=1.0.20, <2.0.0", True), (">=1.0.25, <2.0.0", False), (">=1.0.20, <1.0.24", False)):
+            self.package_bound = bound
+            args = self.arguments()
+            with self.subTest(bound=bound), \
+                 mock.patch.object(self.module.catalog, "read_package", side_effect=self.verified_package), \
+                 mock.patch.object(self.module.download, "urlopen", side_effect=self.response):
+                if accepted:
+                    self.module.stage(args)
+                    shutil.rmtree(args.module_artifacts)
+                    shutil.rmtree(args.module_fixtures)
+                else:
+                    with self.assertRaisesRegex(ValueError, "differs from source provenance"):
+                        self.module.stage(args)
 
     def test_refuses_tampered_receipt_and_cleans_partial_staging(self):
         receipt = self.packages["ocr"].with_name(self.packages["ocr"].name + ".receipt.json")

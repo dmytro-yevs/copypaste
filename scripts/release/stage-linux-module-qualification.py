@@ -24,6 +24,13 @@ download = importlib.util.module_from_spec(DOWNLOAD_SPEC)
 assert DOWNLOAD_SPEC.loader is not None
 DOWNLOAD_SPEC.loader.exec_module(download)
 
+PUBLISHED_SPEC = importlib.util.spec_from_file_location(
+    "copypaste_published_release", ROOT / "scripts/modules/published_release.py",
+)
+published_release = importlib.util.module_from_spec(PUBLISHED_SPEC)
+assert PUBLISHED_SPEC.loader is not None
+PUBLISHED_SPEC.loader.exec_module(published_release)
+
 MODULES = {
     "supabase": "copypaste.supabase",
     "semantic-search": "copypaste.semantic-search",
@@ -81,7 +88,8 @@ def verify_and_stage_package(downloads: Path, staged: Path, name: str, architect
     if (
         manifest.get("id") != module_id
         or manifest.get("version") != source["version"]
-        or manifest.get("app_versions") != source["app_versions"]
+        # A kept published version carries the application bound it was released with.
+        or not published_release.supports_application(manifest, app_version)
         or manifest.get("target") != {"platform": "linux", "architecture": architecture}
     ):
         raise ValueError(f"signed package metadata differs from source provenance: {package.name}")

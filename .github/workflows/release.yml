@@ -314,6 +314,7 @@ jobs:
       actions: write
     with:
       module: supabase
+      reuse_published: true
       linux_only: true
       publish: false
       publish_marketplace: false
@@ -337,6 +338,7 @@ jobs:
       actions: write
     with:
       module: semantic-search
+      reuse_published: true
       linux_only: true
       publish: false
       publish_marketplace: false
@@ -360,6 +362,7 @@ jobs:
       actions: write
     with:
       module: ocr
+      reuse_published: true
       linux_only: true
       publish: false
       publish_marketplace: false
@@ -404,6 +407,7 @@ jobs:
       actions: write
     with:
       module: snippets
+      reuse_published: true
       separate_platforms: macos
       publish: false
       publish_marketplace: false
@@ -427,6 +431,7 @@ jobs:
       actions: write
     with:
       module: ai-tools
+      reuse_published: true
       separate_platforms: macos
       publish: false
       publish_marketplace: false
@@ -450,6 +455,7 @@ jobs:
       actions: write
     with:
       module: supabase
+      reuse_published: true
       separate_platforms: linux,macos
       publish: false
       publish_marketplace: false
@@ -473,6 +479,7 @@ jobs:
       actions: write
     with:
       module: semantic-search
+      reuse_published: true
       separate_platforms: linux,macos
       publish: false
       publish_marketplace: false
@@ -496,6 +503,7 @@ jobs:
       actions: write
     with:
       module: ocr
+      reuse_published: true
       separate_platforms: linux,macos
       publish: false
       publish_marketplace: false
@@ -533,21 +541,33 @@ jobs:
           node-version: "22"
       - name: Select OpenSSL 3 for authenticated module metadata
         run: bash scripts/ci/use-macos-openssl3.sh
-      - name: Build and test the native modules
+      - name: Download the published packages of unchanged versions
+        id: packages
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           read -ra modules <<< "$MODULES"
-          python3 scripts/modules/desktop.py build --platform macos --architecture aarch64 "${modules[@]}"
+          python3 scripts/modules/published_release.py fetch --platform macos --architecture aarch64 "${modules[@]}"
+      - name: Build and test the native modules
+        env:
+          PUBLISHED: ${{ steps.packages.outputs.published }}
+        run: |
+          read -ra modules <<< "$MODULES"
+          python3 scripts/modules/desktop.py build --platform macos --architecture aarch64 --published "$PUBLISHED" "${modules[@]}"
       - name: Sign target packages
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          PUBLISHED: ${{ steps.packages.outputs.published }}
         run: |
           read -ra modules <<< "$MODULES"
-          python3 scripts/modules/desktop.py package --platform macos --architecture aarch64 "${modules[@]}"
+          python3 scripts/modules/desktop.py package --platform macos --architecture aarch64 --published "$PUBLISHED" "${modules[@]}"
       - name: Qualify exact production packages
+        env:
+          PUBLISHED: ${{ steps.packages.outputs.published }}
         run: |
           read -ra modules <<< "$MODULES"
-          python3 scripts/modules/desktop.py qualify --platform macos --architecture aarch64 "${modules[@]}"
+          python3 scripts/modules/desktop.py qualify --platform macos --architecture aarch64 --published "$PUBLISHED" "${modules[@]}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           retention-days: 7

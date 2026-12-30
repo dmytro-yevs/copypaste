@@ -64,11 +64,28 @@ class QualifiedModulePublisherTest(unittest.TestCase):
         module = {"id": "copypaste.sms-codes", "version": "0.1.1"}
         release = {"id": 7, "tag_name": tag, "target_commitish": "b" * 40,
                    "draft": False, "prerelease": False}
-        published = {"id": "copypaste.sms-codes", "version": "0.1.1", "app_versions": ">=0.1.0, <2.0.0"}
+        published = {"id": "copypaste.sms-codes", "version": "0.1.1", "app_versions": ">=0.1.0, <2.0.0",
+                     "supported_platforms": ["android"]}
+        release["assets"] = [{"name": name} for name in publisher.release_files(published)]
         with patch.object(publisher.subprocess, "check_output", return_value=json.dumps(published)):
             self.assertTrue(publisher.kept_release("r/r", release, tag, manifest, module, "0.1.1"))
             self.assertFalse(publisher.kept_release("r/r", release, tag, manifest, module, "2.0.0"))
             self.assertFalse(publisher.kept_release("r/r", release | {"draft": True}, tag, manifest, module, "0.1.1"))
+            incomplete = release | {"assets": release["assets"][1:]}
+            self.assertFalse(publisher.kept_release("r/r", incomplete, tag, manifest, module, "0.1.1"))
+
+    def test_a_kept_version_publishes_nothing_and_needs_no_rebuilt_package(self):
+        manifest = publisher.ROOT / "modules/ocr/module.json"
+        release = {"id": 7, "draft": False, "prerelease": False}
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.object(publisher.publisher, "find_release", return_value=release), \
+                patch.object(publisher, "kept_release", return_value=True) as kept, \
+                patch.object(publisher.subprocess, "run") as run:
+            publisher.publish("dmytro-yevs/copypaste", Path(directory), manifest, "a" * 40, "1")
+            run.assert_not_called()
+            kept.return_value = False
+            with self.assertRaisesRegex(ValueError, "missing or invalid"):
+                publisher.publish("dmytro-yevs/copypaste", Path(directory), manifest, "a" * 40, "1")
 
 
 if __name__ == "__main__":
