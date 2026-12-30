@@ -11,6 +11,8 @@ on:
     inputs:
       module: {required: true, type: string}
       linux_only: {required: false, type: boolean, default: false}
+      # Comma-separated desktop platforms that another job of the same run builds.
+      separate_platforms: {required: false, type: string, default: ""}
       publish: {required: false, type: boolean, default: false}
       publish_marketplace: {required: false, type: boolean, default: false}
     secrets:
@@ -65,9 +67,7 @@ jobs:
       artifact: ${{ steps.module.outputs.artifact }}
       desktop: ${{ steps.module.outputs.desktop }}
       desktop_matrix: ${{ steps.module.outputs.desktop_matrix }}
-      lib_tests_only: ${{ steps.module.outputs.lib_tests_only }}
       onnx_runtime: ${{ steps.module.outputs.onnx_runtime }}
-      macos_deployment_target: ${{ steps.module.outputs.macos_deployment_target }}
       publisher: ${{ steps.module.outputs.publisher }}
       release_tag: ${{ steps.module.outputs.release_tag }}
       release_title: ${{ steps.module.outputs.release_title }}
@@ -80,6 +80,7 @@ jobs:
         env:
           MODULE: ${{ inputs.module }}
           LINUX_ONLY: ${{ inputs.linux_only }}
+          SEPARATE_PLATFORMS: ${{ inputs.separate_platforms }}
           REQUESTED_PUBLISH: ${{ inputs.publish }}
         run: python3 scripts/ci/module-matrix.py --module "$MODULE"
       - name: Verify the compatible application release
@@ -107,7 +108,6 @@ jobs:
       MODULE: ${{ needs.preflight.outputs.module }}
       PLATFORM: ${{ matrix.platform }}
       ARCHITECTURE: ${{ matrix.architecture }}
-      APP_VERSION: ${{ needs.preflight.outputs.app_version }}
       PACKAGE: dist/CopyPasteModule-copypaste.${{ needs.preflight.outputs.module }}-v${{ needs.preflight.outputs.version }}-${{ matrix.platform }}-${{ matrix.architecture }}.cpmodule
     defaults:
       run:
@@ -128,14 +128,15 @@ jobs:
       - name: Select OpenSSL 3 for authenticated module metadata
         if: matrix.platform == 'macos'
         run: bash scripts/ci/use-macos-openssl3.sh
+      # The repository's cache space holds only a few compiler caches. These two
+      # Windows builds take longest, so module runs leave the rest to the application.
       - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
+        if: matrix.platform == 'windows' && (env.MODULE == 'supabase' || env.MODULE == 'semantic-search')
         with:
+          save-if: ${{ github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
           workspaces: |
             .
             modules/${{ needs.preflight.outputs.module }}
-      - name: Prepare pinned OCR models
-        if: env.MODULE == 'ocr'
-        run: python3 modules/ocr/scripts/fetch-models.py --sources modules/ocr/assets/model-sources.json --destination modules/ocr/assets/models
       # The cache only saves requests: prepare-runtime.py verifies a restored archive's
       # SHA-256 and downloads it again on a mismatch.
       - name: Locate the checksum-pinned ONNX runtime archive
@@ -148,48 +149,8 @@ jobs:
         with:
           path: ${{ runner.temp }}/module-runtime
           key: onnx-runtime-${{ runner.os }}-${{ steps.onnx-runtime.outputs.sha256 }}
-      - name: Prepare checksum-pinned ONNX runtime
-        if: needs.preflight.outputs.onnx_runtime == 'true'
-        run: python3 modules/ocr/scripts/prepare-runtime.py --platform "$PLATFORM" --architecture "$ARCHITECTURE" --destination "modules/$MODULE/native" --cache "$RUNNER_TEMP/module-runtime"
-      - name: Prepare checksum-pinned semantic models
-        if: env.MODULE == 'semantic-search'
-        run: python3 scripts/modules/fetch-search-models.py --sources modules/semantic-search/assets/search-models.json --destination "$RUNNER_TEMP/module-fixtures"
-      - name: Build native module and qualification host
-        env:
-          LIB_TESTS_ONLY: ${{ needs.preflight.outputs.lib_tests_only }}
-          DEPLOYMENT_TARGET: ${{ needs.preflight.outputs.macos_deployment_target }}
-        run: |
-          if [[ -n "$DEPLOYMENT_TARGET" ]]; then export MACOSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET"; fi
-          cargo +1.96 build --manifest-path "modules/$MODULE/Cargo.toml" --release --locked --lib
-          cargo +1.96 build --release --locked -p copypaste-module-qualification
-          if [[ "$LIB_TESTS_ONLY" == true ]]; then
-            cargo +1.96 test --manifest-path "modules/$MODULE/Cargo.toml" --locked --lib
-          else
-            cargo +1.96 test --manifest-path "modules/$MODULE/Cargo.toml" --locked
-          fi
-      - name: Test the vendored OCR dictionary
-        if: env.MODULE == 'ocr'
-        env:
-          MACOSX_DEPLOYMENT_TARGET: ${{ needs.preflight.outputs.macos_deployment_target }}
-        run: |
-          rustc +1.96 --test modules/ocr/vendor/paddle-ocr-rs/src/dictionary.rs -o "$RUNNER_TEMP/ocr-dictionary-tests.exe"
-          "$RUNNER_TEMP/ocr-dictionary-tests.exe"
-      - name: Qualify encrypted synchronization boundary
-        if: env.MODULE == 'supabase'
-        run: cargo +1.96 test --locked -p copypaste-modules --test supabase
-      - name: Qualify real-model encrypted indexing
-        if: env.MODULE == 'semantic-search'
-        env:
-          COPYPASTE_SEMANTIC_MODELS: ${{ runner.temp }}/module-fixtures
-          COPYPASTE_SEMANTIC_LIBRARY: ${{ github.workspace }}/modules/semantic-search/target/release/${{ matrix.library }}
-          COPYPASTE_SEMANTIC_RUNTIME: ${{ github.workspace }}/modules/semantic-search/native/${{ matrix.platform }}/${{ matrix.architecture }}/${{ matrix.runtime }}
-        run: |
-          # The shipped worker trusts only the release key; this one also
-          # trusts the key the test signs its package with.
-          cargo +1.96 build --release --locked -p copypaste-modules --bin copypaste-inference-worker --features test-support
-          worker="$GITHUB_WORKSPACE/target/release/copypaste-inference-worker"
-          if [[ "$PLATFORM" == windows ]]; then worker="$worker.exe"; fi
-          COPYPASTE_INFERENCE_WORKER="$worker" cargo +1.96 test --locked -p copypaste-modules signed_semantic_package -- --ignored --nocapture
+      - name: Build and test the native module
+        run: python3 scripts/modules/desktop.py build --platform "$PLATFORM" --architecture "$ARCHITECTURE" "$MODULE"
       # Windows checks a module library when CopyPaste loads it, as it does the
       # application's binaries, so it carries the release's Authenticode identity.
       - name: Select Windows module signing
@@ -268,10 +229,7 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-          LIBRARY: modules/${{ needs.preflight.outputs.module }}/target/release/${{ matrix.library }}
-        run: |
-          mkdir -p dist
-          python3 scripts/modules/package.py --module-dir "modules/$MODULE" --library "$LIBRARY" --platform "$PLATFORM" --architecture "$ARCHITECTURE" --output "$PACKAGE"
+        run: python3 scripts/modules/desktop.py package --platform "$PLATFORM" --architecture "$ARCHITECTURE" "$MODULE"
       - name: Check Windows module signing coverage
         if: matrix.platform == 'windows'
         shell: pwsh
@@ -292,12 +250,7 @@ jobs:
           python scripts/release/windows_signing_coverage.py @arguments
           if ($LASTEXITCODE -ne 0) { throw "The Windows module package ships a binary without the release signature" }
       - name: Qualify exact production package
-        env:
-          PROGRAM: target/release/${{ matrix.program }}
-        run: |
-          fixtures="scripts/modules/fixtures"
-          if [[ "$MODULE" == semantic-search ]]; then fixtures="$RUNNER_TEMP/module-fixtures"; fi
-          python3 scripts/modules/qualify-desktop.py --platform "$PLATFORM" --fixtures "$fixtures" --package "$PACKAGE" --program "$PROGRAM" --app-version "$APP_VERSION" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --receipt "$PACKAGE.receipt.json"
+        run: python3 scripts/modules/desktop.py qualify --platform "$PLATFORM" --architecture "$ARCHITECTURE" "$MODULE"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           retention-days: 7
@@ -341,11 +294,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
-        with:
-          workspaces: |
-            .
-            modules/${{ needs.preflight.outputs.module }}
       - name: Test the Android-only module on the host
         if: needs.preflight.outputs.desktop != 'true'
         run: cargo +1.96 test --manifest-path "modules/$MODULE/Cargo.toml" --locked

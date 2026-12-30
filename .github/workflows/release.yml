@@ -300,6 +300,8 @@ jobs:
       ocr_module_run_id: ${{ inputs.ocr_module_run_id }}
       compositor_runtime_run_id: ${{ inputs.compositor_runtime_run_id }}
 
+  # The Linux qualification needs only these Linux packages, so their other
+  # platforms build in the modules-* jobs and cannot hold it back.
   qualification-supabase:
     name: Build Linux supabase module
     needs: [preflight, policy]
@@ -312,7 +314,7 @@ jobs:
       actions: write
     with:
       module: supabase
-      linux_only: false
+      linux_only: true
       publish: false
       publish_marketplace: false
     secrets:
@@ -335,7 +337,7 @@ jobs:
       actions: write
     with:
       module: semantic-search
-      linux_only: false
+      linux_only: true
       publish: false
       publish_marketplace: false
     secrets:
@@ -358,7 +360,7 @@ jobs:
       actions: write
     with:
       module: ocr
-      linux_only: false
+      linux_only: true
       publish: false
       publish_marketplace: false
     secrets:
@@ -402,7 +404,7 @@ jobs:
       actions: write
     with:
       module: snippets
-      linux_only: false
+      separate_platforms: macos
       publish: false
       publish_marketplace: false
     secrets:
@@ -425,7 +427,7 @@ jobs:
       actions: write
     with:
       module: ai-tools
-      linux_only: false
+      separate_platforms: macos
       publish: false
       publish_marketplace: false
     secrets:
@@ -435,6 +437,147 @@ jobs:
       WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
       WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
       SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+  modules-supabase:
+    name: Build supabase module
+    needs: [preflight, policy]
+    if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && needs.preflight.outputs.linux_required == 'true' && inputs.linux_evidence_run_id == '' && inputs.supabase_module_run_id == ''
+    uses: ./.github/workflows/module.yml
+    # Reusable publisher permission ceiling; publish=false leaves that job skipped.
+    # Producer jobs retain the reusable workflow's read-only permissions.
+    permissions:
+      contents: write
+      actions: write
+    with:
+      module: supabase
+      separate_platforms: linux,macos
+      publish: false
+      publish_marketplace: false
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
+      WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
+      WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+  modules-semantic-search:
+    name: Build semantic-search module
+    needs: [preflight, policy]
+    if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && needs.preflight.outputs.linux_required == 'true' && inputs.linux_evidence_run_id == '' && inputs.semantic_search_module_run_id == ''
+    uses: ./.github/workflows/module.yml
+    # Reusable publisher permission ceiling; publish=false leaves that job skipped.
+    # Producer jobs retain the reusable workflow's read-only permissions.
+    permissions:
+      contents: write
+      actions: write
+    with:
+      module: semantic-search
+      separate_platforms: linux,macos
+      publish: false
+      publish_marketplace: false
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
+      WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
+      WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+  modules-ocr:
+    name: Build ocr module
+    needs: [preflight, policy]
+    if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && needs.preflight.outputs.linux_required == 'true' && inputs.linux_evidence_run_id == '' && inputs.ocr_module_run_id == ''
+    uses: ./.github/workflows/module.yml
+    # Reusable publisher permission ceiling; publish=false leaves that job skipped.
+    # Producer jobs retain the reusable workflow's read-only permissions.
+    permissions:
+      contents: write
+      actions: write
+    with:
+      module: ocr
+      separate_platforms: linux,macos
+      publish: false
+      publish_marketplace: false
+    secrets:
+      TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+      TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+      WINDOWS_SIGNING_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_BASE64 }}
+      WINDOWS_SIGNING_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_SIGNING_CERTIFICATE_PASSWORD }}
+      WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+  # One runner builds every macOS module: hosted macOS machines are the
+  # scarcest, and the qualification host then compiles once instead of per module.
+  modules-macos:
+    name: Build macOS modules
+    needs: [preflight, policy]
+    if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true'
+    environment: release
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      MODULES: supabase semantic-search ocr snippets ai-tools
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
+        with:
+          toolchain: "1.96"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Select OpenSSL 3 for authenticated module metadata
+        run: bash scripts/ci/use-macos-openssl3.sh
+      - name: Build and test the native modules
+        run: |
+          read -ra modules <<< "$MODULES"
+          python3 scripts/modules/desktop.py build --platform macos --architecture aarch64 "${modules[@]}"
+      - name: Sign target packages
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          read -ra modules <<< "$MODULES"
+          python3 scripts/modules/desktop.py package --platform macos --architecture aarch64 "${modules[@]}"
+      - name: Qualify exact production packages
+        run: |
+          read -ra modules <<< "$MODULES"
+          python3 scripts/modules/desktop.py qualify --platform macos --architecture aarch64 "${modules[@]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 7
+          name: provider-supabase-macos-aarch64
+          if-no-files-found: error
+          path: dist/CopyPasteModule-copypaste.supabase-v*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 7
+          name: provider-semantic-search-macos-aarch64
+          if-no-files-found: error
+          path: dist/CopyPasteModule-copypaste.semantic-search-v*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 7
+          name: ocr-macos-aarch64
+          if-no-files-found: error
+          path: dist/CopyPasteModule-copypaste.ocr-v*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 7
+          name: snippets-macos-aarch64
+          if-no-files-found: error
+          path: dist/CopyPasteModule-copypaste.snippets-v*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 7
+          name: ai-tools-macos-aarch64
+          if-no-files-found: error
+          path: dist/CopyPasteModule-copypaste.ai-tools-v*
 
   linux-native-current:
     name: Qualify current Linux artifacts
@@ -1129,8 +1272,8 @@ jobs:
           python3 scripts/release/verify-linux-native-qualification.py "${args[@]}"
 
   qualify:
-    needs: [preflight, policy, macos, macos-regression, android, windows, linux, compositor-runtime-public, linux-full-parity-evidence, qualification-sms-codes, qualification-snippets, qualification-ai-tools, relay]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && (needs.preflight.outputs.reuse_qualified == 'true' || (needs.macos.result == 'success' && needs.macos-regression.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.qualification-sms-codes.result == 'success' && needs.qualification-snippets.result == 'success' && needs.qualification-ai-tools.result == 'success' && (needs.preflight.outputs.relay_required != 'true' || needs.relay.result == 'success') && (needs.preflight.outputs.linux_required != 'true' || ((needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && needs.linux-full-parity-evidence.result == 'success' && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success'))))) }}
+    needs: [preflight, policy, macos, macos-regression, android, windows, linux, compositor-runtime-public, linux-full-parity-evidence, qualification-sms-codes, qualification-snippets, qualification-ai-tools, modules-supabase, modules-semantic-search, modules-ocr, modules-macos, relay]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && (needs.preflight.outputs.reuse_qualified == 'true' || (needs.macos.result == 'success' && needs.macos-regression.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.qualification-sms-codes.result == 'success' && needs.qualification-snippets.result == 'success' && needs.qualification-ai-tools.result == 'success' && needs.modules-macos.result == 'success' && (needs.preflight.outputs.relay_required != 'true' || needs.relay.result == 'success') && (needs.preflight.outputs.linux_required != 'true' || ((needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && needs.linux-full-parity-evidence.result == 'success' && (needs.modules-supabase.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.supabase_module_run_id != '') && (needs.modules-semantic-search.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.semantic_search_module_run_id != '') && (needs.modules-ocr.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.ocr_module_run_id != '') && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success'))))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

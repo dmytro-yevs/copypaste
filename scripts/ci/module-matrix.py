@@ -13,23 +13,29 @@ import tomllib
 PUBLISHERS = ("github-release", "qualified-release")
 
 
-def matrix(contract, kind, linux_only, publish):
+def matrix(contract, kind, linux_only, publish, separate=()):
     if contract.get("schema") != 1:
         raise ValueError("unsupported module platform schema")
-    if linux_only and publish:
-        raise ValueError("Linux qualification producers cannot publish incomplete module matrices")
+    if (linux_only or separate) and publish:
+        raise ValueError("a run that builds only some platforms cannot publish an incomplete module matrix")
     rows = contract["desktop"][kind]
     identities = [(row["platform"], row["architecture"]) for row in rows]
     if len(set(identities)) != len(rows):
         raise ValueError("duplicate platform target")
-    selected = [row for row in rows if not linux_only or row["platform"] == "linux"]
+    if set(separate) - {row["platform"] for row in rows}:
+        raise ValueError("a separately built platform is not in the module matrix")
+    selected = [row for row in rows if (not linux_only or row["platform"] == "linux")
+                and row["platform"] not in separate]
     if not selected:
         raise ValueError("required module platform matrix is empty")
     return selected
 
 
-def resolve(root, name, linux_only, publish):
-    """Check the module's signed identity and return the values module.yml jobs consume."""
+def resolve(root, name, linux_only, publish, separate=()):
+    """Check the module's signed identity and return the values module.yml jobs consume.
+
+    Another job of the same run builds the desktop platforms named in separate.
+    """
     contract = json.loads((root / "config/module-platforms.json").read_text())
     settings = contract.get("modules", {}).get(name)
     if settings is None:
@@ -46,6 +52,8 @@ def resolve(root, name, linux_only, publish):
         raise ValueError(f"{name} serves its endpoints on {', '.join(endpoints)} only")
     if settings.get("binds_application") and module["app_versions"] != f">={application}, <2.0.0":
         raise ValueError(f"{name} must bind the current application release")
+    if separate and not settings.get("desktop"):
+        raise ValueError(f"{name} has no desktop platform to build separately")
     if linux_only and not settings.get("linux_qualification"):
         raise ValueError(f"{name} has no Linux-only qualification build")
     kind, publisher = settings.get("desktop"), settings["publisher"]
@@ -54,7 +62,7 @@ def resolve(root, name, linux_only, publish):
         raise ValueError(f"{name} has no publisher for its platforms")
     stem = "copypaste_module_" + name.replace("-", "_")
     rows = []
-    for row in (matrix(contract, kind, linux_only, publish) if kind else []):
+    for row in (matrix(contract, kind, linux_only, publish, separate) if kind else []):
         row = dict(row)
         if "library" not in row:
             row["library"] = row.pop("prefix") + stem + "." + row.pop("suffix")
@@ -88,7 +96,8 @@ def main():
     parser.add_argument("--module", required=True)
     args = parser.parse_args()
     outputs = resolve(Path(__file__).resolve().parents[2], args.module,
-                      os.environ.get("LINUX_ONLY") == "true", os.environ.get("REQUESTED_PUBLISH") == "true")
+                      os.environ.get("LINUX_ONLY") == "true", os.environ.get("REQUESTED_PUBLISH") == "true",
+                      tuple(filter(None, os.environ.get("SEPARATE_PLATFORMS", "").split(","))))
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         for key, value in outputs.items():
             if "\n" in value:
