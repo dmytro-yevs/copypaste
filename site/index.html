@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
-  <meta name="color-scheme" content="dark light">
+  <meta name="color-scheme" content="dark">
   <title>CopyPaste: encrypted clipboard history for all your devices</title>
   <meta name="description" content="CopyPaste keeps an encrypted, searchable clipboard history and syncs it between macOS, Windows, Linux and Android. Free and open source, with no account required.">
   <meta property="og:type" content="website">
@@ -17,161 +17,248 @@
   <meta property="og:image:height" content="640">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="media/logo.png">
+  <link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
 </head>
 <body>
-  <header class="bar">
-    <div class="wrap bar-inner">
-      <a class="brand" href="./">
-        <img src="media/logo.png" width="32" height="32" alt="">
-        <span>CopyPaste</span>
-      </a>
-      <nav aria-label="Sections">
-        <a href="#features">Features</a>
-        <a href="#privacy">Privacy</a>
-        <a href="#download">Download</a>
-        <a href="https://github.com/dmytro-yevs/copypaste">GitHub</a>
-      </nav>
+  <svg class="sprite" aria-hidden="true">
+    <!-- Lucide icons (ISC, see icons-LICENSE.txt), Simple Icons (CC0) -->
+    <symbol id="i-github" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-apple" viewBox="0 0 24 24" fill="currentColor"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></symbol>
+    <symbol id="i-windows" viewBox="0 0 24 24" fill="currentColor"><path d="M2 3.8 11 2.6v8.9H2zm10.2-1.4L22 1v10.5h-9.8zM2 12.6h9v8.9l-9-1.3zm10.2 0H22V23l-9.8-1.4z"/></symbol>
+    <symbol id="i-linux" viewBox="0 0 24 24" fill="currentColor"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.699-.058 1.574.267 2.577.2.025.134.063.198.114.333l.003.003c.391.778 1.113 1.132 1.884 1.071.771-.06 1.592-.536 2.257-1.306.631-.765 1.683-1.084 2.378-1.503.348-.199.629-.469.649-.853.023-.4-.2-.811-.714-1.376v-.097l-.003-.003c-.17-.2-.25-.535-.338-.926-.085-.401-.182-.786-.492-1.046h-.003c-.059-.054-.123-.067-.188-.135a.357.357 0 00-.19-.064c.431-1.278.264-2.55-.173-3.694-.533-1.41-1.465-2.638-2.175-3.483-.796-1.005-1.576-1.957-1.56-3.368.026-2.152.236-6.133-3.544-6.139zm.529 3.405h.013c.213 0 .396.062.584.198.19.135.33.332.438.533.105.259.158.459.166.724 0-.02.006-.04.006-.06v.105a.086.086 0 01-.004-.021l-.004-.024a1.807 1.807 0 01-.15.706.953.953 0 01-.213.335.71.71 0 00-.088-.042c-.104-.045-.198-.064-.284-.133a1.312 1.312 0 00-.22-.066c.05-.06.146-.133.183-.198.053-.128.082-.264.088-.402v-.02a1.21 1.21 0 00-.061-.4c-.045-.134-.101-.2-.183-.333-.084-.066-.167-.132-.267-.132h-.016c-.093 0-.176.03-.262.132a.8.8 0 00-.205.334 1.18 1.18 0 00-.09.4v.019c.002.089.008.179.02.267-.193-.067-.438-.135-.607-.202a1.635 1.635 0 01-.018-.2v-.02a1.772 1.772 0 01.15-.768c.082-.22.232-.406.43-.533a.985.985 0 01.594-.2zm-2.962.059h.036c.142 0 .27.048.399.135.146.129.264.288.344.465.09.199.14.4.153.667v.004c.007.134.006.2-.002.266v.08c-.03.007-.056.018-.083.024-.152.055-.274.135-.393.2.012-.09.013-.18.003-.267v-.015c-.012-.133-.04-.2-.082-.333a.613.613 0 00-.166-.267.248.248 0 00-.183-.064h-.021c-.071.006-.13.04-.186.132a.552.552 0 00-.12.27.944.944 0 00-.023.33v.015c.012.135.037.2.08.334.046.134.098.2.166.268.01.009.02.018.034.024-.07.057-.117.07-.176.136a.304.304 0 01-.131.068 2.62 2.62 0 01-.275-.402 1.772 1.772 0 01-.155-.667 1.759 1.759 0 01.08-.668 1.43 1.43 0 01.283-.535c.128-.133.26-.2.418-.2zm1.37 1.706c.332 0 .733.065 1.216.399.293.2.523.269 1.052.468h.003c.255.136.405.266.478.399v-.131a.571.571 0 01.016.47c-.123.31-.516.643-1.063.842v.002c-.268.135-.501.333-.775.465-.276.135-.588.292-1.012.267a1.139 1.139 0 01-.448-.067 3.566 3.566 0 01-.322-.198c-.195-.135-.363-.332-.612-.465v-.005h-.005c-.4-.246-.616-.512-.686-.71-.07-.268-.005-.47.193-.6.224-.135.38-.271.483-.336.104-.074.143-.102.176-.131h.002v-.003c.169-.202.436-.47.839-.601.139-.036.294-.065.466-.065zm2.8 2.142c.358 1.417 1.196 3.475 1.735 4.473.286.534.855 1.659 1.102 3.024.156-.005.33.018.513.064.646-1.671-.546-3.467-1.089-3.966-.22-.2-.232-.335-.123-.335.59.534 1.365 1.572 1.646 2.757.13.535.16 1.104.021 1.67.067.028.135.06.205.067 1.032.534 1.413.938 1.23 1.537v-.043c-.06-.003-.12 0-.18 0h-.016c.151-.467-.182-.825-1.065-1.224-.915-.4-1.646-.336-1.77.465-.008.043-.013.066-.018.135-.068.023-.139.053-.209.064-.43.268-.662.669-.793 1.187-.13.533-.17 1.156-.205 1.869v.003c-.02.334-.17.838-.319 1.35-1.5 1.072-3.58 1.538-5.348.334a2.645 2.645 0 00-.402-.533 1.45 1.45 0 00-.275-.333c.182 0 .338-.03.465-.067a.615.615 0 00.314-.334c.108-.267 0-.697-.345-1.163-.345-.467-.931-.995-1.788-1.521-.63-.4-.986-.87-1.15-1.396-.165-.534-.143-1.085-.015-1.645.245-1.07.873-2.11 1.274-2.763.107-.065.037.135-.408.974-.396.751-1.14 2.497-.122 3.854a8.123 8.123 0 01.647-2.876c.564-1.278 1.743-3.504 1.836-5.268.048.036.217.135.289.202.218.133.38.333.59.465.21.201.477.335.876.335.039.003.075.006.11.006.412 0 .73-.134.997-.268.29-.134.52-.334.74-.4h.005c.467-.135.835-.402 1.044-.7zm2.185 8.958c.037.6.343 1.245.882 1.377.588.134 1.434-.333 1.791-.765l.211-.01c.315-.007.577.01.847.268l.003.003c.208.199.305.53.391.876.085.4.154.78.409 1.066.486.527.645.906.636 1.14l.003-.007v.018l-.003-.012c-.015.262-.185.396-.498.595-.63.401-1.746.712-2.457 1.57-.618.737-1.37 1.14-2.036 1.191-.664.053-1.237-.2-1.574-.898l-.005-.003c-.21-.4-.12-1.025.056-1.69.176-.668.428-1.344.463-1.897.037-.714.076-1.335.195-1.814.12-.465.308-.797.641-.984l.045-.022zm-10.814.049h.01c.053 0 .105.005.157.014.376.055.706.333 1.023.752l.91 1.664.003.003c.243.533.754 1.064 1.189 1.637.434.598.77 1.131.729 1.57v.006c-.057.744-.48 1.148-1.125 1.294-.645.135-1.52.002-2.395-.464-.968-.536-2.118-.469-2.857-.602-.369-.066-.61-.2-.723-.4-.11-.2-.113-.602.123-1.23v-.004l.002-.003c.117-.334.03-.752-.027-1.118-.055-.401-.083-.71.043-.94.16-.334.396-.4.69-.533.294-.135.64-.202.915-.47h.002v-.002c.256-.268.445-.601.668-.838.19-.201.38-.336.663-.336zm7.159-9.074c-.435.201-.945.535-1.488.535-.542 0-.97-.267-1.28-.466-.154-.134-.28-.268-.373-.335-.164-.134-.144-.333-.074-.333.109.016.129.134.199.2.096.066.215.2.36.333.292.2.68.467 1.167.467.485 0 1.053-.267 1.398-.466.195-.135.445-.334.648-.467.156-.136.149-.267.279-.267.128.016.034.134-.147.332a8.097 8.097 0 01-.69.468zm-1.082-1.583V5.64c-.006-.02.013-.042.029-.05.074-.043.18-.027.26.004.063 0 .16.067.15.135-.006.049-.085.066-.135.066-.055 0-.092-.043-.141-.068-.052-.018-.146-.008-.163-.065zm-.551 0c-.02.058-.113.049-.166.066-.047.025-.086.068-.14.068-.05 0-.13-.02-.136-.068-.01-.066.088-.133.15-.133.08-.031.184-.047.259-.005.019.009.036.03.03.05v.02h.003z"/></symbol>
+    <symbol id="i-android" viewBox="0 0 24 24" fill="currentColor"><path d="M18.4395 5.5586c-.675 1.1664-1.352 2.3318-2.0274 3.498-.0366-.0155-.0742-.0286-.1113-.043-1.8249-.6957-3.484-.8-4.42-.787-1.8551.0185-3.3544.4643-4.2597.8203-.084-.1494-1.7526-3.021-2.0215-3.4864a1.1451 1.1451 0 0 0-.1406-.1914c-.3312-.364-.9054-.4859-1.379-.203-.475.282-.7136.9361-.3886 1.5019 1.9466 3.3696-.0966-.2158 1.9473 3.3593.0172.031-.4946.2642-1.3926 1.0177C2.8987 12.176.452 14.772 0 18.9902h24c-.119-1.1108-.3686-2.099-.7461-3.0683-.7438-1.9118-1.8435-3.2928-2.7402-4.1836a12.1048 12.1048 0 0 0-2.1309-1.6875c.6594-1.122 1.312-2.2559 1.9649-3.3848.2077-.3615.1886-.7956-.0079-1.1191a1.1001 1.1001 0 0 0-.8515-.5332c-.5225-.0536-.9392.3128-1.0488.5449zm-.0391 8.461c.3944.5926.324 1.3306-.1563 1.6503-.4799.3197-1.188.0985-1.582-.4941-.3944-.5927-.324-1.3307.1563-1.6504.4727-.315 1.1812-.1086 1.582.4941zM7.207 13.5273c.4803.3197.5506 1.0577.1563 1.6504-.394.5926-1.1038.8138-1.584.4941-.48-.3197-.5503-1.0577-.1563-1.6504.4008-.6021 1.1087-.8106 1.584-.4941z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1"/><rect x="5" y="3" width="5" height="18" rx="1"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></symbol>
+    <symbol id="i-maximize" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+    <symbol id="i-clipboard-list" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/></symbol>
+    <symbol id="i-refresh-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></symbol>
+    <symbol id="i-file-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M12 18v-6"/><path d="m9 15 3 3 3-3"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"/><circle cx="18" cy="19" r="3"/><circle cx="6" cy="5" r="3"/></symbol>
+    <symbol id="i-lock-keyhole" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="16" r="1"/><rect x="3" y="10" width="18" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></symbol>
+    <symbol id="i-puzzle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.39 4.39a1 1 0 0 0 1.68-.474 2.5 2.5 0 1 1 3.014 3.015 1 1 0 0 0-.474 1.68l1.683 1.682a2.414 2.414 0 0 1 0 3.414L19.61 15.39a1 1 0 0 1-1.68-.474 2.5 2.5 0 1 0-3.014 3.015 1 1 0 0 1 .474 1.68l-1.683 1.682a2.414 2.414 0 0 1-3.414 0L8.61 19.61a1 1 0 0 0-1.68.474 2.5 2.5 0 1 1-3.014-3.015 1 1 0 0 0 .474-1.68l-1.683-1.682a2.414 2.414 0 0 1 0-3.414L4.39 8.61a1 1 0 0 1 1.68.474 2.5 2.5 0 1 0 3.014-3.015 1 1 0 0 1-.474-1.68l1.683-1.682a2.414 2.414 0 0 1 3.414 0z"/></symbol>
+    <symbol id="i-type" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16"/><path d="M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2"/><path d="M9 20h6"/></symbol>
+    <symbol id="i-map-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol>
+    <symbol id="i-smartphone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-key-round" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+    <symbol id="i-fingerprint-pattern" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></symbol>
+    <symbol id="i-laptop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></symbol>
+    <symbol id="i-server" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"/><rect width="20" height="8" x="2" y="14" rx="2" ry="2"/><line x1="6" x2="6.01" y1="6" y2="6"/><line x1="6" x2="6.01" y1="18" y2="18"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/></symbol>
+    <symbol id="i-wand-sparkles" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3"/><path d="M5 6v4"/><path d="M19 14v4"/><path d="M10 2v2"/><path d="M7 8H3"/><path d="M21 16h-4"/><path d="M11 3H9"/></symbol>
+    <symbol id="i-link-2-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17H7A5 5 0 0 1 7 7"/><path d="M15 7h2a5 5 0 0 1 4 8"/><line x1="8" x2="12" y1="12" y2="12"/><line x1="2" x2="22" y1="2" y2="22"/></symbol>
+    <symbol id="i-case-upper" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 11h4.5a1 1 0 0 1 0 5h-4a.5.5 0 0 1-.5-.5v-9a.5.5 0 0 1 .5-.5h3a1 1 0 0 1 0 5"/><path d="m2 16 4.039-9.69a.5.5 0 0 1 .923 0L11 16"/><path d="M3.304 13h6.392"/></symbol>
+    <symbol id="i-binary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="14" width="4" height="6" rx="2"/><rect x="6" y="4" width="4" height="6" rx="2"/><path d="M6 20h4"/><path d="M14 10h4"/><path d="M6 14h2v6"/><path d="M14 4h2v6"/></symbol>
+    <symbol id="i-scan-text" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8h8"/><path d="M7 12h10"/><path d="M7 16h6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol>
+    <symbol id="i-list-ordered" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h10"/><path d="M11 12h10"/><path d="M11 19h10"/><path d="M4 4h1v5"/><path d="M4 9h2"/><path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02"/></symbol>
+    <symbol id="i-list-filter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20"/><path d="M6 12h12"/><path d="M9 19h6"/></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"/></symbol>
+    <symbol id="i-archive-restore" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13v8"/><path d="M20 8v11a2 2 0 0 1-2 2h-2"/><path d="M4 8v11a2 2 0 0 0 2 2h2"/><path d="m9 16 3-3 3 3"/><rect x="2" y="3" width="20" height="5" rx="1"/></symbol>
+    <symbol id="i-app-window" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M14 4v4"/><path d="M18 4v4"/><path d="M2 8h20"/></symbol>
+    <symbol id="i-panel-bottom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 15h18"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z"/><path d="M20.7 3.3 9.34 14.66"/></symbol>
+    <symbol id="i-hard-drive" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 16h.01"/><path d="M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><path d="M21.946 12.013H2.054"/><path d="M6 16h.01"/></symbol>
+    <symbol id="i-arrow-left-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
+    <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v2"/><path d="M12 2v2"/><path d="M17 20v2"/><path d="M17 2v2"/><path d="M2 12h2"/><path d="M2 17h2"/><path d="M2 7h2"/><path d="M20 12h2"/><path d="M20 17h2"/><path d="M20 7h2"/><path d="M7 20v2"/><path d="M7 2v2"/><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="8" y="8" width="8" height="8" rx="1"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></symbol>
+    <symbol id="i-shield-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-text-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 5H3"/><path d="M10 12H3"/><path d="M10 19H3"/><circle cx="17" cy="15" r="3"/><path d="m21 19-1.9-1.9"/></symbol>
+    <symbol id="i-text-quote" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 5H3"/><path d="M21 12H8"/><path d="M21 19H8"/><path d="M3 12v7"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9"/></symbol>
+    <symbol id="i-message-square" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19h8"/><path d="m4 17 6-6-6-6"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+    <symbol id="i-bug" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20v-9"/><path d="M14 7a4 4 0 0 1 4 4v3a6 6 0 0 1-12 0v-3a4 4 0 0 1 4-4z"/><path d="M14.12 3.88 16 2"/><path d="M21 21a4 4 0 0 0-3.81-4"/><path d="M21 5a4 4 0 0 1-3.55 3.97"/><path d="M22 13h-4"/><path d="M3 21a4 4 0 0 1 3.81-4"/><path d="M3 5a4 4 0 0 0 3.55 3.97"/><path d="M6 13H2"/><path d="m8 2 1.88 1.88"/><path d="M9 7.13V6a3 3 0 1 1 6 0v1.13"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6"/><path d="m8 6-6 6 6 6"/></symbol>
+  </svg>
+
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="brand" href="./"><img src="media/logo.png" width="32" height="32" alt="">CopyPaste</a>
+      <nav aria-label="Sections"><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#modules">Modules</a><a href="#download">Download</a></nav>
+      <a class="button quiet" href="https://github.com/dmytro-yevs/copypaste"><svg class="icon" aria-hidden="true"><use href="#i-github"></use></svg>GitHub</a>
     </div>
   </header>
 
   <main>
-    <section class="hero wrap">
-      <h1>Your clipboard,<br>on every device.</h1>
-      <p class="lead">An encrypted, searchable clipboard history that syncs between your Mac, Windows PC, Linux desktop and Android phone. No account, no server required.</p>
-      <div class="actions">
-        <a class="button primary" href="#download">Download</a>
-        <a class="button" href="https://github.com/dmytro-yevs/copypaste">Source on GitHub</a>
+    <section class="hero">
+      <div class="wrap">
+        <h1>Everything you copied, <br>on every device</h1>
+        <p class="lead">An encrypted, searchable clipboard history for your computers and your Android phone.</p>
+        <div class="actions">
+          <a class="button primary" href="#download" data-download><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span>Download</span></a>
+          <a class="button" href="https://github.com/dmytro-yevs/copypaste"><svg class="icon" aria-hidden="true"><use href="#i-github"></use></svg>View the source</a>
+        </div>
+        <ul class="systems-row" aria-label="Download for"><li><a href="#download" data-os="os-macos"><svg class="icon" aria-hidden="true"><use href="#i-apple"></use></svg>macOS</a></li><li><a href="#download" data-os="os-windows"><svg class="icon" aria-hidden="true"><use href="#i-windows"></use></svg>Windows</a></li><li><a href="#download" data-os="os-linux"><svg class="icon" aria-hidden="true"><use href="#i-linux"></use></svg>Linux</a></li><li><a href="#download" data-os="os-android"><svg class="icon" aria-hidden="true"><use href="#i-android"></use></svg>Android</a></li></ul>
       </div>
-      <p class="platforms">macOS · Windows · Linux · Android · Free and open source</p>
-      <video class="demo" src="media/demo.mp4" poster="media/demo-poster.jpg" width="1280" height="720" autoplay muted loop playsinline controls preload="metadata" aria-label="CopyPaste keeps text, images and files in its History, syncs a clip from a Mac to an Android phone, and installs optional modules such as OCR"></video>
-    </section>
-
-    <section id="features" class="wrap section">
-      <h2>What CopyPaste does</h2>
-      <div class="grid">
-        <article class="card">
-          <h3>History that remembers</h3>
-          <p>Text, links, code, colors, images and files, with the app they came from. Search and filter by date, type, app, device and tag. Pin and tag what matters.</p>
-        </article>
-        <article class="card">
-          <h3>Quick Paste</h3>
-          <p>One shortcut opens a searchable picker over any app. Paste as is, as plain text, or through a transform. On macOS, Windows and Linux.</p>
-        </article>
-        <article class="card">
-          <h3>Sync your way</h3>
-          <p>Devices on one network sync directly. Across networks, use a small relay you host or your own Supabase project. Every route is end-to-end encrypted.</p>
-        </article>
-        <article class="card">
-          <h3>Secrets stay hidden</h3>
-          <p>Passwords, tokens and card numbers are kept but masked until you unlock them with Touch ID, Windows Hello or the Android screen lock.</p>
-        </article>
-        <article class="card">
-          <h3>Paste Queue and transforms</h3>
-          <p>Collect several copies and paste them back in order. More than 60 text transforms, from JSON formatting to clean links, chained into pipelines.</p>
-        </article>
-        <article class="card">
-          <h3>Content rules</h3>
-          <p>Skip, tag, transform, mark secret or auto-delete copies that match text, type, source app or size. Exclude apps entirely.</p>
-        </article>
-        <article class="card">
-          <h3>Files travel too</h3>
-          <p>Copy a file on one device and download it on another, automatically or on demand, with resumable transfers.</p>
-        </article>
-        <article class="card">
-          <h3>Made for Android</h3>
-          <p>A clipboard panel in the CopyPaste keyboard, Quick Settings tiles, a home-screen widget, and Transform in any app's selection menu.</p>
-        </article>
-      </div>
-
-      <div class="showcase">
-        <figure>
-          <img src="media/quick-paste.png" width="640" height="1095" loading="lazy" alt="Quick Paste lists recent clips, each with a number shortcut">
-          <figcaption>Quick Paste on macOS</figcaption>
-        </figure>
-        <figure>
-          <img src="media/android-history.png" width="540" height="1200" loading="lazy" alt="History on Android showing clips copied on a MacBook">
-          <figcaption>The same history on Android</figcaption>
-        </figure>
-        <figure>
-          <img src="media/secrets.png" width="800" height="857" loading="lazy" alt="A copied token is masked in History and labelled Credentials">
-          <figcaption>A copied token, masked</figcaption>
-        </figure>
+      <div class="stage"><div class="screen" id="screen">
+        <video id="film" src="media/film.mp4" poster="media/film.jpg" width="1920" height="1080" autoplay muted loop playsinline preload="auto" aria-label="CopyPaste keeps a history of clips, pastes them with Quick Paste, syncs text and files to an Android phone, masks a token and reads text from an image"></video>
+        <button type="button" class="round" id="film-toggle" aria-label="Pause the video"><svg class="icon" aria-hidden="true"><use href="#i-pause"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg></button>
+        <button type="button" class="round full" id="film-full" aria-label="Watch full screen"><svg class="icon" aria-hidden="true"><use href="#i-maximize"></use></svg></button>
+      </div></div>
+      <div class="wrap chapters" role="group" aria-label="Parts of the video">
+        <button type="button" data-at="2.1"><svg class="icon" aria-hidden="true"><use href="#i-clipboard-list"></use></svg><span>History</span><i></i></button><button type="button" data-at="6.5"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"></use></svg><span>Quick Paste</span><i></i></button><button type="button" data-at="12.5"><svg class="icon" aria-hidden="true"><use href="#i-refresh-cw"></use></svg><span>Sync</span><i></i></button><button type="button" data-at="17.5"><svg class="icon" aria-hidden="true"><use href="#i-file-down"></use></svg><span>Files</span><i></i></button><button type="button" data-at="23.9"><svg class="icon" aria-hidden="true"><use href="#i-route"></use></svg><span>Routes</span><i></i></button><button type="button" data-at="28.9"><svg class="icon" aria-hidden="true"><use href="#i-lock-keyhole"></use></svg><span>Secrets</span><i></i></button><button type="button" data-at="34.1"><svg class="icon" aria-hidden="true"><use href="#i-puzzle"></use></svg><span>Modules</span><i></i></button>
       </div>
     </section>
 
-    <section id="modules" class="wrap section">
-      <h2>Add only what you need</h2>
-      <p class="section-lead">Optional modules install from the app's settings, are signature-checked before every load, and can be removed at any time.</p>
-      <ul class="modules">
-        <li><strong>OCR</strong> Reads text from images on the device.</li>
-        <li><strong>Semantic Search</strong> Finds clips by meaning with a local model.</li>
-        <li><strong>Snippets</strong> Reusable text and templates, synced end-to-end encrypted.</li>
-        <li><strong>AI Tools</strong> Lets MCP clients search your history, with your approval.</li>
-        <li><strong>Supabase Sync</strong> Encrypted cloud sync through your own Supabase project.</li>
-        <li><strong>SMS Codes</strong> Copies verification codes from new SMS on Android.</li>
+    <section class="wrap block" id="features">
+      <h2>Copy as usual. The rest is one shortcut away.</h2>
+      <div class="bento">
+        <article class="tile t-paste">
+          <div class="copy"><svg class="icon" aria-hidden="true"><use href="#i-keyboard"></use></svg><h3>Quick Paste</h3><p>Opens over any app with <span class="combo"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>C</kbd></span>, or <span class="combo"><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>C</kbd></span> on Windows and Linux.</p></div>
+          <div class="scene deck" aria-hidden="true">
+            <p class="line">It ships tomorrow to <mark>221B Baker Street</mark><i></i></p>
+            <div class="keys" id="keys"><kbd>⌘</kbd><kbd>⇧</kbd><kbd>C</kbd></div>
+            <ul class="cards">
+              <li><svg class="icon" aria-hidden="true"><use href="#i-type"></use></svg><span>Meeting moved to Thursday, room 4B</span></li>
+              <li class="pick"><svg class="icon" aria-hidden="true"><use href="#i-map-pin"></use></svg><span>221B Baker Street</span></li>
+              <li class="sunset"></li>
+              <li class="violet"><span>#7170F5</span></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-link"></use></svg><span>github.com/<br>dmytro-yevs</span></li>
+            </ul>
+          </div>
+        </article>
+        <article class="tile t-sync">
+          <div class="copy"><svg class="icon" aria-hidden="true"><use href="#i-smartphone"></use></svg><h3>Straight to your phone</h3><p>Copy a line on the Mac and it's in the phone's history.</p></div>
+          <div class="scene send" aria-hidden="true">
+            <div class="laptop"><span class="picked">Gate B24, boards 18:45</span><u></u><u></u></div>
+            <div class="mobile"><span class="landed">Gate B24, boards 18:45</span><u></u><u></u><u></u><u></u></div>
+            <b class="parcel"><svg class="icon" aria-hidden="true"><use href="#i-lock-keyhole"></use></svg></b>
+          </div>
+        </article>
+        <article class="tile t-secret">
+          <div class="copy"><svg class="icon" aria-hidden="true"><use href="#i-lock-keyhole"></use></svg><h3>Secrets stay hidden</h3><p>Copy a token and the history masks it until you unlock it with Touch ID, Windows Hello or your phone's lock.</p></div>
+          <div class="scene vault" aria-hidden="true">
+            <p class="secret"><svg class="icon" aria-hidden="true"><use href="#i-key-round"></use></svg><span>ghp_ph6YnkZ6rLkh46zl<i></i></span></p>
+            <b class="touch"><svg class="icon" aria-hidden="true"><use href="#i-fingerprint-pattern"></use></svg></b>
+          </div>
+        </article>
+        <article class="tile t-routes">
+          <div class="copy"><svg class="icon" aria-hidden="true"><use href="#i-route"></use></svg><h3>You choose the route</h3><p>Devices on one network sync directly. Farther apart, they use a relay you run or your own Supabase project.</p></div>
+          <div class="map">
+            <svg viewBox="0 0 600 240" preserveAspectRatio="none" aria-hidden="true" id="map">
+              <path id="r1" d="M60 120C130 120 120 36 190 36H410C480 36 470 120 540 120"/><path id="r2" d="M60 120H540"/><path id="r3" d="M60 120C130 120 120 204 190 204H410C480 204 470 120 540 120"/>
+            </svg>
+            <span class="node"><svg class="icon" aria-hidden="true"><use href="#i-laptop"></use></svg></span>
+            <ul><li><svg class="icon" aria-hidden="true"><use href="#i-wifi"></use></svg>Local network</li><li><svg class="icon" aria-hidden="true"><use href="#i-server"></use></svg>Your own relay</li><li><svg class="icon" aria-hidden="true"><use href="#i-database"></use></svg>Your Supabase project</li></ul>
+            <span class="node"><svg class="icon" aria-hidden="true"><use href="#i-smartphone"></use></svg></span>
+            <b class="dot"></b><b class="dot"></b><b class="dot"></b>
+          </div>
+        </article>
+        <article class="tile t-text">
+          <div class="copy"><svg class="icon" aria-hidden="true"><use href="#i-wand-sparkles"></use></svg><h3>Change it on the way out</h3><p>More than 60 transforms, and you can chain them. Try three on this link.</p></div>
+          <p class="sample" id="sample" aria-live="polite">https://shop.example.com/lamp?color=blue&amp;utm_source=mail&amp;utm_campaign=may&amp;fbclid=IwAR0x4</p>
+          <div class="chips" role="group" aria-label="Transforms"><button type="button" data-do="track" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-link-2-off"></use></svg>Remove tracking</button><button type="button" data-do="upper" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-case-upper"></use></svg>Upper case</button><button type="button" data-do="base64" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-binary"></use></svg>Encode Base64</button></div>
+        </article>
+        <article class="tile t-ocr">
+          <div class="copy"><svg class="icon" aria-hidden="true"><use href="#i-scan-text"></use></svg><h3>Text out of images</h3><p>The OCR module reads the words in a picture on your device.</p></div>
+          <div class="scan" aria-hidden="true">
+            <div class="paper"><b>Pickup</b><span>Locker 14</span><span>Harbor Street 8</span><span>Open until 21:00</span><i class="beam"></i></div>
+            <div class="read"><b>Pickup</b><span>Locker 14</span><span>Harbor Street 8</span><span>Open until 21:00</span><em><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>Copied</em></div>
+          </div>
+        </article>
+      </div>
+      <ul class="more tile">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg><h3>Search and filters</h3><p>By text, date, type, app, device or tag</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-list-ordered"></use></svg><h3>Paste Queue</h3><p>Collect copies, paste them in order</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-list-filter"></use></svg><h3>Content rules</h3><p>Skip, tag or delete copies that match</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-file-down"></use></svg><h3>Files</h3><p>Copy here, download on another device</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-import"></use></svg><h3>Import</h3><p>Maccy, Alfred, Ditto, CopyQ, EcoPaste</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-archive-restore"></use></svg><h3>Backups</h3><p>Encrypted, on request or on a schedule</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-app-window"></use></svg><h3>App lock</h3><p>Device authentication on open</p></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-panel-bottom"></use></svg><h3>Android keyboard</h3><p>Clipboard panel, tiles and a widget</p></li>
       </ul>
     </section>
 
-    <section id="privacy" class="wrap section">
-      <h2>Private by design</h2>
-      <div class="grid two">
-        <article class="card">
-          <h3>Encrypted on disk</h3>
-          <p>History lives in a SQLCipher database, each clip encrypted with XChaCha20-Poly1305, and the keys stay in the operating system's keystore.</p>
-        </article>
-        <article class="card">
-          <h3>Encrypted in transit</h3>
-          <p>Devices talk over a Noise session keyed by their pairing. A relay forwards only opaque frames, and Supabase stores only ciphertext.</p>
-        </article>
-        <article class="card">
-          <h3>Local intelligence</h3>
-          <p>OCR and semantic search run on the device. Models, queries and clip text never leave it.</p>
-        </article>
-        <article class="card">
-          <h3>No tracking</h3>
-          <p>No account, no telemetry and no crash uploads. This page sets no cookies and loads nothing from other sites.</p>
-        </article>
+    <section class="block" id="privacy">
+      <div class="wrap">
+        <h2>No server can read your clips</h2>
+        <p class="lead">Clips are encrypted before they leave a device and opened only on the next one.</p>
+        <div class="stream tile" id="stream">
+          <div class="zones"><span><svg class="icon" aria-hidden="true"><use href="#i-laptop"></use></svg>Computer</span><span><svg class="icon" aria-hidden="true"><use href="#i-server"></use></svg>Server</span><span><svg class="icon" aria-hidden="true"><use href="#i-smartphone"></use></svg>Phone</span></div>
+          <div class="belts" aria-hidden="true"><div class="belt open"></div><div class="belt sealed"></div><b class="edge"><svg class="icon" aria-hidden="true"><use href="#i-lock-keyhole"></use></svg></b><b class="edge"><svg class="icon" aria-hidden="true"><use href="#i-lock-keyhole"></use></svg></b></div>
+          <form class="own" id="own"><input type="text" maxlength="40" autocomplete="off" aria-label="Text to send through" placeholder="Type your own and send it through"><button type="submit"><svg class="icon" aria-hidden="true"><use href="#i-send"></use></svg>Send</button></form>
+        </div>
       </div>
-      <p class="section-lead"><a href="https://github.com/dmytro-yevs/copypaste/blob/main/SECURITY.md">Read the security policy</a>, including exactly what a Supabase project operator can see.</p>
+      <div class="wrap"><ul class="facts tile">
+        <li><svg class="icon" aria-hidden="true"><use href="#i-hard-drive"></use></svg><div><h3>On disk</h3><p>A SQLCipher database, with each clip encrypted by XChaCha20-Poly1305. Keys stay in the system keystore.</p></div></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-arrow-left-right"></use></svg><div><h3>Between devices</h3><p>A Noise session keyed by their pairing. A relay forwards frames it can't read.</p></div></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-cpu"></use></svg><div><h3>OCR and search models</h3><p>They run on the device. Your images and queries stay there.</p></div></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-eye-off"></use></svg><div><h3>Tracking</h3><p>None. No account, no telemetry, and no cookies on this page.</p></div></li>
+      </ul></div>
+      <p class="wrap"><a class="button" href="https://github.com/dmytro-yevs/copypaste/blob/main/SECURITY.md"><svg class="icon" aria-hidden="true"><use href="#i-shield-check"></use></svg>Read the security policy</a></p>
     </section>
 
-    <section id="download" class="wrap section">
+    <section class="wrap block" id="modules">
+      <h2>Start small, add modules</h2>
+      <p class="lead">The app installs without them. Add or remove each one in Settings.</p>
+      <ul class="modules">
+        <li class="tile"><svg class="icon" aria-hidden="true"><use href="#i-scan-text"></use></svg><h3>OCR</h3><p>Reads text from images on the device.</p></li>
+        <li class="tile"><svg class="icon" aria-hidden="true"><use href="#i-text-search"></use></svg><h3>Semantic Search</h3><p>Finds clips by meaning with a local model.</p></li>
+        <li class="tile"><svg class="icon" aria-hidden="true"><use href="#i-text-quote"></use></svg><h3>Snippets</h3><p>Keeps reusable text and templates in sync.</p></li>
+        <li class="tile"><svg class="icon" aria-hidden="true"><use href="#i-bot"></use></svg><h3>AI Tools</h3><p>Lets Claude, Codex, Cursor and other MCP clients search your history once you approve them.</p></li>
+        <li class="tile"><svg class="icon" aria-hidden="true"><use href="#i-cloud"></use></svg><h3>Supabase Sync</h3><p>Syncs through your own Supabase project.</p></li>
+        <li class="tile"><svg class="icon" aria-hidden="true"><use href="#i-message-square"></use></svg><h3>SMS Codes</h3><p>Copies verification codes from new messages on Android.</p></li>
+      </ul>
+    </section>
+
+    <section class="wrap block" id="download">
       <h2>Download</h2>
-      <p class="section-lead">All downloads come from <a href="https://github.com/dmytro-yevs/copypaste/releases/latest">GitHub Releases</a>, each with a SHA-256 checksum and a signature. CopyPaste updates itself after you install it.</p>
-      <div class="grid four">
-        <article class="card download">
-          <h3>macOS</h3>
-          <p>Apple silicon, macOS 14 or later.</p>
-          <pre><code>brew tap dmytro-yevs/copypaste
-brew install --cask copypaste</code></pre>
-          <a class="button primary" href="https://github.com/dmytro-yevs/copypaste/releases/latest">Download DMG</a>
-          <p class="note">Not notarized by Apple. Homebrew and the install script handle the first launch for you.</p>
-        </article>
-        <article class="card download">
-          <h3>Windows</h3>
-          <p>Windows 10 or 11, x64.</p>
-          <a class="button primary" href="https://github.com/dmytro-yevs/copypaste/releases/latest">Download installer</a>
-          <p class="note">If SmartScreen warns about the installer, choose More info, then Run anyway.</p>
-        </article>
-        <article class="card download">
-          <h3>Linux</h3>
-          <p>x86_64 with glibc 2.39 or later, such as Ubuntu 24.04 or Fedora 40.</p>
-          <a class="button primary" href="https://github.com/dmytro-yevs/copypaste/releases/latest">AppImage, deb or rpm</a>
-        </article>
-        <article class="card download">
-          <h3>Android</h3>
-          <p>Android 7.0 or later. Most phones need the arm64 APK.</p>
-          <a class="button primary" href="https://github.com/dmytro-yevs/copypaste/releases/latest">Download APK</a>
-          <p class="note">Not on Google Play. <a href="https://github.com/dmytro-yevs/copypaste#android">Install notes</a></p>
-        </article>
+      <p class="lead">Free and open source. Every file is signed and published on <a href="https://github.com/dmytro-yevs/copypaste/releases/latest">GitHub Releases</a>.</p>
+      <div class="get tile">
+        <div class="os" role="tablist" aria-label="Your system"><button type="button" role="tab" id="os-macos" aria-controls="get-macos" aria-selected="true"><svg class="icon" aria-hidden="true"><use href="#i-apple"></use></svg>macOS</button><button type="button" role="tab" id="os-windows" aria-controls="get-windows" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-windows"></use></svg>Windows</button><button type="button" role="tab" id="os-linux" aria-controls="get-linux" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-linux"></use></svg>Linux</button><button type="button" role="tab" id="os-android" aria-controls="get-android" aria-selected="false" tabindex="-1"><svg class="icon" aria-hidden="true"><use href="#i-android"></use></svg>Android</button></div>
+        <div class="pane" role="tabpanel" id="get-macos" aria-labelledby="os-macos">
+          <div class="pane-main">
+            <h3>CopyPaste for macOS</h3>
+            <p>Apple silicon, macOS 14 or later</p>
+            <div class="files"><a class="file" href="https://github.com/dmytro-yevs/copypaste/releases/download/v__VERSION__/CopyPaste-v__VERSION__-macos-arm64.dmg"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><b>DMG</b><span>Open it and drag the app to Applications</span></a></div>
+            <div class="brew"><span><svg class="icon" aria-hidden="true"><use href="#i-terminal"></use></svg>Homebrew</span><code id="brew">brew tap dmytro-yevs/copypaste &amp;&amp; brew install --cask copypaste</code><button type="button" data-copy="brew" aria-label="Copy the Homebrew command"><svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></button></div><p class="hint">Apple hasn't notarized the app. With the DMG, allow the first launch in System Settings, Privacy &amp; Security. Homebrew does it for you.</p>
+          </div>
+          <span class="mark" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-apple"></use></svg></span>
+        </div>
+        <div class="pane" role="tabpanel" id="get-windows" aria-labelledby="os-windows" hidden>
+          <div class="pane-main">
+            <h3>CopyPaste for Windows</h3>
+            <p>Windows 10 or 11, x64</p>
+            <div class="files"><a class="file" href="https://github.com/dmytro-yevs/copypaste/releases/download/v__VERSION__/CopyPaste-v__VERSION__-windows-x86_64-setup.exe"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><b>Installer</b><span>Updates itself after that</span></a></div>
+            <p class="hint">If SmartScreen warns about the installer, choose More info, then Run anyway.</p>
+          </div>
+          <span class="mark" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-windows"></use></svg></span>
+        </div>
+        <div class="pane" role="tabpanel" id="get-linux" aria-labelledby="os-linux" hidden>
+          <div class="pane-main">
+            <h3>CopyPaste for Linux</h3>
+            <p>x86_64 with glibc 2.39 or later</p>
+            <div class="files"><a class="file" href="https://github.com/dmytro-yevs/copypaste/releases/download/v__VERSION__/CopyPaste-v__VERSION__-linux-x86_64.AppImage"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><b>AppImage</b><span>Runs without installing</span></a><a class="file" href="https://github.com/dmytro-yevs/copypaste/releases/download/v__VERSION__/CopyPaste-v__VERSION__-linux-x86_64.deb"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><b>deb</b><span>Ubuntu 24.04 and newer</span></a><a class="file" href="https://github.com/dmytro-yevs/copypaste/releases/download/v__VERSION__/CopyPaste-v__VERSION__-linux-x86_64.rpm"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><b>rpm</b><span>Fedora 40 and newer</span></a></div>
+            
+          </div>
+          <span class="mark" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-linux"></use></svg></span>
+        </div>
+        <div class="pane" role="tabpanel" id="get-android" aria-labelledby="os-android" hidden>
+          <div class="pane-main">
+            <h3>CopyPaste for Android</h3>
+            <p>Android 7.0 or later</p>
+            <div class="files"><a class="file" href="https://github.com/dmytro-yevs/copypaste/releases/download/v__VERSION__/CopyPaste-v__VERSION__-android-arm64.apk"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><b>APK</b><span>Most phones</span></a><a class="file" href="https://github.com/dmytro-yevs/copypaste/releases/download/v__VERSION__/CopyPaste-v__VERSION__-android-armv7.apk"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><b>APK, 32-bit</b><span>Older phones</span></a></div>
+            <p class="hint">CopyPaste isn't on Google Play. The <a href="https://github.com/dmytro-yevs/copypaste#android-1">install notes</a> explain how to allow the APK.</p>
+          </div>
+          <span class="mark" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-android"></use></svg></span>
+        </div>
       </div>
     </section>
   </main>
 
-  <footer class="wrap footer">
-    <p>CopyPaste is free and open source under the MIT or Apache 2.0 license.</p>
-    <p><a href="https://github.com/dmytro-yevs/copypaste">GitHub</a> · <a href="https://github.com/dmytro-yevs/copypaste/issues">Report a problem</a> · <a href="https://github.com/dmytro-yevs/copypaste/blob/main/SECURITY.md">Security</a></p>
+  <footer class="wrap foot">
+    <p>MIT or Apache 2.0 license</p>
+    <nav aria-label="Project"><a href="https://github.com/dmytro-yevs/copypaste"><svg class="icon" aria-hidden="true"><use href="#i-github"></use></svg>GitHub</a><a href="https://github.com/dmytro-yevs/copypaste/issues"><svg class="icon" aria-hidden="true"><use href="#i-bug"></use></svg>Report a problem</a><a href="https://github.com/dmytro-yevs/copypaste/blob/main/SECURITY.md"><svg class="icon" aria-hidden="true"><use href="#i-shield-check"></use></svg>Security</a></nav>
   </footer>
 </body>
 </html>

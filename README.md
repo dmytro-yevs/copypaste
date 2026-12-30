@@ -10,7 +10,7 @@
 [![CI][badge-ci]][ci]
 [![License][badge-license]](#license)
 
-[Download](#install) · [Features](#features) · [Modules](#modules) · [Sync](#how-sync-works) · [Security](#security-and-privacy) · [Compare](#how-it-compares) · [Build](#build-from-source)
+[Website][website] · [Download](#install) · [Features](#features) · [Modules](#modules) · [Sync](#how-sync-works) · [Security](#security-and-privacy) · [Compare](#how-it-compares) · [Build](#build-from-source)
 
 <img src=".github/media/demo.gif" width="860" alt="CopyPaste keeps text, images, files and code in its History, and a clip copied on the Mac appears in the History on an Android phone">
 
@@ -275,6 +275,7 @@ cd apps/copypaste_flutter && ../../scripts/flutter-dev run -d macos
 Licensed under either of [Apache License 2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at your option.
 
 [releases]: https://github.com/dmytro-yevs/copypaste/releases/latest
+[website]: https://dmytro-yevs.github.io/copypaste/
 [ci]: https://github.com/dmytro-yevs/copypaste/actions/workflows/ci.yml
 [badge-release]: https://img.shields.io/github/v/release/dmytro-yevs/copypaste?style=flat-square&label=release
 [badge-ci]: https://img.shields.io/github/actions/workflow/status/dmytro-yevs/copypaste/ci.yml?branch=main&style=flat-square&label=CI

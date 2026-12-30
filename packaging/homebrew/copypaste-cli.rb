@@ -17,7 +17,7 @@
 
 class CopypasteCli < Formula
   desc "Command-line client for the CopyPaste clipboard manager"
-  homepage "https://github.com/dmytro-yevs/copypaste"
+  homepage "https://dmytro-yevs.github.io/copypaste/"
   version "1.0.0"
   license any_of: ["MIT", "Apache-2.0"]
 
