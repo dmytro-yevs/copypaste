@@ -20,8 +20,10 @@ import hashlib
 import importlib.util
 import re
 import runpy
+import shutil
 import signal
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
@@ -277,10 +279,14 @@ def wayland_permission_receipt(output, *, gui_pid):
     return record
 
 
-def atspi_action(actor, command, gui_pid, target, environment, count=1):
+def atspi_action(actor, command, gui_pid, target, environment, count=1, first_line=False, role=None):
     argv = [sys.executable, str(actor), command, "--pid", str(gui_pid), "--target", target]
     if count != 1:
         argv += ["--count", str(count)]
+    if first_line:
+        argv.append("--first-line")
+    if role is not None:
+        argv += ["--role", role]
     result = run(argv, env=environment)
     return hashlib.sha256(result.stdout).hexdigest()
 
@@ -513,15 +519,23 @@ def response_variant(response, name):
     return data[name]
 
 
-def ipc(socket_path, method, params=None):
+def ipc_request(method, params):
     request = {"id": 991, "protocol_version": PROTOCOL_VERSION, "method": method}
     if params is not None:
         request["params"] = params
+    return json.dumps(request, separators=(",", ":")).encode() + b"\n"
+
+
+def ipc(socket_path, method, params=None, *, timeout=5):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
-        channel.settimeout(5)
+        channel.settimeout(timeout)
         channel.connect(str(socket_path))
-        channel.sendall(json.dumps(request, separators=(",", ":")).encode() + b"\n")
+        channel.sendall(ipc_request(method, params))
         response = channel.makefile("rb").readline()
+    return ipc_response(method, response)
+
+
+def ipc_response(method, response):
     decoded = json.loads(response)
     if not isinstance(decoded, dict) or not decoded.get("ok"):
         code = decoded.get("error_code") if isinstance(decoded, dict) else None
@@ -1061,11 +1075,17 @@ def assert_secret_payload_was_not_requested(activity, protected_mime):
         raise RuntimeError("native backend read a confidential clipboard payload")
 
 
-def require_capture(cli, environment, workspace, evidence_dir, session, mime, payload, content_type, assertion):
+def require_capture(cli, environment, workspace, evidence_dir, session, mime, payload, content_type, assertion, text=None):
+    """Capture one offer, overwrite the clipboard, and restore the exact offered bytes.
+
+    A copy offering only formatted text is listed as the `text` read from it.
+    """
     before = cli_item_count(status(cli, environment))
     before_ids = {item.get("id") for item in list_items(cli, environment)}
     with clipboard_provider(workspace, evidence_dir, assertion, {mime: payload}, environment):
-        item = wait_for_fixture_capture(cli, environment, before, before_ids, content_type, payload)
+        item = wait_for_fixture_capture(
+            cli, environment, before, before_ids, content_type, payload if text is None else text,
+        )
         require_source_identity(item)
     overwrite_marker = f"copypaste-native-overwrite-{assertion}".encode("utf-8")
     overwrite_before = cli_item_count(status(cli, environment))
@@ -1097,7 +1117,41 @@ def require_empty_ipc_response(response, operation):
         raise RuntimeError(f"daemon returned an invalid {operation} response")
 
 
-def require_locator_file_capture(cli, environment, workspace, evidence_dir, session, socket_path):
+def require_file_saved_from_history(actor, gui_pid, name, destination, payload, environment):
+    """Save the file clip `name` with the installed app's own Download action.
+
+    The daemon writes files only for the app, so no other client can ask for it.
+    """
+    atspi_action(actor, "click", gui_pid, name, environment, first_line=True)
+    atspi_action(actor, "observe", gui_pid, UI_TEXT("historyDownload"), environment)
+    atspi_action(actor, "click", gui_pid, UI_TEXT("historyDownload"), environment)
+    choose_path("Save File", destination, environment)
+    deadline = time.monotonic() + CAPTURE_TIMEOUT_SECONDS
+    while not destination.is_file() or destination.read_bytes() != payload:
+        if time.monotonic() > deadline:
+            raise RuntimeError("file bytes did not survive the product save path")
+        time.sleep(0.1)
+
+
+def import_file_with_approval(actor, gui_pid, socket_path, params, environment):
+    """Request an import as another local client and allow it in the installed app."""
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        response = executor.submit(ipc, socket_path, "import_file", params, timeout=30)
+        question = "\n".join((
+            UI_TEXT("clientApprovalImportFile", file=params["filename"]), UI_TEXT("clientApprovalHint"),
+        ))
+        try:
+            atspi_action(actor, "observe", gui_pid, question, environment)
+            atspi_action(actor, "click", gui_pid, UI_TEXT("clientApprovalAllow"), environment)
+        except RuntimeError:
+            if response.done():
+                # A refusal explains the missing question.
+                response.result()
+            raise
+        return response.result()
+
+
+def require_locator_file_capture(cli, environment, workspace, evidence_dir, session):
     original = workspace / "fixture.txt"
     payload = b"CopyPaste qualification file payload\n"
     original.write_bytes(payload)
@@ -1107,13 +1161,6 @@ def require_locator_file_capture(cli, environment, workspace, evidence_dir, sess
         wait_for_count(cli, environment, before + 1)
         item = newest_item(list_items(cli, environment), before_ids, "file")
         require_source_identity(item)
-        saved = workspace / "captured-file-roundtrip.txt"
-        require_empty_ipc_response(
-            ipc(socket_path, "save_file", {"id": item["id"], "dest_path": str(saved)}),
-            "save_file",
-        )
-        if saved.read_bytes() != payload:
-            raise RuntimeError("captured file bytes did not survive the product save_file path")
         run([str(cli), "--json", "copy", item["id"]], env=environment)
         copied = external_clipboard_bytes(session, "text/uri-list", environment)
         parsed = urlparse(copied.stdout.decode("utf-8").strip())
@@ -1125,26 +1172,26 @@ def require_locator_file_capture(cli, environment, workspace, evidence_dir, sess
         original.write_bytes(changed)
         if reference.read_bytes() != changed:
             raise RuntimeError("native file reference no longer points to the current original bytes")
-        if saved.read_bytes() != payload:
-            raise RuntimeError("explicit save_file output changed with the original file reference")
     return copied
 
 
-def require_reference_free_file_copy(cli, environment, workspace, session, socket_path):
+def require_reference_free_file_copy(cli, environment, workspace, session, socket_path, actor, gui_pid):
     original = workspace / "reference-free-file.txt"
     payload = b"CopyPaste qualification reference-free file payload\n"
     original.write_bytes(payload)
     before_ids = {item.get("id") for item in list_items(cli, environment)}
     require_empty_ipc_response(
-        ipc(
+        import_file_with_approval(
+            actor,
+            gui_pid,
             socket_path,
-            "import_file",
             {
                 "path": str(original),
                 "filename": original.name,
                 "mime_type": "text/plain",
                 "source_reference": None,
             },
+            environment,
         ),
         "import_file",
     )
@@ -1152,6 +1199,10 @@ def require_reference_free_file_copy(cli, environment, workspace, session, socke
     details = item.get("file_details")
     if not isinstance(details, dict) or details.get("filename") != original.name or details.get("size_bytes") != len(payload):
         raise RuntimeError("reference-free file import did not retain the expected History attachment")
+    original.write_bytes(b"Changed after the import\n")
+    require_file_saved_from_history(
+        actor, gui_pid, original.name, workspace / "saved-file-roundtrip.txt", payload, environment,
+    )
     run([str(cli), "--json", "copy", item["id"]], env=environment)
     returned_uri = external_clipboard_bytes(session, "text/uri-list", environment)
     parsed = urlparse(returned_uri.stdout.decode("utf-8").strip())
@@ -1161,9 +1212,11 @@ def require_reference_free_file_copy(cli, environment, workspace, session, socke
     return returned_uri
 
 
-def require_file_capture(cli, environment, workspace, evidence_dir, session, socket_path):
-    require_locator_file_capture(cli, environment, workspace, evidence_dir, session, socket_path)
-    returned_uri = require_reference_free_file_copy(cli, environment, workspace, session, socket_path)
+def require_file_capture(cli, environment, workspace, evidence_dir, session, socket_path, actor, gui_pid):
+    require_locator_file_capture(cli, environment, workspace, evidence_dir, session)
+    returned_uri = require_reference_free_file_copy(
+        cli, environment, workspace, session, socket_path, actor, gui_pid,
+    )
     emit_result("clipboard_file", returned_uri)
 
 
@@ -1253,14 +1306,46 @@ def require_x11_quick_paste(cli, environment, workspace):
         emit_result("native_x11_keyboard_input", restored)
 
 
+def chooser_windows(title, environment):
+    found = subprocess.run(
+        ["xdotool", "search", "--onlyvisible", "--name", f"^{title}$"],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=environment, timeout=15,
+    )
+    return found.stdout.decode("ascii", "replace").split() if found.returncode == 0 else []
+
+
+def choose_path(title, path, environment):
+    """Type `path` into the native GTK file chooser named `title` and accept it."""
+    deadline = time.monotonic() + 20
+    while not (windows := chooser_windows(title, environment)):
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"{title} chooser did not open")
+        time.sleep(0.2)
+    chooser = windows[-1]
+    run(["xdotool", "windowactivate", "--sync", chooser], env=environment)
+    focused = run(["xdotool", "getwindowfocus"], env=environment).stdout.decode("ascii").strip()
+    if focused != chooser:
+        raise RuntimeError(f"{title} chooser did not receive keyboard focus")
+    run(["xdotool", "key", "--clearmodifiers", "ctrl+l"], env=environment)
+    time.sleep(0.5)
+    run(["xdotool", "key", "--clearmodifiers", "ctrl+a"], env=environment)
+    run(["xdotool", "type", "--clearmodifiers", "--delay", "20", str(path)], env=environment)
+    time.sleep(0.5)
+    run(["xdotool", "key", "--clearmodifiers", "Return"], env=environment)
+    deadline = time.monotonic() + 10
+    while chooser_windows(title, environment):
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"{title} chooser did not accept the path")
+        time.sleep(0.2)
+    return hashlib.sha256(str(path).encode("utf-8")).hexdigest()
+
+
 class ModulesScreen:
     """Privileged module operations through the installed Modules screen.
 
     Each method returns one trace record: the digest of the UI steps taken and
     of the AT-SPI acknowledgements the installed GUI returned for them.
     """
-
-    FILE_CHOOSER_TITLE = "Open File"
 
     def __init__(self, actor, gui_pid, environment):
         self.actor = actor
@@ -1272,7 +1357,7 @@ class ModulesScreen:
         for step in steps:
             kind, value = step
             if kind == "file":
-                acknowledgements.append(self._choose_file(value))
+                acknowledgements.append(choose_path("Open File", value, self.environment))
             elif kind == "key":
                 run(["xdotool", "key", "--clearmodifiers", value], env=self.environment)
                 acknowledgements.append(hashlib.sha256(value.encode("utf-8")).hexdigest())
@@ -1284,36 +1369,6 @@ class ModulesScreen:
             "request_sha256": hashlib.sha256(request.encode("utf-8")).hexdigest(),
             "response_sha256": hashlib.sha256("".join(acknowledgements).encode("ascii")).hexdigest(),
         }
-
-    def _chooser_windows(self):
-        found = subprocess.run(
-            ["xdotool", "search", "--onlyvisible", "--name", f"^{self.FILE_CHOOSER_TITLE}$"],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=self.environment, timeout=15,
-        )
-        return found.stdout.decode("ascii", "replace").split() if found.returncode == 0 else []
-
-    def _choose_file(self, path):
-        deadline = time.monotonic() + 20
-        while not (windows := self._chooser_windows()):
-            if time.monotonic() > deadline:
-                raise RuntimeError("module package file chooser did not open")
-            time.sleep(0.2)
-        chooser = windows[-1]
-        run(["xdotool", "windowactivate", "--sync", chooser], env=self.environment)
-        focused = run(["xdotool", "getwindowfocus"], env=self.environment).stdout.decode("ascii").strip()
-        if focused != chooser:
-            raise RuntimeError("module package file chooser did not receive keyboard focus")
-        run(["xdotool", "key", "--clearmodifiers", "ctrl+l"], env=self.environment)
-        time.sleep(0.5)
-        run(["xdotool", "type", "--clearmodifiers", "--delay", "20", str(path)], env=self.environment)
-        time.sleep(0.5)
-        run(["xdotool", "key", "--clearmodifiers", "Return"], env=self.environment)
-        deadline = time.monotonic() + 10
-        while self._chooser_windows():
-            if time.monotonic() > deadline:
-                raise RuntimeError("module package file chooser did not accept the package path")
-            time.sleep(0.2)
-        return hashlib.sha256(str(path).encode("utf-8")).hexdigest()
 
     def install(self, package):
         modules = UI_TEXT("settingsSectionModules")
@@ -1442,13 +1497,70 @@ def wait_for_pairing_state(socket_path, expected, pairing_id):
     raise RuntimeError("pairing did not reach the required state before the readiness deadline")
 
 
-def require_pairing_sync(prefix, cli, environment, workspace, primary_socket):
-    """Pair two exact bundled daemons and verify one real history transfer."""
-    peer_socket = workspace / "peer.sock"
+# The device's app: relays one request, so the daemon sees this process.
+PEER_APP = """
+import socket, sys
+with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as channel:
+    channel.settimeout(float(sys.argv[2]))
+    channel.connect(sys.argv[1])
+    channel.sendall(sys.stdin.buffer.read())
+    sys.stdout.buffer.write(channel.makefile("rb").readline())
+"""
+
+
+class PeerDevice:
+    """The exact bundled daemon installed as another device, driven as its app.
+
+    A daemon pairs only for the app installed beside it. The peer therefore has
+    an install directory of its own, where this interpreter stands in for the
+    app; the qualified device keeps the packaged app and its real interface.
+    """
+
+    def __init__(self, daemon, app, socket_path):
+        self.daemon = daemon
+        self.app = app
+        self.socket_path = socket_path
+
+    @classmethod
+    def install(cls, prefix, workspace, name):
+        directory = workspace / f"{name}-install"
+        directory.mkdir(mode=0o700)
+        device = cls(directory / "copypaste-daemon", directory / "copypaste", workspace / f"{name}.sock")
+        for source, target in ((prefix / "copypaste-daemon", device.daemon), (Path(sys.executable).resolve(), device.app)):
+            shutil.copyfile(source, target)
+            target.chmod(0o700)
+        return device
+
+    def request(self, method, params=None, *, timeout=5):
+        result = run(
+            [str(self.app), "-c", PEER_APP, str(self.socket_path), str(timeout)],
+            input_bytes=ipc_request(method, params), timeout=timeout + 5,
+        )
+        return ipc_response(method, result.stdout)
+
+
+def join_from_app(actor, gui_pid, invite, environment):
+    """Enter the peer's invitation in the installed app, as its user would."""
+    atspi_action(actor, "click", gui_pid, UI_TEXT("appDestinationDevices"), environment)
+    atspi_action(actor, "observe", gui_pid, UI_TEXT("devicesEnterCode"), environment)
+    atspi_action(actor, "click", gui_pid, UI_TEXT("devicesEnterCode"), environment, role="push button")
+    atspi_action(actor, "observe", gui_pid, UI_TEXT("pairingJoinDevice"), environment)
+    atspi_action(actor, "focus", gui_pid, UI_TEXT("pairingCode"), environment)
+    # Each character moves the focus to the next cell, so type at a human pace.
+    run(["xdotool", "type", "--clearmodifiers", "--delay", "250", invite["code"]], env=environment)
+    run(["xdotool", "key", "--clearmodifiers", "Tab"], env=environment)
+    run(["xdotool", "type", "--clearmodifiers", "--delay", "40", invite["listen_addr"]], env=environment)
+    atspi_action(actor, "click", gui_pid, UI_TEXT("pairingJoinDevice"), environment)
+
+
+def require_pairing_sync(prefix, cli, environment, workspace, primary_socket, actor, gui_pid):
+    """Pair the installed app with another exact daemon and verify one real history transfer."""
+    device = PeerDevice.install(prefix, workspace, "peer")
+    peer_socket = device.socket_path
     peer_data = workspace / "peer-data"
     peer_environment = {**environment, "COPYPASTE_SOCKET": str(peer_socket)}
     peer = subprocess.Popen(
-        [str(prefix / "copypaste-daemon"), "--foreground", "--data-dir", str(peer_data), "--port", "0"],
+        [str(device.daemon), "--foreground", "--data-dir", str(peer_data), "--port", "0"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         env=peer_environment,
@@ -1463,24 +1575,22 @@ def require_pairing_sync(prefix, cli, environment, workspace, primary_socket):
                 time.sleep(0.1)
         else:
             raise RuntimeError("paired exact daemon did not become ready")
-        invite = ipc(primary_socket, "pair_create_invite").get("data", {}).get("pairing_invite")
+        invite = device.request("pair_create_invite").get("data", {}).get("pairing_invite")
         if not isinstance(invite, dict) or not isinstance(invite.get("code"), str) or not isinstance(invite.get("listen_addr"), str):
-            raise RuntimeError("GUI-owned daemon did not create a typed pairing invitation")
-        joined = ipc(peer_socket, "pair_join", {"code": invite["code"], "addr": invite["listen_addr"]})
-        if not isinstance(joined.get("data", {}).get("pairing_progress"), dict):
-            raise RuntimeError("paired exact daemon did not report pairing progress")
+            raise RuntimeError("peer daemon did not create a typed pairing invitation")
         pairing_id = invite.get("pairing_id")
         if not isinstance(pairing_id, str) or not pairing_id:
             raise RuntimeError("pairing invitation does not identify its ceremony")
-        primary = wait_for_pairing_state(primary_socket, "awaiting_confirmation", pairing_id)
+        join_from_app(actor, gui_pid, invite, environment)
         remote = wait_for_pairing_state(peer_socket, "awaiting_confirmation", pairing_id)
+        primary = wait_for_pairing_state(primary_socket, "awaiting_confirmation", pairing_id)
         sas = primary.get("sas")
         if not isinstance(sas, str) or not re.fullmatch(r"[0-9]{6}", sas) or remote.get("sas") != sas:
             raise RuntimeError("paired exact daemons did not agree on the verification code")
-        for socket_path in (primary_socket, peer_socket):
-            response = ipc(socket_path, "pair_confirm", {"accept": True})
-            if not isinstance(response.get("data", {}).get("pairing_progress"), dict):
-                raise RuntimeError("pairing confirmation did not return typed progress")
+        atspi_action(actor, "click", gui_pid, UI_TEXT("pairingConfirm"), environment)
+        response = device.request("pair_confirm", {"accept": True}, timeout=15)
+        if not isinstance(response.get("data", {}).get("pairing_progress"), dict):
+            raise RuntimeError("pairing confirmation did not return typed progress")
         for socket_path in (primary_socket, peer_socket):
             progress = wait_for_pairing_state(socket_path, "confirmed", pairing_id)
             if not isinstance(progress.get("known_device"), dict):
@@ -1559,11 +1669,12 @@ def require_camera_qr_scan(prefix, cli, environment, workspace, gui_pid, runtime
     uri_file = camera / "pairing-uri"
     ready_file = camera / "ready"
     pid_file = camera / "feed.json"
-    peer_socket = workspace / "camera-peer.sock"
+    device_peer = PeerDevice.install(prefix, workspace, "camera-peer")
+    peer_socket = device_peer.socket_path
     peer_data = workspace / "camera-peer-data"
     peer_environment = {**environment, "COPYPASTE_SOCKET": str(peer_socket)}
     peer = subprocess.Popen(
-        [str(prefix / "copypaste-daemon"), "--foreground", "--data-dir", str(peer_data), "--port", "0"],
+        [str(device_peer.daemon), "--foreground", "--data-dir", str(peer_data), "--port", "0"],
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         env=peer_environment,
@@ -1578,7 +1689,7 @@ def require_camera_qr_scan(prefix, cli, environment, workspace, gui_pid, runtime
                 time.sleep(0.1)
         else:
             raise RuntimeError("camera peer daemon did not become ready")
-        response = ipc(peer_socket, "pair_create_invite")
+        response = device_peer.request("pair_create_invite")
         uri = pairing_uri_from_invite(response.get("data", {}).get("pairing_invite"))
         write_private_pairing_uri(uri_file, uri)
         run_media(
@@ -1829,8 +1940,8 @@ def main():
             capability_report(cli, cli_environment, args.evidence_dir,
                               args.architecture, args.desktop, args.session, args.runtime_format)
             require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "text/plain;charset=utf-8", b"copypaste-native-text-fixture", "text", "clipboard_text")
-            require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "text/html", b"<b>copypaste-native-html-fixture</b>", "text/html", "clipboard_html")
-            require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "text/rtf", b"{\\rtf1 copypaste native rtf fixture}", "text/rtf", "clipboard_rtf")
+            require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "text/html", b"<b>copypaste-native-html-fixture</b>", "text", "clipboard_html", text=b"copypaste-native-html-fixture")
+            require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "text/rtf", b"{\\rtf1 copypaste native rtf fixture}", "text", "clipboard_rtf", text=b"copypaste native rtf fixture")
             # These are valid, minimal image payloads. The copy-back probe
             # verifies the exact bytes after daemon storage, not merely a
             # row count or image label.
@@ -1847,7 +1958,13 @@ def main():
             )
             require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "image/png", png, "image/png", "clipboard_png")
             require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "image/tiff", tiff, "image/tiff", "clipboard_tiff")
-            require_file_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, runtime_socket)
+            # Saving, importing and pairing are the app's own actions, so the
+            # app has to be past onboarding before the file scenarios.
+            require_linux_onboarding(args, gui_pid=app.pid, environment=environment)
+            app_actor = require_helper(args.wayland_actor, "installed app AT-SPI actor")
+            require_file_capture(
+                cli, cli_environment, workspace, args.evidence_dir, args.session, runtime_socket, app_actor, app.pid,
+            )
 
             confidential = b"copypaste-confidential-fixture"
             owned_daemon = gui_owned_daemon(app, data_home)
@@ -1943,7 +2060,7 @@ def main():
                 modules_screen,
             )
             require_linux_onboarding(args, gui_pid=app.pid, environment=environment)
-            require_pairing_sync(prefix, cli, environment, workspace, runtime_socket)
+            require_pairing_sync(prefix, cli, environment, workspace, runtime_socket, app_actor, app.pid)
 
             # The remaining assertions deliberately execute their public probes and fail if the exact product
             # does not expose an observable successful result. They are never converted into fixture booleans.

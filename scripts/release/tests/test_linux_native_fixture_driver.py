@@ -11,6 +11,7 @@ import subprocess
 import signal
 import socket
 import tempfile
+import threading
 from types import SimpleNamespace
 import unittest
 from unittest import mock
@@ -58,41 +59,73 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
                     driver.capability_report(Path("copypaste-cli"), {}, directory,
                                              "x86_64", "GNOME", "x11", "deb")
 
-    def test_pairing_observes_the_responder_handshake_before_confirming_once(self):
+    INVITE = {"code": "ABCDEFGH", "listen_addr": "127.0.0.1:1", "pairing_id": "ceremony"}
+
+    def peer_device(self, root, confirmed):
+        def request(method, params=None, *, timeout=5):
+            if method == "pair_create_invite":
+                return {"data": {"pairing_invite": self.INVITE}}
+            self.assertEqual((method, params), ("pair_confirm", {"accept": True}))
+            confirmed.append("peer")
+            return {"data": {"pairing_progress": {}}}
+
+        return mock.Mock(daemon=root / "copypaste-daemon", socket_path=root / "peer.sock", request=mock.Mock(side_effect=request))
+
+    def test_pairing_is_entered_and_confirmed_in_the_installed_app(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             primary, peer = root / "primary.sock", root / "peer.sock"
-            states = {primary: iter(["handshaking", "awaiting_confirmation", "awaiting_confirmation", "confirmed"]),
-                      peer: iter(["awaiting_confirmation", "confirmed"])}
-            confirmed = []
+            states = {primary: iter(["handshaking", "awaiting_confirmation", "confirmed"]),
+                      peer: iter(["waiting_for_peer", "awaiting_confirmation", "confirmed"])}
+            confirmed, commands = [], []
 
-            def ipc(path, method, params=None):
-                if method == "pair_create_invite":
-                    return {"data": {"pairing_invite": {"code": "fixture", "listen_addr": "127.0.0.1:1", "pairing_id": "ceremony"}}}
-                if method == "pair_confirm":
-                    confirmed.append(path)
-                    self.assertEqual(params, {"accept": True})
-                if method == "pair_progress":
-                    state = next(states[path])
-                    if state == "confirmed":
-                        self.assertEqual(confirmed, [primary, peer])
-                    return {"data": {"pairing_progress": {"pairing_id": "ceremony", "state": state,
-                                                          "sas": "123456", "known_device": {} if state == "confirmed" else None}}}
-                return {"data": {"pairing_progress": {}}}
+            def ipc(path, method):
+                self.assertEqual(method, "pair_progress")
+                state = next(states[path])
+                if state == "confirmed":
+                    self.assertEqual(confirmed, ["app", "peer"])
+                return {"data": {"pairing_progress": {"pairing_id": "ceremony", "state": state, "sas": "123456",
+                                                      "known_device": {} if state == "confirmed" else None}}}
+
+            def action(_actor, command, gui_pid, target, _environment, **_options):
+                self.assertEqual(gui_pid, 42)
+                if (command, target) == ("click", driver.UI_TEXT("pairingConfirm")):
+                    confirmed.append("app")
+
+            sync = subprocess.CompletedProcess([], 0, stdout=b'{"data":{"sync":[{}]}}')
+
+            def run(argv, **_kwargs):
+                commands.append(argv)
+                return sync
 
             child = mock.Mock()
-            sync = subprocess.CompletedProcess([], 0, stdout=b'{"data":{"sync":[{}]}}')
             with mock.patch.object(driver.subprocess, "Popen", return_value=child), \
+                 mock.patch.object(driver.PeerDevice, "install", return_value=self.peer_device(root, confirmed)), \
                  mock.patch.object(driver, "status"), mock.patch.object(driver, "ipc", side_effect=ipc), \
-                 mock.patch.object(driver, "run", return_value=sync), \
+                 mock.patch.object(driver, "run", side_effect=run), \
                  mock.patch.object(driver, "list_items", return_value=[{"content": "copypaste-pairing-sync-fixture"}]), \
-                 mock.patch.object(driver, "atspi_action") as action, \
+                 mock.patch.object(driver, "atspi_action", side_effect=action), \
                  mock.patch.object(driver, "emit_result") as emit, mock.patch.object(driver.time, "sleep"):
-                driver.require_pairing_sync(root, root / "cli", {}, root, primary)
-            self.assertEqual(confirmed, [primary, peer])
+                driver.require_pairing_sync(root, root / "cli", {}, root, primary, Path("actor"), 42)
+            self.assertEqual(confirmed, ["app", "peer"])
+            typed = [argv[-1] for argv in commands if argv[:2] == ["xdotool", "type"]]
+            self.assertEqual(typed, [self.INVITE["code"], self.INVITE["listen_addr"]])
             emit.assert_called_once_with("pairing_sync", sync)
-            action.assert_not_called()
             child.terminate.assert_called_once()
+
+    def test_a_peer_device_is_an_install_whose_app_relays_requests(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "copypaste-daemon").write_bytes(b"exact daemon")
+            device = driver.PeerDevice.install(root, root, "peer")
+            self.assertEqual(device.daemon.read_bytes(), b"exact daemon")
+            self.assertEqual(device.app, device.daemon.with_name("copypaste"))
+            self.assertEqual(stat.S_IMODE(device.app.stat().st_mode), 0o700)
+            answer = subprocess.CompletedProcess([], 0, stdout=b'{"ok":true,"data":{}}\n')
+            with mock.patch.object(driver, "run", return_value=answer) as run:
+                self.assertEqual(device.request("pair_create_invite"), {"ok": True, "data": {}})
+            self.assertEqual(run.call_args.args[0][0], str(device.app))
+            self.assertEqual(json.loads(run.call_args.kwargs["input_bytes"])["method"], "pair_create_invite")
 
     def test_pairing_progress_rejects_terminal_or_unrelated_ceremonies(self):
         for progress in ({"pairing_id": "other", "state": "awaiting_confirmation"},
@@ -105,16 +138,19 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
                 driver.wait_for_pairing_state(Path("socket"), "awaiting_confirmation", "ceremony")
 
     def test_pairing_never_confirms_mismatching_verification_codes(self):
-        invite = {"data": {"pairing_invite": {"code": "fixture", "listen_addr": "127.0.0.1:1", "pairing_id": "ceremony"}}}
-        joined = {"data": {"pairing_progress": {}}}
+        confirmed = []
         child = mock.Mock()
         with mock.patch.object(driver.subprocess, "Popen", return_value=child), \
-             mock.patch.object(driver, "status"), \
-             mock.patch.object(driver, "ipc", side_effect=[invite, joined]) as ipc, \
+             mock.patch.object(driver.PeerDevice, "install", return_value=self.peer_device(Path("peer"), confirmed)), \
+             mock.patch.object(driver, "status"), mock.patch.object(driver, "join_from_app"), \
+             mock.patch.object(driver, "atspi_action") as action, \
              mock.patch.object(driver, "wait_for_pairing_state", side_effect=[{"sas": "123456"}, {"sas": "654321"}]), \
              self.assertRaisesRegex(RuntimeError, "verification code"):
-            driver.require_pairing_sync(Path("prefix"), Path("cli"), {}, Path("workspace"), Path("primary.sock"))
-        self.assertEqual([call.args[1] for call in ipc.call_args_list], ["pair_create_invite", "pair_join"])
+            driver.require_pairing_sync(
+                Path("prefix"), Path("cli"), {}, Path("workspace"), Path("primary.sock"), Path("actor"), 42,
+            )
+        action.assert_not_called()
+        self.assertEqual(confirmed, [])
         child.terminate.assert_called_once()
 
     def test_pairing_readiness_keeps_the_existing_deadline(self):
@@ -564,7 +600,7 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
             )
         status.assert_called_once_with("cli", {})
 
-    def test_locator_file_capture_saves_bytes_and_copies_the_original_reference(self):
+    def test_locator_file_capture_copies_the_original_reference(self):
         captured = {
             "id": "captured", "content_type": "file",
             "source_app_bundle_id": driver.SOURCE_APPLICATION_ID,
@@ -575,40 +611,30 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
             yield None
         with tempfile.TemporaryDirectory() as directory:
             workspace = Path(directory)
-            saved = workspace / "captured-file-roundtrip.txt"
             snapshot = workspace / "clipboard-copy" / "fixture.txt"
             snapshot.parent.mkdir()
             snapshot.write_bytes(b"CopyPaste qualification file payload\n")
             copied = ((workspace / "fixture.txt").as_uri() + "\r\n").encode("utf-8")
-            def ipc(socket_path, method, params):
-                self.assertEqual(socket_path, workspace / "gui.sock")
-                self.assertEqual(method, "save_file")
-                self.assertEqual(params["id"], "captured")
-                self.assertEqual(params["dest_path"], str(saved))
-                saved.write_bytes(b"CopyPaste qualification file payload\n")
-                return {"data": {"empty": {}}}
             with mock.patch.object(driver, "clipboard_provider", provider), \
                  mock.patch.object(driver, "status", side_effect=[{"item_count": 0}, {"item_count": 1}]), \
                  mock.patch.object(driver, "list_items", side_effect=[[], [captured]]), \
-                 mock.patch.object(driver, "ipc", side_effect=ipc), \
                  mock.patch.object(driver, "run", side_effect=[
                      subprocess.CompletedProcess(["copypaste-cli", "copy"], 0),
                      subprocess.CompletedProcess(["wl-paste"], 0, stdout=copied),
                  ]):
                 driver.require_locator_file_capture(
-                    Path("copypaste-cli"), {}, workspace, workspace / "evidence", "wayland", workspace / "gui.sock",
+                    Path("copypaste-cli"), {}, workspace, workspace / "evidence", "wayland",
                 )
             with mock.patch.object(driver, "clipboard_provider", provider), \
                  mock.patch.object(driver, "status", side_effect=[{"item_count": 0}, {"item_count": 1}]), \
                  mock.patch.object(driver, "list_items", side_effect=[[], [captured]]), \
-                 mock.patch.object(driver, "ipc", side_effect=ipc), \
                  mock.patch.object(driver, "run", side_effect=[
                      subprocess.CompletedProcess(["copypaste-cli", "copy"], 0),
                      subprocess.CompletedProcess(["wl-paste"], 0, stdout=snapshot.as_uri().encode()),
                  ]):
                 with self.assertRaisesRegex(RuntimeError, "original file reference"):
                     driver.require_locator_file_capture(
-                        Path("copypaste-cli"), {}, workspace, workspace / "evidence", "wayland", workspace / "gui.sock",
+                        Path("copypaste-cli"), {}, workspace, workspace / "evidence", "wayland",
                     )
 
     def test_reference_free_import_copies_a_materialized_uri_with_original_bytes(self):
@@ -623,30 +649,43 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
             workspace = Path(directory)
             materialized = workspace / "materialized.txt"
             materialized.write_bytes(b"CopyPaste qualification reference-free file payload\n")
-            def ipc(socket_path, method, params):
+            saved = workspace / "saved-file-roundtrip.txt"
+            allowed = threading.Event()
+            def ipc(socket_path, method, params, *, timeout):
                 self.assertEqual(socket_path, workspace / "gui.sock")
                 self.assertEqual(method, "import_file")
+                self.assertTrue(allowed.wait(5), "the import must wait for the user's approval")
                 self.assertEqual(params["source_reference"], None)
                 self.assertEqual(params["path"], str(workspace / "reference-free-file.txt"))
                 return {"data": {"empty": {}}}
+            def action(_actor, command, _gui_pid, target, _environment, **_options):
+                if (command, target) == ("click", driver.UI_TEXT("clientApprovalAllow")):
+                    allowed.set()
+            def choose(title, path, _environment):
+                self.assertEqual((title, path), ("Save File", saved))
+                self.assertNotEqual((workspace / "reference-free-file.txt").read_bytes(), materialized.read_bytes())
+                saved.write_bytes(materialized.read_bytes())
             with mock.patch.object(driver, "list_items", side_effect=[[{"id": "old"}], [imported]]), \
                  mock.patch.object(driver, "ipc", side_effect=ipc), \
+                 mock.patch.object(driver, "atspi_action", side_effect=action), \
+                 mock.patch.object(driver, "choose_path", side_effect=choose), \
                  mock.patch.object(driver, "run", side_effect=[
                      subprocess.CompletedProcess(["copypaste-cli", "copy"], 0),
                      subprocess.CompletedProcess(["wl-paste"], 0, stdout=materialized.as_uri().encode("utf-8")),
                  ]):
                 driver.require_reference_free_file_copy(
-                    Path("copypaste-cli"), {}, workspace, "wayland", workspace / "gui.sock",
+                    Path("copypaste-cli"), {}, workspace, "wayland", workspace / "gui.sock", Path("actor"), 42,
                 )
 
     def test_reference_free_file_qualification_propagates_a_product_ipc_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             workspace = Path(directory)
             with mock.patch.object(driver, "list_items", return_value=[]), \
-                 mock.patch.object(driver, "ipc", side_effect=RuntimeError("daemon rejected import_file")):
+                 mock.patch.object(driver, "ipc", side_effect=RuntimeError("daemon rejected import_file")), \
+                 mock.patch.object(driver, "atspi_action", side_effect=RuntimeError("no question")):
                 with self.assertRaisesRegex(RuntimeError, "daemon rejected import_file"):
                     driver.require_reference_free_file_copy(
-                        Path("copypaste-cli"), {}, workspace, "wayland", workspace / "gui.sock",
+                        Path("copypaste-cli"), {}, workspace, "wayland", workspace / "gui.sock", Path("actor"), 42,
                     )
 
     def test_quick_paste_readiness_requires_a_matching_child_pid_and_marker_digest(self):
@@ -723,11 +762,11 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
         self.assertNotIn("pointer_park", events[events.index("hotkey") + 1:])
 
     def test_capture_requires_cli_copy_to_restore_the_original_after_a_real_overwrite(self):
-        original = b"original HTML"
+        original = b"<b>original HTML</b>"
         marker = b"copypaste-native-overwrite-clipboard_html"
         captured = {
             "id": "original", "content_type": "text",
-            "content": original.decode("utf-8"),
+            "content": "original HTML",
             "source_app_bundle_id": driver.SOURCE_APPLICATION_ID,
             "source_app_name": driver.SOURCE_APPLICATION_NAME,
         }
@@ -761,7 +800,7 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
                  mock.patch.object(driver, "run", side_effect=run):
                 driver.require_capture(
                     Path("copypaste-cli"), {}, workspace, workspace / "evidence", "wayland",
-                    "text/html", original, "text", "clipboard_html",
+                    "text/html", original, "text", "clipboard_html", text=b"original HTML",
                 )
         self.assertEqual(
             labels,
