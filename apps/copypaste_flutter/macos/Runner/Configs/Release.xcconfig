@@ -1,2 +1,5 @@
 #include "../../Flutter/Flutter-Release.xcconfig"
 #include "Warnings.xcconfig"
+
+// The daemon ships for Apple Silicon only, so an Intel slice could never run.
+EXCLUDED_ARCHS = x86_64

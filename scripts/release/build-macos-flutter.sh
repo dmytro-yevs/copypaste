@@ -42,6 +42,12 @@ python3 "$ROOT/scripts/ci/timed.py" compilation flutter build macos --release --
     echo "ERROR: release application does not contain copypaste-daemon" >&2
     exit 1
 }
+while IFS= read -r binary; do
+    [[ "$(lipo -archs "$binary")" == arm64 ]] || {
+        echo "ERROR: $binary is not built for Apple Silicon only" >&2
+        exit 1
+    }
+done < <(find "$SOURCE_APP/Contents" -type f -exec sh -c 'lipo -archs "$1" >/dev/null 2>&1' _ {} \; -print)
 install -m 755 "$ROOT/target/release/copypaste" \
     "$SOURCE_APP/Contents/MacOS/copypaste-cli"
 
