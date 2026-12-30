@@ -86,6 +86,8 @@ internal object NativeRuntimeCapture {
     ): Boolean
     @JvmStatic external fun implicitCaptureAllowed(): Boolean
     @JvmStatic external fun setCaptureRunning(running: Boolean)
+    /** Tells peer sync that nobody can see the screen, so polling may slow down. */
+    @JvmStatic external fun setResting(resting: Boolean)
     @JvmStatic external fun logEvent(event: Int)
     @JvmStatic external fun notifyOnCopyEnabled(): Boolean
     @JvmStatic external fun notificationPreviewEnabled(): Boolean

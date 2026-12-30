@@ -6,7 +6,7 @@
   "description": "Find clips by meaning with a local model selected for your languages.",
   "instructions": "Choose search languages in the module settings and save.\nThe matching model downloads once from Hugging Face.\nHistory and Quick Paste search then also match by meaning.\nClips and searches never leave this device.",
   "version": "0.1.32",
-  "app_versions": ">=0.1.7, <2.0.0",
+  "app_versions": ">=0.1.8, <2.0.0",
   "supported_platforms": [
     "macos",
     "windows",

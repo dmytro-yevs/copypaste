@@ -6,7 +6,7 @@
   "description": "Browse, organize and edit snippets and collections.",
   "instructions": "Open Settings → Snippets to write and organize snippets.\nAdd an abbreviation to find a snippet fast in Quick Paste.\nTurn on Template to use {{date}}, {{clipboard}} and fields.\nIn History, Save as snippet turns a text clip into a snippet.",
   "version": "0.1.2",
-  "app_versions": ">=0.1.7, <2.0.0",
+  "app_versions": ">=0.1.8, <2.0.0",
   "supported_platforms": [
     "macos",
     "windows",

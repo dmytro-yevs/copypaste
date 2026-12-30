@@ -6,7 +6,7 @@
   "description": "Automatically copy login, verification, and transaction codes from new SMS messages.",
   "instructions": "In the module settings, tap Set up SMS access.\nInstall the separate CopyPaste SMS app and give it SMS access.\nAllow the SMS notification, then enable SMS Codes.\nNew codes are copied as secrets; older SMS are never read.\nTo stop, disable the module or uninstall CopyPaste SMS.",
   "version": "0.1.2",
-  "app_versions": ">=0.1.7, <2.0.0",
+  "app_versions": ">=0.1.8, <2.0.0",
   "supported_platforms": [
     "android"
   ],

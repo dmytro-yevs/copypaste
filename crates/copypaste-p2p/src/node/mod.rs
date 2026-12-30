@@ -580,6 +580,10 @@ pub struct Node {
     /// a different answer.
     listen_addr: RwLock<Option<SocketAddr>>,
     bound_addr: RwLock<Option<SocketAddr>>,
+    /// Whether a session has run over `listen_addr`. Until then it is a guess
+    /// between this device's interfaces.
+    listen_addr_used: AtomicBool,
+    own_addrs: crate::netif::LocalAddrs,
     sessions: Arc<Semaphore>,
     file_transfers: Semaphore,
     /// Established or dialling history sessions, indexed by the non-secret
@@ -595,6 +599,7 @@ pub struct Node {
     reachability: RwLock<HashMap<String, AuthenticatedReachability>>,
     reachability_recorded: tokio::sync::Notify,
     probe_flights: Mutex<HashSet<String>>,
+    callers: Mutex<HashSet<String>>,
     /// Earliest renewal for a peer whose last probe authenticated but was not
     /// acknowledged. Its presence stays unmeasured, which is otherwise due at
     /// once, so this bounds the renewal of a peer failing above transport.
@@ -646,6 +651,8 @@ impl Node {
             port,
             listen_addr: RwLock::new(None),
             bound_addr: RwLock::new(None),
+            listen_addr_used: AtomicBool::new(false),
+            own_addrs: crate::netif::LocalAddrs::default(),
             sessions: Arc::new(Semaphore::new(MAX_CONCURRENT_PEER_SESSIONS)),
             file_transfers: Semaphore::new(1),
             active_syncs: Mutex::new(HashMap::new()),
@@ -657,6 +664,7 @@ impl Node {
             reachability: RwLock::new(HashMap::new()),
             reachability_recorded: tokio::sync::Notify::new(),
             probe_flights: Mutex::new(HashSet::new()),
+            callers: Mutex::new(HashSet::new()),
             probe_retry_at: Mutex::new(HashMap::new()),
             probes: Arc::new(Semaphore::new(MAX_CONCURRENT_PEER_SESSIONS)),
             discovery_candidate_cooldowns: Mutex::new(DiscoveryCandidateCooldowns::default()),
@@ -881,8 +889,11 @@ impl Node {
     }
 
     pub fn note_discovery_interest(&self) {
-        let until = crate::now_ms().saturating_add(DISCOVERY_INTEREST_MS);
-        self.browse_until_ms.fetch_max(until, Ordering::Relaxed);
+        let now = crate::now_ms();
+        let until = now.saturating_add(DISCOVERY_INTEREST_MS);
+        if self.browse_until_ms.fetch_max(until, Ordering::Relaxed) <= now {
+            self.reachability_recorded.notify_one();
+        }
         self.reconcile_discovery();
     }
 
@@ -903,9 +914,29 @@ impl Node {
 
     fn wants_discovery(&self) -> bool {
         self.lan_visible.load(Ordering::Relaxed)
-            && (!self.peers.is_empty()
-                || self.pairing.is_active()
-                || crate::now_ms() < self.browse_until_ms.load(Ordering::Relaxed))
+            && (!self.peers.is_empty() || self.pairing.is_active() || self.devices_watched())
+    }
+
+    /// Whether someone looked at the device list within the last minute.
+    fn devices_watched(&self) -> bool {
+        crate::now_ms() < self.browse_until_ms.load(Ordering::Relaxed)
+    }
+
+    /// Whether this peer has opened a sync session to this device since the
+    /// node started. Such a peer brings its own changes.
+    #[must_use]
+    pub fn peer_calls(&self, pairing_id: &str) -> bool {
+        self.callers
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .contains(pairing_id)
+    }
+
+    fn note_caller(&self, pairing_id: &str) {
+        self.callers
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(pairing_id.to_owned());
     }
 
     /// Whether a given pairing is visible right now.
@@ -1291,17 +1322,32 @@ impl Node {
         }
         .filter(crate::netif::is_dialable);
         if let Some(advertised) = advertised {
-            *self
-                .listen_addr
-                .write()
-                .unwrap_or_else(|error| error.into_inner()) = Some(advertised);
+            self.adopt_listen_addr(advertised);
             Some(advertised.to_string())
         } else {
             self.listen_addr()
         }
     }
 
+    /// Keep one address for the membership while it is still this device's own.
+    /// A device on several networks runs sessions over all of them, and every
+    /// change of this address is a membership change that wakes each peer.
+    fn adopt_listen_addr(&self, addr: SocketAddr) {
+        let mut held = self
+            .listen_addr
+            .write()
+            .unwrap_or_else(|error| error.into_inner());
+        let settled = self.listen_addr_used.swap(true, Ordering::Relaxed)
+            && held.is_some_and(|held| {
+                held.port() == addr.port() && self.own_addrs.is_local(held.ip(), crate::now_ms())
+            });
+        if !settled {
+            *held = Some(addr);
+        }
+    }
+
     pub(crate) fn set_listen_addr(&self, addr: SocketAddr) {
+        self.listen_addr_used.store(false, Ordering::Relaxed);
         *self
             .bound_addr
             .write()
@@ -1407,6 +1453,10 @@ impl Node {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(pairing_id);
         self.probe_retry_at
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(pairing_id);
+        self.callers
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
             .remove(pairing_id);
@@ -1517,6 +1567,44 @@ mod tests {
         );
         assert_eq!(node.listen_addr(), Some(format!("192.168.1.2:{port}")));
         assert_ne!(port, 0);
+    }
+
+    /// The group roster carries this address. If it followed every session, a
+    /// device on two networks would announce a membership change per session,
+    /// and each announcement wakes every peer into another session.
+    #[test]
+    fn sessions_over_two_interfaces_do_not_change_the_membership_again() {
+        let (mut node, _dir) = node();
+        node.own_addrs = crate::netif::LocalAddrs::holding(
+            vec![
+                "192.168.1.2".parse().unwrap(),
+                "100.64.0.2".parse().unwrap(),
+            ],
+            crate::now_ms(),
+        );
+        let port = node.bind_listener().unwrap().local_addr().unwrap().port();
+        let source = crate::sync::testutil::TestSource::new("local", Vec::new());
+        let lan = "192.168.1.2:60000".parse().unwrap();
+        let vpn = "100.64.0.2:60000".parse().unwrap();
+        node.session_listen_addr(Some(lan));
+        node.prepare_group(&source).unwrap();
+        let settled = node.peers().group_revision();
+        for _ in 0..3 {
+            assert_eq!(
+                node.session_listen_addr(Some(vpn)),
+                Some(format!("100.64.0.2:{port}")),
+                "each peer is still told the address it reached"
+            );
+            node.prepare_group(&source).unwrap();
+            node.session_listen_addr(Some(lan));
+            node.prepare_group(&source).unwrap();
+        }
+        assert_eq!(node.peers().group_revision(), settled);
+
+        node.own_addrs =
+            crate::netif::LocalAddrs::holding(vec!["100.64.0.2".parse().unwrap()], crate::now_ms());
+        node.session_listen_addr(Some(vpn));
+        assert_eq!(node.listen_addr(), Some(format!("100.64.0.2:{port}")));
     }
 
     #[test]

@@ -12,7 +12,9 @@ import androidx.core.content.ContextCompat
 /**
  * Keeps the in-process runtime, and with it LAN and cloud sync, alive while
  * no activity is visible. It does no work of its own besides holding the
- * multicast lock that LAN discovery needs while the screen is off.
+ * multicast lock that LAN discovery needs while the screen is on. With the
+ * screen off the lock would wake the device for every multicast packet on the
+ * network, and paired devices reach each other by their known addresses.
  */
 class BackgroundSyncService : Service() {
     private var multicastLock: WifiManager.MulticastLock? = null
@@ -21,6 +23,13 @@ class BackgroundSyncService : Service() {
         override fun onReceive(context: Context, intent: Intent) = BackgroundActivityNotification.refresh(context)
     }
     private var unlockedRegistered = false
+    private val screenRest = ScreenRest { resting ->
+        multicastLock?.let { lock ->
+            runCatching {
+                if (!resting) lock.acquire() else if (lock.isHeld) lock.release()
+            }
+        }
+    }
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -42,10 +51,7 @@ class BackgroundSyncService : Service() {
             multicastLock = runCatching {
                 applicationContext.getSystemService(WifiManager::class.java)
                     ?.createMulticastLock("copypaste-lan-discovery")
-                    ?.apply {
-                        setReferenceCounted(false)
-                        acquire()
-                    }
+                    ?.apply { setReferenceCounted(false) }
             }.getOrNull()
         }
         if (!unlockedRegistered) {
@@ -55,6 +61,7 @@ class BackgroundSyncService : Service() {
                 IntentFilter(Intent.ACTION_USER_PRESENT),
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
+            screenRest.register(this)
             unlockedRegistered = true
         }
         if (active !== this) RuntimeLogEvent.SYNC_SERVICE_STARTED.log()
@@ -64,7 +71,10 @@ class BackgroundSyncService : Service() {
     }
 
     override fun onDestroy() {
-        if (unlockedRegistered) runCatching { unregisterReceiver(unlocked) }
+        if (unlockedRegistered) {
+            runCatching { unregisterReceiver(unlocked) }
+            runCatching { unregisterReceiver(screenRest) }
+        }
         unlockedRegistered = false
         multicastLock?.let { lock -> runCatching { if (lock.isHeld) lock.release() } }
         multicastLock = null

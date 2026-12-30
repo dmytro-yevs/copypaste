@@ -6,7 +6,7 @@
   "description": "Sync encrypted clipboard history across your devices with your own Supabase project.",
   "instructions": "Create a free project at supabase.com.\nApply supabase/migrations from the CopyPaste repository to it.\nEnable the module; enter its project URL and publishable key.\nRun Create account once and Sign in on your other devices.\nUse the same sync passphrase, 12+ characters, on every device.",
   "version": "0.1.33",
-  "app_versions": ">=0.1.7, <2.0.0",
+  "app_versions": ">=0.1.8, <2.0.0",
   "supported_platforms": [
     "macos",
     "android",

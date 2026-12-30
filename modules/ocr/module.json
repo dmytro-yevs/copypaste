@@ -6,7 +6,7 @@
   "description": "Recognize text from an image locally, with automatic script routing.",
   "instructions": "Open an image in History and choose Recognize image text.\nThe recognized text opens in a window, ready to copy.\nIt works offline: the models come with the module.",
   "version": "0.1.32",
-  "app_versions": ">=0.1.7, <2.0.0",
+  "app_versions": ">=0.1.8, <2.0.0",
   "supported_platforms": [
     "macos",
     "windows",

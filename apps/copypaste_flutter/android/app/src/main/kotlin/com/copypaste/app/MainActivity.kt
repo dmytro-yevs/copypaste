@@ -286,6 +286,7 @@ class MainActivity : FlutterActivity() {
             }
             if (!secretScreenLockRegistered) {
                 SecretScreenLock(RuntimeAccessWorker.native(context)).register(context.applicationContext)
+                ScreenRest(NativeRuntimeCapture::setResting).register(context.applicationContext)
                 secretScreenLockRegistered = true
             }
         }
