@@ -169,12 +169,17 @@ def click_action_index(node: Any) -> int | None:
     return None
 
 
-def actionable_accessible(application: Any, name: str) -> tuple[Any, int]:
+def actionable_accessible(
+    application: Any, name: str, *, first_line: bool = False, role: str | None = None,
+) -> tuple[Any, int]:
     named = []
     actionable = []
     for node in accessible_descendants(application):
         try:
-            if node.name != name:
+            label = node.name
+            if first_line and isinstance(label, str):
+                label = label.split("\n", 1)[0]
+            if label != name or role is not None and node.getRoleName() != role:
                 continue
         except Exception:
             continue
@@ -191,10 +196,17 @@ def actionable_accessible(application: Any, name: str) -> tuple[Any, int]:
     return actionable[0]
 
 
-def invoke_accessible(registry: Any, *, pid: int, target: str) -> dict[str, Any]:
-    """Invoke one installed control and report the action acknowledgement."""
+def invoke_accessible(
+    registry: Any, *, pid: int, target: str, first_line: bool = False, role: str | None = None,
+) -> dict[str, Any]:
+    """Invoke one installed control and report the action acknowledgement.
+
+    A list row is labelled with its content and details on separate lines;
+    `first_line` names it by the content alone. `role` tells apart controls
+    that offer one command in two places.
+    """
     application = atspi_application(registry, pid)
-    button, index = actionable_accessible(application, target)
+    button, index = actionable_accessible(application, target, first_line=first_line, role=role)
     try:
         performed = button.queryAction().doAction(index)
     except Exception as error:
@@ -207,6 +219,33 @@ def invoke_accessible(registry: Any, *, pid: int, target: str) -> dict[str, Any]
         target_name_sha256=hashlib.sha256(target.encode("utf-8")).hexdigest(),
         action="click",
     )
+
+
+def text_fields(registry: Any, pid: int, target: str) -> list[Any]:
+    """The one text field named `target` and the text cells inside it."""
+    named = [
+        node for node in accessible_descendants(atspi_application(registry, pid))
+        if node.name == target and node.getRoleName() == "text"
+    ]
+    if len(named) != 1:
+        raise MediaQualificationError(f"required installed text field is not unique: {target}")
+    return [node for node in accessible_descendants(named[0]) if node.getRoleName() == "text"]
+
+
+def focus_accessible(registry: Any, atspi: Any, *, pid: int, target: str, timeout_seconds: int) -> dict[str, Any]:
+    """Focus one named text field, or its first cell, and wait until it holds the focus."""
+    focusable = [(node, action_index(node, "Focus")) for node in text_fields(registry, pid, target)]
+    node, index = next(((node, index) for node, index in focusable if index is not None), (None, None))
+    if node is None or node.queryAction().doAction(index) is not True:
+        raise MediaQualificationError(f"required installed text field is not focusable: {target}")
+    deadline = time.monotonic() + timeout_seconds
+    while time.monotonic() < deadline:
+        if any(field.getState().contains(atspi.STATE_FOCUSED) for field in text_fields(registry, pid, target)):
+            return redacted_record(
+                "atspi_focus", gui_pid=pid, target_name_sha256=hashlib.sha256(target.encode("utf-8")).hexdigest(),
+            )
+        time.sleep(0.1)
+    raise MediaQualificationError(f"required installed text field did not take focus: {target}")
 
 
 def click_accessible(registry: Any, *, pid: int, target: str, expected: str, timeout_seconds: int) -> dict[str, Any]:
@@ -560,6 +599,12 @@ def main(argv: list[str] | None = None) -> int:
     click.add_argument("--target", required=True)
     click.add_argument("--expect")
     click.add_argument("--timeout-seconds", type=int, default=8)
+    click.add_argument("--first-line", action="store_true", help="match the first line of a row's label")
+    click.add_argument("--role", help="match only controls of this AT-SPI role")
+    focus = commands.add_parser("focus", help="focus one named text field in the installed GUI")
+    focus.add_argument("--pid", required=True, type=int)
+    focus.add_argument("--target", required=True)
+    focus.add_argument("--timeout-seconds", type=int, default=8)
     observe = commands.add_parser("observe-camera", help="bind decoded camera pairing state to the installed GUI")
     observe.add_argument("--pid", required=True, type=int)
     observe.add_argument("--expect", required=True)
@@ -594,7 +639,7 @@ def main(argv: list[str] | None = None) -> int:
             except ImportError as error:
                 raise MediaQualificationError("python3-pyatspi is required for native UI qualification") from error
             if args.expect is None:
-                emit(invoke_accessible(pyatspi.Registry, pid=args.pid, target=args.target))
+                emit(invoke_accessible(pyatspi.Registry, pid=args.pid, target=args.target, first_line=args.first_line, role=args.role))
             else:
                 emit(click_accessible(pyatspi.Registry, pid=args.pid, target=args.target, expected=args.expect, timeout_seconds=args.timeout_seconds))
             return 0
@@ -618,6 +663,17 @@ def main(argv: list[str] | None = None) -> int:
                 raise MediaQualificationError("python3-pyatspi is required for native UI qualification") from error
             emit(quick_paste_ready(
                 pyatspi.Registry, pyatspi, pid=args.pid, marker=args.marker, timeout_seconds=args.timeout_seconds,
+            ))
+            return 0
+        if args.command == "focus":
+            if args.pid <= 0 or not 1 <= args.timeout_seconds <= MAX_TIMEOUT_SECONDS:
+                raise MediaQualificationError("AT-SPI arguments are invalid")
+            try:
+                import pyatspi  # type: ignore[import-not-found]
+            except ImportError as error:
+                raise MediaQualificationError("python3-pyatspi is required for native UI qualification") from error
+            emit(focus_accessible(
+                pyatspi.Registry, pyatspi, pid=args.pid, target=args.target, timeout_seconds=args.timeout_seconds,
             ))
             return 0
         if args.command == "probe":

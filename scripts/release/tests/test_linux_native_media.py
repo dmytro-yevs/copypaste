@@ -112,6 +112,39 @@ class LinuxNativeMediaTest(unittest.TestCase):
                 self.assertNotIn("Scan QR", str(record))
                 self.assertNotIn("Pair a device", str(record))
 
+    @staticmethod
+    def accessible(name, role, *, action="Tap", children=()):
+        node = mock.Mock(childCount=len(children), getRoleName=mock.Mock(return_value=role))
+        node.name = name
+        node.getChildAtIndex.side_effect = lambda index: children[index]
+        node.getState.return_value.contains.return_value = False
+        node.queryAction.return_value = mock.Mock(
+            nActions=1, getName=mock.Mock(return_value=action), doAction=mock.Mock(return_value=True),
+        )
+        return node
+
+    def test_click_selects_a_row_by_its_content_and_a_repeated_command_by_role(self):
+        row = self.accessible("fixture.txt\nFile\n13:07", "push button")
+        header = self.accessible("Enter code", "push button")
+        inline = self.accessible("Enter code", "panel")
+        application = self.accessible("application", "application", children=(row, inline, header))
+        self.assertIs(media.actionable_accessible(application, "fixture.txt", first_line=True)[0], row)
+        self.assertIs(media.actionable_accessible(application, "Enter code", role="push button")[0], header)
+        with self.assertRaisesRegex(media.MediaQualificationError, "ambiguous"):
+            media.actionable_accessible(application, "Enter code")
+
+    def test_focus_waits_until_the_first_cell_of_the_field_holds_it(self):
+        cell = self.accessible("", "text", action="Focus")
+        cell.getState.return_value.contains.side_effect = [False, True]
+        field = self.accessible("Pairing code", "text", action="none", children=(cell,))
+        application = self.accessible("application", "application", children=(field,))
+        with mock.patch.object(media, "atspi_application", return_value=application), \
+             mock.patch.object(media.time, "sleep") as sleep:
+            record = media.focus_accessible(mock.Mock(), mock.Mock(), pid=7, target="Pairing code", timeout_seconds=2)
+        cell.queryAction.return_value.doAction.assert_called_once_with(0)
+        sleep.assert_called_once()
+        self.assertEqual(record["kind"], "atspi_focus")
+
     def test_click_rejects_missing_actionable_control(self):
         class Application:
             childCount = 0
