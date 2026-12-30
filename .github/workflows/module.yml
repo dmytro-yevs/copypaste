@@ -184,8 +184,10 @@ jobs:
           COPYPASTE_SEMANTIC_LIBRARY: ${{ github.workspace }}/modules/semantic-search/target/release/${{ matrix.library }}
           COPYPASTE_SEMANTIC_RUNTIME: ${{ github.workspace }}/modules/semantic-search/native/${{ matrix.platform }}/${{ matrix.architecture }}/${{ matrix.runtime }}
         run: |
-          cargo +1.96 build --release --locked -p copypaste-daemon
-          worker="$GITHUB_WORKSPACE/target/release/copypaste-daemon"
+          # The shipped worker trusts only the release key; this one also
+          # trusts the key the test signs its package with.
+          cargo +1.96 build --release --locked -p copypaste-modules --bin copypaste-inference-worker --features test-support
+          worker="$GITHUB_WORKSPACE/target/release/copypaste-inference-worker"
           if [[ "$PLATFORM" == windows ]]; then worker="$worker.exe"; fi
           COPYPASTE_INFERENCE_WORKER="$worker" cargo +1.96 test --locked -p copypaste-modules signed_semantic_package -- --ignored --nocapture
       # Windows checks a module library when CopyPaste loads it, as it does the
