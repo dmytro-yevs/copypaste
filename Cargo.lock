@@ -746,7 +746,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-cli"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "backon",
  "clap",
@@ -767,11 +767,11 @@ dependencies = [
 
 [[package]]
 name = "copypaste-clock"
-version = "0.1.7"
+version = "0.1.8"
 
 [[package]]
 name = "copypaste-cloud"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "argon2",
  "backon",
@@ -808,7 +808,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-core"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "android-native-keyring-store",
  "base64",
@@ -864,7 +864,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-daemon"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anyhow",
  "backon",
@@ -924,7 +924,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-feedback"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "tracing",
  "windows-sys 0.61.2",
@@ -932,7 +932,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-flutter-bridge"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "base64",
  "copypaste-core",
@@ -964,7 +964,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-fs"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "interprocess",
  "rustix",
@@ -976,7 +976,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-ipc"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "copypaste-module-sdk",
  "directories",
@@ -1029,7 +1029,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-modules"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "copypaste-core",
  "copypaste-fs",
@@ -1058,7 +1058,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-p2p"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "backon",
  "chacha20poly1305 0.10.1",
@@ -1104,7 +1104,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-payload"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "base64",
  "copypaste-ipc",
@@ -1116,14 +1116,14 @@ dependencies = [
 
 [[package]]
 name = "copypaste-process"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "rustix",
 ]
 
 [[package]]
 name = "copypaste-relay"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "clap",
  "ed25519-dalek",
@@ -1141,14 +1141,14 @@ dependencies = [
 
 [[package]]
 name = "copypaste-retry"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "backon",
 ]
 
 [[package]]
 name = "copypaste-runtime"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "base64",
  "copypaste-core",
@@ -1174,7 +1174,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-runtime-log"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "anyhow",
  "copypaste-clock",
@@ -1191,7 +1191,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-seal"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "argon2",
  "chacha20poly1305 0.10.1",
@@ -1201,7 +1201,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-source-app"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "base64",
  "hex",
@@ -1219,7 +1219,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-sync"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "base64",
  "copypaste-core",
@@ -1235,7 +1235,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-sync-model"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "copypaste-ipc",
  "copypaste-payload",
@@ -1253,7 +1253,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-template"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "icu_calendar",
  "icu_datetime",
@@ -1269,7 +1269,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-transform"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "base64",
  "crc32fast",

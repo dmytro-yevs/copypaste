@@ -6,7 +6,7 @@
   "description": "Connect AI assistants and control what they can see.",
   "instructions": "In the module settings, open Connect AI tool.\nAdd the shown settings to your AI tool and restart it.\nApprove its first connection when CopyPaste asks.\nSet what tools see and revoke them in the module settings.\nOn Android, AI tools connect through your computer.",
   "version": "0.1.1",
-  "app_versions": ">=0.1.7, <2.0.0",
+  "app_versions": ">=0.1.8, <2.0.0",
   "supported_platforms": [
     "macos",
     "windows",

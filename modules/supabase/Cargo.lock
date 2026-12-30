@@ -213,11 +213,11 @@ dependencies = [
 
 [[package]]
 name = "copypaste-clock"
-version = "0.1.7"
+version = "0.1.8"
 
 [[package]]
 name = "copypaste-cloud"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "argon2",
  "backon",
@@ -249,7 +249,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-ipc"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "copypaste-module-sdk",
  "directories",
@@ -296,7 +296,7 @@ dependencies = [
 
 [[package]]
 name = "copypaste-payload"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "base64 0.22.1",
  "copypaste-ipc",
@@ -308,14 +308,14 @@ dependencies = [
 
 [[package]]
 name = "copypaste-retry"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "backon",
 ]
 
 [[package]]
 name = "copypaste-sync"
-version = "0.1.7"
+version = "0.1.8"
 dependencies = [
  "base64 0.22.1",
  "copypaste-ipc",
