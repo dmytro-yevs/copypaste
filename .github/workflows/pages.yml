@@ -8,6 +8,9 @@ on:
       - .github/media/**
       - apps/copypaste_flutter/assets/brand/copypaste.png
       - .github/workflows/pages.yml
+  # Download buttons name the files of the latest release.
+  schedule:
+    - cron: "23 5 * * *"
   workflow_dispatch:
 
 permissions:
@@ -28,12 +31,17 @@ jobs:
         with:
           persist-credentials: false
       - name: Assemble the static site
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p _site/media
           cp -R site/. _site/
-          cp .github/media/*.png .github/media/*.jpg .github/media/*.mp4 _site/media/
+          cp .github/media/social-preview.png .github/media/film.{mp4,jpg} _site/media/
           cp apps/copypaste_flutter/assets/brand/copypaste.png _site/media/logo.png
+          version=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          [[ $version =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          sed -i "s/__VERSION__/${version#v}/g" _site/index.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: _site

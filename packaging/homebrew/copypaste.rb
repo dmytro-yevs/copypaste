@@ -23,7 +23,7 @@ cask "copypaste" do
   url "https://github.com/dmytro-yevs/copypaste/releases/download/v#{version}/CopyPaste-v#{version}-macos-arm64.dmg"
   name "CopyPaste"
   desc "Encrypted clipboard manager with local history and peer sync"
-  homepage "https://github.com/dmytro-yevs/copypaste"
+  homepage "https://dmytro-yevs.github.io/copypaste/"
 
   livecheck do
     url :url
