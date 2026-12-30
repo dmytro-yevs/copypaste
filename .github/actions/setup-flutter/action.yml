@@ -16,7 +16,7 @@ runs:
     - name: Locate Flutter and pub caches
       id: paths
       if: runner.os != 'Linux' || runner.arch != 'ARM64'
-      uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
       with:
         channel: stable
         flutter-version: ${{ inputs.version }}
@@ -55,7 +55,7 @@ runs:
       run: command -v unzip >/dev/null 2>&1 || choco install unzip --version=6.0.0.20250209 -y --no-progress
     - name: Install Flutter
       if: runner.os != 'Linux' || runner.arch != 'ARM64'
-      uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+      uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
       with:
         channel: stable
         flutter-version: ${{ inputs.version }}
