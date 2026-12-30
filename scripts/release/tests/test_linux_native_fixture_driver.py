@@ -723,11 +723,11 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
         self.assertNotIn("pointer_park", events[events.index("hotkey") + 1:])
 
     def test_capture_requires_cli_copy_to_restore_the_original_after_a_real_overwrite(self):
-        original = b"original HTML"
+        original = b"<b>original HTML</b>"
         marker = b"copypaste-native-overwrite-clipboard_html"
         captured = {
             "id": "original", "content_type": "text",
-            "content": original.decode("utf-8"),
+            "content": "original HTML",
             "source_app_bundle_id": driver.SOURCE_APPLICATION_ID,
             "source_app_name": driver.SOURCE_APPLICATION_NAME,
         }
@@ -761,7 +761,7 @@ class LinuxNativeFixtureDriverTest(unittest.TestCase):
                  mock.patch.object(driver, "run", side_effect=run):
                 driver.require_capture(
                     Path("copypaste-cli"), {}, workspace, workspace / "evidence", "wayland",
-                    "text/html", original, "text", "clipboard_html",
+                    "text/html", original, "text", "clipboard_html", text=b"original HTML",
                 )
         self.assertEqual(
             labels,

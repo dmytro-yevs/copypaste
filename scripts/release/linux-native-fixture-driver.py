@@ -1061,11 +1061,17 @@ def assert_secret_payload_was_not_requested(activity, protected_mime):
         raise RuntimeError("native backend read a confidential clipboard payload")
 
 
-def require_capture(cli, environment, workspace, evidence_dir, session, mime, payload, content_type, assertion):
+def require_capture(cli, environment, workspace, evidence_dir, session, mime, payload, content_type, assertion, text=None):
+    """Capture one offer, overwrite the clipboard, and restore the exact offered bytes.
+
+    A copy offering only formatted text is listed as the `text` read from it.
+    """
     before = cli_item_count(status(cli, environment))
     before_ids = {item.get("id") for item in list_items(cli, environment)}
     with clipboard_provider(workspace, evidence_dir, assertion, {mime: payload}, environment):
-        item = wait_for_fixture_capture(cli, environment, before, before_ids, content_type, payload)
+        item = wait_for_fixture_capture(
+            cli, environment, before, before_ids, content_type, payload if text is None else text,
+        )
         require_source_identity(item)
     overwrite_marker = f"copypaste-native-overwrite-{assertion}".encode("utf-8")
     overwrite_before = cli_item_count(status(cli, environment))
@@ -1829,8 +1835,8 @@ def main():
             capability_report(cli, cli_environment, args.evidence_dir,
                               args.architecture, args.desktop, args.session, args.runtime_format)
             require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "text/plain;charset=utf-8", b"copypaste-native-text-fixture", "text", "clipboard_text")
-            require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "text/html", b"<b>copypaste-native-html-fixture</b>", "text/html", "clipboard_html")
-            require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "text/rtf", b"{\\rtf1 copypaste native rtf fixture}", "text/rtf", "clipboard_rtf")
+            require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "text/html", b"<b>copypaste-native-html-fixture</b>", "text", "clipboard_html", text=b"copypaste-native-html-fixture")
+            require_capture(cli, cli_environment, workspace, args.evidence_dir, args.session, "text/rtf", b"{\\rtf1 copypaste native rtf fixture}", "text", "clipboard_rtf", text=b"copypaste native rtf fixture")
             # These are valid, minimal image payloads. The copy-back probe
             # verifies the exact bytes after daemon storage, not merely a
             # row count or image label.
