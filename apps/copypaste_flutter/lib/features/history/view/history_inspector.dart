@@ -276,22 +276,25 @@ class _HistoryInspectorState extends State<HistoryInspector> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Align(
-            alignment: Alignment.centerRight,
-            child: Semantics(
-              label: context.l10n.historyCloseClipDetails,
-              button: true,
-              child: Button.ghost(
-                key: const ValueKey<String>('history-detail-drawer-close'),
-                style: AppTheme.actionButtonStyle(
-                  const ButtonStyle.ghostIcon(),
+          // A bottom drawer closes with its drag handle.
+          if (AppOverlays.drawerAtSide(context)) ...[
+            Align(
+              alignment: Alignment.centerRight,
+              child: Semantics(
+                label: context.l10n.historyCloseClipDetails,
+                button: true,
+                child: Button.ghost(
+                  key: const ValueKey<String>('history-detail-drawer-close'),
+                  style: AppTheme.actionButtonStyle(
+                    const ButtonStyle.ghostIcon(),
+                  ),
+                  onPressed: () => closeDrawer<void>(context),
+                  child: const AppIconFrame(child: Icon(LucideIcons.x)),
                 ),
-                onPressed: () => closeDrawer<void>(context),
-                child: const AppIconFrame(child: Icon(LucideIcons.x)),
               ),
             ),
-          ),
-          const Gap(AppSpacing.xs),
+            const Gap(AppSpacing.xs),
+          ],
           Expanded(child: content),
         ],
       ),
