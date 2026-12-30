@@ -516,6 +516,7 @@ async fn serve_peer<S, F, P>(
             );
             if node
                 .commit_active_sync(&active, || {
+                    node.note_caller(&pairing_id);
                     node.record_cursor(&pairing_id, &outcome);
                     node.record_authenticated_profile(&pairing_id, outcome.peer_profile.as_ref());
                     node.relay().note_peer_relay(outcome.peer_relay.as_ref());

@@ -924,6 +924,18 @@ pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_setCaptureRun
 
 #[allow(non_snake_case)]
 #[unsafe(no_mangle)]
+pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_setResting(
+    _env: JNIEnv,
+    _class: JClass,
+    resting: jboolean,
+) {
+    if let Some(runtime) = RUNTIME.get() {
+        runtime.set_resting(resting == JNI_TRUE);
+    }
+}
+
+#[allow(non_snake_case)]
+#[unsafe(no_mangle)]
 pub extern "system" fn Java_com_copypaste_app_NativeRuntimeCapture_notifyOnCopyEnabled(
     _env: JNIEnv,
     _class: JClass,

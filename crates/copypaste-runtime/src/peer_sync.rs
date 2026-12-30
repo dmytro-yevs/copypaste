@@ -2,7 +2,7 @@
 //! listener and scheduler that run only while sync is on.
 use crate::{Runtime, RuntimeError};
 use copypaste_p2p::{node::SyncCycle, Peer};
-use copypaste_sync::peer_driver::PeerSyncHost;
+use copypaste_sync::peer_driver::{PeerRound, PeerSyncHost};
 use std::future::Future;
 use std::sync::{atomic::Ordering, Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -292,6 +292,12 @@ impl Runtime {
         }
     }
 
+    /// The host's screen went dark or came back; see
+    /// [`copypaste_sync::peer_driver::PeerSyncDriver::set_resting`].
+    pub fn set_resting(&self, resting: bool) {
+        self.p2p.driver.set_resting(resting);
+    }
+
     /// Outgoing peer sync on the shared cadence until shutdown.
     pub async fn run_peer_sync(self: Arc<Self>, shutdown: watch::Receiver<bool>) {
         let driver = Arc::clone(&self.p2p.driver);
@@ -341,12 +347,15 @@ impl PeerSyncHost for RuntimePeerHost {
     fn reconcile_discovery(&self) {
         self.0.p2p.node().reconcile_discovery();
     }
-    async fn sync_peer(&self, peer: Peer, cycle: SyncCycle) -> u64 {
+    async fn sync_peer(&self, peer: Peer, cycle: SyncCycle) -> PeerRound {
         let result = self.0.sync_one(&peer, &cycle).await;
         if result.received > 0 {
             self.0.note_received_change();
         }
-        u64::from(result.sent) + u64::from(result.received)
+        PeerRound {
+            moved: u64::from(result.sent) + u64::from(result.received),
+            must_poll: result.error.is_none() && !self.0.p2p.node().peer_calls(&peer.pairing_id),
+        }
     }
 }
 
@@ -358,7 +367,7 @@ mod tests {
     use crate::CaptureSourceApp;
     use base64::{engine::general_purpose::STANDARD, Engine as _};
     use copypaste_ipc::EventKind;
-    use copypaste_sync::cadence::{MAX_POLL_INTERVAL_WITHOUT_PUSH, MIN_POLL_INTERVAL};
+    use copypaste_sync::cadence::MIN_POLL_INTERVAL;
     use std::time::Duration;
     use tokio::sync::watch;
 
@@ -478,21 +487,15 @@ mod tests {
             .expect("the wake must be waiting for the loop");
     }
 
-    /// The ceiling that applies when nothing pushes.
-    ///
-    /// `Idle::default()` caps at five minutes, and its own doc comment says
-    /// that is only defensible because `cloud::realtime` carries the latency in
-    /// front of it. Peer sync has no push channel, so an idle pair of laptops
-    /// would have waited out five minutes per hop before seeing each other's
-    /// clipboard.
-    #[test]
-    fn the_peer_cadence_stops_at_the_non_push_ceiling() {
+    /// Changes made while this device slept are fetched when it wakes, not at
+    /// the end of a wait that stood still with the clock.
+    #[tokio::test]
+    async fn a_system_resume_rings_the_loop() {
         let (state, _dir) = fixture();
-        for _ in 0..20 {
-            state.p2p.idle().note_activity(false);
-        }
-        assert_eq!(state.p2p.idle().interval(), MAX_POLL_INTERVAL_WITHOUT_PUSH);
-        assert!(MAX_POLL_INTERVAL_WITHOUT_PUSH < Duration::from_secs(300));
+        state.resume_waker().resumed();
+        tokio::time::timeout(Duration::from_secs(1), state.p2p.wake_signal())
+            .await
+            .expect("the resume must be waiting for the loop");
     }
 
     /// A peer that completes the TCP connect and then says nothing. There is no

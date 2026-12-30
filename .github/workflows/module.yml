@@ -128,7 +128,7 @@ jobs:
       - name: Select OpenSSL 3 for authenticated module metadata
         if: matrix.platform == 'macos'
         run: bash scripts/ci/use-macos-openssl3.sh
-      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           workspaces: |
             .
@@ -235,7 +235,7 @@ jobs:
           path: target/windows-signing/unsigned-module/
       - name: Sign Windows module library with SignPath
         if: matrix.platform == 'windows' && steps.windows-signing.outputs.mode == 'external'
-        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3.3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
@@ -339,7 +339,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "25"
-      - uses: Swatinem/rust-cache@df37377b3192c40600c03a34012e0a8131f55926 # v2
+      - uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
         with:
           workspaces: |
             .

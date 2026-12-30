@@ -118,6 +118,14 @@ pub struct LocalAddrs {
 }
 
 impl LocalAddrs {
+    /// A fresh enumeration holding exactly `ips`.
+    #[cfg(test)]
+    pub(crate) fn holding(ips: Vec<IpAddr>, now_ms: i64) -> Self {
+        Self {
+            cached: Mutex::new(Some((now_ms, ips))),
+        }
+    }
+
     /// Whether `ip` belongs to this host, re-enumerating at most every
     /// [`CACHE_TTL`].
     pub fn is_local(&self, ip: IpAddr, now_ms: i64) -> bool {

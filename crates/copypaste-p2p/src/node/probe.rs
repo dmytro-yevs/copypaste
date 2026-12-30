@@ -129,7 +129,8 @@ impl AuthenticatedReachability {
 }
 
 impl Node {
-    /// Maintains RTT independently of UI reads for the lifetime of the listener.
+    /// Maintains RTT while someone watches the device list. Nobody else needs
+    /// it, and every probe wakes the radio of the device it reaches.
     /// Existing freshness and in-flight guards coalesce every renewal batch.
     /// The monitor sleeps until the earliest renewal is due or a new
     /// observation is recorded, instead of waking on a fixed tick.
@@ -149,6 +150,13 @@ impl Node {
             }
             if *shutdown.borrow() {
                 return;
+            }
+            if !self.devices_watched() {
+                tokio::select! {
+                    biased;
+                    _ = shutdown.changed() => return,
+                    () = self.reachability_recorded.notified() => continue,
+                }
             }
             let started = tokio::time::Instant::now();
             let notify = on_complete.clone();
@@ -644,7 +652,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn the_monitor_measures_and_renews_without_peer_reads_or_content_sync() {
+    async fn the_monitor_measures_and_renews_only_while_devices_are_watched() {
         let server_dir = tempfile::tempdir().unwrap();
         let client_dir = tempfile::tempdir().unwrap();
         let token = PairingToken::generate();
@@ -672,6 +680,13 @@ mod tests {
             },
             shutdown_rx,
         ));
+        assert!(
+            tokio::time::timeout(Duration::from_millis(200), complete_rx.recv())
+                .await
+                .is_err(),
+            "nobody watches, so no probe may leave"
+        );
+        client.note_discovery_interest();
         tokio::time::timeout(Duration::from_secs(1), complete_rx.recv())
             .await
             .unwrap()

@@ -31,6 +31,7 @@
 
 ### Devices and sync
 
+- Much lower battery use on Android. Devices on two networks no longer wake each other into endless sync sessions, idle devices check in every few minutes instead of every ten seconds, and with the screen off the phone sleeps between checks. New copies still arrive at once; a copy missed while a device was offline can take up to five minutes. Update every device: an older one keeps waking the others.
 - A device added on another device shows who added it. Removing a device lists the devices that would leave with it, lets you keep any of them, and by default sets a new sync passphrase and signs other devices out of the cloud account.
 - Away from home: run your own relay with one command (`packaging/relay`), share it with paired devices, or open `copypaste://relay` links. The relay image and Linux archives are published with each release.
 - Nearby pairing answers only while you are pairing, and devices no longer advertise their OS version or model on the local network.
