@@ -42,10 +42,11 @@ jobs:
 
   # The Swift, C++ and Android analyses each build the whole application for
   # 20-35 minutes and hold scarce macOS and Windows runners. They analyze the
-  # default branch on every push, weekly and on demand; pull requests get the
-  # build-free languages, Rust included.
+  # default branch weekly and on demand, and all but Swift on every push: a
+  # release starts right after a push and needs the few macOS runners. Pull
+  # requests get the build-free languages, Rust included.
   analyze-swift:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     permissions:
       contents: read
       actions: read

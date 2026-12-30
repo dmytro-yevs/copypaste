@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       native: ${{ steps.changes.outputs.native }}
+      macos: ${{ steps.changes.outputs.macos }}
+      flutter_hosts: ${{ steps.changes.outputs.flutter_hosts }}
       compositor: ${{ steps.changes.outputs.compositor }}
       signer: ${{ steps.changes.outputs.signer }}
       linux_release: ${{ steps.changes.outputs.linux_release }}
@@ -194,7 +196,7 @@ jobs:
         run: ./supabase/tests/real-supabase.sh
 
   macos-core:
-    if: needs.changes.outputs.native == 'true'
+    if: needs.changes.outputs.native == 'true' && needs.changes.outputs.macos == 'true'
     needs: changes
     name: macOS Rust capabilities
     runs-on: macos-15
@@ -353,13 +355,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: macos, platform: macos, runner: macos-15, target: macos, tests: host-io, static: "0" }
-          # arm64 proves the shipping toolchain and hosts the Kotlin tests;
-          # x86_64 runs on the emulator. Release builds every ABI.
-          - { name: android, platform: android, runner: ubuntu-24.04, target: apk, tests: none, static: "0", abi: android-arm64, build_abis: "android-arm64,android-x64" }
-          - { name: windows, platform: windows, runner: windows-2022, target: windows, tests: host-io, static: "0" }
-          - { name: Linux x86_64, platform: linux, runner: ubuntu-24.04, target: linux, tests: all, static: "1" }
+        include: ${{ fromJSON(needs.changes.outputs.flutter_hosts) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -776,6 +772,7 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           NATIVE: ${{ needs.changes.outputs.native }}
+          MACOS: ${{ needs.changes.outputs.macos }}
           COMPOSITOR: ${{ needs.changes.outputs.compositor }}
           SIGNER: ${{ needs.changes.outputs.signer }}
           LINUX_RELEASE: ${{ needs.changes.outputs.linux_release }}

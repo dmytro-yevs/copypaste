@@ -2,6 +2,7 @@
 """Conservative component selection. Unknown paths and invalid Git ranges require full CI."""
 
 import argparse
+from fnmatch import fnmatchcase
 import json
 import os
 from pathlib import Path
@@ -18,17 +19,39 @@ LINUX_RELEASE_FILES = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "confi
 RELAY_PREFIXES = ("crates/copypaste-relay/", "packaging/relay/")
 RELAY_FILES = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".github/workflows/ci.yml",
                "scripts/ci/changes.py", "scripts/release/build-relay.sh"}
-EVERYTHING = {"native": True, "compositor": True, "signer": True, "linux_release": True, "relay": True}
+# The website and the Linux packaging, runner and release tooling, which no
+# macOS job reads. A change to anything else also runs on scarce macOS runners.
+# fnmatch's * crosses directories.
+WITHOUT_MACOS = ("site/*", ".github/media/*", ".github/workflows/pages.yml",
+                 "packaging/linux/*", "apps/copypaste_flutter/linux/*",
+                 ".github/workflows/linux-native-qualification.yml", ".github/workflows/compositor-runtime.yml",
+                 "scripts/release/*linux*", "scripts/release/*fedora*", "scripts/release/*compositor-runtime*",
+                 "scripts/test_linux_*")
+# The hosts the Flutter foundation job builds and tests on. arm64 proves the
+# shipping Android toolchain and hosts the Kotlin tests; x86_64 runs on the
+# emulator. Release builds every ABI.
+FLUTTER_HOSTS = (
+    {"name": "macos", "platform": "macos", "runner": "macos-15", "target": "macos", "tests": "host-io", "static": "0"},
+    {"name": "android", "platform": "android", "runner": "ubuntu-24.04", "target": "apk", "tests": "none",
+     "static": "0", "abi": "android-arm64", "build_abis": "android-arm64,android-x64"},
+    {"name": "windows", "platform": "windows", "runner": "windows-2022", "target": "windows", "tests": "host-io",
+     "static": "0"},
+    {"name": "Linux x86_64", "platform": "linux", "runner": "ubuntu-24.04", "target": "linux", "tests": "all",
+     "static": "1"},
+)
+EVERYTHING = {"native": True, "macos": True, "compositor": True, "signer": True, "linux_release": True, "relay": True}
 
 
 def select(paths):
-    selected = {"native": False, "compositor": False, "signer": False, "linux_release": False, "relay": False}
+    selected = {"native": False, "macos": False, "compositor": False, "signer": False, "linux_release": False, "relay": False}
     for path in paths:
         if not path or path.startswith("/") or ".." in Path(path).parts:
             return dict(EVERYTHING)
         if path in ("README.md", "LICENSE", "LICENSE-MIT", "LICENSE-APACHE"):
             continue
         selected["native"] = True
+        if not any(fnmatchcase(path, pattern) for pattern in WITHOUT_MACOS):
+            selected["macos"] = True
         if (path.startswith("scripts/release/updater-signer/")
                 or path in {"scripts/release/sign-update-artifact.sh", "scripts/ci/test-updater-signer.sh"}):
             selected["signer"] = True
@@ -59,14 +82,20 @@ def changed_paths(base, head):
     return subprocess.check_output(["git", "diff", "--name-only", "-z", base_sha, head_sha]).decode("utf-8").split("\0")[:-1]
 
 
+def flutter_hosts(macos):
+    return [row for row in FLUTTER_HOSTS if macos or row["platform"] != "macos"]
+
+
 def verify_results(needs, native, trusted_pr, is_pr=False, compositor=True, signer=True, linux_release=True,
-                   relay=True):
+                   relay=True, macos=True):
     if needs.get("changes", {}).get("result") != "success":
         raise ValueError("change detection did not pass")
     for key, result in needs.items():
         if key == "changes":
             continue
         expected = "success" if native else "skipped"
+        if key == "macos-core" and not macos:
+            expected = "skipped"
         if key == "updater-signer" and not signer:
             expected = "skipped"
         if key in ("compositor-runtime-metadata", "compositor-runtime-producer") and not (trusted_pr and compositor):
@@ -89,7 +118,8 @@ def main():
         verify_results(json.loads(os.environ["NEEDS"]), os.environ["NATIVE"] == "true",
                        os.environ["TRUSTED_PR"] == "true", os.environ["IS_PR"] == "true",
                        os.environ["COMPOSITOR"] == "true", os.environ["SIGNER"] == "true",
-                       os.environ["LINUX_RELEASE"] == "true", os.environ["RELAY"] == "true")
+                       os.environ["LINUX_RELEASE"] == "true", os.environ["RELAY"] == "true",
+                       os.environ["MACOS"] == "true")
         print("All selected CI jobs passed")
         return
     try:
@@ -101,6 +131,7 @@ def main():
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         for name, enabled in result.items():
             output.write(f"{name}={str(enabled).lower()}\n")
+        output.write(f"flutter_hosts={json.dumps(flutter_hosts(result['macos']))}\n")
     print(json.dumps(result))
 
 
