@@ -272,6 +272,16 @@ class AppLocalizationsKo extends AppLocalizations {
       '기기 보호 기능(Play Protect, Auto Blocker)이 이 업데이트를 차단했습니다. 해당 설정에서 허용한 다음 다시 확인하십시오.';
 
   @override
+  String get updateAutoBlockerBlocked =>
+      'Samsung Auto Blocker가 이 업데이트를 차단했습니다.';
+
+  @override
+  String get updateAutoBlockerTitle => 'Auto Blocker 끄기';
+
+  @override
+  String get updateAutoBlockerDescription => '업데이트 후 다시 켜세요.';
+
+  @override
   String get updateDeveloperUnverified =>
       'Android가 이 업데이트를 차단했습니다: 확인되지 않은 개발자입니다.';
 

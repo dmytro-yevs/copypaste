@@ -291,6 +291,17 @@ class AppLocalizationsTr extends AppLocalizations {
       'Cihaz koruması (Play Protect, Auto Blocker) bu güncellemeyi engelledi. Oradan izin verin, ardından yeniden denetleyin.';
 
   @override
+  String get updateAutoBlockerBlocked =>
+      'Samsung Auto Blocker bu güncellemeyi engelledi.';
+
+  @override
+  String get updateAutoBlockerTitle => 'Auto Blocker’ı kapatın';
+
+  @override
+  String get updateAutoBlockerDescription =>
+      'Güncellemeden sonra yeniden açın.';
+
+  @override
   String get updateDeveloperUnverified =>
       'Android bu güncellemeyi engelledi: geliştirici doğrulanmamış.';
 

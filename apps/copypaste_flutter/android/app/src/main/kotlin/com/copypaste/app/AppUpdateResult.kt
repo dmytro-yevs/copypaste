@@ -13,16 +13,25 @@ internal const val appUpdateVerificationReasonExtra =
     "android.content.pm.extra.DEVELOPER_VERIFICATION_FAILURE_REASON"
 private const val developerBlocked = 2
 
+// Samsung Auto Blocker reports its refusal with the status and internal code of
+// a user cancellation; only the status message names the cause.
+private const val autoBlockerMessage = "blocked by unknown source"
+
 internal fun appUpdateResultCode(
     status: Int,
     legacyStatus: Int = 0,
     verificationReason: Int? = null,
+    statusMessage: String? = null,
 ): String = when {
     status == PackageInstaller.STATUS_SUCCESS -> "installed"
     verificationReason == developerBlocked -> "developer_unverified"
     verificationReason != null -> "verification_unavailable"
-    status == PackageInstaller.STATUS_FAILURE_ABORTED ->
-        if (legacyStatus == verifierRejected) "installation_blocked" else "installation_cancelled"
+    status == PackageInstaller.STATUS_FAILURE_ABORTED -> when {
+        legacyStatus == verifierRejected -> "installation_blocked"
+        statusMessage?.contains(autoBlockerMessage, ignoreCase = true) == true ->
+            "auto_blocker"
+        else -> "installation_cancelled"
+    }
     status == PackageInstaller.STATUS_FAILURE_BLOCKED -> "installation_blocked"
     status == PackageInstaller.STATUS_FAILURE_CONFLICT -> "installation_conflict"
     status == PackageInstaller.STATUS_FAILURE_INCOMPATIBLE -> "installation_incompatible"

@@ -295,6 +295,17 @@ class AppLocalizationsUk extends AppLocalizations {
       'Захист пристрою (Play Protect, Auto Blocker) заблокував це оновлення. Дозвольте його там, а потім перевірте знову.';
 
   @override
+  String get updateAutoBlockerBlocked =>
+      'Samsung Auto Blocker заблокував це оновлення.';
+
+  @override
+  String get updateAutoBlockerTitle => 'Вимкніть Auto Blocker';
+
+  @override
+  String get updateAutoBlockerDescription =>
+      'Після оновлення ввімкніть його знову.';
+
+  @override
   String get updateDeveloperUnverified =>
       'Android заблокував оновлення: розробника не верифіковано.';
 

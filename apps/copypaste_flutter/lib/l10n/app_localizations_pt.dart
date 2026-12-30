@@ -297,6 +297,17 @@ class AppLocalizationsPt extends AppLocalizations {
       'A proteção do dispositivo (Play Protect, Auto Blocker) bloqueou esta atualização. Permita-a lá e verifique novamente.';
 
   @override
+  String get updateAutoBlockerBlocked =>
+      'O Samsung Auto Blocker bloqueou esta atualização.';
+
+  @override
+  String get updateAutoBlockerTitle => 'Desative o Auto Blocker';
+
+  @override
+  String get updateAutoBlockerDescription =>
+      'Ative-o novamente após a atualização.';
+
+  @override
   String get updateDeveloperUnverified =>
       'O Android bloqueou esta atualização: desenvolvedor não verificado.';
 

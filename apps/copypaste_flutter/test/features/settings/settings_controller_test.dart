@@ -1903,6 +1903,9 @@ class _SettingsUpdatePlatform implements AppUpdatePlatform {
 
   @override
   Future<void> openReleasePage(Uri uri) async {}
+
+  @override
+  Future<void> openAutoBlockerSettings() async {}
 }
 
 class _PollingSettingsRepository extends FakeSettingsRepository {

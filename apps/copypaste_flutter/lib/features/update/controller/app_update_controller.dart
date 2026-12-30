@@ -17,12 +17,14 @@ class AppUpdateController extends ChangeNotifier {
     '/dmytro-yevs/copypaste/releases/latest',
   );
   static const _blockedCode = 'installation_blocked';
+  static const _autoBlockerCode = 'auto_blocker';
   static const _unverifiedCode = 'developer_unverified';
 
   /// Outcomes that need the user, not a silent restore: device protection or
   /// Android developer verification refused the package.
   static const _userActionCodes = {
     _blockedCode,
+    _autoBlockerCode,
     _unverifiedCode,
     'verification_unavailable',
   };
@@ -101,6 +103,10 @@ class AppUpdateController extends ChangeNotifier {
   /// user can allow unverified apps once or install it from a computer.
   bool get developerUnverified =>
       _phase == AppUpdatePhase.error && _errorCode == _unverifiedCode;
+
+  /// Samsung Auto Blocker refused the update. Only the user can turn it off.
+  bool get autoBlockerBlocked =>
+      _phase == AppUpdatePhase.error && _errorCode == _autoBlockerCode;
 
   /// The ADB command that installs the release Android refused.
   String? get adbInstallCommand => switch (_release?.version) {
@@ -487,6 +493,16 @@ class AppUpdateController extends ChangeNotifier {
   Future<bool> openInstallGuide() async {
     try {
       await _platform.openReleasePage(androidInstallGuide);
+      return true;
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  /// Opens Samsung Auto Blocker; false when no settings screen could open.
+  Future<bool> openAutoBlockerSettings() async {
+    try {
+      await _platform.openAutoBlockerSettings();
       return true;
     } on PlatformException {
       return false;

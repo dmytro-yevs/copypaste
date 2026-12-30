@@ -81,7 +81,8 @@ to try again online.
 - **Samsung Auto Blocker.** On by default on recent Galaxy devices; it blocks
   installs from outside Google Play and Galaxy Store, in-app updates included.
   Turn it off in **Settings → Security and privacy → Auto Blocker**, install,
-  then turn it back on.
+  then turn it back on. When it blocks an in-app update, **Settings → About**
+  says so and opens the Auto Blocker screen.
 - **Restricted settings.** Android 13 and later lock some settings for apps
   installed from a downloaded file. If a CopyPaste switch in system settings is
   greyed out, open **Settings → Apps → CopyPaste**, tap **⋮** and choose

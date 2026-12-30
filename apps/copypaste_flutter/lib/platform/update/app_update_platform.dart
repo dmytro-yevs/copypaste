@@ -22,6 +22,9 @@ abstract interface class AppUpdatePlatform {
 
   Future<void> openReleasePage(Uri uri);
 
+  /// Opens Samsung Auto Blocker on Android; other platforms have none.
+  Future<void> openAutoBlockerSettings();
+
   /// False on a metered connection or in a low-power mode, where the
   /// platform reports them.
   Future<bool> backgroundDownloadAllowed();
@@ -155,4 +158,8 @@ class MethodChannelAppUpdatePlatform implements AppUpdatePlatform {
   @override
   Future<void> openReleasePage(Uri uri) =>
       _channel.invokeMethod<void>('openReleasePage', {'url': uri.toString()});
+
+  @override
+  Future<void> openAutoBlockerSettings() =>
+      _channel.invokeMethod<void>('openAutoBlockerSettings');
 }

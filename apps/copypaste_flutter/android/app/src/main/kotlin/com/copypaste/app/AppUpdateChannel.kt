@@ -86,6 +86,7 @@ class AppUpdateChannel(
             }
             "openReleasePage" -> openReleasePage(call, result)
             "openProjectPage" -> openReleasePage(call, result, projectPages = true)
+            "openAutoBlockerSettings" -> openAutoBlockerSettings(result)
             else -> result.notImplemented()
         }
     }
@@ -223,6 +224,15 @@ class AppUpdateChannel(
         result.success(null)
     }
 
+    /** Opens Samsung Auto Blocker, or the system security settings without it. */
+    private fun openAutoBlockerSettings(result: MethodChannel.Result) {
+        val opened = listOf(
+            Intent(autoBlockerAction).setPackage(autoBlockerPackage),
+            Intent(Settings.ACTION_SECURITY_SETTINGS),
+        ).any { intent -> runCatching { activity.startActivity(intent) }.isSuccess }
+        if (opened) result.success(null) else result.error("settings_unavailable", null, null)
+    }
+
     private fun PackageInfo.versionCodeCompat(): Long =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) longVersionCode
         else {
@@ -263,6 +273,9 @@ class AppUpdateChannel(
     companion object {
         private const val channelName = "com.copypaste.app/app_update"
         private const val updateDirectory = "copypaste-updates"
+        private const val autoBlockerPackage = "com.samsung.android.rampart"
+        private const val autoBlockerAction =
+            "com.samsung.android.rampart.action.MAIN_SETTING_ACTIVITY"
         private val sha256Pattern = Regex("^[a-f0-9]{64}$")
         private const val installGuidePath = "/dmytro-yevs/copypaste/blob/main/packaging/android/INSTALL.md"
     }
