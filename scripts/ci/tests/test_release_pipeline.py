@@ -322,7 +322,7 @@ class ReleasePipelineTest(unittest.TestCase):
     def test_recovery_accepts_only_isolated_publisher_failure(self):
         verify = load("verify-qualified-run.py")["verify"]
         run = {**self.run, "status": "completed", "conclusion": "failure"}
-        jobs = self.jobs(["preflight", "macos", "macos-regression", "android", "windows", "qualify", "publish"])
+        jobs = self.jobs(["preflight", "macos", "android", "windows", "qualify", "publish"])
         jobs["jobs"][-1]["conclusion"] = "failure"
         artifacts = self.artifact("production-qualified")
         verify(run, jobs, artifacts, "owner/repo", "a" * 40)
@@ -496,7 +496,7 @@ class ReleasePipelineTest(unittest.TestCase):
             rows = read_workflow(ROOT / ".github/workflows" / workflow)["jobs"][job]["strategy"]["matrix"]["include"]
             self.assertEqual({row["architecture"]: row["runner"] for row in rows}, expected, workflow)
         verify = load("verify-qualified-run.py")["verify"]
-        jobs = self.jobs(["preflight", "macos", "macos-regression", "android", "windows", "qualify", "publish",
+        jobs = self.jobs(["preflight", "macos", "android", "windows", "qualify", "publish",
                           "Publish relay image"])
         jobs["jobs"][-1]["conclusion"] = "failure"
         run = {**self.run, "status": "completed", "conclusion": "failure"}

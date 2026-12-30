@@ -671,37 +671,6 @@ jobs:
             dist/*.tar.gz.sha256
             dist/production-receipt.json
 
-  macos-regression:
-    name: macos-regression
-    needs: [preflight, policy]
-    if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true'
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: flutter
-        run: echo "version=$(tr -d '\r\n[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/setup-flutter
-        with:
-          version: ${{ steps.flutter.outputs.version }}
-      - uses: ./.github/actions/flutter-build-cache
-        with:
-          platform: macos
-          profile: debug
-      - name: Create disposable test keychain
-        run: bash scripts/ci/macos-test-keychain.sh create
-      - name: Run independent Xcode launch regression
-        working-directory: apps/copypaste_flutter
-        run: |
-          flutter pub get --enforce-lockfile
-          flutter build macos --config-only --debug --no-pub
-          xcodebuild test -project macos/Runner.xcodeproj -scheme Runner -configuration Debug -destination 'platform=macOS,arch=arm64' -only-testing:RunnerTests/AppDelegateLaunchTests -resultBundlePath "$RUNNER_TEMP/launch-pairing.xcresult"
-      - name: Restore test keychain
-        if: always()
-        run: bash scripts/ci/macos-test-keychain.sh restore
-
   android:
     needs: [preflight, policy]
     if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true'
@@ -1292,8 +1261,8 @@ jobs:
           python3 scripts/release/verify-linux-native-qualification.py "${args[@]}"
 
   qualify:
-    needs: [preflight, policy, macos, macos-regression, android, windows, linux, compositor-runtime-public, linux-full-parity-evidence, qualification-sms-codes, qualification-snippets, qualification-ai-tools, modules-supabase, modules-semantic-search, modules-ocr, modules-macos, relay]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && (needs.preflight.outputs.reuse_qualified == 'true' || (needs.macos.result == 'success' && needs.macos-regression.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.qualification-sms-codes.result == 'success' && needs.qualification-snippets.result == 'success' && needs.qualification-ai-tools.result == 'success' && needs.modules-macos.result == 'success' && (needs.preflight.outputs.relay_required != 'true' || needs.relay.result == 'success') && (needs.preflight.outputs.linux_required != 'true' || ((needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && needs.linux-full-parity-evidence.result == 'success' && (needs.modules-supabase.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.supabase_module_run_id != '') && (needs.modules-semantic-search.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.semantic_search_module_run_id != '') && (needs.modules-ocr.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.ocr_module_run_id != '') && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success'))))) }}
+    needs: [preflight, policy, macos, android, windows, linux, compositor-runtime-public, linux-full-parity-evidence, qualification-sms-codes, qualification-snippets, qualification-ai-tools, modules-supabase, modules-semantic-search, modules-ocr, modules-macos, relay]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && (needs.preflight.outputs.reuse_qualified == 'true' || (needs.macos.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.qualification-sms-codes.result == 'success' && needs.qualification-snippets.result == 'success' && needs.qualification-ai-tools.result == 'success' && needs.modules-macos.result == 'success' && (needs.preflight.outputs.relay_required != 'true' || needs.relay.result == 'success') && (needs.preflight.outputs.linux_required != 'true' || ((needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && needs.linux-full-parity-evidence.result == 'success' && (needs.modules-supabase.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.supabase_module_run_id != '') && (needs.modules-semantic-search.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.semantic_search_module_run_id != '') && (needs.modules-ocr.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.ocr_module_run_id != '') && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success'))))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:

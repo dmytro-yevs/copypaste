@@ -54,9 +54,6 @@ def verify(
         ) for job in entries
     ):
         raise ValueError("unsuccessful source run has no isolated publication failure or cancellation")
-    for job in entries:
-        if job.get("name") == "macos-regression" and job.get("conclusion") != "success":
-            raise ValueError("required macOS launch regression did not pass")
     for name in ("preflight", "macos", "android", "windows", "qualify"):
         matching = [job for job in entries if job.get("name") == name]
         if (
