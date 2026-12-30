@@ -1,19 +1,48 @@
 //! One outgoing peer scheduler for daemon and in-process platform hosts.
-use crate::cadence::{AdaptiveCadence, MAX_POLL_INTERVAL_WITHOUT_PUSH, MIN_POLL_INTERVAL};
+use crate::cadence::{
+    AdaptiveCadence, MAX_POLL_INTERVAL, MAX_POLL_INTERVAL_WITHOUT_PUSH, MIN_POLL_INTERVAL,
+};
 use copypaste_core::sync::{RoundGate, RoundGuard};
 use copypaste_p2p::{node::SyncCycle, Peer};
-use std::{future::Future, sync::Arc, time::Duration};
-use tokio::sync::{watch, Notify};
+use std::{
+    future::Future,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc,
+    },
+    time::Duration,
+};
+use tokio::{
+    sync::{watch, Notify},
+    time::Instant,
+};
 
 pub const NO_PEERS_INTERVAL: Duration = Duration::from_secs(60);
+
+/// The least time between two rounds started by wakes. Back-to-back wakes
+/// double it up to [`MIN_POLL_INTERVAL`], so no source of wakes can keep the
+/// network busy; a wake after a quiet spell starts its round at once.
+const WAKE_GAP: Duration = Duration::from_millis(500);
+
+/// How long a wake leaves the running round to finish before restarting it.
+const WAKE_GRACE: Duration = Duration::from_millis(400);
+
+/// What one outgoing session means for the next wait.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct PeerRound {
+    pub moved: u64,
+    /// The peer answers but has never connected here itself, so its changes
+    /// arrive only when this device asks.
+    pub must_poll: bool,
+}
 
 pub trait PeerSyncHost: Send + Sync + 'static {
     fn enabled(&self) -> bool;
     fn peers(&self) -> Vec<Peer>;
     fn can_dial(&self, peer: &Peer) -> bool;
     fn reconcile_discovery(&self);
-    /// Publishes host-specific effects and returns the number of moved items.
-    fn sync_peer(&self, peer: Peer, cycle: SyncCycle) -> impl Future<Output = u64> + Send;
+    /// Publishes host-specific effects of one session.
+    fn sync_peer(&self, peer: Peer, cycle: SyncCycle) -> impl Future<Output = PeerRound> + Send;
 }
 
 pub struct PeerSyncDriver {
@@ -21,19 +50,28 @@ pub struct PeerSyncDriver {
     pub cycle: SyncCycle,
     pub cadence: AdaptiveCadence,
     wake: Notify,
+    resting: AtomicBool,
 }
 impl PeerSyncDriver {
     pub fn new() -> Arc<Self> {
         Arc::new(Self {
             rounds: RoundGate::new(),
             cycle: SyncCycle::new(),
-            cadence: AdaptiveCadence::new(MIN_POLL_INTERVAL, MAX_POLL_INTERVAL_WITHOUT_PUSH),
+            cadence: AdaptiveCadence::new(MIN_POLL_INTERVAL, MAX_POLL_INTERVAL),
             wake: Notify::new(),
+            resting: AtomicBool::new(false),
         })
     }
     pub fn wake(&self) {
         self.cadence.reset();
         self.wake.notify_one();
+    }
+    /// Nobody can see this device's screen. Local changes still leave at once
+    /// and peers still connect; only polling slows down until it ends.
+    pub fn set_resting(&self, resting: bool) {
+        if self.resting.swap(resting, Ordering::Relaxed) && !resting {
+            self.wake();
+        }
     }
     pub async fn wake_signal(&self) {
         self.wake.notified().await;
@@ -49,6 +87,8 @@ impl PeerSyncDriver {
         host: Arc<H>,
         mut shutdown: watch::Receiver<bool>,
     ) {
+        let mut last_woken: Option<Instant> = None;
+        let mut gap = WAKE_GAP;
         loop {
             if *shutdown.borrow() {
                 return;
@@ -70,6 +110,20 @@ impl PeerSyncDriver {
             if !host.enabled() {
                 continue;
             }
+            if let (true, Some(last)) = (woke, last_woken) {
+                gap = if last.elapsed() >= MIN_POLL_INTERVAL {
+                    WAKE_GAP
+                } else {
+                    gap
+                };
+                let due = last + gap;
+                gap = gap.saturating_mul(2).min(MIN_POLL_INTERVAL);
+                tokio::select! {
+                    biased;
+                    _ = shutdown.changed() => return,
+                    () = tokio::time::sleep_until(due) => {}
+                }
+            }
             let round = if woke {
                 tokio::select! {
                     biased;
@@ -82,6 +136,15 @@ impl PeerSyncDriver {
                 };
                 round
             };
+            // The round about to start answers every wake so far.
+            tokio::select! {
+                biased;
+                () = self.wake.notified() => {}
+                () = std::future::ready(()) => {}
+            }
+            if woke {
+                last_woken = Some(Instant::now());
+            }
             host.reconcile_discovery();
             self.run_round(Arc::clone(&host), shutdown.clone(), round)
                 .await;
@@ -113,29 +176,45 @@ impl PeerSyncDriver {
             sessions.spawn(async move { host.sync_peer(peer, cycle).await });
         }
         let mut moved = 0u64;
+        let mut must_poll = false;
+        let mut restart_at: Option<Instant> = None;
         while !sessions.is_empty() {
             let result = tokio::select! {
                 biased;
                 _ = shutdown.changed() => break,
                 _ = cancel.cancelled() => break,
-                _ = self.wake.notified() => { self.wake(); break; },
+                _ = self.wake.notified(), if restart_at.is_none() => {
+                    restart_at = Some(Instant::now() + WAKE_GRACE);
+                    continue;
+                },
+                () = tokio::time::sleep_until(restart_at.unwrap_or_else(Instant::now)),
+                    if restart_at.is_some() => break,
                 result = sessions.join_next() => result,
             };
-            if let Some(Ok(count)) = result {
-                moved = moved.saturating_add(count);
+            if let Some(Ok(peer)) = result {
+                moved = moved.saturating_add(peer.moved);
+                must_poll |= peer.must_poll;
             }
         }
         // Aborting unfinished sessions releases their session permits on drop.
         sessions.abort_all();
         while sessions.join_next().await.is_some() {}
-        self.cadence.note_activity(moved > 0);
+        let ceiling = if must_poll && !self.resting.load(Ordering::Relaxed) {
+            MAX_POLL_INTERVAL_WITHOUT_PUSH
+        } else {
+            MAX_POLL_INTERVAL
+        };
+        self.cadence.note_activity_with_ceiling(moved > 0, ceiling);
+        if restart_at.is_some() {
+            self.wake();
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    use std::sync::atomic::AtomicUsize;
 
     struct EmptyHost {
         enabled: AtomicBool,
@@ -156,7 +235,7 @@ mod tests {
         fn reconcile_discovery(&self) {
             self.reconciled.fetch_add(1, Ordering::SeqCst);
         }
-        async fn sync_peer(&self, _: Peer, _: SyncCycle) -> u64 {
+        async fn sync_peer(&self, _: Peer, _: SyncCycle) -> PeerRound {
             unreachable!()
         }
     }
@@ -205,6 +284,83 @@ mod tests {
         driver.set_enabled(true);
         tokio::task::yield_now().await;
         assert_eq!(host.reconciled.load(Ordering::SeqCst), 1);
+        stop.send(true).unwrap();
+        task.await.unwrap();
+    }
+
+    struct AnsweringHost {
+        rounds: AtomicUsize,
+        must_poll: bool,
+    }
+    impl PeerSyncHost for AnsweringHost {
+        fn enabled(&self) -> bool {
+            true
+        }
+        fn peers(&self) -> Vec<Peer> {
+            vec![Peer {
+                pairing_id: "0".repeat(32),
+                device_id: None,
+                name: "peer".into(),
+                psk: [0; 32],
+                last_addr: None,
+                last_seen_ms: 0,
+                profile: None,
+                profile_observed_at_ms: 0,
+            }]
+        }
+        fn can_dial(&self, _: &Peer) -> bool {
+            true
+        }
+        fn reconcile_discovery(&self) {}
+        async fn sync_peer(&self, _: Peer, _: SyncCycle) -> PeerRound {
+            tokio::time::sleep(Duration::from_millis(60)).await;
+            self.rounds.fetch_add(1, Ordering::SeqCst);
+            PeerRound {
+                moved: 0,
+                must_poll: self.must_poll,
+            }
+        }
+    }
+
+    async fn idle_rounds_in_an_hour(must_poll: bool, resting: bool) -> usize {
+        let driver = PeerSyncDriver::new();
+        driver.set_resting(resting);
+        let host = Arc::new(AnsweringHost {
+            rounds: AtomicUsize::new(0),
+            must_poll,
+        });
+        let (stop, receiver) = watch::channel(false);
+        let task = tokio::spawn(Arc::clone(&driver).run(Arc::clone(&host), receiver));
+        tokio::time::sleep(Duration::from_secs(3600)).await;
+        stop.send(true).unwrap();
+        task.await.unwrap();
+        host.rounds.load(Ordering::SeqCst)
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn idle_polling_is_frequent_only_for_a_peer_that_never_connects_itself() {
+        assert!(idle_rounds_in_an_hour(false, false).await <= 20);
+        assert!(idle_rounds_in_an_hour(true, false).await >= 300);
+        assert!(idle_rounds_in_an_hour(true, true).await <= 20);
+    }
+
+    /// Fourteen wakes a second once kept two devices in sessions for as long
+    /// as the wakes lasted, most of them cut off before they finished.
+    #[tokio::test(start_paused = true)]
+    async fn a_stream_of_wakes_is_paced_and_its_rounds_still_finish() {
+        let driver = PeerSyncDriver::new();
+        let host = Arc::new(AnsweringHost {
+            rounds: AtomicUsize::new(0),
+            must_poll: false,
+        });
+        let (stop, receiver) = watch::channel(false);
+        let task = tokio::spawn(Arc::clone(&driver).run(Arc::clone(&host), receiver));
+        for _ in 0..840 {
+            driver.wake();
+            tokio::time::sleep(Duration::from_millis(70)).await;
+        }
+        let rounds = host.rounds.load(Ordering::SeqCst);
+        assert!((10..=20).contains(&rounds), "{rounds} rounds in a minute");
         stop.send(true).unwrap();
         task.await.unwrap();
     }

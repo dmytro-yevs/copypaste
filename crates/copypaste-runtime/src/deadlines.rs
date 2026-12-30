@@ -204,15 +204,19 @@ impl Deadlines {
     }
 }
 
-/// Wakes the deadline task when the system resumes from sleep. A host keeps
+/// Wakes the deadline task and peer sync when the system resumes from sleep. A host keeps
 /// one and calls it from its native resume notification, on any thread.
 #[derive(Clone)]
-pub struct ResumeWaker(Arc<Deadlines>);
+pub struct ResumeWaker(
+    Arc<Deadlines>,
+    Arc<copypaste_sync::peer_driver::PeerSyncDriver>,
+);
 
 impl ResumeWaker {
     pub fn resumed(&self) {
         tracing::debug!("system resumed; sweeping deadlines");
         self.0.request_sweep();
+        self.1.wake();
     }
 }
 
@@ -230,7 +234,7 @@ impl Runtime {
 
     /// The handle a host's resume notification calls.
     pub fn resume_waker(&self) -> ResumeWaker {
-        ResumeWaker(Arc::clone(&self.deadlines))
+        ResumeWaker(Arc::clone(&self.deadlines), Arc::clone(&self.p2p.driver))
     }
 
     /// Whether the host delivers resume notifications. Without them a
