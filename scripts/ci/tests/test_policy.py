@@ -7,7 +7,7 @@ import unittest
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from changes import flutter_hosts, select, verify_results
+from changes import select, verify_results
 from policy import (DEFAULT_BRANCH_DISPATCH, RELEASE_ENVIRONMENT, RELEASE_REF_DISPATCH, UPDATER_SIGNER, check,
                     dependencies, queue_errors, release_boundary_errors, signer_errors, validate)
 from workflow_yaml import read_workflow
@@ -178,8 +178,6 @@ class PolicyTest(unittest.TestCase):
                      "apps/copypaste_flutter/lib/main.dart", "scripts/release/version.py", ".github/workflows/ci.yml",
                      "scripts/ci/changes.py", "sites/unknown", "../site/index.html"):
             self.assertTrue(select([*without, path])["macos"], path)
-        self.assertEqual([row["name"] for row in flutter_hosts(True)], ["macos", "android", "windows", "Linux x86_64"])
-        self.assertEqual([row["name"] for row in flutter_hosts(False)], ["android", "windows", "Linux x86_64"])
         needs = {"changes": {"result": "success"}, "macos-core": {"result": "skipped"}}
         verify_results(needs, True, False, macos=False)
         with self.assertRaises(ValueError):

@@ -6,7 +6,7 @@
       "compositor-runtime-producer": "Compositor runtime producer",
       "rust-and-supabase": "rust-and-supabase",
       "supabase-contract": "Supabase stack contract",
-      "macos-core": "macOS Rust capabilities",
+      "macos-core": "macOS Rust and Flutter",
       "windows-core": "Windows Rust capabilities",
       "flutter-foundation": "Flutter foundation (${{ matrix.name }})",
       "linux-native-fixtures": "Linux native fixtures (${{ matrix.architecture }})",

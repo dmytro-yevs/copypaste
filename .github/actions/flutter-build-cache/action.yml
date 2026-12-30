@@ -16,6 +16,10 @@ inputs:
       never ship.
     required: false
     default: release
+  cargo-cache:
+    description: false when the calling job already caches the root Cargo target directory.
+    required: false
+    default: "true"
 
 runs:
   using: composite
@@ -62,6 +66,7 @@ runs:
             environment.write('COPYPASTE_RUST_BRIDGE_PROFILE=ci\n')
         PY
     - name: Cache Cargo dependencies and desktop runtime helpers
+      if: inputs.cargo-cache == 'true'
       uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
       with:
         shared-key: flutter-${{ inputs.platform }}-${{ inputs.platform == 'android' && 'native' || inputs.profile }}-${{ inputs.rust-profile }}

@@ -27,18 +27,6 @@ WITHOUT_MACOS = ("site/*", ".github/media/*", ".github/workflows/pages.yml",
                  ".github/workflows/linux-native-qualification.yml", ".github/workflows/compositor-runtime.yml",
                  "scripts/release/*linux*", "scripts/release/*fedora*", "scripts/release/*compositor-runtime*",
                  "scripts/test_linux_*")
-# The hosts the Flutter foundation job builds and tests on. arm64 proves the
-# shipping Android toolchain and hosts the Kotlin tests; x86_64 runs on the
-# emulator. Release builds every ABI.
-FLUTTER_HOSTS = (
-    {"name": "macos", "platform": "macos", "runner": "macos-15", "target": "macos", "tests": "host-io", "static": "0"},
-    {"name": "android", "platform": "android", "runner": "ubuntu-24.04", "target": "apk", "tests": "none",
-     "static": "0", "abi": "android-arm64", "build_abis": "android-arm64,android-x64"},
-    {"name": "windows", "platform": "windows", "runner": "windows-2022", "target": "windows", "tests": "host-io",
-     "static": "0"},
-    {"name": "Linux x86_64", "platform": "linux", "runner": "ubuntu-24.04", "target": "linux", "tests": "all",
-     "static": "1"},
-)
 EVERYTHING = {"native": True, "macos": True, "compositor": True, "signer": True, "linux_release": True, "relay": True}
 
 
@@ -80,10 +68,6 @@ def changed_paths(base, head):
     base_sha = subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options", base + "^{commit}"], text=True).strip()
     head_sha = subprocess.check_output(["git", "rev-parse", "--verify", "--end-of-options", head + "^{commit}"], text=True).strip()
     return subprocess.check_output(["git", "diff", "--name-only", "-z", base_sha, head_sha]).decode("utf-8").split("\0")[:-1]
-
-
-def flutter_hosts(macos):
-    return [row for row in FLUTTER_HOSTS if macos or row["platform"] != "macos"]
 
 
 def verify_results(needs, native, trusted_pr, is_pr=False, compositor=True, signer=True, linux_release=True,
@@ -131,7 +115,6 @@ def main():
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         for name, enabled in result.items():
             output.write(f"{name}={str(enabled).lower()}\n")
-        output.write(f"flutter_hosts={json.dumps(flutter_hosts(result['macos']))}\n")
     print(json.dumps(result))
 
 
