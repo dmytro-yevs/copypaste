@@ -592,6 +592,24 @@ abstract class AppLocalizations {
   /// **'Device protection (Play Protect, Auto Blocker) blocked this update. Allow it there, then check again.'**
   String get updateInstallationBlocked;
 
+  /// Update error on Android when Samsung Auto Blocker refuses the update. Auto Blocker is a product name.
+  ///
+  /// In en, this message translates to:
+  /// **'Samsung Auto Blocker blocked this update.'**
+  String get updateAutoBlockerBlocked;
+
+  /// Settings row title under an update blocked by Samsung Auto Blocker. The row's button opens its settings screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off Auto Blocker'**
+  String get updateAutoBlockerTitle;
+
+  /// Settings row description under updateAutoBlockerTitle: a reminder to turn the protection back on.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn it back on after the update.'**
+  String get updateAutoBlockerDescription;
+
   /// Update error on Android when Android developer verification refuses the update because the developer is not verified. Shown with a Check again action and install help below.
   ///
   /// In en, this message translates to:

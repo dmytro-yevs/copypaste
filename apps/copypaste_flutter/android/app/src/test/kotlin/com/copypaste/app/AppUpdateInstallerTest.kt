@@ -118,6 +118,25 @@ class AppUpdateInstallerTest {
     }
 
     @Test
+    fun tellsAutoBlockerApartFromUserCancellation() {
+        val messages = mapOf(
+            "INSTALL_FAILED_ABORTED: Self update is blocked by unknown source package" to
+                "auto_blocker",
+            "INSTALL_FAILED_ABORTED: User rejected permissions" to "installation_cancelled",
+        )
+        for ((message, expected) in messages) {
+            update.clear()
+            val callback = start()
+            update.receive(
+                response(callback, PackageInstaller.STATUS_FAILURE_ABORTED)
+                    .putExtra(appUpdateLegacyStatusExtra, -115)
+                    .putExtra(PackageInstaller.EXTRA_STATUS_MESSAGE, message),
+            )
+            assertEquals(expected, update.state())
+        }
+    }
+
+    @Test
     fun reportsDeveloperVerificationFailures() {
         val reasons = mapOf(2 to "developer_unverified", 1 to "verification_unavailable")
         for ((reason, expected) in reasons) {

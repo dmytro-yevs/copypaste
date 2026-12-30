@@ -245,6 +245,29 @@ void main() {
     );
   });
 
+  test('names Auto Blocker and opens it when it blocks the update', () async {
+    final completion = Completer<AppUpdateInstallResult>();
+    final platform = _FakeUpdatePlatform(installCompletion: completion);
+    final controller = AppUpdateController(
+      repository: _FakeUpdateRepository(release: _release()),
+      platform: platform,
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+
+    final installation = controller.install();
+    await Future<void>.delayed(Duration.zero);
+    completion.completeError(PlatformException(code: 'auto_blocker'));
+    await installation;
+    expect(controller.autoBlockerBlocked, isTrue);
+    expect(controller.message, 'Samsung Auto Blocker blocked this update.');
+    expect(await controller.openAutoBlockerSettings(), isTrue);
+    expect(platform.autoBlockerOpenings, 1);
+
+    await controller.check();
+    expect(controller.autoBlockerBlocked, isFalse);
+  });
+
   test(
     'offers the unverified-app ways out when Android refuses the developer',
     () async {
@@ -770,6 +793,7 @@ class _FakeUpdatePlatform implements AppUpdatePlatform {
   final Completer<AppUpdateInstallResult?>? restoreCompletion;
   final AppUpdateAvailability availabilityResult;
   final List<Uri> openedReleasePages = [];
+  int autoBlockerOpenings = 0;
 
   @override
   Future<AppUpdateInstallResult?> restoreInstallation() async =>
@@ -802,6 +826,9 @@ class _FakeUpdatePlatform implements AppUpdatePlatform {
   Future<void> openReleasePage(Uri uri) async {
     openedReleasePages.add(uri);
   }
+
+  @override
+  Future<void> openAutoBlockerSettings() async => autoBlockerOpenings += 1;
 }
 
 class _PendingUpdateRepository extends _FakeUpdateRepository {

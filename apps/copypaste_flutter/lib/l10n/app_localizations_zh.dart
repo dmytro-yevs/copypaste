@@ -255,6 +255,15 @@ class AppLocalizationsZh extends AppLocalizations {
       '设备保护功能（Play Protect、Auto Blocker）阻止了此更新。请在其中允许后再次检查。';
 
   @override
+  String get updateAutoBlockerBlocked => 'Samsung Auto Blocker 阻止了此更新。';
+
+  @override
+  String get updateAutoBlockerTitle => '关闭 Auto Blocker';
+
+  @override
+  String get updateAutoBlockerDescription => '更新后请重新开启。';
+
+  @override
   String get updateDeveloperUnverified => 'Android 已阻止此更新：开发者未经验证。';
 
   @override

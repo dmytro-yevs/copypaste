@@ -143,6 +143,7 @@ String? appUpdateCodeText(String code) {
     'homebrew_unavailable' => strings.updateHomebrewRequired,
     'installation_cancelled' => strings.updateInstallationCancelled,
     'installation_blocked' => strings.updateInstallationBlocked,
+    'auto_blocker' => strings.updateAutoBlockerBlocked,
     'developer_unverified' => strings.updateDeveloperUnverified,
     'verification_unavailable' => strings.updateVerificationUnavailable,
     'installation_conflict' => strings.updateInstallationConflict,

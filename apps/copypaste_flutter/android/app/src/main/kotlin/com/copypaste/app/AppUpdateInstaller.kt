@@ -104,6 +104,7 @@ internal class AppUpdateInstaller(private val context: Context) {
                     status,
                     intent.getIntExtra(appUpdateLegacyStatusExtra, 0),
                     verificationReason,
+                    intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE),
                 ),
             )
         }

@@ -140,6 +140,18 @@ class AboutSettingsSection extends BuiltInSettingsSection {
               trailing: _updateAction(context.l10n, update),
             ),
           ),
+          if (update.autoBlockerBlocked)
+            SettingRow(
+              key: const ValueKey<String>('app-update-auto-blocker'),
+              title: l10n.updateAutoBlockerTitle,
+              description: l10n.updateAutoBlockerDescription,
+              trailing: Button.outline(
+                style: AppTheme.controlButtonStyle(const ButtonStyle.outline()),
+                onPressed: () => unawaited(_openAutoBlockerSettings(update)),
+                leading: const AppIconFrame(child: Icon(LucideIcons.settings)),
+                child: Text(l10n.commonOpenSettings),
+              ),
+            ),
           if (update.developerUnverified) ...[
             SettingRow(
               key: const ValueKey<String>('app-update-allow-unverified'),
@@ -338,6 +350,15 @@ class AboutSettingsSection extends BuiltInSettingsSection {
     AppToast.show(
       screen,
       title: screen.l10n.updateReleasePageOpenFailed,
+      tone: AppToastTone.error,
+    );
+  }
+
+  Future<void> _openAutoBlockerSettings(AppUpdateController update) async {
+    if (await update.openAutoBlockerSettings() || !screen.mounted) return;
+    AppToast.show(
+      screen,
+      title: screen.l10n.onboardingAndroidAccessSettingsFailed,
       tone: AppToastTone.error,
     );
   }

@@ -326,6 +326,18 @@
   "@updateInstallationBlocked": {
     "description": "Update error message on Android shown next to the Check again action when device protection refuses to install the update. Play Protect and Auto Blocker are product names."
   },
+  "updateAutoBlockerBlocked": "Samsung Auto Blocker blocked this update.",
+  "@updateAutoBlockerBlocked": {
+    "description": "Update error on Android when Samsung Auto Blocker refuses the update. Auto Blocker is a product name."
+  },
+  "updateAutoBlockerTitle": "Turn off Auto Blocker",
+  "@updateAutoBlockerTitle": {
+    "description": "Settings row title under an update blocked by Samsung Auto Blocker. The row's button opens its settings screen."
+  },
+  "updateAutoBlockerDescription": "Turn it back on after the update.",
+  "@updateAutoBlockerDescription": {
+    "description": "Settings row description under updateAutoBlockerTitle: a reminder to turn the protection back on."
+  },
   "updateDeveloperUnverified": "Android blocked this update: developer not verified.",
   "@updateDeveloperUnverified": {
     "description": "Update error on Android when Android developer verification refuses the update because the developer is not verified. Shown with a Check again action and install help below."
