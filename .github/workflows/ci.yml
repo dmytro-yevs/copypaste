@@ -24,6 +24,7 @@ jobs:
     outputs:
       native: ${{ steps.changes.outputs.native }}
       macos: ${{ steps.changes.outputs.macos }}
+      release: ${{ steps.changes.outputs.release }}
       compositor: ${{ steps.changes.outputs.compositor }}
       signer: ${{ steps.changes.outputs.signer }}
       linux_release: ${{ steps.changes.outputs.linux_release }}
@@ -37,6 +38,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HEAD_SHA: ${{ github.sha }}
+          IS_PUSH: ${{ github.event_name == 'push' }}
         run: python3 scripts/ci/changes.py
 
   compositor-runtime-metadata:
@@ -279,7 +281,7 @@ jobs:
         env:
           COPYPASTE_FLUTTER_BUILD_TARGET: macos
           COPYPASTE_FLUTTER_STATIC_CHECKS: "0"
-          COPYPASTE_FLUTTER_TESTS: ${{ github.event_name == 'push' && 'all' || 'host-io' }}
+          COPYPASTE_FLUTTER_TESTS: ${{ (github.event_name == 'push' || needs.changes.outputs.release == 'true') && 'all' || 'host-io' }}
       # The Swift host tests reuse the debug build's derived data; some of
       # them need the isolated keychain.
       - name: Native macOS runner tests

@@ -7,7 +7,7 @@ import unittest
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from changes import select, verify_results
+from changes import for_release, select, verify_results
 from policy import (DEFAULT_BRANCH_DISPATCH, RELEASE_ENVIRONMENT, RELEASE_REF_DISPATCH, UPDATER_SIGNER, check,
                     dependencies, queue_errors, release_boundary_errors, signer_errors, validate)
 from workflow_yaml import read_workflow
@@ -182,6 +182,15 @@ class PolicyTest(unittest.TestCase):
         verify_results(needs, True, False, macos=False)
         with self.assertRaises(ValueError):
             verify_results(needs, True, False, macos=True)
+
+    def test_a_version_change_uses_macos_on_its_pull_request_and_not_after_the_merge(self):
+        paths = ["config/release.json", "Cargo.lock"]
+        for changed, is_push, macos, release in ((paths, False, True, True), (paths, True, False, True),
+                                                 (["Cargo.lock"], True, True, False), (["site/index.html"], False, False, False)):
+            with self.subTest(changed=changed, is_push=is_push):
+                result = for_release(select(changed), changed, is_push)
+                self.assertEqual((result["macos"], result["release"]), (macos, release))
+                self.assertTrue(result["native"])
 
     def test_signer_exercise_is_required_exactly_when_the_signer_changes(self):
         for path in ("scripts/release/updater-signer/package-lock.json", "scripts/release/sign-update-artifact.sh"):

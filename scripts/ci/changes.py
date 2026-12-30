@@ -61,6 +61,16 @@ def select(paths):
     return selected
 
 
+def for_release(result, paths, is_push):
+    """Give a version change one macOS CI run, on its pull request.
+
+    That run takes the full suites the default branch normally adds. The merge
+    skips macOS: the release starts from it and builds macOS on its own runner.
+    """
+    release = "config/release.json" in paths
+    return {**result, "macos": result["macos"] and not (release and is_push), "release": release}
+
+
 def changed_paths(base, head):
     if not base or set(base) == {"0"}:
         raise ValueError("missing base revision")
@@ -108,10 +118,10 @@ def main():
         return
     try:
         paths = changed_paths(os.environ.get("BASE_SHA", ""), os.environ.get("HEAD_SHA", "HEAD"))
-        result = select(paths)
+        result = for_release(select(paths), paths, os.environ.get("IS_PUSH") == "true")
     except (ValueError, UnicodeError, subprocess.CalledProcessError) as error:
         print(f"Full validation required: {error}")
-        result = dict(EVERYTHING)
+        result = {**EVERYTHING, "release": True}
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         for name, enabled in result.items():
             output.write(f"{name}={str(enabled).lower()}\n")

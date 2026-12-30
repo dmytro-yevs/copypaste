@@ -515,21 +515,72 @@ jobs:
       WINDOWS_TIMESTAMP_URL: ${{ secrets.WINDOWS_TIMESTAMP_URL }}
       SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
 
-  # One runner builds every macOS module: hosted macOS machines are the
-  # scarcest, and the qualification host then compiles once instead of per module.
-  modules-macos:
-    name: Build macOS modules
+  linux-native-current:
+    name: Qualify current Linux artifacts
+    needs: [preflight, policy, linux, compositor-runtime-public, qualification-supabase, qualification-semantic-search, qualification-ocr]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && needs.preflight.outputs.linux_required == 'true' && inputs.linux_evidence_run_id == '' && (needs.linux.result == 'success' || inputs.linux_artifact_run_id != '') && needs.compositor-runtime-public.result == 'success' && (needs.qualification-supabase.result == 'success' || inputs.supabase_module_run_id != '') && (needs.qualification-semantic-search.result == 'success' || inputs.semantic_search_module_run_id != '') && (needs.qualification-ocr.result == 'success' || inputs.ocr_module_run_id != '') }}
+    uses: ./.github/workflows/linux-native-qualification.yml
+    with:
+      artifact_run_id: ${{ needs.preflight.outputs.linux_artifact_run_id }}
+      previous_artifact_run_id: ${{ needs.preflight.outputs.previous_linux_artifact_run_id }}
+      supabase_module_run_id: ${{ needs.preflight.outputs.supabase_module_run_id }}
+      semantic_search_module_run_id: ${{ needs.preflight.outputs.semantic_search_module_run_id }}
+      ocr_module_run_id: ${{ needs.preflight.outputs.ocr_module_run_id }}
+      compositor_runtime_run_id: ${{ needs.preflight.outputs.compositor_runtime_run_id }}
+      public_runtime_run_id: ${{ github.run_id }}
+
+  # The release takes one macOS runner: hosted ones are scarce, and a run that
+  # needs several often gets none. The time limit covers the application and the
+  # modules, which had sixty minutes each on their own runners.
+  macos:
     needs: [preflight, policy]
     if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true'
     environment: release
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       MODULES: supabase semantic-search ocr snippets ai-tools
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - id: flutter
+        run: echo "version=$(tr -d '\r\n[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-flutter
+        with:
+          version: ${{ steps.flutter.outputs.version }}
+      - uses: ./.github/actions/flutter-build-cache
+        with:
+          platform: macos
+          profile: release
+      - name: Create disposable release keychain
+        run: bash scripts/ci/macos-test-keychain.sh create
+      - name: Preserve Keychain identity across application updates
+        run: python3 -m unittest scripts.release.tests.test_macos_keychain_helper -v
+      - name: Build production macOS artifacts
+        env:
+          KEYCHAIN_TRUST_SIGNING_KEY: ${{ secrets.KEYCHAIN_TRUST_SIGNING_KEY }}
+        run: |
+          chmod +x packaging/macos/selfsign.sh scripts/release/*.sh
+          scripts/release/build-macos-flutter.sh "${{ needs.preflight.outputs.version }}" "${{ needs.preflight.outputs.build_number }}"
+          python3 scripts/ci/timed.py packaging scripts/release/build-cli-tarball.sh "${{ needs.preflight.outputs.version }}" arm64 --reuse-build
+      - name: Sign updater artifact
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          scripts/release/sign-update-artifact.sh "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-macos-arm64.dmg"
+          # Use the VM directly; signature verification has no native assets.
+          (cd apps/copypaste_flutter && dart --disable-dart-dev --packages=.dart_tool/package_config.json tool/verify_update_signature.dart "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-macos-arm64.dmg" "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-macos-arm64.dmg.sig")
+      - name: Install and run exact macOS artifact
+        run: scripts/release/smoke-macos-production.sh "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-macos-arm64.dmg" "${{ needs.preflight.outputs.version }}"
+      - name: Write exact-artifact receipt
+        run: python3 scripts/release/write-artifact-receipt.py --platform macos --artifact "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-macos-arm64.dmg" --artifact "dist/copypaste-cli-v${{ needs.preflight.outputs.version }}-macos-arm64.tar.gz" --version "${{ needs.preflight.outputs.version }}" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --output dist/production-receipt.json
+      # Everything the application ships is in dist by now.
+      - name: Free the disk space of the application build
+        run: |
+          rm -rf apps/copypaste_flutter/build
+          df -h "$GITHUB_WORKSPACE"
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: "1.96"
@@ -568,6 +619,23 @@ jobs:
         run: |
           read -ra modules <<< "$MODULES"
           python3 scripts/modules/desktop.py qualify --platform macos --architecture aarch64 --published "$PUBLISHED" "${modules[@]}"
+      - name: Keep module test outputs out of the application's compiler cache
+        run: rm -rf target/debug
+      - name: Restore keychain state
+        if: always()
+        run: bash scripts/ci/macos-test-keychain.sh restore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          retention-days: 7
+          name: production-macos
+          if-no-files-found: error
+          path: |
+            dist/*.dmg
+            dist/*.dmg.sig
+            dist/*.dmg.sha256
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+            dist/production-receipt.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           retention-days: 7
@@ -598,78 +666,6 @@ jobs:
           name: ai-tools-macos-aarch64
           if-no-files-found: error
           path: dist/CopyPasteModule-copypaste.ai-tools-v*
-
-  linux-native-current:
-    name: Qualify current Linux artifacts
-    needs: [preflight, policy, linux, compositor-runtime-public, qualification-supabase, qualification-semantic-search, qualification-ocr]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true' && needs.preflight.outputs.linux_required == 'true' && inputs.linux_evidence_run_id == '' && (needs.linux.result == 'success' || inputs.linux_artifact_run_id != '') && needs.compositor-runtime-public.result == 'success' && (needs.qualification-supabase.result == 'success' || inputs.supabase_module_run_id != '') && (needs.qualification-semantic-search.result == 'success' || inputs.semantic_search_module_run_id != '') && (needs.qualification-ocr.result == 'success' || inputs.ocr_module_run_id != '') }}
-    uses: ./.github/workflows/linux-native-qualification.yml
-    with:
-      artifact_run_id: ${{ needs.preflight.outputs.linux_artifact_run_id }}
-      previous_artifact_run_id: ${{ needs.preflight.outputs.previous_linux_artifact_run_id }}
-      supabase_module_run_id: ${{ needs.preflight.outputs.supabase_module_run_id }}
-      semantic_search_module_run_id: ${{ needs.preflight.outputs.semantic_search_module_run_id }}
-      ocr_module_run_id: ${{ needs.preflight.outputs.ocr_module_run_id }}
-      compositor_runtime_run_id: ${{ needs.preflight.outputs.compositor_runtime_run_id }}
-      public_runtime_run_id: ${{ github.run_id }}
-
-  macos:
-    needs: [preflight, policy]
-    if: needs.preflight.outputs.reuse_qualified != 'true' && needs.preflight.outputs.linux_qualification_only != 'true'
-    environment: release
-    runs-on: macos-15
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - id: flutter
-        run: echo "version=$(tr -d '\r\n[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
-      - uses: ./.github/actions/setup-flutter
-        with:
-          version: ${{ steps.flutter.outputs.version }}
-      - uses: ./.github/actions/flutter-build-cache
-        with:
-          platform: macos
-          profile: release
-      - name: Create disposable release keychain
-        run: bash scripts/ci/macos-test-keychain.sh create
-      - name: Preserve Keychain identity across application updates
-        run: python3 -m unittest scripts.release.tests.test_macos_keychain_helper -v
-      - name: Build production macOS artifacts
-        env:
-          KEYCHAIN_TRUST_SIGNING_KEY: ${{ secrets.KEYCHAIN_TRUST_SIGNING_KEY }}
-        run: |
-          chmod +x packaging/macos/selfsign.sh scripts/release/*.sh
-          scripts/release/build-macos-flutter.sh "${{ needs.preflight.outputs.version }}" "${{ needs.preflight.outputs.build_number }}"
-          python3 scripts/ci/timed.py packaging scripts/release/build-cli-tarball.sh "${{ needs.preflight.outputs.version }}" arm64 --reuse-build
-      - name: Sign updater artifact
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: |
-          scripts/release/sign-update-artifact.sh "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-macos-arm64.dmg"
-          # Use the VM directly; signature verification has no native assets.
-          (cd apps/copypaste_flutter && dart --disable-dart-dev --packages=.dart_tool/package_config.json tool/verify_update_signature.dart "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-macos-arm64.dmg" "../../dist/CopyPaste-v${{ needs.preflight.outputs.version }}-macos-arm64.dmg.sig")
-      - name: Install and run exact macOS artifact
-        run: scripts/release/smoke-macos-production.sh "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-macos-arm64.dmg" "${{ needs.preflight.outputs.version }}"
-      - name: Write exact-artifact receipt
-        run: python3 scripts/release/write-artifact-receipt.py --platform macos --artifact "dist/CopyPaste-v${{ needs.preflight.outputs.version }}-macos-arm64.dmg" --artifact "dist/copypaste-cli-v${{ needs.preflight.outputs.version }}-macos-arm64.tar.gz" --version "${{ needs.preflight.outputs.version }}" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID" --output dist/production-receipt.json
-      - name: Restore keychain state
-        if: always()
-        run: bash scripts/ci/macos-test-keychain.sh restore
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          retention-days: 7
-          name: production-macos
-          if-no-files-found: error
-          path: |
-            dist/*.dmg
-            dist/*.dmg.sig
-            dist/*.dmg.sha256
-            dist/*.tar.gz
-            dist/*.tar.gz.sha256
-            dist/production-receipt.json
 
   android:
     needs: [preflight, policy]
@@ -1261,8 +1257,8 @@ jobs:
           python3 scripts/release/verify-linux-native-qualification.py "${args[@]}"
 
   qualify:
-    needs: [preflight, policy, macos, android, windows, linux, compositor-runtime-public, linux-full-parity-evidence, qualification-sms-codes, qualification-snippets, qualification-ai-tools, modules-supabase, modules-semantic-search, modules-ocr, modules-macos, relay]
-    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && (needs.preflight.outputs.reuse_qualified == 'true' || (needs.macos.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.qualification-sms-codes.result == 'success' && needs.qualification-snippets.result == 'success' && needs.qualification-ai-tools.result == 'success' && needs.modules-macos.result == 'success' && (needs.preflight.outputs.relay_required != 'true' || needs.relay.result == 'success') && (needs.preflight.outputs.linux_required != 'true' || ((needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && needs.linux-full-parity-evidence.result == 'success' && (needs.modules-supabase.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.supabase_module_run_id != '') && (needs.modules-semantic-search.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.semantic_search_module_run_id != '') && (needs.modules-ocr.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.ocr_module_run_id != '') && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success'))))) }}
+    needs: [preflight, policy, macos, android, windows, linux, compositor-runtime-public, linux-full-parity-evidence, qualification-sms-codes, qualification-snippets, qualification-ai-tools, modules-supabase, modules-semantic-search, modules-ocr, relay]
+    if: ${{ !cancelled() && needs.preflight.result == 'success' && needs.policy.result == 'success' && (needs.preflight.outputs.reuse_qualified == 'true' || (needs.macos.result == 'success' && needs.android.result == 'success' && needs.windows.result == 'success' && needs.qualification-sms-codes.result == 'success' && needs.qualification-snippets.result == 'success' && needs.qualification-ai-tools.result == 'success' && (needs.preflight.outputs.relay_required != 'true' || needs.relay.result == 'success') && (needs.preflight.outputs.linux_required != 'true' || ((needs.linux.result == 'success' || needs.preflight.outputs.linux_artifact_run_id != github.run_id) && needs.linux-full-parity-evidence.result == 'success' && (needs.modules-supabase.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.supabase_module_run_id != '') && (needs.modules-semantic-search.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.semantic_search_module_run_id != '') && (needs.modules-ocr.result == 'success' || inputs.linux_evidence_run_id != '' || inputs.ocr_module_run_id != '') && (needs.preflight.outputs.compositor_runtime_required != 'true' || needs.compositor-runtime-public.result == 'success'))))) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
