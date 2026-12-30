@@ -191,6 +191,16 @@ class ReleasePipelineTest(unittest.TestCase):
             with self.subTest(name=name, linux_only=linux_only), self.assertRaises(ValueError):
                 resolve(ROOT, name, linux_only, publish)
 
+    def test_release_passes_every_declared_secret_to_each_module(self):
+        from workflow_yaml import read_workflow
+        declared = read_workflow(ROOT / ".github/workflows/module.yml")["on"]["workflow_call"]["secrets"]
+        jobs = read_workflow(ROOT / ".github/workflows/release.yml")["jobs"]
+        callers = {name: job for name, job in jobs.items() if job.get("uses", "").endswith("/module.yml")}
+        self.assertTrue(callers)
+        for name, job in callers.items():
+            with self.subTest(job=name):
+                self.assertEqual(set(job["secrets"]), set(declared))
+
     def test_fresh_release_qualifies_complete_publishable_module_matrices(self):
         from workflow_yaml import read_workflow
         workflow = read_workflow(ROOT / ".github/workflows/release.yml")
