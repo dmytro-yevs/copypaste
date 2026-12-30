@@ -7,7 +7,7 @@ import unittest
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from changes import select, verify_results
+from changes import for_release, select, verify_results
 from policy import (DEFAULT_BRANCH_DISPATCH, RELEASE_ENVIRONMENT, RELEASE_REF_DISPATCH, UPDATER_SIGNER, check,
                     dependencies, queue_errors, release_boundary_errors, signer_errors, validate)
 from workflow_yaml import read_workflow
@@ -165,6 +165,32 @@ class PolicyTest(unittest.TestCase):
         needs["linux-pr-release-candidate"]["result"] = "success"
         with self.assertRaises(ValueError):
             verify_results(needs, True, True, is_pr=True, linux_release=False)
+
+    def test_macos_runs_unless_only_the_website_or_linux_tooling_changes(self):
+        without = ["site/index.html", ".github/media/film.mp4", "packaging/linux/release-contract.json",
+                   "apps/copypaste_flutter/linux/runner/main.cc", "scripts/release/linux-native-media.py",
+                   "scripts/release/tests/test_linux_native_media.py", "scripts/release/run-fedora-plasma6-session.sh",
+                   "scripts/test_linux_module_staging.py", "README.md"]
+        selected = select(without)
+        self.assertTrue(selected["native"])
+        self.assertFalse(selected["macos"])
+        for path in ("Cargo.lock", "crates/copypaste-daemon/src/clipboard/linux.rs", "packaging/macos/selfsign.sh",
+                     "apps/copypaste_flutter/lib/main.dart", "scripts/release/version.py", ".github/workflows/ci.yml",
+                     "scripts/ci/changes.py", "sites/unknown", "../site/index.html"):
+            self.assertTrue(select([*without, path])["macos"], path)
+        needs = {"changes": {"result": "success"}, "macos-core": {"result": "skipped"}}
+        verify_results(needs, True, False, macos=False)
+        with self.assertRaises(ValueError):
+            verify_results(needs, True, False, macos=True)
+
+    def test_a_version_change_uses_macos_on_its_pull_request_and_not_after_the_merge(self):
+        paths = ["config/release.json", "Cargo.lock"]
+        for changed, is_push, macos, release in ((paths, False, True, True), (paths, True, False, True),
+                                                 (["Cargo.lock"], True, True, False), (["site/index.html"], False, False, False)):
+            with self.subTest(changed=changed, is_push=is_push):
+                result = for_release(select(changed), changed, is_push)
+                self.assertEqual((result["macos"], result["release"]), (macos, release))
+                self.assertTrue(result["native"])
 
     def test_signer_exercise_is_required_exactly_when_the_signer_changes(self):
         for path in ("scripts/release/updater-signer/package-lock.json", "scripts/release/sign-update-artifact.sh"):

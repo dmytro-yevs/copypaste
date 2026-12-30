@@ -25,8 +25,11 @@ DIST_APP="$ROOT/dist/CopyPaste.app"
 python3 "$ROOT/scripts/release/version.py" check --version "$VERSION" --build-number "$BUILD_NUMBER"
 
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
+# The Xcode "Bundle Runtime Daemon" phase builds the daemon that ships. Building
+# it here as well compiles it twice: a joint build with the CLI resolves other
+# dependency features, and Xcode sets another deployment target and SDK root.
 python3 "$ROOT/scripts/ci/timed.py" compilation cargo build --manifest-path "$ROOT/Cargo.toml" --release --locked \
-    -p copypaste-daemon -p copypaste-cli
+    -p copypaste-cli
 
 cd "$APP_ROOT"
 python3 "$ROOT/scripts/ci/timed.py" dependencies flutter pub get --enforce-lockfile
@@ -42,6 +45,12 @@ python3 "$ROOT/scripts/ci/timed.py" compilation flutter build macos --release --
     echo "ERROR: release application does not contain copypaste-daemon" >&2
     exit 1
 }
+while IFS= read -r binary; do
+    [[ "$(lipo -archs "$binary")" == arm64 ]] || {
+        echo "ERROR: $binary is not built for Apple Silicon only" >&2
+        exit 1
+    }
+done < <(find "$SOURCE_APP/Contents" -type f -exec sh -c 'lipo -archs "$1" >/dev/null 2>&1' _ {} \; -print)
 install -m 755 "$ROOT/target/release/copypaste" \
     "$SOURCE_APP/Contents/MacOS/copypaste-cli"
 

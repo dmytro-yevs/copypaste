@@ -23,6 +23,8 @@ jobs:
     timeout-minutes: 5
     outputs:
       native: ${{ steps.changes.outputs.native }}
+      macos: ${{ steps.changes.outputs.macos }}
+      release: ${{ steps.changes.outputs.release }}
       compositor: ${{ steps.changes.outputs.compositor }}
       signer: ${{ steps.changes.outputs.signer }}
       linux_release: ${{ steps.changes.outputs.linux_release }}
@@ -36,6 +38,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
           HEAD_SHA: ${{ github.sha }}
+          IS_PUSH: ${{ github.event_name == 'push' }}
         run: python3 scripts/ci/changes.py
 
   compositor-runtime-metadata:
@@ -194,9 +197,9 @@ jobs:
         run: ./supabase/tests/real-supabase.sh
 
   macos-core:
-    if: needs.changes.outputs.native == 'true'
+    if: needs.changes.outputs.native == 'true' && needs.changes.outputs.macos == 'true'
     needs: changes
-    name: macOS Rust capabilities
+    name: macOS Rust and Flutter
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -260,6 +263,36 @@ jobs:
           grep -qE 'test result: ok\. [1-9][0-9]* passed' <<<"$out"
           if grep -q 'SKIPPED' <<<"$out"; then exit 1; fi
           cargo +1.96 test -p copypaste-core --locked --profile evidence --target aarch64-apple-darwin --lib macos_helper
+      # Hosted macOS runners are scarce, so the Flutter checks share this one.
+      # They come last: the cache action below changes the Cargo release profile.
+      - id: flutter
+        run: echo "version=$(tr -d '[:space:]' < .flutter-version)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/setup-flutter
+        with:
+          version: ${{ steps.flutter.outputs.version }}
+      - uses: ./.github/actions/flutter-build-cache
+        with:
+          platform: macos
+          profile: debug
+          rust-profile: ci
+          cargo-cache: "false"
+      - name: Flutter tests and debug build
+        run: ./scripts/ci/verify-flutter-foundation.sh
+        env:
+          COPYPASTE_FLUTTER_BUILD_TARGET: macos
+          COPYPASTE_FLUTTER_STATIC_CHECKS: "0"
+          COPYPASTE_FLUTTER_TESTS: ${{ (github.event_name == 'push' || needs.changes.outputs.release == 'true') && 'all' || 'host-io' }}
+      # The Swift host tests reuse the debug build's derived data; some of
+      # them need the isolated keychain.
+      - name: Native macOS runner tests
+        working-directory: apps/copypaste_flutter
+        run: |
+          set -euo pipefail
+          build="$PWD/build/macos"
+          xcodebuild test -workspace macos/Runner.xcworkspace -scheme Runner -configuration Debug \
+            -destination 'platform=macOS,arch=arm64' -derivedDataPath "$build" \
+            "OBJROOT=$build/Build/Intermediates.noindex" "SYMROOT=$build/Build/Products" \
+            -resultBundlePath "$RUNNER_TEMP/runner-tests.xcresult"
       # A keychain that was never created has no state to restore.
       - name: Restore keychain state
         if: always() && steps.keychain.outcome != 'skipped'
@@ -340,7 +373,8 @@ jobs:
   # Every leg builds the application for its platform. The Flutter suites
   # run in full once, on Linux; Android shares that host, and macOS and
   # Windows run only the suites that reach the operating system through
-  # dart:io, except on the default branch, where they run every suite.
+  # dart:io, except on the default branch, where they run every suite. The
+  # macOS leg is part of macos-core, so a CI run takes one macOS runner.
   flutter-foundation:
     if: needs.changes.outputs.native == 'true'
     needs: changes
@@ -354,7 +388,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macos, platform: macos, runner: macos-15, target: macos, tests: host-io, static: "0" }
           # arm64 proves the shipping toolchain and hosts the Kotlin tests;
           # x86_64 runs on the emulator. Release builds every ABI.
           - { name: android, platform: android, runner: ubuntu-24.04, target: apk, tests: none, static: "0", abi: android-arm64, build_abis: "android-arm64,android-x64" }
@@ -434,25 +467,6 @@ jobs:
           target: default
           disable-animations: true
           script: python3 scripts/ci/android-app-smoke.py --apk apps/copypaste_flutter/build/app/outputs/flutter-apk/app-debug.apk
-      # The Swift host tests reuse the debug build's derived data; some of
-      # them need a Keychain that is not the runner's login Keychain.
-      - name: Create disposable test keychain
-        id: keychain
-        if: matrix.platform == 'macos'
-        run: bash scripts/ci/macos-test-keychain.sh create
-      - name: Native macOS runner tests
-        if: matrix.platform == 'macos'
-        working-directory: apps/copypaste_flutter
-        run: |
-          set -euo pipefail
-          build="$PWD/build/macos"
-          xcodebuild test -workspace macos/Runner.xcworkspace -scheme Runner -configuration Debug \
-            -destination 'platform=macOS,arch=arm64' -derivedDataPath "$build" \
-            "OBJROOT=$build/Build/Intermediates.noindex" "SYMROOT=$build/Build/Products" \
-            -resultBundlePath "$RUNNER_TEMP/runner-tests.xcresult"
-      - name: Restore test keychain
-        if: always() && matrix.platform == 'macos' && steps.keychain.outcome != 'skipped'
-        run: bash scripts/ci/macos-test-keychain.sh restore
       # Re-configures the debug build tree with the opt-in GoogleTest target.
       - name: Native Windows runner tests
         if: matrix.platform == 'windows'
@@ -776,6 +790,7 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           NATIVE: ${{ needs.changes.outputs.native }}
+          MACOS: ${{ needs.changes.outputs.macos }}
           COMPOSITOR: ${{ needs.changes.outputs.compositor }}
           SIGNER: ${{ needs.changes.outputs.signer }}
           LINUX_RELEASE: ${{ needs.changes.outputs.linux_release }}

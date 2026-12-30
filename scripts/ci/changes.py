@@ -2,6 +2,7 @@
 """Conservative component selection. Unknown paths and invalid Git ranges require full CI."""
 
 import argparse
+from fnmatch import fnmatchcase
 import json
 import os
 from pathlib import Path
@@ -18,17 +19,27 @@ LINUX_RELEASE_FILES = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "confi
 RELAY_PREFIXES = ("crates/copypaste-relay/", "packaging/relay/")
 RELAY_FILES = {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".github/workflows/ci.yml",
                "scripts/ci/changes.py", "scripts/release/build-relay.sh"}
-EVERYTHING = {"native": True, "compositor": True, "signer": True, "linux_release": True, "relay": True}
+# The website and the Linux packaging, runner and release tooling, which no
+# macOS job reads. A change to anything else also runs on scarce macOS runners.
+# fnmatch's * crosses directories.
+WITHOUT_MACOS = ("site/*", ".github/media/*", ".github/workflows/pages.yml",
+                 "packaging/linux/*", "apps/copypaste_flutter/linux/*",
+                 ".github/workflows/linux-native-qualification.yml", ".github/workflows/compositor-runtime.yml",
+                 "scripts/release/*linux*", "scripts/release/*fedora*", "scripts/release/*compositor-runtime*",
+                 "scripts/test_linux_*")
+EVERYTHING = {"native": True, "macos": True, "compositor": True, "signer": True, "linux_release": True, "relay": True}
 
 
 def select(paths):
-    selected = {"native": False, "compositor": False, "signer": False, "linux_release": False, "relay": False}
+    selected = {"native": False, "macos": False, "compositor": False, "signer": False, "linux_release": False, "relay": False}
     for path in paths:
         if not path or path.startswith("/") or ".." in Path(path).parts:
             return dict(EVERYTHING)
         if path in ("README.md", "LICENSE", "LICENSE-MIT", "LICENSE-APACHE"):
             continue
         selected["native"] = True
+        if not any(fnmatchcase(path, pattern) for pattern in WITHOUT_MACOS):
+            selected["macos"] = True
         if (path.startswith("scripts/release/updater-signer/")
                 or path in {"scripts/release/sign-update-artifact.sh", "scripts/ci/test-updater-signer.sh"}):
             selected["signer"] = True
@@ -50,6 +61,16 @@ def select(paths):
     return selected
 
 
+def for_release(result, paths, is_push):
+    """Give a version change one macOS CI run, on its pull request.
+
+    That run takes the full suites the default branch normally adds. The merge
+    skips macOS: the release starts from it and builds macOS on its own runner.
+    """
+    release = "config/release.json" in paths
+    return {**result, "macos": result["macos"] and not (release and is_push), "release": release}
+
+
 def changed_paths(base, head):
     if not base or set(base) == {"0"}:
         raise ValueError("missing base revision")
@@ -60,13 +81,15 @@ def changed_paths(base, head):
 
 
 def verify_results(needs, native, trusted_pr, is_pr=False, compositor=True, signer=True, linux_release=True,
-                   relay=True):
+                   relay=True, macos=True):
     if needs.get("changes", {}).get("result") != "success":
         raise ValueError("change detection did not pass")
     for key, result in needs.items():
         if key == "changes":
             continue
         expected = "success" if native else "skipped"
+        if key == "macos-core" and not macos:
+            expected = "skipped"
         if key == "updater-signer" and not signer:
             expected = "skipped"
         if key in ("compositor-runtime-metadata", "compositor-runtime-producer") and not (trusted_pr and compositor):
@@ -89,15 +112,16 @@ def main():
         verify_results(json.loads(os.environ["NEEDS"]), os.environ["NATIVE"] == "true",
                        os.environ["TRUSTED_PR"] == "true", os.environ["IS_PR"] == "true",
                        os.environ["COMPOSITOR"] == "true", os.environ["SIGNER"] == "true",
-                       os.environ["LINUX_RELEASE"] == "true", os.environ["RELAY"] == "true")
+                       os.environ["LINUX_RELEASE"] == "true", os.environ["RELAY"] == "true",
+                       os.environ["MACOS"] == "true")
         print("All selected CI jobs passed")
         return
     try:
         paths = changed_paths(os.environ.get("BASE_SHA", ""), os.environ.get("HEAD_SHA", "HEAD"))
-        result = select(paths)
+        result = for_release(select(paths), paths, os.environ.get("IS_PUSH") == "true")
     except (ValueError, UnicodeError, subprocess.CalledProcessError) as error:
         print(f"Full validation required: {error}")
-        result = dict(EVERYTHING)
+        result = {**EVERYTHING, "release": True}
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         for name, enabled in result.items():
             output.write(f"{name}={str(enabled).lower()}\n")

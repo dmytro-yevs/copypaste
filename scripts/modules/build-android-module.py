@@ -20,6 +20,8 @@ def main():
     parser.add_argument("--ndk", type=Path, required=True)
     parser.add_argument("--module-dir", type=Path, default=ROOT / "modules/ocr")
     parser.add_argument("--library-name", default="libcopypaste_module_ocr.so")
+    parser.add_argument("--host-only", action="store_true",
+                        help="build only the qualification host for a published package")
     args = parser.parse_args()
     if "29.0.13846066" not in (args.ndk / "source.properties").read_text():
         raise ValueError("Android module builds require NDK 29.0.13846066")
@@ -37,11 +39,14 @@ def main():
         "RANLIB_" + target.replace("-", "_"): str(tools / "llvm-ranlib"),
         "RUSTFLAGS": "-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,-rpath,$ORIGIN",
     }
-    subprocess.run(["cargo", "+1.96", "build", "--manifest-path", str(args.module_dir / "Cargo.toml"),
-                    "--release", "--locked", "--target", target, "--lib"], env=environment, check=True)
+    if not args.host_only:
+        subprocess.run(["cargo", "+1.96", "build", "--manifest-path", str(args.module_dir / "Cargo.toml"),
+                        "--release", "--locked", "--target", target, "--lib"], env=environment, check=True)
     if args.architecture == "x86_64" and args.module_dir.resolve().name in {"ai-tools", "ocr", "semantic-search", "sms-codes", "snippets", "supabase"}:
         subprocess.run(["cargo", "+1.96", "build", "--release", "--locked", "--target", target,
                         "-p", "copypaste-module-qualification", "--lib"], env=environment, check=True)
+    if args.host_only:
+        return
     library = args.module_dir / "target" / target / "release" / args.library_name
     headers = subprocess.run([str(tools / "llvm-readelf"), "--program-headers", "--wide", str(library)],
                              check=True, capture_output=True, text=True).stdout

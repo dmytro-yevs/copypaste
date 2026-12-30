@@ -16,6 +16,10 @@ inputs:
       never ship.
     required: false
     default: release
+  cargo-cache:
+    description: false when the calling job already caches the root Cargo target directory.
+    required: false
+    default: "true"
 
 runs:
   using: composite
@@ -62,6 +66,7 @@ runs:
             environment.write('COPYPASTE_RUST_BRIDGE_PROFILE=ci\n')
         PY
     - name: Cache Cargo dependencies and desktop runtime helpers
+      if: inputs.cargo-cache == 'true'
       uses: Swatinem/rust-cache@770a4141d216c808f6a0edd5ce7e70f2a7731e2f # v2
       with:
         shared-key: flutter-${{ inputs.platform }}-${{ inputs.platform == 'android' && 'native' || inputs.profile }}-${{ inputs.rust-profile }}
@@ -72,9 +77,9 @@ runs:
     # The native-assets builder sets --target-dir itself. Root target/ caching
     # cannot cover these directories. Keep hook metadata and snapshots out.
     # The bridge always uses Rust release, including Flutter debug builds.
-    # Only daemon/CLI caches above vary with the Flutter application profile.
-    # Its outputs differ by target platform and Cargo profile, which the key
-    # names, so a Linux desktop build never restores Android ABI outputs.
+    # The hook directory name still hashes the Flutter build mode, so a debug
+    # build's outputs never serve a release build. The key names the platform
+    # and both profiles; a shared key would keep only the first writer's outputs.
     - name: Cache Rust bridge compiler outputs
       if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -83,9 +88,9 @@ runs:
           apps/copypaste_flutter/.dart_tool/hooks_runner/shared/copypaste_flutter/build/**/target
           ${{ steps.cache-paths.outputs.windows_bridge }}
           !**/target/**/incremental
-        key: flutter-bridge-v2-${{ inputs.platform }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-${{ steps.cache-paths.outputs.bridge_fingerprint }}
+        key: flutter-bridge-v3-${{ inputs.platform }}-${{ inputs.profile }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-${{ steps.cache-paths.outputs.bridge_fingerprint }}
         restore-keys: |
-          flutter-bridge-v2-${{ inputs.platform }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-
+          flutter-bridge-v3-${{ inputs.platform }}-${{ inputs.profile }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-
     - name: Restore shared Rust bridge compiler outputs
       if: github.ref != format('refs/heads/{0}', github.event.repository.default_branch)
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -94,9 +99,9 @@ runs:
           apps/copypaste_flutter/.dart_tool/hooks_runner/shared/copypaste_flutter/build/**/target
           ${{ steps.cache-paths.outputs.windows_bridge }}
           !**/target/**/incremental
-        key: flutter-bridge-v2-${{ inputs.platform }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-${{ steps.cache-paths.outputs.bridge_fingerprint }}
+        key: flutter-bridge-v3-${{ inputs.platform }}-${{ inputs.profile }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-${{ steps.cache-paths.outputs.bridge_fingerprint }}
         restore-keys: |
-          flutter-bridge-v2-${{ inputs.platform }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-
+          flutter-bridge-v3-${{ inputs.platform }}-${{ inputs.profile }}-${{ inputs.rust-profile }}-${{ runner.os }}-${{ runner.arch }}-${{ steps.rust.outputs.cachekey }}-
     - name: Cache Android Gradle dependencies and build tasks
       if: inputs.platform == 'android'
       uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0

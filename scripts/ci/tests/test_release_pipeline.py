@@ -170,6 +170,10 @@ class ReleasePipelineTest(unittest.TestCase):
         self.assertEqual(len(matrix(contract, "provider", False, True)), 2)
         with self.assertRaises(ValueError):
             matrix(contract, "provider", True, True)
+        self.assertEqual([row["platform"] for row in matrix(contract, "provider", False, False, ("macos",))], ["linux"])
+        for separate, publish in ((("macos",), True), (("windows",), False), (("linux", "macos"), False)):
+            with self.subTest(separate=separate), self.assertRaises(ValueError):
+                matrix(contract, "provider", False, publish, separate)
 
     def test_every_dispatchable_module_resolves_one_publishable_contract(self):
         from workflow_yaml import read_workflow
@@ -209,7 +213,7 @@ class ReleasePipelineTest(unittest.TestCase):
                 producer = workflow["jobs"]["qualification-" + module]
                 self.assertEqual(producer["uses"], "./.github/workflows/module.yml")
                 self.assertEqual(producer["with"]["module"], module)
-                self.assertIs(producer["with"]["linux_only"], False)
+                self.assertIs(producer["with"]["linux_only"], True)
                 self.assertIs(producer["with"]["publish"], False)
                 self.assertIn("qualification-" + module, workflow["jobs"]["linux-native-current"]["needs"])
         for module in ("sms-codes", "snippets", "ai-tools"):
@@ -220,8 +224,35 @@ class ReleasePipelineTest(unittest.TestCase):
                 self.assertIs(producer["with"]["publish"], False)
                 self.assertIn("qualification-" + module, workflow["jobs"]["qualify"]["needs"])
                 self.assertIn(f"needs.qualification-{module}.result == 'success'", workflow["jobs"]["qualify"]["if"])
-        # Every module the release qualifies is published from that exact run.
+        # The jobs that share a module build each of its desktop packages exactly once.
         contract = json.loads((ROOT / "config/module-platforms.json").read_text())
+        resolve = runpy.run_path(str(ROOT / "scripts/ci/module-matrix.py"))["resolve"]
+        built = {name: [] for name, settings in contract["modules"].items() if settings["desktop"]}
+        for name, job in workflow["jobs"].items():
+            if job.get("uses", "").endswith("/module.yml") and job["with"]["module"] in built:
+                inputs = job["with"]
+                separate = tuple(filter(None, inputs.get("separate_platforms", "").split(",")))
+                rows = json.loads(resolve(ROOT, inputs["module"], inputs.get("linux_only", False), False,
+                                          separate)["desktop_matrix"])
+                built[inputs["module"]] += [row["platform"] for row in rows]
+        macos = workflow["jobs"]["macos"]
+        uploads = {step["with"]["name"]: step["with"]["path"] for step in macos["steps"]
+                   if step.get("uses", "").startswith("actions/upload-artifact@")}
+        del uploads["production-macos"]
+        self.assertEqual(uploads, {
+            contract["modules"][module]["artifact"] + "-macos-aarch64": f"dist/CopyPasteModule-copypaste.{module}-v*"
+            for module in macos["env"]["MODULES"].split()})
+        for module in macos["env"]["MODULES"].split():
+            built[module].append("macos")
+        self.assertEqual({name: sorted(platforms) for name, platforms in built.items()},
+                         {name: ["linux", "macos", "windows"] for name in built})
+        for job in ("modules-supabase", "modules-semantic-search", "modules-ocr"):
+            self.assertIn(job, workflow["jobs"]["qualify"]["needs"])
+            self.assertIn(f"needs.{job}.result == 'success'", workflow["jobs"]["qualify"]["if"])
+        # Hosted macOS runners are scarce: a release waits for one, never for several.
+        self.assertEqual([name for name, job in workflow["jobs"].items()
+                          if str(job.get("runs-on", "")).startswith("macos")], ["macos"])
+        # Every module the release qualifies is published from that exact run.
         publisher = read_workflow(ROOT / ".github/workflows/publish-qualified-modules.yml")
         published = {row["module"]: row["artifact_pattern"]
                      for row in publisher["jobs"]["publish"]["strategy"]["matrix"]["include"]}
@@ -295,7 +326,7 @@ class ReleasePipelineTest(unittest.TestCase):
     def test_recovery_accepts_only_isolated_publisher_failure(self):
         verify = load("verify-qualified-run.py")["verify"]
         run = {**self.run, "status": "completed", "conclusion": "failure"}
-        jobs = self.jobs(["preflight", "macos", "macos-regression", "android", "windows", "qualify", "publish"])
+        jobs = self.jobs(["preflight", "macos", "android", "windows", "qualify", "publish"])
         jobs["jobs"][-1]["conclusion"] = "failure"
         artifacts = self.artifact("production-qualified")
         verify(run, jobs, artifacts, "owner/repo", "a" * 40)
@@ -469,7 +500,7 @@ class ReleasePipelineTest(unittest.TestCase):
             rows = read_workflow(ROOT / ".github/workflows" / workflow)["jobs"][job]["strategy"]["matrix"]["include"]
             self.assertEqual({row["architecture"]: row["runner"] for row in rows}, expected, workflow)
         verify = load("verify-qualified-run.py")["verify"]
-        jobs = self.jobs(["preflight", "macos", "macos-regression", "android", "windows", "qualify", "publish",
+        jobs = self.jobs(["preflight", "macos", "android", "windows", "qualify", "publish",
                           "Publish relay image"])
         jobs["jobs"][-1]["conclusion"] = "failure"
         run = {**self.run, "status": "completed", "conclusion": "failure"}
