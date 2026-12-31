@@ -230,6 +230,9 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
                 if let Ok(outcome) = &outcome {
                     storage_retry.observe(outcome);
                 }
+                if matches!(outcome, Ok(CaptureOutcome::Stored)) {
+                    crate::allocator::release_after_burst();
+                }
                 match outcome {
                     Ok(
                         CaptureOutcome::NoCapture

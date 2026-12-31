@@ -20,7 +20,7 @@ const MAPPED_FROM_BYTES: c_int = 256 * 1024;
 /// Free memory above this at the top of the main heap is returned.
 const TRIM_ABOVE_BYTES: c_int = 1024 * 1024;
 
-pub(crate) fn configure_before_runtime() {
+pub(super) fn configure_before_runtime() {
     extern "C" {
         fn mallopt(option: c_int, value: c_int) -> c_int;
     }
@@ -30,5 +30,16 @@ pub(crate) fn configure_before_runtime() {
         mallopt(M_ARENA_MAX, ARENAS);
         mallopt(M_MMAP_THRESHOLD, MAPPED_FROM_BYTES);
         mallopt(M_TRIM_THRESHOLD, TRIM_ABOVE_BYTES);
+    }
+}
+
+/// Walks every arena and returns free pages inside it, not only its top.
+pub(super) fn release_freed() {
+    extern "C" {
+        fn malloc_trim(pad: usize) -> c_int;
+    }
+    // SAFETY: glibc exports this signature and takes its own arena locks.
+    unsafe {
+        malloc_trim(0);
     }
 }

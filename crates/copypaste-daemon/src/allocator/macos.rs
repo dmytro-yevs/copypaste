@@ -9,7 +9,7 @@ use std::os::unix::process::CommandExt;
 
 const LARGE_CACHE: &str = "MallocLargeCache";
 
-pub(crate) fn configure_before_runtime() -> anyhow::Result<()> {
+pub(super) fn configure_before_runtime() -> anyhow::Result<()> {
     if !needs_reexec(std::env::var_os(LARGE_CACHE).as_deref()) {
         return Ok(());
     }

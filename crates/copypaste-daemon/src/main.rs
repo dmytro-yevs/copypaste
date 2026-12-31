@@ -3,15 +3,12 @@
 //! `clipboard` uses `unsafe` for NSPasteboard through `objc2`, so this crate
 //! cannot forbid it globally.
 
+mod allocator;
 mod capture;
 mod cli;
 mod clipboard;
 mod erase;
 mod host;
-#[cfg(all(target_os = "linux", target_env = "gnu"))]
-mod linux_allocator;
-#[cfg(target_os = "macos")]
-mod macos_allocator;
 #[cfg(target_os = "macos")]
 mod macos_workspace;
 mod meta;
@@ -53,10 +50,7 @@ pub use crate::state::AppState;
 pub const DAEMON_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn main() -> anyhow::Result<()> {
-    #[cfg(target_os = "macos")]
-    macos_allocator::configure_before_runtime()?;
-    #[cfg(all(target_os = "linux", target_env = "gnu"))]
-    linux_allocator::configure_before_runtime();
+    allocator::configure_before_runtime()?;
     // The app that starts this daemon names its endpoint through the
     // environment, and so do isolated instances.
     copypaste_ipc::paths::honour_environment();
