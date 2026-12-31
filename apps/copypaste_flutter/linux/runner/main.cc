@@ -1,6 +1,5 @@
 #include "my_application.h"
 #include "linux_portal.h"
-#include "linux_renderer.h"
 
 #include <cstdio>
 #include <cstring>
@@ -24,7 +23,6 @@ gboolean quit_requested(gpointer application) {
 
 int main(int argc, char** argv) {
   mallopt(M_ARENA_MAX, kAllocatorArenas);
-  probe_linux_renderer();
   if (argc == 2 && std::strcmp(argv[1], "--version") == 0) {
     std::puts(COPYPASTE_VERSION);
     return 0;
