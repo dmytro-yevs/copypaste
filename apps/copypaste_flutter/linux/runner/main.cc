@@ -6,8 +6,15 @@
 #include <csignal>
 #include <glib-unix.h>
 #include <unistd.h>
+#include <malloc.h>
 
 namespace {
+// glibc gives each contending thread an arena of its own, up to eight per
+// core, and never returns one. The engine, the renderer and the bridge run
+// dozens of threads that allocate little, so a few shared arenas hold the
+// same data in far fewer retained pages.
+constexpr int kAllocatorArenas = 2;
+
 gboolean quit_requested(gpointer application) {
   g_application_quit(G_APPLICATION(application));
   return G_SOURCE_CONTINUE;
@@ -15,6 +22,7 @@ gboolean quit_requested(gpointer application) {
 }  // namespace
 
 int main(int argc, char** argv) {
+  mallopt(M_ARENA_MAX, kAllocatorArenas);
   if (argc == 2 && std::strcmp(argv[1], "--version") == 0) {
     std::puts(COPYPASTE_VERSION);
     return 0;

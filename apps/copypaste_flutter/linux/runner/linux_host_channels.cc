@@ -26,6 +26,7 @@
 #include <functional>
 #include <fcntl.h>
 #include <limits.h>
+#include <malloc.h>
 #include <signal.h>
 #include <sys/stat.h>
 #include <utility>
@@ -45,6 +46,7 @@ constexpr char kUpdates[] = "com.copypaste.app/app_update";
 constexpr char kLifecycle[] = "com.copypaste.app/lifecycle";
 constexpr char kPairingLinks[] = "com.copypaste.app/pairing_links";
 constexpr char kClipboard[] = "com.copypaste.app/linux_clipboard";
+constexpr char kMemory[] = "com.copypaste.app/memory";
 // Matches DesktopShortcutId.quickPaste in Dart.
 constexpr char kQuickPasteShortcutId[] = "copypaste.quick-paste";
 constexpr gint64 kMaxCaretMove = 2000;
@@ -1771,6 +1773,24 @@ void clipboard_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
       g_object_ref(call));
 }
 
+void memory_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
+  if (!is_method(call, "releaseFreedMemory")) {
+    unsupported(call);
+    return;
+  }
+  // glibc keeps freed pages in every arena until asked. The walk takes the
+  // arena locks, so it stays off the platform thread; one runs at a time.
+  static gint running = 0;
+  if (g_atomic_int_compare_and_exchange(&running, 0, 1)) {
+    g_thread_unref(g_thread_new("memory-relief", +[](gpointer) -> gpointer {
+      malloc_trim(0);
+      g_atomic_int_set(&running, 0);
+      return nullptr;
+    }, nullptr));
+  }
+  success(call);
+}
+
 void pairing_links_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
   if (!is_method(call, "takePendingUri")) {
     unsupported(call);
@@ -2147,6 +2167,7 @@ void register_linux_host_channels(FlBinaryMessenger* messenger,
       create_channel(messenger, kPairingLinks, pairing_links_call),
       // Receives the calls of Flutter's own platform channel, which uses JSON.
       create_channel(messenger, kClipboard, clipboard_call, true),
+      create_channel(messenger, kMemory, memory_call),
   };
   if (g_object_get_data(G_OBJECT(application), "copypaste-quick-paste") != nullptr) {
 #if defined(GDK_WINDOWING_X11)

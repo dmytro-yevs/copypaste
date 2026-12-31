@@ -53,8 +53,11 @@ abstract final class AppResourcePolicy {
     cache.clear();
     cache.clearLiveImages();
     await _releaseCaches();
-    // Measured on macOS only; other hosts keep the cache release above.
-    if (defaultTargetPlatform != TargetPlatform.macOS) return;
+    // Measured on macOS and Linux; other hosts keep the cache release above.
+    if (defaultTargetPlatform != TargetPlatform.macOS &&
+        defaultTargetPlatform != TargetPlatform.linux) {
+      return;
+    }
     for (var cycle = 0; cycle < collectionCycles; cycle++) {
       if (!await _collectOldSpace(suspension)) break;
       await Future<void>.delayed(settlingInterval);
