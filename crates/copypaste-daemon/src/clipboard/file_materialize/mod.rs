@@ -1116,6 +1116,8 @@ mod tests {
         let expired = SystemTime::now() - Duration::from_secs(601);
         set_modified(&first, expired);
         set_modified(&second, expired);
+        // A pass already under way can take one file and leave the other to the next.
+        wait_until_gone(&first, Duration::from_secs(10));
         wait_until_gone(&second, Duration::from_secs(10));
         assert!(
             !first.exists() && !second.exists(),
