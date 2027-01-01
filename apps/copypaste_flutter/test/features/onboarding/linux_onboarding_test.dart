@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:copypaste_flutter/features/onboarding/controller/onboarding_controller.dart';
 import 'package:copypaste_flutter/features/onboarding/controller/linux_onboarding_setup.dart';
 import 'package:copypaste_flutter/features/onboarding/repository/onboarding_store.dart';
@@ -77,6 +79,44 @@ void main() {
     await pumpEventQueue();
 
     expect(controller.linux.quickPasteReady, isTrue);
+  });
+
+  test('a cause that ends while setup is read does not stay shown', () async {
+    const blocked = LinuxIntegrationStatus(
+      session: LinuxDesktopSession.x11,
+      globalShortcuts: true,
+      remoteDesktop: LinuxRemoteDesktopState.unsupported,
+      companion: LinuxCompanionState.unavailable,
+      clipboard: false,
+      quickPaste: false,
+      screenshotProtection: false,
+    );
+    final integration = _Integration(blocked);
+    final changes = StreamController<void>.broadcast(sync: true);
+    addTearDown(changes.close);
+    final controller = linuxOnboarding(
+      store: MemoryOnboardingStore(),
+      integration: integration,
+      runtimeChanges: changes.stream,
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+
+    controller.attachPairing(FakeOnboardingPairing());
+    expect(controller.linux.busy, isTrue);
+    integration.statusValue = const LinuxIntegrationStatus(
+      session: LinuxDesktopSession.x11,
+      globalShortcuts: true,
+      remoteDesktop: LinuxRemoteDesktopState.unsupported,
+      companion: LinuxCompanionState.unavailable,
+      clipboard: true,
+      quickPaste: true,
+      screenshotProtection: false,
+    );
+    changes.add(null);
+    await pumpEventQueue();
+
+    expect(controller.linux.captureReady, isTrue);
   });
 
   test('Wayland setup requires clipboard access from the companion', () async {
@@ -349,6 +389,72 @@ void main() {
     expect(find.widgetWithText(Button, 'Register links'), findsOneWidget);
   });
 
+  for (final (companion, reason, message, finishes) in [
+    (
+      LinuxCompanionState.disabled,
+      'linux-companion-required',
+      'Sign out and back in',
+      false,
+    ),
+    // An update replaced the files, but GNOME still runs the old version.
+    (
+      LinuxCompanionState.disabled,
+      'linux-companion-outdated',
+      'Sign out and back in',
+      false,
+    ),
+    (
+      LinuxCompanionState.unsupported,
+      'linux-companion-required',
+      'this version of GNOME',
+      true,
+    ),
+  ]) {
+    testWidgets('${companion.name}, $reason: names the cause, not a setup', (
+      tester,
+    ) async {
+      final controller = linuxOnboarding(
+        store: MemoryOnboardingStore(),
+        integration: _Integration(
+          LinuxIntegrationStatus(
+            session: LinuxDesktopSession.wayland,
+            globalShortcuts: false,
+            remoteDesktop: LinuxRemoteDesktopState.consentRequired,
+            companion: companion,
+            clipboard: false,
+            quickPaste: false,
+            screenshotProtection: false,
+            capabilities: {
+              LinuxCapabilityKind.clipboardCapture: LinuxCapabilityStatus(
+                state: LinuxCapabilityState.needsCompanion,
+                backend: null,
+                guarantee: LinuxCapabilityGuarantee.none,
+                reason: reason,
+              ),
+            },
+          ),
+        ),
+      );
+      addTearDown(controller.dispose);
+      await controller.initialize();
+
+      await tester.pumpWidget(
+        ShadcnApp(
+          home: OnboardingScreen(
+            controller: controller,
+            onFinished: () async {},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining(message), findsOneWidget);
+      expect(find.widgetWithText(Button, 'Open setup'), findsNothing);
+
+      expect(await controller.continueFromSetup(), finishes);
+      expect(controller.errorMessage, finishes ? isNull : contains(message));
+    });
+  }
+
   testWidgets('missing companion continues with basic capture', (tester) async {
     final store = MemoryOnboardingStore();
     final integration = _Integration(
@@ -389,6 +495,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(find.textContaining('Basic capture is on.'), findsOneWidget);
     expect(
       find.text('Optional. Needed for Quick Paste and source app exclusions.'),
       findsOneWidget,

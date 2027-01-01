@@ -613,6 +613,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get platformCaptureStateRunning => '正在捕获';
 
   @override
+  String get platformCaptureStateHeld => '已阻止';
+
+  @override
   String get platformCaptureStateStopped => '未运行';
 
   @override
@@ -623,6 +626,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => '暂停捕获';
+
+  @override
+  String get platformCaptureActionShowCause => '显示捕获被阻止的原因';
 
   @override
   String get platformCaptureActionResumeStopped => '恢复捕获（未运行）';
@@ -3832,7 +3838,12 @@ class AppLocalizationsZh extends AppLocalizations {
       '由于来源应用排除规则，剪贴板捕获已暂停。请启用已签名的配套组件以恢复捕获。';
 
   @override
-  String get onboardingLinuxCompanionInstall => '请安装并启用已签名的配套组件会话软件包，然后返回此处。';
+  String get onboardingLinuxCompanionInstall =>
+      '随 CopyPaste 提供。请打开设置向导将其启用，然后返回此处。';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      '已启用。请注销后重新登录，然后再次打开 CopyPaste。';
 
   @override
   String get onboardingLinuxOpenSetup => '打开设置向导';
@@ -3881,7 +3892,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get onboardingLinuxStatusReadFailed => 'CopyPaste 无法读取 Linux 集成状态。';
 
   @override
-  String get onboardingLinuxSetupOpenFailed => '无法打开桌面集成设置。';
+  String get onboardingLinuxSetupOpenFailed => '无法设置桌面集成。';
 
   @override
   String get onboardingLinuxKeyboardDenied => '未授予键盘控制权限。';
@@ -4339,10 +4350,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sharedLinuxCaptureDataControlMissing => '此合成器阻止访问剪贴板。请使用 X11 会话。';
 
   @override
-  String get sharedLinuxCaptureCompanionRequired => '捕获需要桌面配套组件。请打开设置向导进行添加。';
+  String get sharedLinuxCaptureCompanionRequired =>
+      '捕获需要桌面配套组件。请打开设置向导；如果捕获仍未开始，请注销后重新登录。';
 
   @override
-  String get sharedLinuxCaptureCompanionOutdated => '桌面配套组件已过时。请打开设置向导进行更新。';
+  String get sharedLinuxCaptureCompanionOutdated =>
+      '桌面配套组件已过时。请打开设置向导进行更新，然后注销并重新登录。';
 
   @override
   String get sharedLinuxCaptureNoSeat => '合成器未报告输入座席。请注销后重新登录。';
@@ -4359,6 +4372,17 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureReconnecting => '剪贴板连接已断开。正在重新连接…';
+
+  @override
+  String get sharedLinuxCaptureBasic => '基本捕获已开启。保存的副本不含来源应用。';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      '由于来源应用排除规则，剪贴板捕获已暂停，因为此桌面不提供来源应用信息。请移除排除的应用以恢复捕获。';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste 尚不支持此版本的 GNOME，因此剪贴板捕获和 Quick Paste 在这里无法使用。请检查 CopyPaste 更新。';
 
   @override
   String get sharedLinuxCaptureUnavailable => '剪贴板捕获不可用。请再次检查。';

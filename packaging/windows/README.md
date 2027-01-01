@@ -59,7 +59,8 @@ SignPath artifact configurations equal to it.
 - With the PFX, the release signs every executable and DLL it ships. With
   SignPath it signs the project's own binaries; upstream ones (the Flutter
   engine and plugin DLLs) ship unsigned because the Foundation terms forbid
-  signing them. ONNX Runtime ships as Microsoft publishes it, in both modes.
+  signing them. ONNX Runtime and the Visual C++ runtime ship as Microsoft
+  publishes them, in both modes.
 - Module libraries are signed in the module workflow with the same identity
   before they are packaged. With SignPath, each module release waits for one
   more approval.
@@ -67,7 +68,9 @@ SignPath artifact configurations equal to it.
   when an own binary lacks the release signature or a PE file is missing from
   `signing.json`. The job summary shows the table. CI does the same for the
   unsigned debug build, so a new binary is classified before it reaches a
-  release.
+  release. The same check fails when a binary imports a DLL that neither
+  Windows nor the release provides. Modules use the Visual C++ runtime next to
+  `CopyPaste.exe`, listed as `module_host_libraries`.
 
 Smart App Control blocks an unsigned DLL that Microsoft has no reputation
 verdict for, even inside a signed app. Under SignPath this applies to the

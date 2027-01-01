@@ -507,13 +507,13 @@ class QuickPasteSettingsController extends ChangeNotifier
     _errorMessage = null;
     notifyListeners();
     try {
-      final opened = await integration.openCompanionSetup();
-      await _refreshLinuxIntegration();
-      if (!opened) {
+      final setup = await integration.setUpCompanion();
+      await _applyLinuxIntegration(setup.status);
+      if (!setup.opened) {
         _errorMessage =
             AppStrings.current.settingsRuntimeDesktopIntegrationSetupOpenFailed;
       }
-      return opened;
+      return setup.opened;
     } catch (_) {
       _errorMessage =
           AppStrings.current.settingsRuntimeDesktopIntegrationSetupOpenFailed;
@@ -538,8 +538,12 @@ class QuickPasteSettingsController extends ChangeNotifier
   Future<void> _refreshLinuxIntegration() async {
     final integration = _linuxIntegrationPort;
     if (integration == null) return;
+    await _applyLinuxIntegration(await integration.status());
+  }
+
+  Future<void> _applyLinuxIntegration(LinuxIntegrationStatus status) async {
     final wasSupported = _supported;
-    _linuxIntegration = await integration.status();
+    _linuxIntegration = status;
     _nativeQuickPasteSupported = await _windowHost.isSupported();
     final supported = _quickPasteSupported;
     if (wasSupported == supported || (!_initialized && supported)) {

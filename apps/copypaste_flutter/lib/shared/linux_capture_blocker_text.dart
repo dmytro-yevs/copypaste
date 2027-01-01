@@ -24,5 +24,9 @@ String linuxCaptureBlockerText(
   LinuxCaptureBlocker.disconnected => l10n.sharedLinuxCaptureReconnecting,
   LinuxCaptureBlocker.exclusionsNeedCompanion =>
     l10n.onboardingLinuxCompanionCapturePaused,
+  LinuxCaptureBlocker.exclusionsUnsupported =>
+    l10n.sharedLinuxCaptureExclusionsUnsupported,
+  LinuxCaptureBlocker.gnomeVersionUnsupported =>
+    l10n.sharedLinuxCaptureGnomeUnsupported,
   LinuxCaptureBlocker.unknown => l10n.sharedLinuxCaptureUnavailable,
 };

@@ -447,11 +447,7 @@ class DesktopWindowController implements TrayMenuSurface {
   /// Pauses capture until resumed, or for [duration] and then resumes it.
   Future<void> pauseCapture(Duration? duration) async {
     final toggle = _toggleCapture;
-    if (_disposed ||
-        toggle == null ||
-        _trayState.capture != CaptureControlState.running) {
-      return;
-    }
+    if (_disposed || toggle == null || !_trayState.capture.canPause) return;
     await _clearPause();
     await toggle();
     if (duration == null || _disposed) return;

@@ -700,6 +700,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get platformCaptureStateRunning => 'Acquisizione in corso';
 
   @override
+  String get platformCaptureStateHeld => 'Bloccata';
+
+  @override
   String get platformCaptureStateStopped => 'Non in esecuzione';
 
   @override
@@ -710,6 +713,10 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => 'Sospendi acquisizione';
+
+  @override
+  String get platformCaptureActionShowCause =>
+      'Mostra perché l\'acquisizione è bloccata';
 
   @override
   String get platformCaptureActionResumeStopped =>
@@ -4257,7 +4264,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      'Installa e attiva il pacchetto di sessione dell\'estensione firmata, poi torna qui.';
+      'Inclusa in CopyPaste. Apri la configurazione per attivarla, poi torna qui.';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      'Attivata. Esci e accedi di nuovo, poi riapri CopyPaste.';
 
   @override
   String get onboardingLinuxOpenSetup => 'Apri configurazione';
@@ -4311,7 +4322,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get onboardingLinuxSetupOpenFailed =>
-      'Impossibile aprire la configurazione dell\'integrazione desktop.';
+      'Impossibile configurare l\'integrazione desktop.';
 
   @override
   String get onboardingLinuxKeyboardDenied =>
@@ -4841,11 +4852,11 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      'L\'acquisizione richiede l\'estensione del desktop. Apri la configurazione per aggiungerla.';
+      'L\'acquisizione richiede l\'estensione del desktop. Apri la configurazione, poi esci e accedi di nuovo se l\'acquisizione non si avvia.';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      'L\'estensione del desktop è obsoleta. Apri la configurazione per aggiornarla.';
+      'L\'estensione del desktop è obsoleta. Apri la configurazione per aggiornarla, poi esci e accedi di nuovo.';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4866,6 +4877,18 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String get sharedLinuxCaptureReconnecting =>
       'Connessione agli appunti persa. Riconnessione…';
+
+  @override
+  String get sharedLinuxCaptureBasic =>
+      'L\'acquisizione di base è attiva. Le copie vengono salvate senza l\'app di origine.';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      'L\'acquisizione degli appunti è sospesa a causa delle esclusioni delle app di origine, perché questo desktop non indica le app di origine. Rimuovi le app escluse per riprenderla.';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste non supporta ancora questa versione di GNOME, quindi l\'acquisizione degli appunti e Quick Paste non funzionano qui. Controlla se c\'è un aggiornamento di CopyPaste.';
 
   @override
   String get sharedLinuxCaptureUnavailable =>

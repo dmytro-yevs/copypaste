@@ -459,16 +459,21 @@ class ClipboardSettingsSection extends BuiltInSettingsSection {
     QuickPasteSettingsController linux,
   ) {
     final l10n = context.l10n;
-    final blocker = switch (linux.linuxIntegration) {
-      final status? => status.captureBlocker,
-      null => LinuxCaptureBlocker.unknown,
-    };
+    final status = linux.linuxIntegration;
+    final blocker = status == null
+        ? LinuxCaptureBlocker.unknown
+        : status.captureBlocker;
+    final awaitsNextLogin = status?.awaitsNextLogin ?? false;
     return SettingRow(
       title: l10n.settingsLinuxClipboardAccessTitle,
-      description: blocker == null
-          ? l10n.settingsLinuxClipboardAccessReady
-          : linuxCaptureBlockerText(l10n, blocker),
-      trailing: blocker == null
+      description: awaitsNextLogin
+          ? l10n.onboardingLinuxCompanionNextLogin
+          : blocker != null
+          ? linuxCaptureBlockerText(l10n, blocker)
+          : status!.basicCapture
+          ? l10n.sharedLinuxCaptureBasic
+          : l10n.settingsLinuxClipboardAccessReady,
+      trailing: blocker == null || awaitsNextLogin
           ? null
           : Button.secondary(
               style: AppTheme.actionButtonStyle(const ButtonStyle.secondary()),

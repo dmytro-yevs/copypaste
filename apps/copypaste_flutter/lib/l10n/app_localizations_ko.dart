@@ -641,6 +641,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get platformCaptureStateRunning => '수집 중';
 
   @override
+  String get platformCaptureStateHeld => '차단됨';
+
+  @override
   String get platformCaptureStateStopped => '실행 중이 아님';
 
   @override
@@ -651,6 +654,9 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => '수집 일시 정지';
+
+  @override
+  String get platformCaptureActionShowCause => '수집이 차단된 이유 보기';
 
   @override
   String get platformCaptureActionResumeStopped => '수집 재개(실행 중이 아님)';
@@ -3935,7 +3941,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      '서명된 컴패니언 세션 패키지를 설치하고 켠 다음 여기로 돌아오십시오.';
+      'CopyPaste에 포함되어 있습니다. 설정을 열어 켠 다음 여기로 돌아오십시오.';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      '켜졌습니다. 로그아웃한 후 다시 로그인하고 CopyPaste를 다시 여십시오.';
 
   @override
   String get onboardingLinuxOpenSetup => '설정 안내 열기';
@@ -3986,7 +3996,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'CopyPaste가 Linux 통합 상태를 읽을 수 없습니다.';
 
   @override
-  String get onboardingLinuxSetupOpenFailed => '데스크톱 통합 설정을 열 수 없습니다.';
+  String get onboardingLinuxSetupOpenFailed => '데스크톱 통합을 설정할 수 없습니다.';
 
   @override
   String get onboardingLinuxKeyboardDenied => '키보드 제어 권한이 허용되지 않았습니다.';
@@ -4459,11 +4469,11 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      '수집하려면 데스크톱 컴패니언이 필요합니다. 설정을 열어 추가하십시오.';
+      '수집하려면 데스크톱 컴패니언이 필요합니다. 설정을 열고, 수집이 시작되지 않으면 로그아웃한 후 다시 로그인하십시오.';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      '데스크톱 컴패니언이 오래되었습니다. 설정을 열어 업데이트하십시오.';
+      '데스크톱 컴패니언이 오래되었습니다. 설정을 열어 업데이트한 다음 로그아웃한 후 다시 로그인하십시오.';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4483,6 +4493,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureReconnecting => '클립보드 연결이 끊겼습니다. 다시 연결하는 중…';
+
+  @override
+  String get sharedLinuxCaptureBasic =>
+      '기본 수집이 켜져 있습니다. 복사본은 출처 앱 정보 없이 저장됩니다.';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      '이 데스크톱은 출처 앱을 알려 주지 않으므로 출처 앱 제외 설정으로 인해 클립보드 수집이 일시 정지되었습니다. 수집을 재개하려면 제외된 앱을 삭제하십시오.';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste가 아직 이 GNOME 버전을 지원하지 않아 여기서는 클립보드 수집과 Quick Paste가 작동하지 않습니다. CopyPaste 업데이트를 확인하세요.';
 
   @override
   String get sharedLinuxCaptureUnavailable => '클립보드 수집을 사용할 수 없습니다. 다시 확인하십시오.';

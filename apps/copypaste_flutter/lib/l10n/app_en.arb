@@ -823,6 +823,10 @@
   "@platformCaptureStateRunning": {
     "description": "Clipboard capture status: new clipboard items are being saved."
   },
+  "platformCaptureStateHeld": "Blocked",
+  "@platformCaptureStateHeld": {
+    "description": "Clipboard capture status: capture is on, but the desktop session, a missing permission or the excluded apps keep every copy out. Adjective."
+  },
   "platformCaptureStateStopped": "Not running",
   "@platformCaptureStateStopped": {
     "description": "Clipboard capture status: the capture service is not running."
@@ -838,6 +842,10 @@
   "platformCaptureActionPause": "Pause capture",
   "@platformCaptureActionPause": {
     "description": "Tray and app menu item that pauses saving clipboard items. Verb."
+  },
+  "platformCaptureActionShowCause": "Show why capture is blocked",
+  "@platformCaptureActionShowCause": {
+    "description": "Header button shown while clipboard capture is blocked: opens the settings that explain the cause. Verb."
   },
   "platformCaptureActionResumeStopped": "Resume capture (not running)",
   "@platformCaptureActionResumeStopped": {
@@ -5054,13 +5062,17 @@
   "@onboardingLinuxCompanionCapturePaused": {
     "description": "Status shown when clipboard capture is paused because excluded-app rules need the Linux desktop extension."
   },
-  "onboardingLinuxCompanionInstall": "Install and enable the signed companion session package, then return here.",
+  "onboardingLinuxCompanionInstall": "Comes with CopyPaste. Open setup to turn it on, then return here.",
   "@onboardingLinuxCompanionInstall": {
-    "description": "Instruction shown when the Linux desktop extension is not installed or enabled."
+    "description": "Instruction shown when the Linux desktop extension, which is installed together with CopyPaste, is not turned on."
+  },
+  "onboardingLinuxCompanionNextLogin": "Turned on. Sign out and back in, then open CopyPaste again.",
+  "@onboardingLinuxCompanionNextLogin": {
+    "description": "Status of the Linux desktop extension row after the extension was turned on: the desktop loads it only at the next sign-in."
   },
   "onboardingLinuxOpenSetup": "Open setup",
   "@onboardingLinuxOpenSetup": {
-    "description": "Button that opens the installation guide for the Linux desktop extension."
+    "description": "Button that turns on the Linux desktop extension or opens the desktop settings page for it."
   },
   "onboardingLinuxKeyboardControl": "Keyboard control",
   "@onboardingLinuxKeyboardControl": {
@@ -5118,9 +5130,9 @@
   "@onboardingLinuxStatusReadFailed": {
     "description": "Error shown when the Linux setup step could not read the desktop integration status."
   },
-  "onboardingLinuxSetupOpenFailed": "Couldn't open desktop integration setup.",
+  "onboardingLinuxSetupOpenFailed": "Couldn't set up desktop integration.",
   "@onboardingLinuxSetupOpenFailed": {
-    "description": "Error shown when the installation guide for the Linux desktop extension could not be opened."
+    "description": "Error shown when the Linux desktop extension could not be turned on."
   },
   "onboardingLinuxKeyboardDenied": "Keyboard control permission was not granted.",
   "@onboardingLinuxKeyboardDenied": {
@@ -5747,11 +5759,11 @@
   "@sharedLinuxCaptureDataControlMissing": {
     "description": "Linux capture problem: the Wayland compositor offers no clipboard-manager protocol (data-control). X11 is a display server name."
   },
-  "sharedLinuxCaptureCompanionRequired": "Capture needs the desktop companion. Open setup to add it.",
+  "sharedLinuxCaptureCompanionRequired": "Capture needs the desktop companion. Open setup, then sign out and back in if capture does not start.",
   "@sharedLinuxCaptureCompanionRequired": {
     "description": "Linux capture problem: this desktop (GNOME) only shares the clipboard through the CopyPaste desktop companion, which is not running. Shown next to an Open setup action."
   },
-  "sharedLinuxCaptureCompanionOutdated": "The desktop companion is outdated. Open setup to update it.",
+  "sharedLinuxCaptureCompanionOutdated": "The desktop companion is outdated. Open setup to update it, then sign out and back in.",
   "@sharedLinuxCaptureCompanionOutdated": {
     "description": "Linux capture problem: the installed CopyPaste desktop companion speaks an older protocol version. Shown next to an Open setup action."
   },
@@ -5774,6 +5786,18 @@
   "sharedLinuxCaptureReconnecting": "Clipboard connection lost. Reconnecting…",
   "@sharedLinuxCaptureReconnecting": {
     "description": "Linux capture status: the clipboard connection dropped and CopyPaste is reconnecting on its own."
+  },
+  "sharedLinuxCaptureBasic": "Basic capture is on. Copies are saved without their source app.",
+  "@sharedLinuxCaptureBasic": {
+    "description": "Linux status while clipboard capture works in a session that cannot tell which app a copy came from."
+  },
+  "sharedLinuxCaptureExclusionsUnsupported": "Clipboard capture is paused by source app exclusions, because this desktop does not report source apps. Remove the excluded apps to resume it.",
+  "@sharedLinuxCaptureExclusionsUnsupported": {
+    "description": "Linux capture problem: apps are excluded in Settings, but this desktop session cannot tell which app a copy came from, so nothing is captured."
+  },
+  "sharedLinuxCaptureGnomeUnsupported": "CopyPaste does not support this version of GNOME yet, so clipboard capture and Quick Paste do not work here. Check for a CopyPaste update.",
+  "@sharedLinuxCaptureGnomeUnsupported": {
+    "description": "Linux capture problem: the CopyPaste desktop extension does not support the running GNOME version. GNOME, CopyPaste and Quick Paste are product names."
   },
   "sharedLinuxCaptureUnavailable": "Clipboard capture is unavailable. Check again.",
   "@sharedLinuxCaptureUnavailable": {

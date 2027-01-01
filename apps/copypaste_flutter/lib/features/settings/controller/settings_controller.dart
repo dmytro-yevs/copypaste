@@ -1068,6 +1068,9 @@ class SettingsController extends ChangeNotifier {
     _startCaptureRefresh();
   }
 
+  /// Reads the capture state again after a system setting changed.
+  Future<void> refreshCapture() => _refreshCapture();
+
   Future<void> _refreshCapture() async {
     if (_disposed ||
         _captureWriteInFlight ||
@@ -1180,6 +1183,7 @@ class SettingsController extends ChangeNotifier {
       captureRevision: state.captureRevision,
       rejectedTooLarge: state.rejectedTooLarge,
       running: state.running,
+      held: state.held,
       paused: state.paused,
       epoch: state.epoch,
       syncStatus: _snapshotSync(state.syncStatus),
@@ -1225,6 +1229,7 @@ class SettingsController extends ChangeNotifier {
     final aHealth = a.settingsHealth;
     final bHealth = b.settingsHealth;
     return a.running == b.running &&
+        a.held == b.held &&
         a.paused == b.paused &&
         a.epoch == b.epoch &&
         a.rejectedTooLarge == b.rejectedTooLarge &&

@@ -191,8 +191,18 @@ abstract final class DevicePresentation {
     if (profile == null) return AppStrings.current.devicesUnknownOs;
     final name = profile.osName ?? platformLabel(profile.platform);
     final version = profile.osVersion;
-    return version == null || version.isEmpty ? name : '$name $version';
+    if (version == null || version.isEmpty) return name;
+    final build = int.tryParse(
+      _windowsVersion.firstMatch(version)?.group(1) ?? '',
+    );
+    if (profile.platform != DevicePlatform.windows || build == null) {
+      return '$name $version';
+    }
+    // Windows 11 still reports version 10.0; its builds start at 22000.
+    return '$name ${build < 22000 ? 10 : 11} ($build)';
   }
+
+  static final _windowsVersion = RegExp(r'^10\.0\.(\d+)$');
 
   static String platformLabel(DevicePlatform platform) => switch (platform) {
     DevicePlatform.macos => 'macOS',

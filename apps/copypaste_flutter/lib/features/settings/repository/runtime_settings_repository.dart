@@ -252,6 +252,7 @@ class RuntimeSettingsRepository
         captureRevision: state.captureRevision.toInt(),
         rejectedTooLarge: state.rejectedTooLarge.toInt(),
         running: state.running,
+        held: state.held,
         paused: state.paused,
         epoch: state.privateModeEpoch.toInt(),
         settingsHealth: switch (state.settingsHealth) {

@@ -185,7 +185,7 @@ class LinuxGnomeClipboardReadObserverTest(unittest.TestCase):
                 interface=module.CLIPBOARD_INTERFACE,
                 member=module.READ_MEMBER,
                 sender=":1.45",
-                body=Body("(tsu)", (1, "x-kde-passwordManagerHint", 64)),
+                body=Body("(tsuh)", (1, "x-kde-passwordManagerHint", 1000, 0)),
             )
             observer._message(None, read, True)
             audit.close()
@@ -193,7 +193,7 @@ class LinuxGnomeClipboardReadObserverTest(unittest.TestCase):
             self.assertEqual(json.loads(line), {
                 "target": "x-kde-passwordManagerHint", "requestor_pid": 52958, "error": None,
             })
-            self.assertNotIn("64", line)
+            self.assertNotIn("1000", line)
             self.assertNotIn("payload", line)
 
     def test_owner_replacement_and_connection_close_fail_closed(self):
@@ -265,7 +265,7 @@ print("ready", flush=True)
 while not trigger.exists():
     time.sleep(0.01)
 message = Gio.DBusMessage.new_method_call("app.copypaste.Daemon", "/app/copypaste/Clipboard", "app.copypaste.Clipboard", "Read")
-message.set_body(GLib.Variant("(tsu)", (1, "x-kde-passwordManagerHint", 64)))
+message.set_body(GLib.Variant("(tsuh)", (1, "x-kde-passwordManagerHint", 1000, 0)))
 connection.send_message(message, Gio.DBusSendMessageFlags.NONE)
 time.sleep(5)
 '''

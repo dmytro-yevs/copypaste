@@ -642,6 +642,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get platformCaptureStateRunning => '記録中';
 
   @override
+  String get platformCaptureStateHeld => 'ブロック中';
+
+  @override
   String get platformCaptureStateStopped => '停止中';
 
   @override
@@ -652,6 +655,9 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => '記録を一時停止';
+
+  @override
+  String get platformCaptureActionShowCause => '記録がブロックされている理由を表示';
 
   @override
   String get platformCaptureActionResumeStopped => '記録を再開（停止中）';
@@ -3949,7 +3955,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      '署名済みのコンパニオンセッションパッケージをインストールして有効にしてから、ここに戻ってください。';
+      'CopyPaste に付属しています。セットアップを開いて有効にしてから、ここに戻ってください。';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      '有効になりました。サインアウトして再度サインインし、CopyPaste をもう一度開いてください。';
 
   @override
   String get onboardingLinuxOpenSetup => 'セットアップを開く';
@@ -4001,7 +4011,7 @@ class AppLocalizationsJa extends AppLocalizations {
       'CopyPaste は Linux 統合の状態を読み取れませんでした。';
 
   @override
-  String get onboardingLinuxSetupOpenFailed => 'デスクトップ統合のセットアップを開けませんでした。';
+  String get onboardingLinuxSetupOpenFailed => 'デスクトップ統合をセットアップできませんでした。';
 
   @override
   String get onboardingLinuxKeyboardDenied => 'キーボード操作の許可が得られませんでした。';
@@ -4478,11 +4488,11 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      '記録にはデスクトップコンパニオンが必要です。セットアップを開いて追加してください。';
+      '記録にはデスクトップコンパニオンが必要です。セットアップを開き、記録が始まらない場合はサインアウトして再度サインインしてください。';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      'デスクトップコンパニオンが古くなっています。セットアップを開いて更新してください。';
+      'デスクトップコンパニオンが古くなっています。セットアップを開いて更新し、サインアウトして再度サインインしてください。';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4502,6 +4512,17 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureReconnecting => 'クリップボードとの接続が切れました。再接続しています…';
+
+  @override
+  String get sharedLinuxCaptureBasic => '基本の記録が有効です。コピーはコピー元アプリの情報なしで保存されます。';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      'コピー元アプリの除外設定により、クリップボードの記録が一時停止しています。このデスクトップはコピー元アプリを通知しません。再開するには、除外するアプリを削除してください。';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste はこのバージョンの GNOME にまだ対応していないため、クリップボードの記録と Quick Paste はここでは動作しません。CopyPaste の更新を確認してください。';
 
   @override
   String get sharedLinuxCaptureUnavailable => 'クリップボードを記録できません。再確認してください。';

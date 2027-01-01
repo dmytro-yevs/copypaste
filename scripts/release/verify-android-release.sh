@@ -95,6 +95,7 @@ fi
 "$APK_ANALYZER" manifest print "$APK" | python3 "$(dirname "$0")/../ci/android_manifest_policy.py" main -
 
 python3 "$(dirname "$0")/verify-android-abis.py" "$APK" "$ARCHITECTURE"
+python3 "$(dirname "$0")/verify-android-tls.py" "$APK" "$("$APK_ANALYZER" manifest min-sdk "$APK")"
 
 for reflective_class in \
     com.copypaste.app.ShizukuGrantService \

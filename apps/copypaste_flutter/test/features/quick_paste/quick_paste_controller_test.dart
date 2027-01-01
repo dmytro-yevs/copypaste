@@ -68,6 +68,72 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   }, variant: TargetPlatformVariant.only(TargetPlatform.macOS));
 
+  testWidgets('rows of large clips stay loaded while they are on screen', (
+    tester,
+  ) async {
+    final repository = _PagedRepository()..rowsPerPage = 2;
+    _populateHistory(repository, 40);
+    final controller = QuickPasteController(
+      repository: repository,
+      preferencesStore: MemoryQuickPastePreferencesStore(),
+      host: _ContextHost(),
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await controller.opened(1);
+    await tester.binding.setSurfaceSize(const Size(448, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(QuickPasteApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    void expectNoBlankRow() {
+      expect(controller.items.length, greaterThan(6));
+      expect(
+        find.byWidgetPredicate(
+          (widget) => '${widget.runtimeType}' == '_QuickPasteRowPlaceholder',
+        ),
+        findsNothing,
+      );
+    }
+
+    expectNoBlankRow();
+    for (final key in [
+      LogicalKeyboardKey.pageDown,
+      LogicalKeyboardKey.pageUp,
+    ]) {
+      for (var press = 0; press < 6; press++) {
+        await tester.sendKeyEvent(key);
+        await tester.pumpAndSettle();
+      }
+      expectNoBlankRow();
+    }
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('Escape closes Quick Paste after a click on an empty part', (
+    tester,
+  ) async {
+    final host = _ContextHost();
+    final controller = QuickPasteController(
+      repository: _Repository(),
+      preferencesStore: MemoryQuickPastePreferencesStore(),
+      host: host,
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await controller.opened(1);
+    await tester.binding.setSurfaceSize(const Size(448, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(QuickPasteApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(224, 700), kind: PointerDeviceKind.mouse);
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(controller.presented, isFalse);
+    await tester.pumpWidget(const SizedBox.shrink());
+  }, variant: TargetPlatformVariant.desktop());
+
   test(
     'inspector refreshes completed metadata on each opening, not in the background',
     () async {
@@ -820,6 +886,44 @@ void main() {
     },
     variant: TargetPlatformVariant.only(TargetPlatform.macOS),
   );
+
+  testWidgets('a popup hidden for a paste does not take focus back', (
+    tester,
+  ) async {
+    addTearDown(
+      () => tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.resumed,
+      ),
+    );
+    final host = _FrameHost()
+      ..openWhenReady = true
+      ..permissionGranted = true
+      ..pasteGate = Completer<bool>();
+    final controller = QuickPasteController(
+      repository: _Repository(),
+      preferencesStore: MemoryQuickPastePreferencesStore(),
+      host: host,
+    );
+    await tester.binding.setSurfaceSize(const Size(448, 800));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(QuickPasteApp(controller: controller));
+    await tester.pumpAndSettle();
+    final search = tester.widget<TextField>(
+      find.byKey(const ValueKey('quick-paste-search')),
+    );
+    expect(search.focusNode!.hasPrimaryFocus, isTrue);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(host.pasteCalls, 1);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    await tester.pump();
+    expect(search.focusNode!.hasPrimaryFocus, isFalse);
+
+    host.pasteGate!.complete(true);
+    await tester.pumpAndSettle();
+    expect(search.focusNode!.hasPrimaryFocus, isFalse);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
   testWidgets('a superseded media load cannot reveal an older presentation', (
     tester,
@@ -4267,6 +4371,9 @@ class _SecretRepository extends _Repository
 class _PagedRepository extends _Repository {
   final requests = <({int limit, String? cursor, String search})>[];
   bool failNextPage = false;
+
+  /// A page of large clips ends before the row limit.
+  int? rowsPerPage;
   Completer<void>? pageGate;
   final pageStarted = Completer<void>();
 
@@ -4291,7 +4398,7 @@ class _PagedRepository extends _Repository {
       ...matches.where((clip) => !clip.pinned),
     ];
     final offset = cursor == null ? 0 : int.parse(cursor);
-    final page = ordered.skip(offset).take(limit).toList();
+    final page = ordered.skip(offset).take(rowsPerPage ?? limit).toList();
     final next = offset + page.length;
     return HistoryClipPage(
       items: page,

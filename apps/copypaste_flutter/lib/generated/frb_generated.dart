@@ -6552,20 +6552,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   CaptureState dco_decode_capture_state(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 9)
-      throw Exception('unexpected arr length: expect 9 but see ${arr.length}');
+    if (arr.length != 10)
+      throw Exception('unexpected arr length: expect 10 but see ${arr.length}');
     return CaptureState(
       captureWatch: dco_decode_bool(arr[0]),
       captureRevision: dco_decode_u_64(arr[1]),
       runtimeWatch: dco_decode_bool(arr[2]),
       syncStatus: dco_decode_runtime_sync_status(arr[3]),
       running: dco_decode_bool(arr[4]),
-      paused: dco_decode_bool(arr[5]),
-      privateModeEpoch: dco_decode_u_64(arr[6]),
+      held: dco_decode_bool(arr[5]),
+      paused: dco_decode_bool(arr[6]),
+      privateModeEpoch: dco_decode_u_64(arr[7]),
       settingsHealth: dco_decode_opt_box_autoadd_runtime_settings_health(
-        arr[7],
+        arr[8],
       ),
-      rejectedTooLarge: dco_decode_u_64(arr[8]),
+      rejectedTooLarge: dco_decode_u_64(arr[9]),
     );
   }
 
@@ -9669,6 +9670,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_runtimeWatch = sse_decode_bool(deserializer);
     var var_syncStatus = sse_decode_runtime_sync_status(deserializer);
     var var_running = sse_decode_bool(deserializer);
+    var var_held = sse_decode_bool(deserializer);
     var var_paused = sse_decode_bool(deserializer);
     var var_privateModeEpoch = sse_decode_u_64(deserializer);
     var var_settingsHealth = sse_decode_opt_box_autoadd_runtime_settings_health(
@@ -9681,6 +9683,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       runtimeWatch: var_runtimeWatch,
       syncStatus: var_syncStatus,
       running: var_running,
+      held: var_held,
       paused: var_paused,
       privateModeEpoch: var_privateModeEpoch,
       settingsHealth: var_settingsHealth,
@@ -13810,6 +13813,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self.runtimeWatch, serializer);
     sse_encode_runtime_sync_status(self.syncStatus, serializer);
     sse_encode_bool(self.running, serializer);
+    sse_encode_bool(self.held, serializer);
     sse_encode_bool(self.paused, serializer);
     sse_encode_u_64(self.privateModeEpoch, serializer);
     sse_encode_opt_box_autoadd_runtime_settings_health(

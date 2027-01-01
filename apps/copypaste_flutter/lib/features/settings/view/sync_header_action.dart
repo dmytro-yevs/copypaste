@@ -21,6 +21,7 @@ import '../../devices/device_presentation.dart';
 import '../../devices/devices_controller.dart';
 import '../../devices/devices_gateway.dart';
 import '../controller/settings_controller.dart';
+import '../controller/settled_sync_status.dart';
 import '../models/sync_status.dart';
 
 class SyncHeaderAction extends StatefulWidget {
@@ -47,11 +48,31 @@ class _SyncHeaderActionState extends State<SyncHeaderAction> {
   final _drawerFocus = FocusNode();
   OverlayCompleter<void>? _drawer;
   bool _opening = false;
+  late final _settled = SettledSyncStatus(_status);
 
   SyncStatus get _status => widget.controller.syncStatus;
 
+  void _reportStatus() => _settled.report(_status);
+
+  @override
+  void initState() {
+    super.initState();
+    widget.controller.addListener(_reportStatus);
+  }
+
+  @override
+  void didUpdateWidget(SyncHeaderAction oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller == widget.controller) return;
+    oldWidget.controller.removeListener(_reportStatus);
+    widget.controller.addListener(_reportStatus);
+    _reportStatus();
+  }
+
   @override
   void dispose() {
+    widget.controller.removeListener(_reportStatus);
+    _settled.dispose();
     if (_drawer?.isCompleted == false) _drawer!.remove();
     _drawerFocus.dispose();
     super.dispose();
@@ -61,9 +82,9 @@ class _SyncHeaderActionState extends State<SyncHeaderAction> {
   Widget build(BuildContext context) {
     final worded = HeaderFit.stageOf(context).showsStatusText;
     return AnimatedBuilder(
-      animation: Listenable.merge([widget.controller, ?widget.devices]),
+      animation: Listenable.merge([_settled, ?widget.devices]),
       builder: (context, _) {
-        final status = _status;
+        final status = _settled.value;
         final onPressed = widget.devices?.pairingInspectorOpen == true
             ? null
             : _open;

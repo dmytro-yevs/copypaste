@@ -214,9 +214,14 @@ class _QuickPasteViewState extends State<QuickPasteView>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // The key nonactivating popup leaves the application inactive, and the
-    // desktop FocusManager suspends keyboard focus on that transition.
-    if (state != AppLifecycleState.inactive) return;
+    // The key nonactivating macOS popup leaves the application inactive, and
+    // the desktop FocusManager suspends keyboard focus on that transition.
+    // Elsewhere inactive means another window took focus: on Windows this
+    // request would reactivate a popup hidden for a paste, which loses Ctrl+V.
+    if (defaultTargetPlatform != TargetPlatform.macOS ||
+        state != AppLifecycleState.inactive) {
+      return;
+    }
     scheduleMicrotask(() {
       if (!mounted ||
           _presentedFrame == null ||
@@ -319,7 +324,14 @@ class _QuickPasteViewState extends State<QuickPasteView>
   Future<Set<String>> _captureWindowAnchors() async {
     _recentAnchor = _capturePaneAnchor(_scroll, pinned: false);
     _pinnedAnchor = _capturePaneAnchor(_pinnedScroll, pinned: true);
-    return {?_recentAnchor?.id, ?_pinnedAnchor?.id};
+    return {
+      ?_recentAnchor?.id,
+      ?_pinnedAnchor?.id,
+      // Large clips fill few rows per page, so more pages than the window
+      // keeps can be on screen. Unloading one of them would blank its rows.
+      for (final MapEntry(:key, :value) in _rowKeys.entries)
+        if (value.currentContext != null) key,
+    };
   }
 
   _QuickPastePaneAnchor? _capturePaneAnchor(
@@ -432,52 +444,56 @@ class _QuickPasteViewState extends State<QuickPasteView>
       animation: controller,
       builder: (context, child) => CallbackShortcuts(
         bindings: _shortcutBindings(),
-        child: ClipRRect(
-          // Windows clips the complete native popup to this radius. A second
-          // Flutter clip exposes the opaque backing surface at the corners.
-          borderRadius: defaultTargetPlatform == TargetPlatform.windows
-              ? BorderRadius.zero
-              : const BorderRadius.all(Radius.circular(AppRadius.lg)),
-          child: Scaffold(
-            backgroundColor: AppTheme.quickPasteSurface(context),
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.sm),
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  _preparePresentationFrame();
-                  final menu = _MenuScope(child: _menu(context));
-                  final menuWidth =
-                      (AppLayoutSize.quickPasteMenuWidth - AppSpacing.sm * 2)
-                          .clamp(
-                            0.0,
-                            constraints.maxWidth *
-                                (controller.inspectorOpen ? 0.55 : 1),
-                          )
-                          .toDouble();
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(width: menuWidth, child: menu),
-                      if (controller.inspectorOpen) ...[
-                        const Gap(AppSpacing.sm),
-                        Expanded(
-                          child: AppMotion.inspectorEntrance(
-                            context,
-                            child: HistoryInspector(
-                              controller: controller.history,
-                              presentationRevision:
-                                  controller.presentationGeneration,
-                              inDrawer: false,
-                              compact: true,
-                              onClose: () =>
-                                  unawaited(controller.toggleInspector()),
+        // A click outside a field moves the focus to the nearest scope, which
+        // must stay below the shortcuts for them to keep working.
+        child: FocusScope(
+          child: ClipRRect(
+            // Windows clips the complete native popup to this radius. A second
+            // Flutter clip exposes the opaque backing surface at the corners.
+            borderRadius: defaultTargetPlatform == TargetPlatform.windows
+                ? BorderRadius.zero
+                : const BorderRadius.all(Radius.circular(AppRadius.lg)),
+            child: Scaffold(
+              backgroundColor: AppTheme.quickPasteSurface(context),
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    _preparePresentationFrame();
+                    final menu = _MenuScope(child: _menu(context));
+                    final menuWidth =
+                        (AppLayoutSize.quickPasteMenuWidth - AppSpacing.sm * 2)
+                            .clamp(
+                              0.0,
+                              constraints.maxWidth *
+                                  (controller.inspectorOpen ? 0.55 : 1),
+                            )
+                            .toDouble();
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        SizedBox(width: menuWidth, child: menu),
+                        if (controller.inspectorOpen) ...[
+                          const Gap(AppSpacing.sm),
+                          Expanded(
+                            child: AppMotion.inspectorEntrance(
+                              context,
+                              child: HistoryInspector(
+                                controller: controller.history,
+                                presentationRevision:
+                                    controller.presentationGeneration,
+                                inDrawer: false,
+                                compact: true,
+                                onClose: () =>
+                                    unawaited(controller.toggleInspector()),
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -1188,6 +1204,7 @@ class _QuickPasteViewState extends State<QuickPasteView>
             child: _QuickPasteRowPlaceholder(
               id: id,
               extent: history.window.quickPasteRowExtent(id, pinned: pinned),
+              isBusy: () => history.window.isLoadingMore,
               onVisible: () => unawaited(history.window.materializeId(id)),
             ),
           );
@@ -1195,10 +1212,12 @@ class _QuickPasteViewState extends State<QuickPasteView>
         return KeyedSubtree(
           key: ValueKey('quick-paste-row-$id'),
           child: QuickPasteRowGeometry(
-            onExtent: (extent) => history.window.reportQuickPasteRowExtent(
-              id,
-              pinned: pinned,
-              extent: extent,
+            onExtent: (extent) => unawaited(
+              history.window.reportQuickPasteRowExtent(
+                id,
+                pinned: pinned,
+                extent: extent,
+              ),
             ),
             child: _item(clip),
           ),
@@ -1628,11 +1647,13 @@ class _QuickPasteRowPlaceholder extends StatefulWidget {
   const _QuickPasteRowPlaceholder({
     required this.id,
     required this.extent,
+    required this.isBusy,
     required this.onVisible,
   });
 
   final String id;
   final double? extent;
+  final bool Function() isBusy;
   final VoidCallback onVisible;
 
   @override
@@ -1644,12 +1665,29 @@ class _QuickPasteRowPlaceholderState extends State<_QuickPasteRowPlaceholder> {
   bool _requested = false;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  void initState() {
+    super.initState();
+    _request();
+  }
+
+  @override
+  void didUpdateWidget(_QuickPasteRowPlaceholder oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _request();
+  }
+
+  void _request() {
     if (_requested) return;
     _requested = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) widget.onVisible();
+      if (!mounted) return;
+      // The history ignores a request made during another load; the rebuild
+      // after that load asks again.
+      if (widget.isBusy()) {
+        _requested = false;
+      } else {
+        widget.onVisible();
+      }
     });
   }
 

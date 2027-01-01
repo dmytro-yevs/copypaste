@@ -146,6 +146,10 @@ class DevicesController extends ChangeNotifier {
           .toList(growable: false) ??
       const [];
   String? get errorMessage => _systemScanError ?? _errorMessage;
+
+  /// The error to show while a pairing flow is open outside Devices, where a
+  /// failed device refresh or action does not belong.
+  String? get pairingFailure => _errorIsPairingFailure ? _errorMessage : null;
   String get errorTitle {
     final strings = AppStrings.current;
     if (_systemScanError != null) {

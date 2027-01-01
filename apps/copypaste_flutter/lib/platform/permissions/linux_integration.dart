@@ -8,7 +8,16 @@ enum LinuxDesktopSession { x11, wayland, unsupported }
 
 enum LinuxRemoteDesktopState { unsupported, consentRequired, active }
 
-enum LinuxCompanionState { unavailable, disabled, active }
+enum LinuxCompanionState {
+  unavailable,
+
+  /// Turned on, but this version of it runs only after the next login.
+  disabled,
+  active,
+
+  /// The companion does not support the running version of the desktop.
+  unsupported,
+}
 
 enum LinuxCapabilityKind {
   clipboardCapture,
@@ -47,6 +56,13 @@ enum LinuxCaptureBlocker {
 
   /// Source exclusions pause capture until the companion attributes copies.
   exclusionsNeedCompanion(null),
+
+  /// Source exclusions pause capture because the running companion gets no
+  /// source app from this desktop.
+  exclusionsUnsupported(null),
+
+  /// Only a CopyPaste update can add the running version of GNOME.
+  gnomeVersionUnsupported(null),
   unknown(null);
 
   const LinuxCaptureBlocker(this.code);
@@ -179,13 +195,31 @@ class LinuxIntegrationStatus {
     }
     for (final blocker in LinuxCaptureBlocker.values) {
       if (blocker.code != null && blocker.code == capture.reason) {
-        return blocker;
+        return blocker == LinuxCaptureBlocker.companionRequired &&
+                companion == LinuxCompanionState.unsupported
+            ? LinuxCaptureBlocker.gnomeVersionUnsupported
+            : blocker;
       }
     }
-    return clipboard && capture.state == LinuxCapabilityState.needsCompanion
-        ? LinuxCaptureBlocker.exclusionsNeedCompanion
-        : LinuxCaptureBlocker.unknown;
+    if (!clipboard || capture.state != LinuxCapabilityState.needsCompanion) {
+      return LinuxCaptureBlocker.unknown;
+    }
+    return companion == LinuxCompanionState.active
+        ? LinuxCaptureBlocker.exclusionsUnsupported
+        : LinuxCaptureBlocker.exclusionsNeedCompanion;
   }
+
+  /// Capture works but this session cannot tell which app a copy comes from.
+  bool get basicCapture =>
+      captureBlocker == null &&
+      capability(LinuxCapabilityKind.sourceAttribution).state ==
+          LinuxCapabilityState.unsupported;
+
+  /// The companion is on, but the running desktop session loads it, or its
+  /// update, only at the next login.
+  bool get awaitsNextLogin =>
+      companion == LinuxCompanionState.disabled &&
+      (captureBlocker?.companionFixes ?? false);
 
   factory LinuxIntegrationStatus.fromMap(Map<String, Object?> values) {
     return LinuxIntegrationStatus(
@@ -264,6 +298,34 @@ abstract interface class LinuxIntegrationPort {
   Future<bool> setStartAtLogin(bool enabled);
 
   Future<bool> registerCopypasteUri();
+}
+
+extension LinuxIntegrationSettling on LinuxIntegrationPort {
+  static const _interval = Duration(seconds: 1);
+
+  /// The status once the daemon has found a companion that has just started;
+  /// it looks for one every few seconds.
+  Future<LinuxIntegrationStatus> settledStatus() async {
+    var current = await status();
+    for (var wait = 0; wait < 8; wait++) {
+      if (current.companion != LinuxCompanionState.active ||
+          current.captureBlocker != LinuxCaptureBlocker.companionRequired) {
+        break;
+      }
+      await Future<void>.delayed(_interval);
+      current = await status();
+    }
+    return current;
+  }
+
+  /// Turns the companion on, or opens its settings page, and waits for it.
+  Future<({bool opened, LinuxIntegrationStatus status})>
+  setUpCompanion() async {
+    final opened = await openCompanionSetup();
+    // GNOME starts the companion shortly after it is turned on.
+    if (opened) await Future<void>.delayed(_interval);
+    return (opened: opened, status: await settledStatus());
+  }
 }
 
 class MethodChannelLinuxIntegrationPort implements LinuxIntegrationPort {

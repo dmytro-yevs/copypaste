@@ -1234,6 +1234,12 @@ abstract class AppLocalizations {
   /// **'Capturing'**
   String get platformCaptureStateRunning;
 
+  /// Clipboard capture status: capture is on, but the desktop session, a missing permission or the excluded apps keep every copy out. Adjective.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get platformCaptureStateHeld;
+
   /// Clipboard capture status: the capture service is not running.
   ///
   /// In en, this message translates to:
@@ -1257,6 +1263,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pause capture'**
   String get platformCaptureActionPause;
+
+  /// Header button shown while clipboard capture is blocked: opens the settings that explain the cause. Verb.
+  ///
+  /// In en, this message translates to:
+  /// **'Show why capture is blocked'**
+  String get platformCaptureActionShowCause;
 
   /// Tray and app menu item that restarts clipboard capture after its service stopped.
   ///
@@ -7005,13 +7017,19 @@ abstract class AppLocalizations {
   /// **'Clipboard capture is paused by source app exclusions. Enable the signed companion to resume it.'**
   String get onboardingLinuxCompanionCapturePaused;
 
-  /// Instruction shown when the Linux desktop extension is not installed or enabled.
+  /// Instruction shown when the Linux desktop extension, which is installed together with CopyPaste, is not turned on.
   ///
   /// In en, this message translates to:
-  /// **'Install and enable the signed companion session package, then return here.'**
+  /// **'Comes with CopyPaste. Open setup to turn it on, then return here.'**
   String get onboardingLinuxCompanionInstall;
 
-  /// Button that opens the installation guide for the Linux desktop extension.
+  /// Status of the Linux desktop extension row after the extension was turned on: the desktop loads it only at the next sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Turned on. Sign out and back in, then open CopyPaste again.'**
+  String get onboardingLinuxCompanionNextLogin;
+
+  /// Button that turns on the Linux desktop extension or opens the desktop settings page for it.
   ///
   /// In en, this message translates to:
   /// **'Open setup'**
@@ -7101,10 +7119,10 @@ abstract class AppLocalizations {
   /// **'Couldn\'t read Linux integration status.'**
   String get onboardingLinuxStatusReadFailed;
 
-  /// Error shown when the installation guide for the Linux desktop extension could not be opened.
+  /// Error shown when the Linux desktop extension could not be turned on.
   ///
   /// In en, this message translates to:
-  /// **'Couldn\'t open desktop integration setup.'**
+  /// **'Couldn\'t set up desktop integration.'**
   String get onboardingLinuxSetupOpenFailed;
 
   /// Error shown when the user or system declined the Linux keyboard control permission.
@@ -7956,13 +7974,13 @@ abstract class AppLocalizations {
   /// Linux capture problem: this desktop (GNOME) only shares the clipboard through the CopyPaste desktop companion, which is not running. Shown next to an Open setup action.
   ///
   /// In en, this message translates to:
-  /// **'Capture needs the desktop companion. Open setup to add it.'**
+  /// **'Capture needs the desktop companion. Open setup, then sign out and back in if capture does not start.'**
   String get sharedLinuxCaptureCompanionRequired;
 
   /// Linux capture problem: the installed CopyPaste desktop companion speaks an older protocol version. Shown next to an Open setup action.
   ///
   /// In en, this message translates to:
-  /// **'The desktop companion is outdated. Open setup to update it.'**
+  /// **'The desktop companion is outdated. Open setup to update it, then sign out and back in.'**
   String get sharedLinuxCaptureCompanionOutdated;
 
   /// Linux capture problem: the Wayland compositor reports no input seat, so there is no clipboard to watch.
@@ -7994,6 +8012,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Clipboard connection lost. Reconnecting…'**
   String get sharedLinuxCaptureReconnecting;
+
+  /// Linux status while clipboard capture works in a session that cannot tell which app a copy came from.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic capture is on. Copies are saved without their source app.'**
+  String get sharedLinuxCaptureBasic;
+
+  /// Linux capture problem: apps are excluded in Settings, but this desktop session cannot tell which app a copy came from, so nothing is captured.
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard capture is paused by source app exclusions, because this desktop does not report source apps. Remove the excluded apps to resume it.'**
+  String get sharedLinuxCaptureExclusionsUnsupported;
+
+  /// Linux capture problem: the CopyPaste desktop extension does not support the running GNOME version. GNOME, CopyPaste and Quick Paste are product names.
+  ///
+  /// In en, this message translates to:
+  /// **'CopyPaste does not support this version of GNOME yet, so clipboard capture and Quick Paste do not work here. Check for a CopyPaste update.'**
+  String get sharedLinuxCaptureGnomeUnsupported;
 
   /// Linux capture problem without a known cause, for example when the clipboard service did not answer.
   ///

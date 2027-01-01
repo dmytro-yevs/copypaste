@@ -679,6 +679,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get platformCaptureStateRunning => 'Capturing';
 
   @override
+  String get platformCaptureStateHeld => 'Blocked';
+
+  @override
   String get platformCaptureStateStopped => 'Not running';
 
   @override
@@ -689,6 +692,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => 'Pause capture';
+
+  @override
+  String get platformCaptureActionShowCause => 'Show why capture is blocked';
 
   @override
   String get platformCaptureActionResumeStopped =>
@@ -4127,7 +4133,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      'Install and enable the signed companion session package, then return here.';
+      'Comes with CopyPaste. Open setup to turn it on, then return here.';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      'Turned on. Sign out and back in, then open CopyPaste again.';
 
   @override
   String get onboardingLinuxOpenSetup => 'Open setup';
@@ -4181,7 +4191,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingLinuxSetupOpenFailed =>
-      'Couldn\'t open desktop integration setup.';
+      'Couldn\'t set up desktop integration.';
 
   @override
   String get onboardingLinuxKeyboardDenied =>
@@ -4693,11 +4703,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      'Capture needs the desktop companion. Open setup to add it.';
+      'Capture needs the desktop companion. Open setup, then sign out and back in if capture does not start.';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      'The desktop companion is outdated. Open setup to update it.';
+      'The desktop companion is outdated. Open setup to update it, then sign out and back in.';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4718,6 +4728,18 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sharedLinuxCaptureReconnecting =>
       'Clipboard connection lost. Reconnecting…';
+
+  @override
+  String get sharedLinuxCaptureBasic =>
+      'Basic capture is on. Copies are saved without their source app.';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      'Clipboard capture is paused by source app exclusions, because this desktop does not report source apps. Remove the excluded apps to resume it.';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste does not support this version of GNOME yet, so clipboard capture and Quick Paste do not work here. Check for a CopyPaste update.';
 
   @override
   String get sharedLinuxCaptureUnavailable =>

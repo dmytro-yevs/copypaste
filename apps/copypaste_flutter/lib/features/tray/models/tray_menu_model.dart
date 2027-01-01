@@ -534,7 +534,7 @@ List<TrayMenuEntry> buildTrayMenu(TrayMenuState state, AppLocalizations l10n) {
       TrayMenuKeys.pauseFor,
       label: l10n.trayPauseFor,
       icon: LucideIcons.timer,
-      enabled: state.capture == CaptureControlState.running,
+      enabled: state.capture.canPause,
       children: [
         TrayMenuItem(
           'pause-15-minutes',

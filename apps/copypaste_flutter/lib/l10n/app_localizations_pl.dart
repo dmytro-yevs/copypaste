@@ -698,6 +698,9 @@ class AppLocalizationsPl extends AppLocalizations {
   String get platformCaptureStateRunning => 'Przechwytywanie';
 
   @override
+  String get platformCaptureStateHeld => 'Zablokowane';
+
+  @override
   String get platformCaptureStateStopped => 'Nieuruchomione';
 
   @override
@@ -708,6 +711,10 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => 'Wstrzymaj przechwytywanie';
+
+  @override
+  String get platformCaptureActionShowCause =>
+      'Pokaż, dlaczego przechwytywanie jest zablokowane';
 
   @override
   String get platformCaptureActionResumeStopped =>
@@ -4267,7 +4274,11 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      'Zainstaluj i włącz podpisany pakiet sesji komponentu towarzyszącego, a następnie wróć tutaj.';
+      'Dołączony do CopyPaste. Otwórz konfigurację, aby go włączyć, a następnie wróć tutaj.';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      'Włączony. Wyloguj się i zaloguj ponownie, a potem otwórz CopyPaste.';
 
   @override
   String get onboardingLinuxOpenSetup => 'Otwórz konfigurację';
@@ -4321,7 +4332,7 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get onboardingLinuxSetupOpenFailed =>
-      'Nie można otworzyć konfiguracji integracji z pulpitem.';
+      'Nie udało się skonfigurować integracji z pulpitem.';
 
   @override
   String get onboardingLinuxKeyboardDenied =>
@@ -4840,11 +4851,11 @@ class AppLocalizationsPl extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      'Przechwytywanie wymaga komponentu towarzyszącego. Otwórz konfigurację, aby go dodać.';
+      'Przechwytywanie wymaga komponentu towarzyszącego. Otwórz konfigurację, a jeśli przechwytywanie się nie rozpocznie, wyloguj się i zaloguj ponownie.';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      'Komponent towarzyszący jest nieaktualny. Otwórz konfigurację, aby go zaktualizować.';
+      'Komponent towarzyszący jest nieaktualny. Otwórz konfigurację, aby go zaktualizować, a potem wyloguj się i zaloguj ponownie.';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4865,6 +4876,18 @@ class AppLocalizationsPl extends AppLocalizations {
   @override
   String get sharedLinuxCaptureReconnecting =>
       'Utracono połączenie ze schowkiem. Ponowne łączenie…';
+
+  @override
+  String get sharedLinuxCaptureBasic =>
+      'Podstawowe przechwytywanie jest włączone. Kopie są zapisywane bez aplikacji źródłowej.';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      'Przechwytywanie schowka zostało wstrzymane przez wykluczenia aplikacji źródłowych, ponieważ ten pulpit nie podaje aplikacji źródłowych. Usuń wykluczone aplikacje, aby je wznowić.';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste nie obsługuje jeszcze tej wersji GNOME, więc przechwytywanie schowka i Quick Paste tutaj nie działają. Sprawdź, czy jest aktualizacja CopyPaste.';
 
   @override
   String get sharedLinuxCaptureUnavailable =>

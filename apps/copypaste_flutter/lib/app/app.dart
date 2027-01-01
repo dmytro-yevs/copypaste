@@ -202,7 +202,15 @@ class CopyPasteApp extends StatelessWidget {
                 },
                 headerStatus: [
                   if (settingsController != null) ...[
-                    CaptureHeaderAction(controller: settingsController!),
+                    CaptureHeaderAction(
+                      controller: settingsController!,
+                      onShowCause: () {
+                        settingsController!.showSection(
+                          SettingsSectionId.clipboard,
+                        );
+                        navigation.selectDestination(AppDestination.settings);
+                      },
+                    ),
                     SyncHeaderAction(
                       controller: settingsController!,
                       devices: devicesController,

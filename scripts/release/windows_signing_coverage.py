@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Check that every Windows PE file a release ships is signed when it must be.
+"""Check that every Windows PE file a release ships can load and is signed when it must be.
 
 packaging/windows/signing.json classifies the PE files of each shipped set as
 the project's own or as upstream binaries. Own files must carry the release
 identity's timestamped Authenticode signature whenever the release signs.
 Upstream files are reported: the SignPath Foundation terms forbid signing them
 with the project's certificate. A PE file the manifest does not classify fails
-in every mode, so a new binary cannot ship outside the signing step.
+in every mode, so a new binary cannot ship outside the signing step. So does an
+import of a DLL that neither Windows nor the release provides.
 
 The inventory is the JSON that windows-signature-inventory.ps1 writes.
 """
@@ -21,6 +22,8 @@ import sys
 MODES = ("local", "external", "unsigned")
 # Get-AuthenticodeSignature reports a self-signed chain as not trusted.
 UNTRUSTED_ROOT_STATUSES = ("UnknownError", "NotTrusted")
+# Debug builds import the debug runtime, which Microsoft does not let anyone ship.
+DEBUG_RUNTIME = re.compile(r"(msvcp140|vcruntime140)(_1)?d\.dll")
 
 
 def load_manifest(path):
@@ -79,6 +82,15 @@ def _own_signature_error(record, expected, allow_untrusted_root):
     return f"has signature status {status}"
 
 
+def _missing_imports(entry, record, path, shipped, mode):
+    optional = {name.lower() for upstream in entry.get("upstream", [])
+                if _matches(upstream["path"], path) for name in upstream.get("optional_imports", [])}
+    imports = {name.lower() for name in record["imports"]}
+    if mode == "unsigned":
+        imports = {DEBUG_RUNTIME.sub(r"\1\2.dll", name) for name in imports}
+    return sorted(imports - optional - shipped)
+
+
 def evaluate(manifest, name, inventory, mode, expected_thumbprint=None,
              allow_untrusted_root=False, require_complete=False):
     """Return (errors, rows) for one shipped set; rows describe every PE file."""
@@ -87,10 +99,19 @@ def evaluate(manifest, name, inventory, mode, expected_thumbprint=None,
     entry = manifest["sets"][name]
     expected = normalize_thumbprint(expected_thumbprint) if mode != "unsigned" else None
     errors, rows, matched = [], [], {}
+    host_libraries = set(manifest["module_host_libraries"])
+    shipped = {re.split(r"[\\/]", record["path"])[-1].lower() for record in inventory["files"]}
+    if name == "application" and require_complete:
+        errors += [f"{library} is missing; modules load it from the application"
+                   for library in sorted(host_libraries - shipped)]
+    if name == "module":
+        shipped |= host_libraries
     for record in sorted(inventory["files"], key=lambda item: item["path"].lower()):
         path = record["path"].replace("\\", "/")
         kind, detail = classify(entry, path)
         rows.append({"path": path, "kind": kind, "detail": detail, "signer": _signer(record)})
+        errors += [f"{path} imports {library}, which neither Windows nor the release provides"
+                   for library in _missing_imports(entry, record, path, shipped, mode)]
         if kind == "unclassified":
             errors.append(f"{path} is a PE file that packaging/windows/signing.json does not classify")
         elif kind == "own":

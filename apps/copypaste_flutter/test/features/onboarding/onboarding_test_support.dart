@@ -41,7 +41,9 @@ OnboardingController linuxOnboarding({
   required LinuxIntegrationPort integration,
   bool offersSpace = false,
   QuickPasteShortcutReader? quickPasteShortcut,
+  Stream<void>? runtimeChanges,
 }) => OnboardingController(
+  runtimeChanges: runtimeChanges,
   setup: LinuxOnboardingSetup(
     store: store,
     integration: integration,

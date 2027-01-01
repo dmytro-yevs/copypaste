@@ -83,7 +83,7 @@ class _DevicesScreenState extends State<DevicesScreen> {
       listenable: controller,
       failure: () =>
           controller.loadState == DevicesLoadState.ready &&
-              !_failureShownInPlace(controller)
+              !PairingInspector.showsFailure(controller)
           ? controller.errorMessage
           : null,
       title: (_) => controller.errorTitle,
@@ -103,21 +103,6 @@ class _DevicesScreenState extends State<DevicesScreen> {
         },
       ),
     );
-  }
-
-  /// Pairing that could not start shows its failure in place of its content.
-  static bool _failureShownInPlace(DevicesController controller) {
-    final mode = controller.pairingEntryMode;
-    if (mode == null ||
-        controller.pairing != null ||
-        controller.pairingInFlight) {
-      return false;
-    }
-    return switch (mode) {
-      PairingEntryMode.invite || PairingEntryMode.nearby => true,
-      PairingEntryMode.scanQr => controller.usesSystemScanner,
-      PairingEntryMode.enterCode => false,
-    };
   }
 
   Widget _readyContent(BuildContext context, DevicesController controller) {

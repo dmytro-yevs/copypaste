@@ -9,10 +9,13 @@ import '../../../../app/theme/app_theme.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../app/theme/app_tooltip.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../../platform/permissions/linux_integration.dart';
 import '../../../../shared/dialogs/question_dialog.dart';
+import '../../../../shared/linux_capture_blocker_text.dart';
 import '../../../applications/controller/application_directory.dart';
 import '../../../applications/repository/application_catalog.dart';
 import '../../../applications/view/application_picker.dart';
+import '../../controller/quick_paste_settings_controller.dart';
 import '../../controller/settings_controller.dart';
 import '../../controller/settings_navigation_state.dart';
 import '../../models/settings_models.dart';
@@ -30,6 +33,7 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
     required this.controller,
     required this.applications,
     required this.directory,
+    this.linuxDesktop,
   });
 
   static const _excludedApplications = 'result-excluded-applications';
@@ -48,6 +52,9 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
 
   /// Names and icons of the excluded applications, kept by the screen.
   final ApplicationDirectory directory;
+
+  /// Holds the Linux desktop integration status; null on other platforms.
+  final QuickPasteSettingsController? linuxDesktop;
 
   @override
   SettingsSectionId get id => SettingsSectionId.privacy;
@@ -179,6 +186,12 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
                   ),
                 ],
               ),
+              if (linuxDesktop case final linux?)
+                ListenableBuilder(
+                  listenable: linux,
+                  builder: (context, _) =>
+                      _pausedCapture(context, linux.linuxIntegration),
+                ),
               if (settings.excludedAppIds.isEmpty) ...[
                 const Gap(AppSpacing.lg),
                 Text(l10n.settingsExcludedAppsEmpty).muted().textSmall(),
@@ -352,4 +365,22 @@ class PrivacySettingsSection extends BuiltInSettingsSection {
     directory.remember(app);
     await controller.addExcludedApp(app.id);
   }
+
+  /// Says so when the exclusions stop all capture in this Linux session.
+  static Widget _pausedCapture(
+    BuildContext context,
+    LinuxIntegrationStatus? status,
+  ) => switch (status?.captureBlocker) {
+    final LinuxCaptureBlocker blocker &&
+        (LinuxCaptureBlocker.exclusionsNeedCompanion ||
+            LinuxCaptureBlocker.exclusionsUnsupported) =>
+      Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.md),
+        child: Alert(
+          leading: const AppIconFrame(child: Icon(LucideIcons.circleAlert)),
+          title: Text(linuxCaptureBlockerText(context.l10n, blocker)),
+        ),
+      ),
+    _ => const SizedBox.shrink(),
+  };
 }
