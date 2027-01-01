@@ -56,7 +56,7 @@ constexpr int kKeyReleaseAttempts = 40;
 
 struct ChannelState {
   GtkApplication* application = nullptr;
-  std::array<FlMethodChannel*, 10> channels{};
+  std::array<FlMethodChannel*, 11> channels{};
 };
 
 ChannelState* state = nullptr;
