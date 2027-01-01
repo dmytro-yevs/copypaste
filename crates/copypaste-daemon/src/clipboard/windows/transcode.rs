@@ -15,6 +15,10 @@ pub(super) enum CapturedImage {
     Invalid,
 }
 
+/// The most a stored image may decode to for paste-back, in megabytes: enough
+/// for an 8K screen. A larger one is offered as its file.
+pub(super) const PASTE_DECODED_IMAGE_MB: u32 = 256;
+
 /// Publish the original native representation as well as a bitmap for older
 /// Windows applications. The bitmap alone loses alpha, colour depth and TIFF
 /// metadata that the macOS paste-back preserves.
@@ -446,6 +450,13 @@ mod tests {
     fn image_paste_back_still_enforces_the_decoded_budget() {
         assert!(paste_image(&png(1024, 1024), "image/png", 1).is_none());
         assert!(paste_image(b"invalid", "image/png", 50).is_none());
+    }
+
+    #[test]
+    fn a_5k_screenshot_can_be_pasted_back() {
+        let image = ImageBuffer::from_pixel(5120, 2880, image::Rgba([17u8, 34, 51, 255]));
+        let encoded = encode(DynamicImage::ImageRgba8(image), ImageFormat::Png).unwrap();
+        assert!(paste_image(&encoded, "image/png", PASTE_DECODED_IMAGE_MB).is_some());
     }
 
     #[test]

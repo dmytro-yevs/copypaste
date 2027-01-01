@@ -397,7 +397,7 @@ fn outgoing<'a>(
         ) =>
         {
             let image =
-                transcode::paste_image(bytes, content_type, copypaste_ipc::MAX_DECODED_IMAGE_MB)
+                transcode::paste_image(bytes, content_type, transcode::PASTE_DECODED_IMAGE_MB)
                     .ok_or(ClipboardWriteError::Failed)?;
             let mut forms = image
                 .encoded

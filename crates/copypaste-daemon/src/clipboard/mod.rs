@@ -161,6 +161,8 @@ pub use fake::FakeClipboard;
 /// Current storage and transport hard bound, in bytes.
 #[cfg(any(test, all(target_os = "macos", not(feature = "dev-fake-clipboard"))))]
 const MAX_CAPTURE_BYTES: usize = copypaste_ipc::MAX_CONTENT_BYTES;
+/// The owner-only folder of decrypted files on the clipboard, cleaned by age.
+pub(crate) const PASTE_FILES_FOLDER: &str = "paste-files";
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub(crate) enum SourcePolicyEvidence {

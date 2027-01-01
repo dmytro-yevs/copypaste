@@ -333,12 +333,24 @@ impl Runtime {
         }
     }
 
+    /// Which peers there are, or something about them that no probe reports,
+    /// changed. Watchers read everything about devices again.
     pub fn note_peers_changed(&self) {
         self.changes.publish(EventKind::Peers, None);
     }
 
     /// Publish the sync status once per revision, and only when subscribed.
     pub fn note_sync_status_changed(&self) {
+        self.publish_sync_status(false);
+    }
+
+    /// A probe renewed what is known about the presence of peers. The status
+    /// in the event tells watchers that nothing else about devices changed.
+    pub(crate) fn note_presence_observed(&self) {
+        self.publish_sync_status(true);
+    }
+
+    fn publish_sync_status(&self, repeat: bool) {
         if self.changes.events.receiver_count() == 0 {
             return;
         }
@@ -350,6 +362,7 @@ impl Runtime {
             .last_published_sync_revision
             .swap(sync_status.revision, Ordering::AcqRel)
             == sync_status.revision
+            && !repeat
         {
             return;
         }

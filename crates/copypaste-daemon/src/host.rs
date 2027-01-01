@@ -73,6 +73,14 @@ impl Held {
                 capture.content.as_bytes()
             }
             (Some(bytes), None) if capture.file_metadata.is_none() => bytes,
+            (None, Some(path)) => {
+                let more = capture.more_files.iter();
+                return Self::of_files(
+                    generation,
+                    std::iter::once(path.to_str())
+                        .chain(more.map(|file| file.source_reference.as_deref())),
+                );
+            }
             _ => return None,
         };
         Some(Self::of_bytes(generation, &capture.content_type, bytes))
@@ -99,9 +107,31 @@ impl Held {
         let bytes: &[u8] = match payload {
             ClipboardPayload::Text(text) => text.as_bytes(),
             ClipboardPayload::Image { bytes, .. } => bytes,
-            ClipboardPayload::File { .. } | ClipboardPayload::Unsupported { .. } => return None,
+            ClipboardPayload::File { metadata, .. } => {
+                let file = metadata.as_ref()?;
+                let more = file.more_references.iter().map(|path| Some(path.as_str()));
+                let paths = std::iter::once(file.source_reference.as_deref()).chain(more);
+                return Self::of_files(generation, paths);
+            }
+            ClipboardPayload::Unsupported { .. } => return None,
         };
         Some(Self::of_bytes(generation, content_type, bytes))
+    }
+
+    /// Copied files are known by their paths: that is all the clipboard holds.
+    fn of_files<'a>(
+        generation: Option<i64>,
+        paths: impl Iterator<Item = Option<&'a str>>,
+    ) -> Option<Self> {
+        let paths: Vec<_> = paths
+            .map(|path| path.map(own_path))
+            .collect::<Option<_>>()?;
+        let list = paths.join("\0");
+        Some(Self::of_bytes(
+            generation,
+            copypaste_ipc::content_type::FILE,
+            list.as_bytes(),
+        ))
     }
 
     fn of_bytes(generation: Option<i64>, content_type: &str, bytes: &[u8]) -> Self {
@@ -114,6 +144,21 @@ impl Held {
 
     pub fn same_content(&self, other: &Self) -> bool {
         self.content_type == other.content_type && self.content_hash == other.content_hash
+    }
+}
+
+/// A path of a file this app wrote out, without the folder it is staged in,
+/// which the clipboard names differently; any other path as it is.
+fn own_path(path: &str) -> &str {
+    let folder = path.rsplitn(3, ['/', '\\']).nth(2).unwrap_or_default();
+    let staged = folder.rsplit(['/', '\\']).next().is_some_and(|name| {
+        name == crate::clipboard::PASTE_FILES_FOLDER
+            || name.starts_with(copypaste_core::file_transfer::COPY_FOLDER_PREFIX)
+    });
+    if staged {
+        &path[folder.len()..]
+    } else {
+        path
     }
 }
 
@@ -397,6 +442,36 @@ mod tests {
         fn backend_name(&self) -> &'static str {
             "board"
         }
+    }
+
+    #[test]
+    fn a_file_this_app_staged_is_known_when_it_is_seen_again() {
+        let file = |path: &str| {
+            let metadata =
+                copypaste_core::FileMetadata::with_source_reference("a.txt", "text/plain", path);
+            let bytes = Vec::new().into();
+            Held::of_payload(None, &ClipboardPayload::File { bytes, metadata }, "file").unwrap()
+        };
+        let seen = |path: &str| {
+            let capture = crate::clipboard::Capture {
+                extras: Vec::new(),
+                privacy: Default::default(),
+                content: String::new(),
+                binary_content: None,
+                file_path: Some(path.into()),
+                file_metadata: None,
+                more_files: Vec::new(),
+                content_type: copypaste_ipc::content_type::FILE.into(),
+                app_bundle_id: None,
+                app_name: None,
+                source_policy: crate::clipboard::SourcePolicyEvidence::Legacy,
+            };
+            Held::of_capture(None, &capture).unwrap()
+        };
+        let staged = seen("/data/paste-files/0a1b/a.txt");
+        assert!(file("/data/file-copy-Xy/0a1b/a.txt").same_content(&staged));
+        assert!(file("/home/me/a.txt").same_content(&seen("/home/me/a.txt")));
+        assert!(!file("/other/me/a.txt").same_content(&seen("/home/me/a.txt")));
     }
 
     #[test]

@@ -443,6 +443,9 @@ pub(super) fn newest_live_with_representation(
 /// With `restamp` the stamp always moves, past the row's own and past a dedup
 /// bucket another row holds: the caller changes what the version carries, and
 /// peers would never ask for a change under an old stamp.
+///
+/// A copy that names no application keeps the clip's known source: its id,
+/// name and icon together.
 pub(super) fn bump_in_tx(
     tx: &Transaction<'_>,
     existing: StoredItem,
@@ -452,6 +455,18 @@ pub(super) fn bump_in_tx(
     app_name: &Option<String>,
     source_icon_id: &Option<String>,
 ) -> rusqlite::Result<StoredItem> {
+    let named = app_bundle_id.is_some() || app_name.is_some();
+    let (app_bundle_id, app_name, source_icon_id) = if named {
+        (app_bundle_id, app_name, source_icon_id)
+    } else {
+        let known = &existing;
+        (&known.app_bundle_id, &known.app_name, &known.source_icon_id)
+    };
+    let (app_bundle_id, app_name, source_icon_id) = (
+        app_bundle_id.clone(),
+        app_name.clone(),
+        source_icon_id.clone(),
+    );
     let first = if restamp {
         created_at.max(existing.created_at.saturating_add(1))
     } else {
@@ -478,9 +493,9 @@ pub(super) fn bump_in_tx(
             Ok(_) => {
                 return Ok(StoredItem {
                     created_at,
-                    app_bundle_id: app_bundle_id.clone(),
-                    app_name: app_name.clone(),
-                    source_icon_id: source_icon_id.clone(),
+                    app_bundle_id,
+                    app_name,
+                    source_icon_id,
                     ..existing
                 })
             }
@@ -827,6 +842,35 @@ mod tests {
     /// T-37: a bump never moves a stamp backwards. An out-of-order or
     /// clock-skewed capture must not demote the row it matched, or a peer that
     /// already holds the later version would win the merge and undo it.
+    #[test]
+    fn a_recopy_that_names_no_application_keeps_the_known_source() {
+        let s = store();
+        let copy = |created_at, app: Option<&str>| {
+            let mut copied = item("text", created_at);
+            copied.app_bundle_id = app.map(str::to_owned);
+            copied.app_name = app.map(str::to_owned);
+            copied.payload_metadata = app.and_then(|_| {
+                crate::PayloadMetadata {
+                    source_app_icon: Some(super::super::source_icons::tests::icon()),
+                    ..Default::default()
+                }
+                .to_json("text")
+            });
+            s.insert(copied).unwrap()
+        };
+        let source = |row: &StoredItem| {
+            [&row.app_bundle_id, &row.app_name, &row.source_icon_id].map(Clone::clone)
+        };
+        let named = copy(T0, Some("com.example.editor"));
+        assert!(named.source_icon_id.is_some());
+
+        let recopied = copy(T0 + 60_000, None);
+
+        assert_eq!(recopied.created_at, T0 + 60_000);
+        assert_eq!(source(&recopied), source(&named));
+        assert_eq!(source(&s.get(&named.id).unwrap().unwrap()), source(&named));
+    }
+
     #[test]
     fn a_bump_only_ever_moves_the_stamp_forward() {
         let s = store();

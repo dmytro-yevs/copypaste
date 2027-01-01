@@ -142,15 +142,14 @@ fn listen_for_lost_parent() -> watch::Receiver<bool> {
 }
 
 /// Stop because the app parent is gone. Once the orderly path listens, take
-/// it: `exit` runs the SQLCipher and OpenSSL exit handlers while blocking work
-/// on other threads may still hold the store. Before that, startup has not
-/// bound the socket or started capture, so exiting at once is still right.
+/// it. Before that, startup has not bound the socket or started capture, so
+/// leaving at once is still right.
 #[cfg(any(unix, windows))]
 fn stop_for_lost_parent() {
     if SHUTDOWN_LISTENING.load(Ordering::SeqCst) {
         app_parent_gone().send_replace(true);
     } else {
-        std::process::exit(0);
+        crate::shutdown::leave(0);
     }
 }
 

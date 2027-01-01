@@ -38,7 +38,7 @@ dbus-run-session -- bash -c '
   dbus-send --session --print-reply --dest=org.a11y.Bus /org/a11y/bus org.a11y.Bus.GetAddress >/dev/null 2>&1 || true
   exec cargo test --locked -p copypaste-daemon live_x11_fixture -- --test-threads=1 --nocapture
 ' | tee "$fixture_root/test.log"
-grep -q 'test result: ok. 12 passed' "$fixture_root/test.log"
+grep -q 'test result: ok. 13 passed' "$fixture_root/test.log"
 
 kill "$xvfb_pid" 2>/dev/null || true
 wait "$xvfb_pid" 2>/dev/null || true

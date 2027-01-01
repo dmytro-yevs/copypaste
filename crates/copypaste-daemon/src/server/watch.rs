@@ -221,15 +221,17 @@ async fn send_recovery(
     else {
         return false;
     };
-    // A lost invalidation can cover any kind. Ask for each to be re-read once.
-    for kind in [
-        copypaste_ipc::EventKind::Items,
-        copypaste_ipc::EventKind::Peers,
-        copypaste_ipc::EventKind::PasteQueue,
-        copypaste_ipc::EventKind::Library,
+    // A lost invalidation can cover any kind. Ask for each to be re-read once,
+    // and for all of the peers: an event with a status renews only presence.
+    for (kind, sync_status) in [
+        (copypaste_ipc::EventKind::Items, None),
+        (copypaste_ipc::EventKind::Peers, Some(sync_status)),
+        (copypaste_ipc::EventKind::Peers, None),
+        (copypaste_ipc::EventKind::PasteQueue, None),
+        (copypaste_ipc::EventKind::Library, None),
     ] {
         let change = EventData {
-            sync_status: (kind == copypaste_ipc::EventKind::Peers).then(|| sync_status.clone()),
+            sync_status,
             library: (kind == copypaste_ipc::EventKind::Library)
                 .then(copypaste_ipc::LibraryKinds::all),
             ..EventData::change(kind, item_count)

@@ -78,7 +78,7 @@ mod search;
 mod semantic_index;
 mod snippet_conflicts;
 mod space;
-pub use semantic_index::{SemanticMatches, SemanticWork};
+pub use semantic_index::{SemanticMatches, SemanticNext, SemanticWork};
 mod source_icons;
 mod state;
 mod store;

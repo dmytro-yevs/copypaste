@@ -58,7 +58,7 @@ impl StagingArea {
     }
 
     fn with_recovery_retry(data_dir: &Path, recovery_retry: Duration) -> io::Result<Self> {
-        let root = std::path::absolute(data_dir)?.join("paste-files");
+        let root = std::path::absolute(data_dir)?.join(crate::clipboard::PASTE_FILES_FOLDER);
         let state = Arc::new((
             Mutex::new(State {
                 entries: Vec::new(),
@@ -86,17 +86,21 @@ impl StagingArea {
         Ok(area)
     }
 
-    /// [`StagingArea::materialize`] for every file of a clip.
+    /// [`StagingArea::materialize`], followed by the other files of the clip,
+    /// staged or direct like the first. Staged bytes are always one file.
     pub(super) fn materialize_all(
         &self,
         bytes: &[u8],
         metadata: &FileMetadata,
     ) -> io::Result<Vec<PathBuf>> {
         let mut paths = vec![self.materialize(bytes, metadata)?];
-        for (index, reference) in metadata.more_references.iter().enumerate() {
-            paths.push(match metadata.offered_member(index) {
-                Some(member) => self.materialize(&[], &member)?,
-                None => direct(reference)?,
+        for reference in &metadata.more_references {
+            paths.push(if metadata.transfer.is_some() {
+                let member = copypaste_core::file_transfer::kept_member(reference)
+                    .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+                self.materialize(&[], &member)?
+            } else {
+                direct(reference)?
             });
         }
         Ok(paths)
@@ -140,21 +144,23 @@ impl StagingArea {
         }
         wake.notify_one();
         drop(state);
+        if metadata.transfer.is_some() {
+            let source = metadata
+                .source_reference
+                .as_deref()
+                .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+            // The decrypted file is private and on this volume: give it a
+            // second name instead of writing it twice.
+            if fs::hard_link(source, &path).is_err() {
+                fs::copy(source, &path)?;
+            }
+            return Ok(path);
+        }
         let mut file = OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&path)?;
-        if metadata.transfer.is_some() {
-            let mut source = fs::File::open(
-                metadata
-                    .source_reference
-                    .as_deref()
-                    .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?,
-            )?;
-            io::copy(&mut source, &mut file)?;
-        } else {
-            file.write_all(bytes)?;
-        }
+        file.write_all(bytes)?;
         Ok(path)
     }
 

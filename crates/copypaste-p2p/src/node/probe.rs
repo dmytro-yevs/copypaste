@@ -134,6 +134,10 @@ impl Node {
     /// Existing freshness and in-flight guards coalesce every renewal batch.
     /// The monitor sleeps until the earliest renewal is due or a new
     /// observation is recorded, instead of waking on a fixed tick.
+    ///
+    /// Nobody says when the device list closes, so `on_complete` also runs when
+    /// a minute passed since it was last read: whoever still shows it reads it
+    /// again, which keeps the watch and with it discovery.
     pub(super) async fn monitor_reachability<F>(
         self: Arc<Self>,
         on_complete: F,
@@ -142,6 +146,7 @@ impl Node {
         F: Fn(bool) + Send + Sync + Clone + 'static,
     {
         let mut next_batch = tokio::time::Instant::now();
+        let mut watched = false;
         loop {
             tokio::select! {
                 biased;
@@ -152,12 +157,16 @@ impl Node {
                 return;
             }
             if !self.devices_watched() {
+                if std::mem::take(&mut watched) {
+                    on_complete(false);
+                }
                 tokio::select! {
                     biased;
                     _ = shutdown.changed() => return,
                     () = self.reachability_recorded.notified() => continue,
                 }
             }
+            watched = true;
             let started = tokio::time::Instant::now();
             let notify = on_complete.clone();
             let completion_shutdown = shutdown.clone();
@@ -166,7 +175,11 @@ impl Node {
                     notify(state_changed);
                 }
             });
-            let due = started + self.next_reachability_refresh_in(crate::now_ms());
+            let now = crate::now_ms();
+            let due = started
+                + self
+                    .next_reachability_refresh_in(now)
+                    .min(self.devices_watched_for(now));
             tokio::select! {
                 biased;
                 _ = shutdown.changed() => return,
@@ -321,7 +334,10 @@ impl Node {
         let before = self
             .authenticated_reachability(&peer.pairing_id)
             .map(|observation| observation.state_at(now));
-        let _ = self.probe(peer).await;
+        let unreachable = self.unreachable(&peer.pairing_id);
+        if self.probe(peer).await.is_ok() && unreachable {
+            self.note_returned(&peer.pairing_id);
+        }
         let after = self
             .authenticated_reachability(&peer.pairing_id)
             .map(|observation| observation.state_at(crate::now_ms()));
@@ -501,6 +517,7 @@ mod tests {
     use crate::protocol::{MIN_PROTOCOL_VERSION, PROTOCOL_VERSION};
     use crate::sync::testutil::TestSource;
     use crate::transport::PairingToken;
+    use std::collections::HashSet;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
     use tokio::net::TcpListener;
@@ -1161,12 +1178,28 @@ mod tests {
                 .state,
             ProbeState::Online
         );
+        assert_eq!(
+            client.returned_peers().await,
+            HashSet::from([trusted.pairing_id.clone()])
+        );
 
         let (unexpected_tx, mut unexpected_rx) = oneshot::channel::<()>();
-        assert!(!client.refresh_reachability([trusted], move |_| {
+        assert!(!client.refresh_reachability([trusted.clone()], move |_| {
             let _ = unexpected_tx.send(());
         }));
         assert!(unexpected_rx.try_recv().is_err());
+
+        // Presence that only ran out is no return, but it is a change.
+        client.record_reachability(
+            &trusted.pairing_id,
+            AuthenticatedReachability::online(Some(1), crate::now_ms() - PROBE_FRESH_MS - 1),
+        );
+        let changes = client.subscribe_sync_changes();
+        let (complete_tx, complete_rx) = oneshot::channel();
+        client.refresh_reachability([trusted], move |_| complete_tx.send(()).unwrap());
+        complete_rx.await.unwrap();
+        assert!(changes.has_changed().unwrap());
+        assert!(client.returned.lock().unwrap().is_empty());
 
         shutdown_tx.send(true).unwrap();
         listener_task.await.unwrap();

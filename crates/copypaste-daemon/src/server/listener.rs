@@ -1985,7 +1985,7 @@ mod tests {
         });
         let mut client = Client::new(client_stream);
         let mut frames = Vec::new();
-        for _ in 0..6 {
+        for _ in 0..7 {
             frames.push(
                 tokio::time::timeout(Duration::from_secs(5), client.next_frame())
                     .await
@@ -2019,11 +2019,15 @@ mod tests {
                 Some(ResponseData::RuntimeEvent(event)) => event.change.as_ref(),
                 _ => None,
             })
-            .map(|change| (change.event, change.library))
+            .map(|change| {
+                assert!(change.sync_status.is_none());
+                (change.event, change.library)
+            })
             .collect();
         assert_eq!(
             refreshed,
             [
+                (copypaste_ipc::EventKind::Peers, None),
                 (copypaste_ipc::EventKind::PasteQueue, None),
                 (
                     copypaste_ipc::EventKind::Library,

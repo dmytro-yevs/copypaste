@@ -74,13 +74,19 @@ fn main() -> anyhow::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let result = run_with_bounded_shutdown(run());
     // The runtime is gone, but a blocking closure it started may still hold the
-    // store. Returning runs the SQLCipher and OpenSSL exit handlers, which free
-    // memory such a closure would then read. The runtime log is closed by now;
-    // the app keeps the daemon's stderr in its startup log.
+    // store: let its write finish and the database close. The runtime log is
+    // closed by now; the app keeps the daemon's stderr in its startup log.
     if !Store::wait_for_all_closed(STORE_CLOSE_BUDGET) {
         eprintln!("the history database was still in use when the daemon exited");
     }
-    result
+    // What returning `result` would print and exit with.
+    shutdown::leave(match result {
+        Ok(()) => 0,
+        Err(error) => {
+            eprintln!("Error: {error:?}");
+            1
+        }
+    })
 }
 
 /// How long exit waits for blocking work to finish with the store. Admitted

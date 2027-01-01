@@ -721,6 +721,7 @@ mod tests {
                 dest_path: "d".into(),
                 download_token: None,
             },
+            Method::Copy { id: "i".into() },
             Method::SyncNow { pairing_id: None },
             Method::CloudSyncNow,
             Method::CloudSignIn {

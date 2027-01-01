@@ -21,8 +21,13 @@ impl PeerStore {
             group.validate()?;
             self.persist(&next)?;
             *guard = next;
+            self.space_changes.send_replace(());
         }
         Ok(value)
+    }
+    /// Changes of the space key state, which the group revision leaves out.
+    pub fn subscribe_space_changes(&self) -> tokio::sync::watch::Receiver<()> {
+        self.space_changes.subscribe()
     }
     fn read_group<T>(&self, read: impl FnOnce(&GroupState) -> Option<T>) -> Option<T> {
         self.state.read().ok()?.group.as_ref().and_then(read)

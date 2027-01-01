@@ -852,40 +852,48 @@ class QuickPasteController extends ChangeNotifier {
       await history.selection.select(clip.id);
       if (!current()) return;
       final selected = history.selection.selectedClip;
+      var copied = false;
       if (selected?.contentKind == HistoryClipKind.file &&
           selected?.file != null &&
           !selected!.file!.sourceAvailable) {
-        // The runtime owns file I/O; other clipboard actions remain available.
-        _activating = false;
-        notifyListeners();
-        final path = await history.transfers.prepareFileForCopy(selected);
-        if (path == null ||
-            !current() ||
-            focusGeneration != _focusGeneration ||
-            focusedId != _focusedClip?.id) {
-          return;
-        }
-        _activating = true;
-        await history.selection.select(clip.id);
+        // A file the runtime still holds is not written out a second time.
+        copied = !plainText && await history.transfers.copyHeld(clip.id);
         if (!current()) return;
+        if (!copied) {
+          // The runtime owns file I/O; other clipboard actions remain available.
+          _activating = false;
+          notifyListeners();
+          final path = await history.transfers.prepareFileForCopy(selected);
+          if (path == null ||
+              !current() ||
+              focusGeneration != _focusGeneration ||
+              focusedId != _focusedClip?.id) {
+            return;
+          }
+          _activating = true;
+          await history.selection.select(clip.id);
+          if (!current()) return;
+        }
       }
       final shouldPaste = forcePaste
           ? true
           : invertAutoPaste
           ? !_preferences.autoPaste
           : _preferences.autoPaste;
-      if (await _pasteTransient(
-        presentationId,
-        selected ?? clip,
-        current,
-        shouldPaste: shouldPaste,
-        plainText: plainText,
-        bypassDefault: bypassDefault,
-      )) {
+      if (!copied &&
+          await _pasteTransient(
+            presentationId,
+            selected ?? clip,
+            current,
+            shouldPaste: shouldPaste,
+            plainText: plainText,
+            bypassDefault: bypassDefault,
+          )) {
         return;
       }
       if (!current()) return;
-      final copied = await history.transfers.copySelected(plainText: plainText);
+      copied =
+          copied || await history.transfers.copySelected(plainText: plainText);
       if (!copied || !current()) return;
       if (shouldPaste) {
         try {

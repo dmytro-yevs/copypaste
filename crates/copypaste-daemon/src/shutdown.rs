@@ -24,6 +24,14 @@ use crate::AppState;
 /// shutdown and is not going to.
 pub const TEARDOWN_BUDGET: Duration = Duration::from_secs(5);
 
+/// Ends the process without its exit handlers. SQLCipher and OpenSSL free their
+/// global state in theirs, while threads that are still ending, which nothing
+/// can join, go on to use it. Whatever must survive is flushed and closed first.
+pub fn leave(code: i32) -> ! {
+    // SAFETY: `_exit` takes no pointer and has no precondition.
+    unsafe { libc::_exit(code) }
+}
+
 /// Resolves when shutdown has been asked for, and never when there is nothing
 /// watching it — a `None` receiver is a caller with no teardown to observe,
 /// such as a unit test driving one round.

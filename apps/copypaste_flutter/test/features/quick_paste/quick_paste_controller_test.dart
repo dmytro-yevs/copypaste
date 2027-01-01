@@ -537,6 +537,32 @@ void main() {
     controller.dispose();
   });
 
+  test('a file the runtime keeps is copied without writing it out', () async {
+    final repository = _Repository()..held.add('kept-image');
+    final clip = HistoryClip(
+      id: 'kept-image',
+      contentType: 'file',
+      preview: '/data/clipboard-files/value/Clipboard image.png',
+      createdAt: DateTime.utc(2026),
+      pinned: false,
+      file: const HistoryFileDetails(name: 'Clipboard image.png', sizeBytes: 4),
+    );
+    repository.clips
+      ..clear()
+      ..add(clip);
+    final controller = QuickPasteController(
+      repository: repository,
+      preferencesStore: MemoryQuickPastePreferencesStore(),
+      host: _ContextHost(),
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+    await controller.opened(1);
+    await controller.activate(clip);
+    expect(repository.copied, [clip.id]);
+    expect(repository.saved, isEmpty);
+  });
+
   test(
     'Quick Paste offers retry after a failed remote file transfer',
     () async {
@@ -4158,6 +4184,9 @@ class _Repository implements HistoryRepository {
   final copied = <String>[];
   final plainCopied = <String>[];
   final saved = <(String, String)>[];
+
+  /// Files whose original is gone while the runtime keeps their content.
+  final held = <String>{};
   bool failSave = false;
   bool failCopy = false, failPin = false, failDelete = false;
   List<int>? savedBytes;
@@ -4177,6 +4206,14 @@ class _Repository implements HistoryRepository {
   @override
   Future<void> copy(String id) async {
     if (failCopy) throw StateError('Copy failed');
+    final missing = clips.any(
+      (clip) => clip.id == id && clip.file?.sourceAvailable == false,
+    );
+    if (missing &&
+        !held.contains(id) &&
+        !saved.any((download) => download.$1 == id)) {
+      throw StateError('Download this file before copying it.');
+    }
     copied.add(id);
     if (!copyStarted.isCompleted) copyStarted.complete();
     await copyGate?.future;

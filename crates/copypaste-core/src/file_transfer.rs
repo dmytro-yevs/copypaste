@@ -10,6 +10,12 @@ use zeroize::Zeroizing;
 
 pub use copypaste_payload::FileTransfer;
 pub const CHUNK_BYTES: usize = 64 * 1024;
+/// The folder where a daemon keeps clipboard values too large for inline storage.
+pub const CLIPBOARD_VALUES_FOLDER: &str = "clipboard-files";
+/// The most such a value may hold in memory, whatever the file limit allows.
+pub const MAX_CLIPBOARD_VALUE_BYTES: u64 = 512 * 1024 * 1024;
+/// Begins the name of each folder a kept copy is decrypted into for one copy.
+pub const COPY_FOLDER_PREFIX: &str = "file-copy-";
 
 #[derive(Debug, thiserror::Error)]
 pub enum FileTransferError {
@@ -387,25 +393,8 @@ pub fn prepare_copy(
     };
     check_limit(&transfer, limit)?;
     let mut more = Vec::new();
-    if let Some((mut copies, directory)) = kept_copies(store, key, row, &payload)? {
-        let ClipboardPayload::File {
-            metadata: Some(metadata),
-            bytes,
-        } = &mut payload
-        else {
-            return Err(FileTransferError::Integrity);
-        };
-        // The folder goes once the clipboard is written. The offers make the
-        // native writer take its own copies.
-        let (path, transfer) = copies.remove(0);
-        metadata.source_reference = Some(path);
-        metadata.transfer = Some(transfer);
-        (metadata.more_references, metadata.more_transfers) = copies.into_iter().unzip();
-        bytes.clear();
-        return Ok(Some(PreparedFileCopy {
-            payload,
-            _directory: Some(directory),
-        }));
+    if let Some(copy) = kept_copies(store, key, row, &payload)? {
+        return Ok(Some(copy));
     }
     let (path, directory, direct) =
         if let Some((reference, _, _)) = store.file_reference(&row.id)? {
@@ -417,13 +406,7 @@ pub fn prepare_copy(
                 .collect();
             (reference, None, true)
         } else if store.has_file_transfer(&row.id)? {
-            let mut builder = tempfile::Builder::new();
-            builder.prefix("file-copy-");
-            let directory = match store.file_work_directory() {
-                Some(root) => builder.tempdir_in(root),
-                None => builder.tempdir(),
-            }
-            .map_err(|_| FileTransferError::Write)?;
+            let directory = copy_folder(store)?;
             let path = directory.path().join("payload");
             save_local(store, key, &row.id, &path, limit, || false)?;
             (path.to_string_lossy().into_owned(), Some(directory), false)
@@ -461,20 +444,53 @@ pub fn prepare_copy(
     }))
 }
 
-/// Every kept file with its offer, and the folder that holds them.
-type KeptCopies = (Vec<(String, FileTransfer)>, tempfile::TempDir);
+/// Removed when the copy is done, or after a crash by the next start.
+fn copy_folder(store: &Store) -> Result<tempfile::TempDir, FileTransferError> {
+    let mut builder = tempfile::Builder::new();
+    builder.prefix(COPY_FOLDER_PREFIX);
+    match store.file_work_directory() {
+        Some(root) => builder.tempdir_in(root),
+        None => builder.tempdir(),
+    }
+    .map_err(|_| FileTransferError::Write)
+}
+
+/// Remove what an interrupted copy left decrypted in `directory`. Only for a
+/// process that has the store to itself.
+pub(crate) fn remove_abandoned_copies(directory: &Path) {
+    let entries = std::fs::read_dir(directory).into_iter().flatten().flatten();
+    for entry in entries {
+        if entry
+            .file_name()
+            .to_string_lossy()
+            .starts_with(COPY_FOLDER_PREFIX)
+            && std::fs::remove_dir_all(entry.path()).is_err()
+        {
+            tracing::warn!("a decrypted file of an interrupted copy could not be removed");
+        }
+    }
+}
 
 /// Copy mode: once an original is missing or changed, paste writes the kept
-/// copies out to a scoped folder instead.
-fn kept_copies(
+/// copies out to a scoped folder instead. They keep their offer, which tells
+/// the writer to stage its own copy before this folder goes.
+pub(crate) fn kept_copies(
     store: &Store,
     key: &ItemKey,
     row: &StoredItem,
     payload: &ClipboardPayload,
-) -> Result<Option<KeptCopies>, FileTransferError> {
+) -> Result<Option<PreparedFileCopy>, FileTransferError> {
     let copies = store.file_copies(&row.id)?;
     let references = store.file_references(&row.id)?;
-    if copies.len() != references.len()
+    let ClipboardPayload::File {
+        metadata: Some(metadata),
+        ..
+    } = payload
+    else {
+        return Ok(None);
+    };
+    if copies.is_empty()
+        || copies.len() != references.len()
         || (0..references.len()).all(|index| {
             matches!(
                 crate::file_reference::source(store, &row.id, index),
@@ -484,37 +500,29 @@ fn kept_copies(
     {
         return Ok(None);
     }
-    let mut builder = tempfile::Builder::new();
-    builder.prefix("file-copy-");
-    let directory = match store.file_work_directory() {
-        Some(root) => builder.tempdir_in(root),
-        None => builder.tempdir(),
-    }
-    .map_err(|_| FileTransferError::Write)?;
+    let directory = copy_folder(store)?;
     let descriptor = payload
         .file_descriptor()
         .ok_or(FileTransferError::Integrity)?;
-    let mut kept = Vec::with_capacity(copies.len());
+    let mut paths = Vec::with_capacity(copies.len());
     for (index, blob) in copies {
         let name = descriptor
             .files
             .get(index)
-            .map(|file| file.filename.clone())
-            .or_else(|| match payload {
-                ClipboardPayload::File {
-                    metadata: Some(metadata),
-                    ..
-                } => Some(metadata.filename.clone()),
-                _ => None,
-            })
-            .unwrap_or_else(|| format!("file-{index}"));
-        let folder = directory.path().join(index.to_string());
-        std::fs::create_dir(&folder).map_err(|_| FileTransferError::Write)?;
+            .map_or_else(|| metadata.filename.clone(), |file| file.filename.clone());
+        // `kept_member` reads this layout back.
+        let folder = directory.path().join(&blob);
+        std::fs::create_dir_all(&folder).map_err(|_| FileTransferError::Write)?;
         let path = folder.join(
             Path::new(&name)
                 .file_name()
                 .unwrap_or_else(|| std::ffi::OsStr::new("file")),
         );
+        let written = path.to_string_lossy().into_owned();
+        if path.exists() {
+            paths.push(written);
+            continue;
+        }
         let (_, size, _) = &references[index];
         let mut output = Destination::create(&path)?;
         let mut hash = Sha256::new();
@@ -535,16 +543,97 @@ fn kept_copies(
             return Err(FileTransferError::Integrity);
         }
         output.finish()?;
-        kept.push((
-            path.to_string_lossy().into_owned(),
-            FileTransfer {
-                size_bytes: *size,
-                sha256: blob,
-                source_version: None,
-            },
-        ));
+        paths.push(written);
     }
-    Ok(Some((kept, directory)))
+    let first = paths.remove(0);
+    let staged = kept_member(&first).ok_or(FileTransferError::Integrity)?;
+    Ok(Some(PreparedFileCopy {
+        payload: ClipboardPayload::File {
+            bytes: Zeroizing::new(Vec::new()),
+            metadata: Some(FileMetadata {
+                mime_type: metadata.mime_type.clone(),
+                more_references: paths,
+                ..staged
+            }),
+        },
+        _directory: Some(directory),
+    }))
+}
+
+/// One file of a kept copy by the path it was written out to.
+pub fn kept_member(path: &str) -> Option<FileMetadata> {
+    let file = Path::new(path);
+    let transfer = FileTransfer {
+        source_version: None,
+        size_bytes: std::fs::metadata(file).ok()?.len(),
+        sha256: file.parent()?.file_name()?.to_str()?.to_owned(),
+    };
+    Some(FileMetadata {
+        transfer: Some(transfer),
+        ..FileMetadata::with_source_reference(
+            file.file_name()?.to_str()?,
+            "application/octet-stream",
+            path,
+        )?
+    })
+}
+
+/// An image that is a file only because it was too large for inline storage,
+/// read back as the image that was copied. Its sealed path names it on every
+/// device; `None` for any other file.
+pub(crate) fn clipboard_image(
+    store: &Store,
+    key: &ItemKey,
+    row: &StoredItem,
+    payload: &ClipboardPayload,
+) -> Result<Option<ClipboardPayload>, FileTransferError> {
+    let (
+        ClipboardPayload::File {
+            metadata: Some(metadata),
+            ..
+        },
+        Some(descriptor),
+    ) = (payload, payload.file_descriptor())
+    else {
+        return Ok(None);
+    };
+    let kept_for_its_size = descriptor
+        .source_reference
+        .as_deref()
+        .is_some_and(|path| path.rsplit(['/', '\\']).nth(2) == Some(CLIPBOARD_VALUES_FOLDER));
+    let offer = descriptor.offer();
+    if !kept_for_its_size
+        || offer.size_bytes > MAX_CLIPBOARD_VALUE_BYTES
+        || copypaste_ipc::content_type::classify(&metadata.mime_type)
+            != copypaste_ipc::ContentClass::Image
+    {
+        return Ok(None);
+    }
+    let size = offer.size_bytes as usize;
+    let mut bytes = Zeroizing::new(Vec::with_capacity(size));
+    if store.file_copy_blob(&row.id, 0)?.is_some() {
+        for chunk in 0..offer.size_bytes.div_ceil(CHUNK_BYTES as u64) {
+            bytes.extend_from_slice(&crate::file_reference::kept_copy_chunk(
+                store, key, &row.id, 0, chunk,
+            )?);
+        }
+    } else {
+        let path = match store.file_reference(&row.id)? {
+            Some((reference, _, _)) => reference,
+            None => verified_download(store, &row.id, 0, &offer)?,
+        };
+        crate::file_reference::open(&path)?
+            .take(offer.size_bytes)
+            .read_to_end(&mut bytes)
+            .map_err(|_| FileTransferError::Read)?;
+    }
+    if bytes.len() != size {
+        return Err(FileTransferError::SourceChanged);
+    }
+    Ok(Some(ClipboardPayload::Image {
+        content_type: metadata.mime_type.clone(),
+        bytes,
+    }))
 }
 
 /// Creates files in a folder the platform owns, such as an Android tree URI.

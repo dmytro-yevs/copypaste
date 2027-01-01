@@ -102,11 +102,13 @@ class DevicesController extends ChangeNotifier {
   /// Set only when this controller owns the app-wide runtime gateway.
   final bool disposeGateway;
   StreamSubscription<void>? _changesSubscription;
+  StreamSubscription<void>? _presenceSubscription;
   StreamSubscription<PairingCeremony>? _pairingSubscription;
   DevicesFreshnessTimer? _freshnessTimer;
   DevicesFreshnessTimer? _invitationExpiryTimer;
   Future<void>? _refreshInFlight;
   bool _refreshQueued = false;
+  bool _presenceQueued = false;
   DevicesPairingSession? _pairingSession;
   DevicesSnapshot? _snapshot;
   PairingCeremony? _pairingCeremony;
@@ -130,6 +132,7 @@ class DevicesController extends ChangeNotifier {
   Object? _verificationCodeRequest;
   bool _disposed = false;
   bool _presentationActive = true;
+  bool _listShown = false;
   bool _changedWhileInactive = false;
   bool _incomingPairing = false;
   bool _locallyConfirmed = false;
@@ -222,6 +225,11 @@ class DevicesController extends ChangeNotifier {
       (_) => unawaited(_changed()),
       onError: _setError,
     );
+    if (_gateway case final DevicePresenceGateway gateway) {
+      _presenceSubscription ??= gateway.presenceChanges.listen(
+        (_) => unawaited(_presenceChanged()),
+      );
+    }
     await refresh();
   }
 
@@ -238,6 +246,17 @@ class DevicesController extends ChangeNotifier {
     }
     unawaited(_readLocalNetwork());
     if (_changedWhileInactive || _snapshot != null) {
+      _changedWhileInactive = false;
+      unawaited(refresh());
+    }
+  }
+
+  /// Whether the Devices screen shows its list. Elsewhere only the state of
+  /// paired devices is shown, so without any the nearby ones are not read.
+  void setListShown(bool shown) {
+    if (shown == _listShown) return;
+    _listShown = shown;
+    if (shown && _presentationActive && _changedWhileInactive) {
       _changedWhileInactive = false;
       unawaited(refresh());
     }
@@ -297,25 +316,46 @@ class DevicesController extends ChangeNotifier {
     }
   }
 
-  Future<void> refresh() async {
+  /// Reads again only what a probe can change. Reading it also keeps the
+  /// probes running, so this stops with the first change while hidden.
+  Future<void> _presenceChanged() async {
+    final peers = _snapshot?.peers ?? const [];
+    if (_presentationActive && (_listShown || peers.isNotEmpty)) {
+      return _refresh(presenceOnly: true);
+    }
+    _changedWhileInactive = true;
+  }
+
+  Future<void> refresh() => _refresh();
+
+  Future<void> _refresh({bool presenceOnly = false}) async {
     if (_disposed) return;
     final inFlight = _refreshInFlight;
     if (inFlight != null) {
-      _refreshQueued = true;
+      if (presenceOnly) {
+        _presenceQueued = true;
+      } else {
+        _refreshQueued = true;
+      }
       return inFlight;
     }
-    final refresh = _performRefresh();
+    final refresh = _performRefresh(presenceOnly: presenceOnly);
     _refreshInFlight = refresh;
     return refresh;
   }
 
-  Future<void> _performRefresh() async {
+  Future<void> _performRefresh({required bool presenceOnly}) async {
     if (_snapshot == null) {
       _loadState = DevicesLoadState.loading;
       _notify();
     }
     try {
-      _snapshot = await _gateway.load();
+      final gateway = _gateway;
+      _snapshot = switch (_snapshot) {
+        final current? when presenceOnly && gateway is DevicePresenceGateway =>
+          await (gateway as DevicePresenceGateway).loadPresence(current),
+        _ => await gateway.load(),
+      };
       _acknowledgedAdmissions ??= await _admissionAcknowledgements
           .load()
           .catchError((Object _) => <String>{});
@@ -329,7 +369,7 @@ class DevicesController extends ChangeNotifier {
         _lastErrorWasAction = false;
       }
       _scheduleFreshnessRefresh(_snapshot!);
-      await _adoptIncomingPairing();
+      if (!presenceOnly) await _adoptIncomingPairing();
     } catch (error) {
       _loadState = _snapshot == null
           ? DevicesLoadState.error
@@ -341,9 +381,10 @@ class DevicesController extends ChangeNotifier {
       _lastErrorWasAction = false;
     } finally {
       _refreshInFlight = null;
-      if (_refreshQueued && !_disposed) {
-        _refreshQueued = false;
-        unawaited(refresh());
+      if ((_refreshQueued || _presenceQueued) && !_disposed) {
+        final presenceOnly = !_refreshQueued;
+        _refreshQueued = _presenceQueued = false;
+        unawaited(_refresh(presenceOnly: presenceOnly));
       }
     }
     _notify();
@@ -1112,8 +1153,9 @@ class DevicesController extends ChangeNotifier {
     _freshnessTimer = null;
     _invitationExpiryTimer?.cancel();
     _invitationExpiryTimer = null;
-    _refreshQueued = false;
+    _refreshQueued = _presenceQueued = false;
     unawaited(_changesSubscription?.cancel());
+    unawaited(_presenceSubscription?.cancel());
     unawaited(_pairingSubscription?.cancel());
     final session = _pairingSession;
     _pairingSession = null;

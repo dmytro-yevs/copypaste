@@ -419,6 +419,15 @@ abstract interface class DevicesGateway {
   Future<DevicesPairingSession> joinPairingUri(String uri);
 }
 
+/// Presence renewed by a probe, separate from [DevicesGateway.changes] so that
+/// it does not reload everything about devices.
+abstract interface class DevicePresenceGateway {
+  Stream<void> get presenceChanges;
+
+  /// [current] with the peers and nearby devices read again.
+  Future<DevicesSnapshot> loadPresence(DevicesSnapshot current);
+}
+
 /// Space changes beyond pairing: leaving, and the cloud follow-ups of a
 /// removal. Optional so a gateway without spaces keeps working.
 abstract interface class SpaceGateway {

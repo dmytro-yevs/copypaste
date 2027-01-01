@@ -83,18 +83,22 @@ impl PeerTable {
         self.observe_endpoints(fullname, peer, endpoints, now_ms);
     }
 
+    /// Whether the service was absent before this observation.
     pub(super) fn observe_endpoints(
         &mut self,
         fullname: &str,
         peer: DiscoveredPeer,
         mut endpoints: Vec<SocketAddr>,
         now_ms: i64,
-    ) {
+    ) -> bool {
         self.prune(now_ms);
         endpoints.truncate(MAX_ADVERTISED_ENDPOINTS);
-        self.entries
-            .insert(fullname.to_string(), Entry { peer, endpoints });
+        let absent = self
+            .entries
+            .insert(fullname.to_string(), Entry { peer, endpoints })
+            .is_none();
         self.enforce_cap();
+        absent
     }
 
     /// Whether the service behind `discovery_id` still resolves to `addr`.
@@ -110,8 +114,8 @@ impl PeerTable {
         })
     }
 
-    pub(super) fn remove_service(&mut self, fullname: &str) {
-        self.entries.retain(|service, _| service != fullname);
+    pub(super) fn remove_service(&mut self, fullname: &str) -> Option<DiscoveredPeer> {
+        self.entries.remove(fullname).map(|entry| entry.peer)
     }
 
     fn prune(&mut self, now_ms: i64) {

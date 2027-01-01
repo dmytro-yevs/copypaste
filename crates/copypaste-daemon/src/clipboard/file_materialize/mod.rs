@@ -62,7 +62,7 @@ impl StagingArea {
     }
 
     fn with_timing(data_dir: &Path, max_age: Duration, interval: Duration) -> io::Result<Self> {
-        let root = std::path::absolute(data_dir)?.join("paste-files");
+        let root = std::path::absolute(data_dir)?.join(super::PASTE_FILES_FOLDER);
         let root_fd = open_or_create_root(&root)?;
         // Whatever the previous run left is already decrypted. A file still
         // inside its receiver window needs the same owner as an expired file:
@@ -101,17 +101,21 @@ impl StagingArea {
         Sweeper::new(self.root_fd.try_clone().unwrap()).pass(now, max_age)
     }
 
-    /// [`StagingArea::materialize`] for every file of a clip.
+    /// [`StagingArea::materialize`], followed by the other files of the clip,
+    /// staged or direct like the first. Staged bytes are always one file.
     pub(super) fn materialize_all(
         &self,
         bytes: &[u8],
         metadata: &FileMetadata,
     ) -> io::Result<Vec<PathBuf>> {
         let mut paths = vec![self.materialize(bytes, metadata)?];
-        for (index, reference) in metadata.more_references.iter().enumerate() {
-            paths.push(match metadata.offered_member(index) {
-                Some(member) => self.materialize(&[], &member)?,
-                None => direct(reference)?,
+        for reference in &metadata.more_references {
+            paths.push(if metadata.transfer.is_some() {
+                let member = copypaste_core::file_transfer::kept_member(reference)
+                    .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+                self.materialize(&[], &member)?
+            } else {
+                direct(reference)?
             });
         }
         Ok(paths)
@@ -217,6 +221,24 @@ impl StagingArea {
             Err(error) => return Err(error),
         }
 
+        if metadata.transfer.is_some() {
+            // The decrypted file is private and on this volume: give it a
+            // second name instead of writing it twice.
+            let source = metadata
+                .source_reference
+                .as_deref()
+                .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
+            rustix::fs::linkat(
+                rustix::fs::CWD,
+                source,
+                &content_fd,
+                filename,
+                AtFlags::empty(),
+            )?;
+            renew(&open_regular_at(&content_fd, filename)?)?;
+            return Ok(self.root.join(content_id).join(filename));
+        }
+
         let temporary_name = format!(".{}.tmp", uuid::Uuid::new_v4());
         let temporary_fd = rustix::fs::openat(
             &content_fd,
@@ -226,17 +248,7 @@ impl StagingArea {
         )?;
         let mut temporary = File::from(temporary_fd);
         let write_result = (|| {
-            if metadata.transfer.is_some() {
-                let mut input = File::open(
-                    metadata
-                        .source_reference
-                        .as_deref()
-                        .ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?,
-                )?;
-                std::io::copy(&mut input, &mut temporary)?;
-            } else {
-                temporary.write_all(bytes)?;
-            }
+            temporary.write_all(bytes)?;
             if let Some(injected) = injected_failure() {
                 return Err(injected);
             }
@@ -613,7 +625,6 @@ mod tests {
             mime_type: "application/octet-stream".to_string(),
             source_reference: None,
             more_references: Vec::new(),
-            more_transfers: Vec::new(),
         }
     }
 
@@ -628,6 +639,88 @@ mod tests {
         while path.exists() && SystemTime::now() < deadline {
             std::thread::sleep(Duration::from_millis(10));
         }
+    }
+
+    #[test]
+    fn files_kept_after_their_originals_are_staged_together() {
+        use copypaste_core::{file_reference, history_actions, ClipboardPayload};
+        let data_dir = tempfile::tempdir().unwrap();
+        let originals = tempfile::tempdir().unwrap();
+        let keys = copypaste_core::Keyring::from_secret(&[6; 32]);
+        let store =
+            copypaste_core::Store::open(&data_dir.path().join("history.db"), &keys.db_key())
+                .unwrap();
+        let settings = copypaste_ipc::ConfigData::default();
+        let files = ["a.txt", "b.txt"].map(|name| {
+            let path = originals.path().join(name);
+            std::fs::write(&path, name).unwrap();
+            FileMetadata::with_source_reference(name, "text/plain", path.to_str().unwrap()).unwrap()
+        });
+        let [first, second] = &files;
+        let row = file_reference::FileReference::prepare_set(
+            first.source_reference.as_deref().unwrap(),
+            None,
+            vec![(second.clone(), None)],
+            u64::MAX,
+        )
+        .unwrap()
+        .publish(
+            &store,
+            &keys.item_key(),
+            first.clone(),
+            1,
+            None,
+            None,
+            None,
+            &settings,
+            true,
+        )
+        .unwrap()
+        .into_item();
+        file_reference::keep_copy(&store, &keys, &row.id, &settings).unwrap();
+        drop(originals);
+
+        let origin = copypaste_core::history_item::ItemOrigin {
+            device_id: "local".into(),
+            device_name: None,
+            device_class: Default::default(),
+        };
+        let prepared = history_actions::prepare_copy(
+            &store,
+            &keys.item_key(),
+            history_actions::open(&store, &keys.item_key(), &row.id).unwrap(),
+            history_actions::CopyOptions {
+                origin: &origin,
+                local_device_id: "local",
+                plain_text: false,
+                allow_content_uri: false,
+                max_file_size_bytes: u64::MAX,
+            },
+        )
+        .unwrap();
+        let ClipboardPayload::File {
+            bytes,
+            metadata: Some(metadata),
+        } = prepared.payload()
+        else {
+            panic!("a file payload");
+        };
+        let staging = StagingArea::new(data_dir.path()).unwrap();
+        let staged = staging.materialize_all(bytes, metadata).unwrap();
+        drop(prepared);
+
+        assert_eq!(staged.len(), 2);
+        for (path, name) in staged.iter().zip(["a.txt", "b.txt"]) {
+            assert!(
+                path.starts_with(staging.root()),
+                "the sweeper owns {path:?}"
+            );
+            assert_eq!(path.file_name().unwrap(), name);
+            assert_eq!(std::fs::read(path).unwrap(), name.as_bytes());
+        }
+        let unswept = std::fs::read_dir(data_dir.path()).unwrap().flatten();
+        let unswept = unswept.filter(|entry| entry.file_name().to_string_lossy().contains("copy"));
+        assert_eq!(unswept.count(), 0, "the unpacked copies are gone");
     }
 
     #[test]
@@ -665,38 +758,6 @@ mod tests {
             .materialize(b"unicode", &metadata(filename.clone()))
             .unwrap();
         assert_eq!(path.file_name().unwrap(), filename.as_str());
-    }
-
-    #[test]
-    fn every_offered_file_outlives_the_folder_it_came_from() {
-        let data_dir = tempfile::tempdir().unwrap();
-        let staging = StagingArea::new(data_dir.path()).unwrap();
-        let scoped = tempfile::tempdir().unwrap();
-        let [first, second] = [("one", "a"), ("two", "b")].map(|(content, digit)| {
-            let folder = scoped.path().join(content);
-            std::fs::create_dir(&folder).unwrap();
-            let path = folder.join("report.txt");
-            std::fs::write(&path, content).unwrap();
-            let offer = copypaste_core::file_transfer::FileTransfer {
-                size_bytes: 3,
-                sha256: digit.repeat(64),
-                source_version: None,
-            };
-            (path.to_str().unwrap().to_owned(), offer)
-        });
-        let mut clip = metadata("report.txt");
-        clip.source_reference = Some(first.0);
-        clip.transfer = Some(first.1);
-        clip.more_references = vec![second.0];
-        clip.more_transfers = vec![second.1];
-
-        let staged = staging.materialize_all(&[], &clip).unwrap();
-        drop(scoped);
-        let read: Vec<_> = staged
-            .iter()
-            .map(|path| std::fs::read_to_string(path).unwrap())
-            .collect();
-        assert_eq!(read, ["one", "two"]);
     }
 
     #[test]

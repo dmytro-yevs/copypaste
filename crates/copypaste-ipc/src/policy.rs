@@ -286,8 +286,9 @@ impl Method {
             // picks, to a folder its caller picks; deriving a key takes a
             // deliberate second.
             Self::BackupSchedule { .. } => P::STORE.long().app_only(),
-            Self::Copy { .. }
-            | Self::CopyPlainText { .. }
+            // A kept or downloaded file is read whole, and may be written out.
+            Self::Copy { .. } => P::INTERACTIVE.long(),
+            Self::CopyPlainText { .. }
             | Self::CopyText { .. }
             | Self::Add { .. }
             | Self::Delete { .. }

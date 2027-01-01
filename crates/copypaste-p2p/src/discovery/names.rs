@@ -4,8 +4,6 @@
 //! length-bounded and stripped of control characters before it can reach a log
 //! line or the UI.
 
-use crate::SERVICE_TYPE;
-
 /// Longest pairing id accepted or advertised, in bytes.
 pub(super) const MAX_PAIRING_ID_LEN: usize = 64;
 /// Longest device name accepted or advertised, in bytes. Keeps `n=<name>`
@@ -73,16 +71,6 @@ pub(super) fn sanitise_host_label(name: &str) -> Option<String> {
         .trim_matches('-')
         .to_string();
     (!trimmed.is_empty()).then_some(trimmed)
-}
-
-/// Recover the instance label from a fullname such as
-/// `Laptop (2)._copypaste._tcp.local.`.
-pub(super) fn instance_of(fullname: &str) -> Option<String> {
-    let instance = fullname
-        .strip_suffix(SERVICE_TYPE)?
-        .strip_suffix('.')?
-        .to_string();
-    (!instance.is_empty()).then_some(instance)
 }
 
 #[cfg(test)]

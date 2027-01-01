@@ -14,8 +14,7 @@ use rustix::event::{poll, PollFd, PollFlags, Timespec};
 use x11rb::connection::Connection;
 use x11rb::protocol::xfixes::{ConnectionExt as _, SelectionEvent, SelectionEventMask};
 use x11rb::protocol::xproto::{
-    Atom, AtomEnum, ConnectionExt as _, CreateWindowAux, EventMask, PropMode, SelectionNotifyEvent,
-    WindowClass,
+    Atom, AtomEnum, ConnectionExt as _, CreateWindowAux, EventMask, PropMode, WindowClass,
 };
 use x11rb::protocol::Event;
 use x11rb::rust_connection::RustConnection;
@@ -33,6 +32,7 @@ use copypaste_ipc::{CapabilityGuarantee, CapabilityState, CapabilityStatus, Plat
 
 mod formats;
 mod gnome;
+mod incr;
 mod wayland;
 
 const KDE_PASSWORD_MANAGER_HINT: &str = "x-kde-passwordManagerHint";
@@ -114,7 +114,7 @@ struct Selection {
 
 /// What this window serves while it owns the clipboard.
 struct OwnedSelection {
-    forms: Vec<(Vec<Atom>, Vec<u8>)>,
+    forms: Vec<(Vec<Atom>, Arc<Vec<u8>>)>,
     concealed: bool,
 }
 
@@ -1256,12 +1256,12 @@ fn set_selection(
         .and_then(|_| c.flush())
         .is_ok();
     if ok {
-        let forms: Vec<(Vec<Atom>, Vec<u8>)> = payload
+        let forms = payload
             .forms
             .into_iter()
             .map(|(names, bytes)| {
                 let targets = names.into_iter().filter_map(|name| a.native(name));
-                (targets.collect(), bytes)
+                (targets.collect(), Arc::new(bytes))
             })
             .collect();
         *owned = Some(OwnedSelection {
@@ -1397,6 +1397,7 @@ fn serve(
     } else {
         request.property
     };
+    incr::end_previous(request.requestor, property);
     let mut delivered = 0;
     if request.target == a.targets {
         let mut targets = vec![a.targets];
@@ -1435,29 +1436,24 @@ fn serve(
             .iter()
             .find(|(atoms, _)| atoms.contains(&request.target))
     }) {
-        if c.change_property8(
-            PropMode::REPLACE,
-            request.requestor,
-            property,
-            request.target,
-            bytes,
-        )
-        .is_ok()
+        if !incr::fits_one_request(c, bytes) {
+            if incr::send(request, property, a.incr, Arc::clone(bytes)) {
+                return;
+            }
+        } else if c
+            .change_property8(
+                PropMode::REPLACE,
+                request.requestor,
+                property,
+                request.target,
+                bytes,
+            )
+            .is_ok()
         {
             delivered = property;
         }
     }
-    let response = SelectionNotifyEvent {
-        response_type: x11rb::protocol::xproto::SELECTION_NOTIFY_EVENT,
-        sequence: 0,
-        time: request.time,
-        requestor: request.requestor,
-        selection: request.selection,
-        target: request.target,
-        property: delivered,
-    };
-    let _ = c.send_event(false, request.requestor, EventMask::NO_EVENT, response);
-    let _ = c.flush();
+    incr::answer(c, request, delivered);
 }
 struct Transfer<'a> {
     c: &'a RustConnection,
@@ -2543,23 +2539,7 @@ mod tests {
         request: x11rb::protocol::xproto::SelectionRequestEvent,
         property: Option<Atom>,
     ) {
-        connection
-            .send_event(
-                false,
-                request.requestor,
-                EventMask::NO_EVENT,
-                SelectionNotifyEvent {
-                    response_type: x11rb::protocol::xproto::SELECTION_NOTIFY_EVENT,
-                    sequence: 0,
-                    time: request.time,
-                    requestor: request.requestor,
-                    selection: request.selection,
-                    target: request.target,
-                    property: property.unwrap_or(0),
-                },
-            )
-            .expect("fixture selection notify");
-        connection.flush().expect("flush fixture notify");
+        incr::answer(connection, request, property.unwrap_or(0));
     }
 
     fn wait_for_capture(

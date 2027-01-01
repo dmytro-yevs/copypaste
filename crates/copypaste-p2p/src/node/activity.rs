@@ -116,6 +116,16 @@ impl SyncActivity {
             })
         });
     }
+    /// Whether the last session with this peer left something to exchange, or
+    /// there was none yet.
+    pub(super) fn waiting(&self, id: &str) -> bool {
+        self.state
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .peers
+            .get(id)
+            .is_none_or(|peer| peer.status.phase == SyncPhase::Waiting)
+    }
     /// Whether automatic sessions and probes should leave this peer alone
     /// because it recently proved to speak another protocol version.
     pub(super) fn version_retry_deferred(&self, id: &str) -> bool {

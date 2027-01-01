@@ -162,8 +162,41 @@ class HistoryTransferController {
     return _copy(clip.id, plainText: plainText, verify: false);
   }
 
-  /// Copies [id]. A locked secret asks the device owner first and stays
-  /// uncopied when they are not verified.
+  /// Copies a file the runtime still holds after its original is gone. False,
+  /// without an error, when it has to be downloaded first.
+  Future<bool> copyHeld(String id) async {
+    try {
+      await _scope.repository.copy(id);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Copies a received image by fetching it first, as Quick Paste does.
+  /// False, without an error, when a copy could not work that way or the
+  /// image is already on its way.
+  Future<bool> _copyAfterFetch(String id) async {
+    if (isDownloadPending(id)) return false;
+    final clip = await _scope.repository.get(id);
+    final file = clip.file;
+    if (file == null ||
+        file.sourceAvailable ||
+        !(file.mimeType ?? '').startsWith('image/')) {
+      return false;
+    }
+    if (await prepareFileForCopy(clip) == null) {
+      throw HistoryFileOperationException(
+        downloadErrorFor(id) ?? AppStrings.current.historyErrorPrepareFile,
+      );
+    }
+    if (_scope.disposed) return false;
+    await _scope.repository.copy(id);
+    return true;
+  }
+
+  /// Copies [id], fetching a received image first. A locked secret asks the
+  /// device owner first and stays uncopied when they are not verified.
   Future<bool> copyClip(String id, {bool plainText = false}) =>
       _copy(id, plainText: plainText, verify: true);
 
@@ -179,7 +212,11 @@ class HistoryTransferController {
       if (plainText) {
         await _scope.repository.copyPlainText(id);
       } else {
-        await _scope.repository.copy(id);
+        try {
+          await _scope.repository.copy(id);
+        } catch (_) {
+          if (!verify || !await _copyAfterFetch(id)) rethrow;
+        }
       }
       return true;
     } catch (error) {

@@ -49,8 +49,16 @@ class _DevicesScreenState extends State<DevicesScreen> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The navigation keeps every screen alive and stops the hidden ones.
+    widget.controller.setListShown(TickerMode.valuesOf(context).enabled);
+  }
+
+  @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_handleHardwareKey);
+    widget.controller.setListShown(false);
     if (_pairingDrawer?.isCompleted == false) _pairingDrawer!.remove();
     if (_deviceDrawer?.isCompleted == false) _deviceDrawer!.remove();
     super.dispose();
