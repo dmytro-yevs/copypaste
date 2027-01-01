@@ -16,6 +16,8 @@ import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowSystemClock
+import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -91,6 +93,20 @@ class PanelInsertTest {
         assertEquals(1, host.switchedBack)
         val notice = root.findViewById<TextView>(R.id.ime_notice_text)
         assertEquals(activity.getString(R.string.ime_insert_failed), notice.text.toString())
+    }
+
+    @Test fun anEditorBusyWithALongTextCountsAsInserted() {
+        val busy = object : BaseInputConnection(TextView(activity), true) {
+            override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean = true
+            override fun getTextBeforeCursor(length: Int, flags: Int): CharSequence? {
+                ShadowSystemClock.advanceBy(Duration.ofSeconds(2))
+                return null
+            }
+        }
+
+        val outcome = PanelInsert { busy }.insertText("long text", FieldPolicy(textEditor = true))
+
+        assertEquals(InsertOutcome.INSERTED, outcome)
     }
 
     @Test fun aRejectedCommitOffersPasteViaClipboard() {

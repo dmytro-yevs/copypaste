@@ -46,8 +46,12 @@ internal class PanelInsert(private val connection: () -> InputConnection?) {
             ic.endBatchEdit()
         }
         // The editor applies the commit later, and Android 10 drops it when the keyboard switches
-        // first. A read is answered after it, and with null only when the connection is gone.
-        if (!committed || ic.getTextBeforeCursor(1, 0) == null) {
+        // first. A read is answered after it. Null at once means the connection is gone; null after
+        // a wait means the editor is still busy with a long text.
+        val asked = SystemClock.uptimeMillis()
+        val gone = ic.getTextBeforeCursor(1, 0) == null &&
+            SystemClock.uptimeMillis() - asked < GONE_ANSWER_MILLIS
+        if (!committed || gone) {
             last = null
             return InsertOutcome.REJECTED
         }
@@ -139,5 +143,8 @@ internal class PanelInsert(private val connection: () -> InputConnection?) {
          * the binder. Provisional until device measurement sets the threshold.
          */
         const val MAX_COMMIT_CHARS = 200_000
+
+        /** Android gives up on a busy editor after about two seconds. */
+        private const val GONE_ANSWER_MILLIS = 1_000
     }
 }
