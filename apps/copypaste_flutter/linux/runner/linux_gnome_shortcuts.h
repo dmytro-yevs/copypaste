@@ -7,7 +7,7 @@
 #include <memory>
 #include <string>
 
-// Talks to the optional GNOME 46/47 companion. It is deliberately separate
+// Talks to the optional GNOME companion. It is deliberately separate
 // from the XDG portal because the companion is only a fallback when that
 // portal does not export GlobalShortcuts.
 class LinuxGnomeShortcuts {

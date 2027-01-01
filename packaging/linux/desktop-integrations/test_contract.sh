@@ -16,7 +16,7 @@ jq -e '
   (.integrations[] | select(.id == "gnome-shell") |
     .extensionId == "copypaste-quick-paste@copypaste.app" and
     .enable == "user" and
-    .supportedShellVersions == ["46", "47"]) and
+    .supportedShellVersions == ["46", "47", "48", "49", "50", "51"]) and
   (.integrations[] | select(.id == "kde-kwin") |
     .packageId == "copypaste-quick-paste" and
     .hostDesktopFileName == "com.copypaste.CopyPaste" and
@@ -30,6 +30,7 @@ jq -e '
 jq -e '
   .uuid == "copypaste-quick-paste@copypaste.app" and
   .["shell-version"] == $manifest[0].integrations[0].supportedShellVersions and
+  .version == 3 and
   .url == "https://github.com/dmytro-yevs/copypaste"
 ' --slurpfile manifest "$manifest" "$gnome/metadata.json" >/dev/null
 jq -e '
@@ -50,12 +51,14 @@ rg -F "Gio.bus_watch_name_on_connection" "$gnome/extension.js" >/dev/null
 rg -F "AWAIT_TIMEOUT_MS = 605000" "$gnome/extension.js" >/dev/null
 clipboard_bridge="$gnome/clipboard_bridge.js"
 rg -F "app.copypaste.Daemon" "$clipboard_bridge" >/dev/null
-rg -F "const MAX_BYTES = 4 * 1024 * 1024" "$clipboard_bridge" >/dev/null
+rg -F "const MAX_WRITE_BYTES = 4 * 1024 * 1024" "$clipboard_bridge" >/dev/null
 rg -F "const MAX_WRITE_TOTAL_BYTES = 32 * 1024 * 1024" "$clipboard_bridge" >/dev/null
 rg -F 'type="(suus)"' "$clipboard_bridge" >/dev/null
-rg -F "const PROTOCOL_VERSION = 2" "$clipboard_bridge" >/dev/null
+rg -F "const PROTOCOL_VERSION = 3" "$clipboard_bridge" >/dev/null
 rg -F "this._identity = this._writerIdentity(this._currentOwner())" "$clipboard_bridge" >/dev/null
 rg -F "['no-client', 0, 0, '']" "$clipboard_bridge" >/dev/null
+rg -F "['unsupported', 0, 0, '']" "$clipboard_bridge" >/dev/null
+rg -F "['restored', 0, 0, '']" "$clipboard_bridge" >/dev/null
 rg -F "const [status, pid, uid, appId]" "$clipboard_bridge" >/dev/null
 for status in verified no-client no-app-id ambiguous; do
   rg -F "\"$status\"" "$gnome/mutter/mutter-46-writer-identity.patch" >/dev/null
@@ -63,7 +66,12 @@ done
 rg -F "meta_selection_source_get_writer_identity" "$gnome/native/copypaste-clipboard-source.c" >/dev/null
 rg -F "meta_selection_get_current_owner" "$gnome/native/copypaste-clipboard-source.c" >/dev/null
 rg -F "copypaste_clipboard_source_is_available" "$gnome/native/copypaste-clipboard-source.h" >/dev/null
-rg -F "return ensure_source_type (error) && resolve_mutter_api (error);" "$gnome/native/copypaste-clipboard-source.c" >/dev/null
+# A longer read can block the Shell in the pipe of a paste.
+rg -F "MIN (count, PIPE_BUF)" "$gnome/native/copypaste-clipboard-source.c" >/dev/null
+# Stock Mutter can serve the clipboard, but only the patched one names writers.
+rg -F "return ensure_source_type (error);" "$gnome/native/copypaste-clipboard-source.c" >/dev/null
+rg -F "return resolve_mutter_api (error);" "$gnome/native/copypaste-clipboard-source.c" >/dev/null
+rg -F "clipboard_source_identifies_writers?.() === true" "$clipboard_bridge" >/dev/null
 rg -F "clipboard_source_is_available(this._selection) === true" "$clipboard_bridge" >/dev/null
 rg -F "wl_resource_get_client" "$gnome/mutter/mutter-46-writer-identity.patch" >/dev/null
 rg -F "meta_wayland_surface_get_resource" "$gnome/mutter/mutter-46-writer-identity.patch" >/dev/null

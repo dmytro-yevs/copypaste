@@ -136,21 +136,35 @@ pub fn runtime_event_text(event: &RuntimeEventData) -> String {
         parts.push(event_text(change));
     }
     if let Some(status) = &event.capture {
-        parts.push(
-            if status.private_mode {
-                "private mode is on; nothing is captured"
-            } else if status.capture_running {
-                "capturing"
-            } else {
-                "capture stopped"
-            }
-            .to_string(),
-        );
+        parts.push(if status.private_mode {
+            "private mode is on; nothing is captured".to_string()
+        } else if !status.capture_running {
+            "capture stopped".to_string()
+        } else if let Some(reason) = held_capture(status) {
+            format!("capture is held: {reason}")
+        } else {
+            "capturing".to_string()
+        });
     }
     if event.file_operation.is_some() || event.progress.is_some() {
         parts.push("file transfers changed".to_string());
     }
     parts.join("; ")
+}
+
+/// Why nothing is captured although the capture loop runs. A platform adapter
+/// reports its cause as a stable code; the app explains it and offers the fix.
+fn held_capture(status: &StatusData) -> Option<String> {
+    let reason = status
+        .held_capture()?
+        .reason
+        .as_deref()
+        .unwrap_or("unknown cause");
+    Some(if reason.contains(' ') {
+        reason.trim_end_matches('.').to_owned()
+    } else {
+        format!("{reason} (see Settings → Clipboard in the CopyPaste app)")
+    })
 }
 
 /// Render `status` as an aligned key/value block.
@@ -166,10 +180,12 @@ pub fn status_text(status: &StatusData) -> String {
         format!(
             "{:<12} {}",
             "capture",
-            if status.capture_running {
-                "running"
+            if !status.capture_running {
+                "stopped".to_string()
+            } else if let Some(reason) = held_capture(status) {
+                format!("held: {reason}")
             } else {
-                "stopped"
+                "running".to_string()
             }
         ),
         format!("{:<12} {}", "clipboard", clipboard_backend(status)),
@@ -301,6 +317,7 @@ fn clipboard_backend(status: &StatusData) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use copypaste_ipc::{CapabilityState, PlatformCapability};
 
     fn status(protocol_version: u32, backend: &str) -> StatusData {
         StatusData {
@@ -323,6 +340,49 @@ mod tests {
             private_mode_epoch: 0,
             counters: copypaste_ipc::DiagnosticCounters::default(),
             settings_health: None,
+        }
+    }
+
+    #[test]
+    fn held_capture_is_reported_with_its_cause() {
+        let mut held = status(PROTOCOL_VERSION, "linux-gnome-wayland-clipboard");
+        for (state, reason, shown) in [
+            (
+                CapabilityState::NeedsPermission,
+                "Paste from Other Apps is set to Ask; copies are not read.",
+                "held: Paste from Other Apps is set to Ask; copies are not read",
+            ),
+            (
+                CapabilityState::NeedsCompanion,
+                "linux-companion-required",
+                "held: linux-companion-required (see",
+            ),
+            (
+                CapabilityState::Error,
+                "linux-disconnected",
+                "held: linux-disconnected (see",
+            ),
+        ] {
+            held.platform_capabilities.insert(
+                PlatformCapability::ClipboardCapture,
+                copypaste_ipc::CapabilityStatus {
+                    state,
+                    backend: None,
+                    reason: Some(reason.into()),
+                    permissions: Vec::new(),
+                    guarantee: copypaste_ipc::CapabilityGuarantee::None,
+                    mime_types: Vec::new(),
+                    max_bytes: None,
+                },
+            );
+            assert!(status_text(&held).contains(shown));
+            let event = RuntimeEventData {
+                file_operation: None,
+                change: None,
+                progress: None,
+                capture: Some(held.clone()),
+            };
+            assert!(runtime_event_text(&event).contains(&format!("capture is {shown}")));
         }
     }
 

@@ -1,7 +1,7 @@
 import Gio from 'gi://Gio';
-import GIRepository from 'gi://GIRepository';
 import GLib from 'gi://GLib';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {PACKAGE_VERSION} from 'resource:///org/gnome/shell/misc/config.js';
 
 import {ClipboardBridge} from './clipboard_bridge.js';
 import {ShortcutBridge} from './shortcut_bridge.js';
@@ -16,6 +16,10 @@ const QUICK_PASTE_TITLE = 'CopyPaste Quick Paste';
 const AWAIT_TIMEOUT_MS = 605000;
 const BEGIN_TIMEOUT_MS = 125000;
 const PASTE_TIMEOUT_MS = 3000;
+// A main window that shows a large clip needs seconds for its first frame.
+const MAIN_WINDOW_TIMEOUT_US = 15000000;
+const SYSTEM_EXTENSIONS = '/usr/share/gnome-shell/extensions/';
+const PACKAGED_DAEMON = '/usr/lib/copypaste/copypaste-daemon';
 
 export default class CopyPasteQuickPasteExtension extends Extension {
     enable() {
@@ -29,13 +33,21 @@ export default class CopyPasteQuickPasteExtension extends Extension {
         this._awaitRetrySeconds = 1;
         this._activeTransaction = null;
         this._qualification = null;
+        this._mainWindowDeadline = 0;
         this._calls = new Set();
         this._windowCreatedId = global.display.connect('window-created', (_display, window) => {
             this._watchQuickPasteWindow(window);
+            const shownId = window.connect('shown', () => {
+                window.disconnect(shownId);
+                this._focusShownWindow(window);
+            });
         });
         this._focusWindowId = global.display.connect('notify::focus-window', () => {
-            if (this._activeTransaction)
-                this._trackQuickPasteWindow(this._activeTransaction, global.display.focus_window);
+            const pending = this._activeTransaction;
+            if (!pending)
+                return;
+            this._trackQuickPasteWindow(pending, global.display.focus_window);
+            this._cancelWhenLeft(pending);
         });
         this._loadClipboardBridge();
         this._hostWatchId = Gio.bus_watch_name_on_connection(
@@ -120,17 +132,33 @@ export default class CopyPasteQuickPasteExtension extends Extension {
 
     async _loadClipboardBridge() {
         try {
-            GIRepository.Repository.prepend_search_path(`${this.path}/native/typelib`);
-            GIRepository.Repository.prepend_library_path(`${this.path}/native/lib`);
+            const repository = await this._typelibRepository();
+            repository.prepend_search_path(`${this.path}/native/typelib`);
+            repository.prepend_library_path(`${this.path}/native/lib`);
             const {default: factory} = await import('gi://CopyPasteClipboard?version=1.0');
             if (this._enabled) {
-                this._clipboardBridge = new ClipboardBridge(this._bus, factory);
+                // A user's own copy serves an AppImage or a development build,
+                // whose daemon has no fixed path.
+                const daemonPath = this.path.startsWith(SYSTEM_EXTENSIONS) ? PACKAGED_DAEMON : null;
+                this._clipboardBridge = new ClipboardBridge(this._bus, factory, daemonPath);
                 this._shortcutBridge = new ShortcutBridge(this._bus);
                 this._ownCompanionName();
             }
-        } catch (_error) {
+        } catch (error) {
             // Clipboard capture stays unavailable until the packaged native shim loads.
+            console.error('CopyPaste could not load its clipboard library', error);
         }
+    }
+
+    // GNOME 49 moved to GIRepository 3.0, where the search paths belong to an
+    // instance. Loading the other version would add a second repository.
+    async _typelibRepository() {
+        if (Number.parseInt(PACKAGE_VERSION) < 49) {
+            const {default: GIRepository} = await import('gi://GIRepository?version=2.0');
+            return GIRepository.Repository;
+        }
+        const {default: GIRepository} = await import('gi://GIRepository?version=3.0');
+        return GIRepository.Repository.dup_default();
     }
 
     _ownCompanionName() {
@@ -198,7 +226,7 @@ export default class CopyPasteQuickPasteExtension extends Extension {
                 return;
             this._capturePresentationWindow(pending);
             if (!result) {
-                this._cancelTransaction(pending);
+                this._endWithoutPaste(pending);
                 return;
             }
             this._restoreThenPaste(pending);
@@ -250,6 +278,7 @@ export default class CopyPasteQuickPasteExtension extends Extension {
     }
 
     _restoreThenPaste(pending) {
+        pending.presentationWindow = null;
         try {
             pending.window.activate(global.get_current_time());
         } catch (_error) {
@@ -309,6 +338,44 @@ export default class CopyPasteQuickPasteExtension extends Extension {
         this._armAwait();
     }
 
+    // When the user opened the main window from Quick Paste, that comes to the
+    // front instead of the previous window.
+    _endWithoutPaste(pending) {
+        // Its window closes meanwhile, which must not look like leaving it.
+        pending.ended = true;
+        const cancel = () => {
+            if (this._isActive(pending))
+                this._cancelTransaction(pending);
+        };
+        this._callHost('MainWindowRequested', pending.id, '(b)', PASTE_TIMEOUT_MS, pending.generation, requested => {
+            if (requested && this._isActive(pending))
+                this._showMainWindow(pending);
+            else
+                cancel();
+        }, cancel);
+    }
+
+    // A window hidden in the tray appears after the deadline is set.
+    _showMainWindow(pending) {
+        this._finishTransaction(pending);
+        this._mainWindowDeadline = GLib.get_monotonic_time() + MAIN_WINDOW_TIMEOUT_US;
+        global.get_window_actors()
+            .map(actor => actor.meta_window)
+            .find(window => this._isMainWindow(window))
+            ?.activate(global.get_current_time());
+    }
+
+    // Mutter withholds the focus from a window that opens after a click. It
+    // reports that as window-demands-attention only when the windows overlap.
+    _focusShownWindow(window) {
+        if (this._isMainWindow(window) && GLib.get_monotonic_time() < this._mainWindowDeadline) {
+            this._mainWindowDeadline = 0;
+            window.activate(global.get_current_time());
+        } else {
+            this._trackQuickPasteWindow(this._activeTransaction, window);
+        }
+    }
+
     _capturePresentationWindow(pending) {
         this._trackQuickPasteWindow(pending, global.display.focus_window);
     }
@@ -351,10 +418,27 @@ export default class CopyPasteQuickPasteExtension extends Extension {
     _trackQuickPasteWindow(pending, window) {
         if (!pending || !this._isActive(pending) || !this._isQuickPasteWindow(window))
             return;
-        pending.presentationWindow = window;
         if (global.display.focus_window !== window) {
+            // A click while Quick Paste was opening chose another paste target.
+            if (!pending.presentationWindow && global.display.focus_window)
+                pending.window = global.display.focus_window;
             try { window.activate(global.get_current_time()); } catch (_error) {}
         }
+        if (global.display.focus_window === window)
+            pending.presentationWindow = window;
+    }
+
+    // Quick Paste closes when it loses focus, as on macOS and Windows. Left
+    // open behind another window, it would keep the shortcut from opening it.
+    _cancelWhenLeft(pending) {
+        if (!pending.presentationWindow || pending.ended)
+            return;
+        // A dialog of Quick Paste, such as the file chooser, keeps it open.
+        let window = global.display.focus_window;
+        while (window && window !== pending.presentationWindow)
+            window = window.get_transient_for();
+        if (!window)
+            this._cancelTransaction(pending);
     }
 
     _clearWindowWatches(pending) {
@@ -372,6 +456,11 @@ export default class CopyPasteQuickPasteExtension extends Extension {
             window.get_gtk_application_id?.() === QUICK_PASTE_APPLICATION_ID &&
             (window.get_role?.() === QUICK_PASTE_ROLE ||
                 window.get_title?.() === QUICK_PASTE_TITLE);
+    }
+
+    _isMainWindow(window) {
+        return window?.get_gtk_application_id?.() === QUICK_PASTE_APPLICATION_ID &&
+            !this._isQuickPasteWindow(window);
     }
 
     _restoreCopyOnlyFocus(pending) {

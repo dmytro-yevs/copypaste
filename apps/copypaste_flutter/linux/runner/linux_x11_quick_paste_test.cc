@@ -13,6 +13,7 @@
 #include <X11/keysym.h>
 #include <X11/extensions/XTest.h>
 #include <linux/input-event-codes.h>
+#include <unistd.h>
 
 #include <array>
 #include <functional>
@@ -375,11 +376,47 @@ void test_x11_shortcuts_coexist_and_foreground_input() {
   drain_main_context();
 }
 
+void test_x11_quick_paste_focus_loss() {
+  GdkDisplay* gdk_display = gdk_display_get_default();
+  Display* display = GDK_DISPLAY_XDISPLAY(gdk_display);
+  const Window root = DefaultRootWindow(display);
+  GtkWidget* popup = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+  GtkWidget* dialog = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+  GtkWidget* other = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+  gtk_window_set_transient_for(GTK_WINDOW(dialog), GTK_WINDOW(popup));
+  for (GtkWidget* window : {popup, dialog, other}) gtk_widget_show_all(window);
+  const Window popup_xid = xid_for(popup);
+  XChangeProperty(display, root, XInternAtom(display, "_NET_CLIENT_LIST", False),
+                  XA_WINDOW, 32, PropModeReplace,
+                  reinterpret_cast<const unsigned char*>(&popup_xid), 1);
+
+  LinuxX11QuickPaste quick_paste;
+  int left = 0;
+  quick_paste.watch_focus_loss(popup_xid, [&left] { ++left; });
+  const auto focus = [&](GtkWidget* window) {
+    set_active_window(display, root, xid_for(window));
+    wait_until([&left] { return left > 0; });
+  };
+  focus(other);
+  g_assert_cmpint(left, ==, 0);
+  g_assert_true(quick_paste.shows_unfocused(getpid()));
+  focus(popup);
+  focus(dialog);
+  g_assert_cmpint(left, ==, 0);
+  g_assert_false(quick_paste.shows_unfocused(getpid()));
+  focus(other);
+  g_assert_cmpint(left, ==, 1);
+
+  for (GtkWidget* window : {dialog, popup, other}) gtk_widget_destroy(window);
+  drain_main_context();
+}
+
 }  // namespace
 
 int main() {
   test_x11_quick_paste();
   test_x11_shortcut_grabs_all_lock_subsets();
   test_x11_shortcuts_coexist_and_foreground_input();
+  test_x11_quick_paste_focus_loss();
   return 0;
 }

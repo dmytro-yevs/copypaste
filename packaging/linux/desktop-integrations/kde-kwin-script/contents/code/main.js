@@ -12,6 +12,9 @@ let restorePending = null;
 let deadlineTimer = null;
 let qualificationTimer = null;
 let qualificationClose = null;
+// Until then, a main window that was hidden in the tray may appear. One that
+// shows a large clip needs seconds for its first frame.
+let mainWindowDeadline = 0;
 
 function newTransactionId() {
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, character => {
@@ -38,6 +41,10 @@ function isHostWindow(window) {
 
 function isQuickPasteWindow(window) {
     return isHostWindow(window) && window.caption === QUICK_PASTE_CAPTION;
+}
+
+function isMainWindow(window) {
+    return isHostWindow(window) && !isQuickPasteWindow(window);
 }
 
 function qualificationHostWindow(pid) {
@@ -112,6 +119,24 @@ function restoreFocusWithoutPaste(pending) {
         workspace.activeWindow = pending.window;
 }
 
+// Quick Paste closes when it loses focus, as on macOS and Windows. Left open
+// behind another window, it would keep the shortcut from opening it.
+function cancelWhenLeft(pending, window) {
+    if (pending.ended)
+        return;
+    if (!pending.presentationWindow) {
+        // A click while Quick Paste is opening chooses another paste target.
+        if (window && !isHostWindow(window))
+            pending.window = window;
+        return;
+    }
+    // A dialog of Quick Paste, such as the file chooser, keeps it open.
+    while (window && window !== pending.presentationWindow)
+        window = window.transientFor;
+    if (!window)
+        cancelTransaction(pending);
+}
+
 function finishTransaction(pending) {
     if (activeTransaction !== pending)
         return false;
@@ -182,10 +207,31 @@ function beginQuickPaste() {
         if (activeTransaction !== pending)
             return;
         if (!accepted) {
-            cancelTransaction(pending);
+            endWithoutPaste(pending);
             return;
         }
         restoreThenPaste(pending);
+    });
+}
+
+// When the user opened the main window from Quick Paste, that comes to the
+// front instead of the previous window.
+function endWithoutPaste(pending) {
+    // Its window closes meanwhile, which must not look like leaving it.
+    pending.ended = true;
+    callHost('MainWindowRequested', pending.id, requested => {
+        if (activeTransaction !== pending)
+            return;
+        if (!requested) {
+            cancelTransaction(pending);
+            return;
+        }
+        finishTransaction(pending);
+        const window = workspace.windowList().find(isMainWindow);
+        mainWindowDeadline = window ? 0 : Date.now() + 15000;
+        if (window)
+            workspace.activeWindow = window;
+        awaitQuickPaste();
     });
 }
 
@@ -205,6 +251,8 @@ function awaitQuickPaste() {
             awaitingShortcut = false;
             if (triggered)
                 beginQuickPaste();
+            else
+                awaitQuickPaste();
         }
     );
 }
@@ -217,12 +265,17 @@ workspace.windowAdded.connect(window => {
     if (activeTransaction && isQuickPasteWindow(window)) {
         activeTransaction.presentationWindow = window;
         workspace.activeWindow = window;
+    } else if (isMainWindow(window) && Date.now() < mainWindowDeadline) {
+        mainWindowDeadline = 0;
+        workspace.activeWindow = window;
     }
     recoverAwaitForHostWindow(window);
 });
 workspace.windowActivated.connect(window => {
     if (restorePending && window === restorePending.window)
         pasteIntoRestoredWindow(restorePending);
+    else if (activeTransaction && !restorePending)
+        cancelWhenLeft(activeTransaction, window);
     else
         recoverAwaitForHostWindow(window);
 });

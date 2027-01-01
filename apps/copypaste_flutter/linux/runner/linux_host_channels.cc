@@ -28,6 +28,7 @@
 #include <limits.h>
 #include <signal.h>
 #include <sys/stat.h>
+#include <utility>
 #include <vector>
 #include <memory>
 #include <string>
@@ -43,6 +44,7 @@ constexpr char kIntegration[] = "com.copypaste.app/linux_integration";
 constexpr char kUpdates[] = "com.copypaste.app/app_update";
 constexpr char kLifecycle[] = "com.copypaste.app/lifecycle";
 constexpr char kPairingLinks[] = "com.copypaste.app/pairing_links";
+constexpr char kClipboard[] = "com.copypaste.app/linux_clipboard";
 // Matches DesktopShortcutId.quickPaste in Dart.
 constexpr char kQuickPasteShortcutId[] = "copypaste.quick-paste";
 constexpr gint64 kMaxCaretMove = 2000;
@@ -52,7 +54,7 @@ constexpr int kKeyReleaseAttempts = 40;
 
 struct ChannelState {
   GtkApplication* application = nullptr;
-  std::array<FlMethodChannel*, 9> channels{};
+  std::array<FlMethodChannel*, 10> channels{};
 };
 
 ChannelState* state = nullptr;
@@ -63,22 +65,32 @@ std::unique_ptr<LinuxX11QuickPaste> x11_quick_paste;
 LinuxPackageKit packagekit;
 GDBusConnection* bridge_connection = nullptr;
 GDBusMethodInvocation* bridge_waiter = nullptr;
+guint bridge_waiter_timeout = 0;
 GDBusMethodInvocation* bridge_begin = nullptr;
 GDBusMethodInvocation* bridge_selection = nullptr;
 std::string bridge_transaction;
 bool bridge_accepted = false;
+// The transaction that ended because Quick Paste opened the main window. Only
+// the compositor can raise a Wayland window for another client.
+std::string main_window_transaction;
 guint bridge_timeout = 0;
 GPid bridge_child_pid = 0;
 std::string bridge_sender;
 std::string bridge_waiter_owner;
+// The companion that waited for the shortcut last. It does not wait while
+// Quick Paste is open and shortly after.
+std::string bridge_companion;
 std::string qualification_transaction;
 std::string qualification_action;
 bool qualification_unmapped = false;
 std::string quick_paste_runtime_endpoint;
 
+// KWin scripts drop a D-Bus call that gets no answer within 25 seconds.
+constexpr guint kKWinAwaitSeconds = 20;
 constexpr char kBridgeName[] = "app.copypaste.CopyPaste";
 constexpr char kBridgePath[] = "/app/copypaste/WaylandIntegration";
 constexpr char kBridgeInterface[] = "app.copypaste.WaylandIntegration";
+constexpr char kGnomeCompanion[] = "copypaste-quick-paste@copypaste.app";
 
 bool valid_runtime_endpoint(const std::string& endpoint) {
   return !endpoint.empty() && endpoint.size() < PATH_MAX &&
@@ -91,9 +103,24 @@ gchar* runtime_endpoint_argument() {
                          quick_paste_runtime_endpoint.c_str());
 }
 
+void cancel_bridge(bool notify_companion = true, bool terminate_child = true);
+
+// Tells the waiting companion whether the shortcut was pressed.
+void answer_bridge_waiter(bool triggered) {
+  if (bridge_waiter_timeout != 0) g_source_remove(bridge_waiter_timeout);
+  bridge_waiter_timeout = 0;
+  bridge_waiter_owner.clear();
+  if (bridge_waiter == nullptr) return;
+  g_dbus_method_invocation_return_value(bridge_waiter, g_variant_new("(b)", triggered));
+  g_clear_object(&bridge_waiter);
+}
+
 void bridge_child_exited(GPid pid, gint, gpointer) {
-  if (bridge_child_pid == pid) bridge_child_pid = 0;
   g_spawn_close_pid(pid);
+  if (bridge_child_pid != pid) return;
+  bridge_child_pid = 0;
+  // Quick Paste ended without closing: let the shortcut open it again.
+  if (!bridge_transaction.empty() && !bridge_accepted) cancel_bridge();
 }
 
 void stop_bridge_child() {
@@ -102,14 +129,10 @@ void stop_bridge_child() {
   if (child != 0) kill(child, SIGTERM);
 }
 
-void cancel_bridge(bool notify_companion = true, bool terminate_child = true) {
+void cancel_bridge(bool notify_companion, bool terminate_child) {
   if (bridge_timeout != 0) g_source_remove(bridge_timeout);
   bridge_timeout = 0;
-  if (bridge_waiter != nullptr) {
-    g_dbus_method_invocation_return_value(bridge_waiter, g_variant_new("(b)", FALSE));
-    g_object_unref(bridge_waiter);
-    bridge_waiter = nullptr;
-  }
+  answer_bridge_waiter(false);
   if (bridge_begin != nullptr) {
     g_dbus_method_invocation_return_value(bridge_begin, g_variant_new("(b)", FALSE));
     g_object_unref(bridge_begin);
@@ -128,7 +151,6 @@ void cancel_bridge(bool notify_companion = true, bool terminate_child = true) {
   }
   bridge_transaction.clear();
   bridge_sender.clear();
-  bridge_waiter_owner.clear();
   if (terminate_child) stop_bridge_child();
   bridge_accepted = false;
 }
@@ -252,14 +274,6 @@ bool gdk_is_x11() {
 #endif
 }
 
-void wake_bridge_waiter() {
-  if (bridge_waiter == nullptr) return;
-  g_dbus_method_invocation_return_value(bridge_waiter, g_variant_new("(b)", TRUE));
-  g_object_unref(bridge_waiter);
-  bridge_waiter = nullptr;
-  bridge_waiter_owner.clear();
-}
-
 std::string companion_owner() {
   g_autoptr(GError) error = nullptr;
   g_autoptr(GDBusConnection) connection = g_bus_get_sync(
@@ -282,7 +296,7 @@ std::string companion_owner() {
 }
 
 bool bridge_companion_active() {
-  return bridge_waiter != nullptr && !companion_owner().empty();
+  return !bridge_companion.empty() && companion_owner() == bridge_companion;
 }
 
 bool clipboard_version_active() {
@@ -290,7 +304,10 @@ bool clipboard_version_active() {
   g_autoptr(GDBusConnection) bus =
       g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &error);
   if (bus == nullptr) return false;
-  for (const char* name : {"app.copypaste.GnomeIntegration", "org.kde.KWin"}) {
+  // The protocol version each bridge speaks, as in the daemon's bridge table.
+  const std::pair<const char*, guint> bridges[] = {
+      {"app.copypaste.GnomeIntegration", 3}, {"org.kde.KWin", 2}};
+  for (const auto& [name, protocol] : bridges) {
     g_clear_error(&error);
     g_autoptr(GVariant) owner_reply = g_dbus_connection_call_sync(
         bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
@@ -317,7 +334,7 @@ bool clipboard_version_active() {
     guint value = 0;
     if (version == nullptr) continue;
     g_variant_get(version, "(u)", &value);
-    if (value != 2) continue;
+    if (value != protocol) continue;
     g_autoptr(GVariant) current = g_dbus_connection_call_sync(
         bus, "org.freedesktop.DBus", "/org/freedesktop/DBus",
         "org.freedesktop.DBus", "GetNameOwner", g_variant_new("(s)", name),
@@ -381,8 +398,10 @@ bool spawn_quick_paste(const std::string& x11_window, guint32 activation_time,
   g_autofree gchar* endpoint_arg = runtime_endpoint_argument();
   if (endpoint_arg == nullptr) return false;
   if (bridge_child_pid != 0) {
-    if (kill(bridge_child_pid, 0) == 0) return true;
-    bridge_child_pid = 0;
+    // An open Quick Paste that has lost the focus is replaced, as on Windows.
+    if (kill(bridge_child_pid, 0) == 0 &&
+        !x11_quick_paste->shows_unfocused(bridge_child_pid)) return true;
+    stop_bridge_child();
   }
   gchar executable[PATH_MAX] = {};
   const ssize_t size = readlink("/proc/self/exe", executable, sizeof(executable) - 1);
@@ -551,7 +570,7 @@ bool target_has_companion_identity(const gchar* target, bool gnome) {
       ? g_build_filename(target, "metadata.json", nullptr)
       : g_build_filename(target, "metadata.desktop", nullptr);
   return contains_identity(metadata, gnome
-      ? "copypaste-quick-paste@copypaste.app"
+      ? kGnomeCompanion
       : "copypaste-quick-paste");
 }
 
@@ -640,8 +659,7 @@ bool install_appimage_companion(const gchar* appdir, const gchar* desktop) {
   if (!gnome && !kde) return false;
   const gchar* source_name = gnome ? "gnome-shell-extension" : "kde-kwin-script";
   const gchar* target_root = gnome ? "gnome-shell/extensions" : "kwin/scripts";
-  const gchar* target_name = gnome ? "copypaste-quick-paste@copypaste.app"
-                                   : "copypaste-quick-paste";
+  const gchar* target_name = gnome ? kGnomeCompanion : "copypaste-quick-paste";
   g_autofree gchar* source = g_build_filename(root, source_name, nullptr);
   if (!is_directory_not_link(source) || (gnome &&
       !gnome_native_library_matches_architecture(source))) {
@@ -660,6 +678,162 @@ bool install_appimage_companion(const gchar* appdir, const gchar* desktop) {
   return stage_companion_replace(source, target, parent, gnome);
 }
 
+GVariant* gnome_companion_call(const gchar* method, const gchar* reply_type) {
+  g_autoptr(GDBusConnection) bus =
+      g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+  if (bus == nullptr) return nullptr;
+  return g_dbus_connection_call_sync(
+      bus, "org.gnome.Shell", "/org/gnome/Shell",
+      "org.gnome.Shell.Extensions", method, g_variant_new("(s)", kGnomeCompanion),
+      G_VARIANT_TYPE(reply_type), G_DBUS_CALL_FLAGS_NONE, 2000, nullptr, nullptr);
+}
+
+GSettings* gnome_shell_settings() {
+  // g_settings_new aborts the process when the schema is missing.
+  GSettingsSchemaSource* source = g_settings_schema_source_get_default();
+  if (source == nullptr) return nullptr;
+  g_autoptr(GSettingsSchema) schema =
+      g_settings_schema_source_lookup(source, "org.gnome.shell", TRUE);
+  return schema == nullptr ? nullptr : g_settings_new("org.gnome.shell");
+}
+
+bool settings_list_companion(GSettings* settings, const gchar* key) {
+  g_auto(GStrv) values = g_settings_get_strv(settings, key);
+  return g_strv_contains(values, kGnomeCompanion);
+}
+
+// The installed companion's folder, or the one an AppImage would install.
+std::string gnome_companion_directory(bool bundled) {
+  std::vector<const gchar*> roots{g_get_user_data_dir()};
+  for (const gchar* const* root = g_get_system_data_dirs(); *root != nullptr; ++root) {
+    roots.push_back(*root);
+  }
+  for (const gchar* root : roots) {
+    g_autofree gchar* target = g_build_filename(
+        root, "gnome-shell", "extensions", kGnomeCompanion, nullptr);
+    if (target_has_companion_identity(target, true)) return target;
+  }
+  const gchar* appdir = bundled ? g_getenv("APPDIR") : nullptr;
+  if (appdir == nullptr) return "";
+  g_autofree gchar* source = g_build_filename(
+      appdir, "usr", "share", "copypaste", "desktop-integrations",
+      "gnome-shell-extension", nullptr);
+  return target_has_companion_identity(source, true) ? source : "";
+}
+
+// Whether the running GNOME Shell refuses the companion because its metadata
+// does not list this major version.
+bool gnome_companion_unsupported() {
+  const std::string directory = gnome_companion_directory(true);
+  g_autoptr(GSettings) settings = gnome_shell_settings();
+  if (directory.empty() || settings == nullptr ||
+      g_settings_get_boolean(settings, "disable-extension-version-validation")) {
+    return false;
+  }
+  g_autoptr(GDBusConnection) bus =
+      g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, nullptr);
+  if (bus == nullptr) return false;
+  g_autoptr(GVariant) reply = g_dbus_connection_call_sync(
+      bus, "org.gnome.Shell", "/org/gnome/Shell",
+      "org.freedesktop.DBus.Properties", "Get",
+      g_variant_new("(ss)", "org.gnome.Shell", "ShellVersion"),
+      G_VARIANT_TYPE("(v)"), G_DBUS_CALL_FLAGS_NONE, 500, nullptr, nullptr);
+  if (reply == nullptr) return false;
+  g_autoptr(GVariant) version = nullptr;
+  g_variant_get(reply, "(v)", &version);
+  if (!g_variant_is_of_type(version, G_VARIANT_TYPE_STRING)) return false;
+  g_auto(GStrv) parts = g_strsplit(g_variant_get_string(version, nullptr), ".", 2);
+  g_autofree gchar* metadata =
+      g_build_filename(directory.c_str(), "metadata.json", nullptr);
+  g_autofree gchar* contents = nullptr;
+  if (parts[0] == nullptr ||
+      !g_file_get_contents(metadata, &contents, nullptr, nullptr)) {
+    return false;
+  }
+  const gchar* key = strstr(contents, "\"shell-version\"");
+  const gchar* first = key == nullptr ? nullptr : strchr(key, '[');
+  const gchar* last = first == nullptr ? nullptr : strchr(first, ']');
+  if (last == nullptr) return false;
+  g_autofree gchar* major = g_strdup_printf("\"%s\"", parts[0]);
+  return g_strstr_len(first, last - first, major) == nullptr;
+}
+
+// Whether the Shell runs another version of the companion than the installed
+// one. `info` is the Shell's own description of the companion.
+bool gnome_companion_replaced(GVariant* info) {
+  const std::string directory = gnome_companion_directory(false);
+  g_autofree gchar* metadata =
+      g_build_filename(directory.c_str(), "metadata.json", nullptr);
+  g_autofree gchar* contents = nullptr;
+  gdouble loaded = 0;
+  if (directory.empty() || !g_variant_lookup(info, "version", "d", &loaded) ||
+      !g_file_get_contents(metadata, &contents, nullptr, nullptr)) {
+    return false;
+  }
+  const gchar* key = strstr(contents, "\"version\"");
+  const gchar* value = key == nullptr ? nullptr : strchr(key, ':');
+  return value != nullptr && g_ascii_strtod(value + 1, nullptr) != loaded;
+}
+
+// GNOME Shell loads extensions only when it starts, which on Wayland is at
+// login. One installed during the session stays unknown until the next login,
+// and an updated one keeps running its old code.
+bool gnome_companion_awaits_login() {
+  g_autoptr(GSettings) settings = gnome_shell_settings();
+  if (settings == nullptr || !settings_list_companion(settings, "enabled-extensions") ||
+      gnome_companion_directory(false).empty()) {
+    return false;
+  }
+  g_autoptr(GVariant) reply = gnome_companion_call("GetExtensionInfo", "(a{sv})");
+  if (reply == nullptr) return false;
+  g_autoptr(GVariant) info = g_variant_get_child_value(reply, 0);
+  return g_variant_n_children(info) == 0 || gnome_companion_replaced(info);
+}
+
+bool enable_gnome_companion() {
+  g_autoptr(GSettings) settings = gnome_shell_settings();
+  if (settings == nullptr ||
+      g_settings_get_boolean(settings, "disable-user-extensions")) {
+    return false;
+  }
+  g_autoptr(GVariant) reply = gnome_companion_call("EnableExtension", "(b)");
+  if (reply == nullptr) return false;
+  gboolean known = FALSE;
+  g_variant_get(reply, "(b)", &known);
+  if (known) {
+    g_autoptr(GVariant) info_reply = gnome_companion_call("GetExtensionInfo", "(a{sv})");
+    if (info_reply == nullptr) return false;
+    g_autoptr(GVariant) info = g_variant_get_child_value(info_reply, 0);
+    gdouble extension_state = 0;
+    g_variant_lookup(info, "state", "d", &extension_state);
+    // ExtensionState.ERROR and OUT_OF_DATE in GNOME Shell's extensionUtils.js.
+    return (extension_state != 3 && extension_state != 4) ||
+           gnome_companion_replaced(info);
+  }
+  if (gnome_companion_directory(false).empty()) return false;
+  // The shell refuses an extension it has not found yet, so record the choice
+  // where EnableExtension keeps it and the next login applies it.
+  if (settings_list_companion(settings, "disabled-extensions")) {
+    g_auto(GStrv) values = g_settings_get_strv(settings, "disabled-extensions");
+    g_autoptr(GStrvBuilder) kept = g_strv_builder_new();
+    for (gchar** value = values; *value != nullptr; ++value) {
+      if (g_strcmp0(*value, kGnomeCompanion) != 0) g_strv_builder_add(kept, *value);
+    }
+    g_auto(GStrv) remaining = g_strv_builder_end(kept);
+    if (!g_settings_set_strv(settings, "disabled-extensions", remaining)) return false;
+  }
+  if (!settings_list_companion(settings, "enabled-extensions")) {
+    g_auto(GStrv) values = g_settings_get_strv(settings, "enabled-extensions");
+    g_autoptr(GStrvBuilder) extended = g_strv_builder_new();
+    g_strv_builder_addv(extended, const_cast<const char**>(values));
+    g_strv_builder_add(extended, kGnomeCompanion);
+    g_auto(GStrv) enabled = g_strv_builder_end(extended);
+    if (!g_settings_set_strv(settings, "enabled-extensions", enabled)) return false;
+  }
+  g_settings_sync();
+  return true;
+}
+
 bool spawn_companion_setup() {
   if (!gdk_is_wayland()) return false;
   const gchar* desktop = g_getenv("XDG_CURRENT_DESKTOP");
@@ -671,9 +845,7 @@ bool spawn_companion_setup() {
     return false;
   }
   if (lowered != nullptr && g_strrstr(lowered, "gnome") != nullptr) {
-    gchar* args[] = {const_cast<gchar*>("gnome-extensions-app"), nullptr};
-    return g_spawn_async(nullptr, args, nullptr, G_SPAWN_SEARCH_PATH, nullptr,
-                         nullptr, nullptr, nullptr);
+    return enable_gnome_companion();
   }
   if (lowered != nullptr && (g_strrstr(lowered, "kde") != nullptr ||
                              g_strrstr(lowered, "plasma") != nullptr)) {
@@ -689,7 +861,18 @@ bool spawn_companion_setup() {
 void present_root_window() {
   if (state == nullptr || state->application == nullptr) return;
   GList* windows = gtk_application_get_windows(state->application);
-  if (windows != nullptr) gtk_window_present(GTK_WINDOW(windows->data));
+  if (windows == nullptr) return;
+  GtkWindow* window = GTK_WINDOW(windows->data);
+#if defined(GDK_WINDOWING_X11)
+  // The user acted in Quick Paste, which is another X11 client, so the last
+  // user time of this one is too old for the window manager.
+  GdkWindow* surface = gtk_widget_get_window(GTK_WIDGET(window));
+  if (surface != nullptr && GDK_IS_X11_WINDOW(surface)) {
+    gtk_window_present_with_time(window, gdk_x11_get_server_time(surface));
+    return;
+  }
+#endif
+  gtk_window_present(window);
 }
 
 bool open_root_surface(bool settings) {
@@ -920,12 +1103,18 @@ FlValue* integration_status() {
                                    ? "consentRequired" : "unsupported")
                                : "unsupported"));
   fl_value_set_string_take(response, "companion", fl_value_new_string(
-      companion ? "active" : "unavailable"));
+      !wayland ? "unavailable"
+          : !companion && gnome_companion_unsupported() ? "unsupported"
+          // The Shell can load an update without reading its new version.
+          : !clipboard && gnome_companion_awaits_login() ? "disabled"
+          : companion ? "active" : "unavailable"));
   fl_value_set_string_take(response, "clipboard", fl_value_new_bool(
       clipboard));
   fl_value_set_string_take(response, "quickPaste", fl_value_new_bool(
       x11 ? x11_quick_paste->input_available()
-          : wayland && companion && clipboard && shortcut_active && remote_active));
+          // The caller knows whether the daemon can reach the clipboard, which
+          // on KDE needs no bridge.
+          : wayland && companion && shortcut_active && remote_active));
   // Wayland and X11 do not provide a GTK client API for compositor-wide
   // screenshot exclusion. The UI must keep this unsupported rather than fake
   // a protected pairing context.
@@ -1069,7 +1258,7 @@ void notify_shortcut_activated(const std::string& id) {
 // shortcut is reported to the main engine's registrar.
 void portal_shortcut_activated(const std::string& id) {
   if (id == kQuickPasteShortcutId) {
-    wake_bridge_waiter();
+    answer_bridge_waiter(true);
   } else {
     notify_shortcut_activated(id);
   }
@@ -1318,6 +1507,8 @@ void shortcuts_call(FlMethodChannel* channel, FlMethodCall* call, gpointer) {
       }
       request.modifiers.emplace_back(fl_value_get_string(value));
     }
+    // Shortcuts are what paste for the user, so the permission returns with them.
+    if (gdk_is_wayland() && portal != nullptr) portal->restore_remote_desktop();
     FlMethodCall* retained = FL_METHOD_CALL(g_object_ref(call));
     const auto complete = [retained](ShortcutResult result) {
       FlValue* response = fl_value_new_map();
@@ -1561,6 +1752,25 @@ void lifecycle_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
   g_application_quit(G_APPLICATION(state->application));
 }
 
+// Flutter's own handler answers by fetching the whole text, which it does on
+// every focus of a window. See linux_clipboard_binding.dart.
+void clipboard_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
+  if (!is_method(call, "Clipboard.hasStrings")) {
+    unsupported(call);
+    return;
+  }
+  gtk_clipboard_request_targets(
+      gtk_clipboard_get_default(gdk_display_get_default()),
+      [](GtkClipboard*, GdkAtom* targets, gint count, gpointer data) {
+        g_autoptr(FlMethodCall) retained = FL_METHOD_CALL(data);
+        FlValue* response = fl_value_new_map();
+        fl_value_set_string_take(response, "value", fl_value_new_bool(
+            count > 0 && gtk_targets_include_text(targets, count)));
+        success(retained, response);
+      },
+      g_object_ref(call));
+}
+
 void pairing_links_call(FlMethodChannel*, FlMethodCall* call, gpointer) {
   if (!is_method(call, "takePendingUri")) {
     unsupported(call);
@@ -1694,7 +1904,20 @@ void bridge_call(GDBusConnection*, const gchar* sender, const gchar*, const gcha
     const bool settings = g_strcmp0(method, "OpenSettings") == 0;
     const bool opened = open_root_surface(settings);
     g_dbus_method_invocation_return_value(invocation, g_variant_new("(b)", opened));
-    if (opened) cancel_bridge(true, false);
+    if (opened) {
+      // The companion sees the transaction end and asks why.
+      main_window_transaction = bridge_transaction;
+      cancel_bridge(false, false);
+    }
+    return;
+  }
+  if (g_strcmp0(method, "MainWindowRequested") == 0) {
+    const gchar* transaction = nullptr;
+    g_variant_get(parameters, "(&s)", &transaction);
+    const bool requested = authorised_companion(sender) && transaction != nullptr &&
+        *transaction != '\0' && main_window_transaction == transaction;
+    if (requested) main_window_transaction.clear();
+    g_dbus_method_invocation_return_value(invocation, g_variant_new("(b)", requested));
     return;
   }
   if (g_strcmp0(method, "QuickPasteInputReady") == 0) {
@@ -1711,12 +1934,22 @@ void bridge_call(GDBusConnection*, const gchar* sender, const gchar*, const gcha
         "app.copypaste.WaylandIntegration.Error.Unauthorized", "Unauthorized companion.");
       return;
     }
-    if (bridge_waiter != nullptr) {
-      g_dbus_method_invocation_return_value(invocation, g_variant_new("(b)", FALSE));
-      return;
-    }
+    // A reloaded companion has forgotten the call it made before.
+    answer_bridge_waiter(false);
     bridge_waiter = G_DBUS_METHOD_INVOCATION(g_object_ref(invocation));
     bridge_waiter_owner = sender;
+    bridge_companion = sender;
+    std::string kwin;
+    if (bus_string_call("GetNameOwner", "org.kde.KWin", &kwin) && kwin == sender) {
+      bridge_waiter_timeout = g_timeout_add_seconds(
+          kKWinAwaitSeconds,
+          [](gpointer) {
+            bridge_waiter_timeout = 0;
+            answer_bridge_waiter(false);
+            return G_SOURCE_REMOVE;
+          },
+          nullptr);
+    }
     return;
   }
   const gchar* transaction = nullptr;
@@ -1743,10 +1976,11 @@ void bridge_call(GDBusConnection*, const gchar* sender, const gchar*, const gcha
   const bool selection = g_strcmp0(method, "SelectionCommitted") == 0;
   const bool cancelling = g_strcmp0(method, "CancelQuickPaste") == 0;
   const bool child = authorised_child(sender);
-  const bool companion = bridge_accepted && bridge_sender == sender;
+  const bool companion = bridge_sender == sender;
   if (bridge_transaction != transaction ||
       (selection && (!child || bridge_begin == nullptr || bridge_accepted)) ||
-      (cancelling ? (!child && !companion) : (!selection && !companion))) {
+      (cancelling ? (!child && !companion)
+                  : (!selection && !(companion && bridge_accepted)))) {
     g_dbus_method_invocation_return_value(invocation, g_variant_new("(b)", FALSE));
     return;
   }
@@ -1788,6 +2022,7 @@ void bridge_bus_acquired(GDBusConnection* connection, const gchar*, gpointer) {
       "<method name='QuickPasteInputReady'><arg type='s' direction='in'/><arg type='b' direction='out'/></method>"
       "<method name='OpenMain'><arg type='s' direction='in'/><arg type='b' direction='out'/></method>"
       "<method name='OpenSettings'><arg type='s' direction='in'/><arg type='b' direction='out'/></method>"
+      "<method name='MainWindowRequested'><arg type='s' direction='in'/><arg type='b' direction='out'/></method>"
       "<method name='Quit'><arg type='s' direction='in'/><arg type='b' direction='out'/></method>"
       "<method name='StartQualification'><arg type='s' direction='in'/><arg type='s' direction='in'/><arg type='s' direction='out'/></method>"
       "<method name='AwaitQualification'><arg type='s' direction='out'/><arg type='s' direction='out'/><arg type='u' direction='out'/></method>"
@@ -1825,17 +2060,19 @@ void bridge_bus_acquired(GDBusConnection* connection, const gchar*, gpointer) {
 }
 
 FlMethodChannel* create_channel(FlBinaryMessenger* messenger, const char* name,
-                                FlMethodChannelMethodCallHandler handler) {
-  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
-  FlMethodChannel* channel =
-      fl_method_channel_new(messenger, name, FL_METHOD_CODEC(codec));
+                                FlMethodChannelMethodCallHandler handler,
+                                bool json = false) {
+  g_autoptr(FlMethodCodec) codec = json
+      ? FL_METHOD_CODEC(fl_json_method_codec_new())
+      : FL_METHOD_CODEC(fl_standard_method_codec_new());
+  FlMethodChannel* channel = fl_method_channel_new(messenger, name, codec);
   fl_method_channel_set_method_call_handler(channel, handler, nullptr, nullptr);
   return channel;
 }
 
 }  // namespace
 
-void close_linux_quick_paste_context() {
+void close_linux_quick_paste_context(bool restore_focus) {
   if (state == nullptr || state->application == nullptr ||
       g_object_get_data(G_OBJECT(state->application), "copypaste-quick-paste") == nullptr) return;
   for (GList* item = gtk_application_get_windows(state->application);
@@ -1850,7 +2087,7 @@ void close_linux_quick_paste_context() {
   const gchar* x11_window = static_cast<const gchar*>(g_object_get_data(
       G_OBJECT(state->application), "copypaste-x11-window"));
   if (x11_window != nullptr && x11_quick_paste != nullptr) {
-    x11_quick_paste->restore_focus(x11_window);
+    if (restore_focus) x11_quick_paste->restore_focus(x11_window);
   } else if (transaction != nullptr && *transaction != '\0') {
     g_autoptr(GError) error = nullptr;
     g_autoptr(GDBusConnection) bus = g_bus_get_sync(G_BUS_TYPE_SESSION, nullptr, &error);
@@ -1908,8 +2145,21 @@ void register_linux_host_channels(FlBinaryMessenger* messenger,
       create_channel(messenger, kUpdates, update_call),
       create_channel(messenger, kLifecycle, lifecycle_call),
       create_channel(messenger, kPairingLinks, pairing_links_call),
+      // Receives the calls of Flutter's own platform channel, which uses JSON.
+      create_channel(messenger, kClipboard, clipboard_call, true),
   };
   if (g_object_get_data(G_OBJECT(application), "copypaste-quick-paste") != nullptr) {
+#if defined(GDK_WINDOWING_X11)
+    GList* windows = gtk_application_get_windows(application);
+    GdkWindow* surface = windows == nullptr
+        ? nullptr : gtk_widget_get_window(GTK_WIDGET(windows->data));
+    if (surface != nullptr && GDK_IS_X11_WINDOW(surface)) {
+      x11_quick_paste->watch_focus_loss(GDK_WINDOW_XID(surface), [] {
+        // The user left for another window, which must keep the focus.
+        close_linux_quick_paste_context(false);
+      });
+    }
+#endif
     g_bus_watch_name(
         G_BUS_TYPE_SESSION, kBridgeName, G_BUS_NAME_WATCHER_FLAGS_NONE,
         nullptr,

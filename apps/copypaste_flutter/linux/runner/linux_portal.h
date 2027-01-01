@@ -71,6 +71,10 @@ class LinuxPortal {
   // from an explicit Settings action, because Start may present consent UI.
   void request_remote_desktop(std::function<void(bool)> done);
 
+  // Brings back a permission the user already gave, now and after each screen
+  // lock. It never shows a dialog and does nothing once the user revoked it.
+  void restore_remote_desktop();
+
   // Adds or replaces the shortcut with `request.id`. BindShortcuts runs once
   // per session, so every registered shortcut is bound again together in one
   // new session. A successful result contains the portal's actual
