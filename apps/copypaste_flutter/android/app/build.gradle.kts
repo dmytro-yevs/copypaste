@@ -22,8 +22,7 @@ val releaseSigningConfigured = listOf(
 // fails naming the missing jar: DefaultSdkProvider in the Robolectric release used
 // below lists each level's version and preinstrumentation (-i) suffix.
 val robolectricSdkVersions = mapOf(
-    24 to "7.0.0_r1-robolectric-r1-i7",
-    26 to "8.0.0_r4-robolectric-r1-i7",
+    29 to "10-robolectric-5803371-i7",
     32 to "12.1-robolectric-8229987-i7",
     36 to "16-robolectric-13921718-i7",
 )
@@ -64,7 +63,7 @@ android {
         applicationId = "com.copypaste.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = 24
+        minSdk = 29
         targetSdk = flutter.targetSdkVersion
         // gradle.properties keeps the same version code for universal and split APKs.
         versionCode = flutter.versionCode

@@ -6,7 +6,8 @@ such installs when the APK requests SMS access, a notification listener or an
 accessibility service, so those capabilities live only in companion APKs.
 Android 17 also blocks local network traffic for apps targeting API 37 unless
 they declare ACCESS_LOCAL_NETWORK, and Android asks apps with lower targets not
-to declare it. PLATFORM_POLICIES.md records the sources.
+to declare it. Without USE_BIOMETRIC the system refuses the unlock prompt, so
+App lock and secret clips would never open. PLATFORM_POLICIES.md records the sources.
 
 Usage: android_manifest_policy.py {main,sms-companion} <manifest.xml or ->
 The manifest is a merged source manifest or `apkanalyzer manifest print`.
@@ -19,6 +20,7 @@ import xml.etree.ElementTree as ElementTree
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 LOCAL_NETWORK_TARGET = 37
+USE_BIOMETRIC = "android.permission.USE_BIOMETRIC"
 SMS_PERMISSIONS = frozenset(
     "android.permission." + name
     for name in ("READ_SMS", "RECEIVE_SMS", "SEND_SMS", "RECEIVE_MMS", "RECEIVE_WAP_PUSH")
@@ -60,6 +62,8 @@ def main_app_violations(root):
     permissions = _permissions(root)
     for permission in sorted(permissions & SMS_PERMISSIONS):
         problems.append(f"requests {permission}; SMS access belongs in the SMS companion")
+    if USE_BIOMETRIC not in permissions:
+        problems.append(f"{USE_BIOMETRIC} is missing; App lock and secret clips could not unlock")
     for service in root.iter("service"):
         name = service.get(ANDROID + "name", "<unnamed>")
         actions = {

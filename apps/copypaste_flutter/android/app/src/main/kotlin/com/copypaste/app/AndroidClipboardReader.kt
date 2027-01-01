@@ -10,7 +10,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Process
-import android.os.Build
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.io.OutputStream
@@ -386,7 +385,7 @@ internal object AndroidClipboardReader {
         pending.enqueue(captured) { data -> materialize(app, pending, data) }
     }
 
-    /** Saves the current clip for an explicit user action; needs window focus on Android 10+. */
+    /** Saves the current clip for an explicit user action; needs window focus. */
     fun captureClipboardExplicit(context: Context, completion: (Boolean) -> Unit) {
         val host = openHost(explicit = true) ?: return completion(false)
         val pending = begin(host, completion) ?: return host.close { completion(false) }
@@ -431,7 +430,7 @@ internal object AndroidClipboardReader {
             if (primary != null && !AndroidClipboardWriter.isOwned(context, primary.description)) {
                 val currentSecret = primary.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE", false) == true
                 if (!NativeRuntimeCapture.classify(pending.token, currentSecret, false) || currentSecret != secret) return@read
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && description?.timestamp != primary.description.timestamp) return@read
+                if (description?.timestamp != primary.description.timestamp) return@read
                 pending.confidential(currentSecret)
                 val textual = clipTexts(primary, limit, pending)
                 val image = imageBeside(primary).takeIf { textual.text != null || textual.html != null }
@@ -446,7 +445,7 @@ internal object AndroidClipboardReader {
                     uri = uris.singleOrNull(),
                     uris = uris.takeIf { it.size > 1 }.orEmpty(),
                     type = primary.description.takeIf { it.mimeTypeCount > 0 }?.getMimeType(0)?.lowercase(),
-                    capturedAt = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) primary.description.timestamp else System.currentTimeMillis(),
+                    capturedAt = primary.description.timestamp,
                 )
             }
         } }.getOrDefault(false) }

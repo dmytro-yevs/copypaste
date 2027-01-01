@@ -9,7 +9,7 @@ device; clips and searches stay there.
 - macOS 14 or later on Apple silicon
 - Windows 10 or later, x64
 - Linux x86_64 with glibc 2.39 or later (the GNOME X11 release scope)
-- Android 7 or later (arm64, arm, x86_64)
+- Android 10 or later (arm64, arm, x86_64)
 
 ## Set up
 

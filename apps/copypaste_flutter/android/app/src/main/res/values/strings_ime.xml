@@ -44,6 +44,7 @@
     <string name="ime_copied">Copied</string>
     <string name="ime_copy_failed">Couldn\'t copy the clip</string>
     <string name="ime_insert_failed">Couldn\'t insert here</string>
+    <string name="ime_field_gone">The clip wasn\'t inserted. Return to the text field and tap the clip again.</string>
     <string name="ime_insert_too_large">Too large to insert here</string>
     <string name="ime_paste_via_clipboard">Paste via clipboard</string>
     <string name="ime_image_not_accepted">This field doesn\'t accept images</string>

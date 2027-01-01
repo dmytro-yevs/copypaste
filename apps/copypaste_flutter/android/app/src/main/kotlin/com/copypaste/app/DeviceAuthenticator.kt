@@ -2,17 +2,21 @@ package com.copypaste.app
 
 import android.app.Activity
 import android.app.KeyguardManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
 import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
-import android.security.keystore.UserNotAuthenticatedException
+import android.util.Log
+import android.widget.Toast
 import java.security.KeyStore
 import java.security.SecureRandom
+import java.util.UUID
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -20,7 +24,7 @@ import javax.crypto.SecretKey
 /**
  * Verifies the device owner with biometrics or the screen-lock credential for
  * one activity. Uses only framework APIs; the host activity forwards
- * [onActivityResult] for the confirm-credential screen used before API 29.
+ * [onActivityResult] for the confirm-credential screen used on API 29.
  * A prompt's success counts only once a Keystore key that requires user
  * authentication encrypts a fresh challenge, so a forged callback is refused.
  */
@@ -40,25 +44,27 @@ internal class DeviceAuthenticator(
         LockedOut("lockedOut"),
     }
 
-    enum class Prompt { BiometricOrCredential, BiometricWithCredentialFallback, ConfirmCredential }
-
     private var completion: ((Outcome) -> Unit)? = null
     private var cancellation: CancellationSignal? = null
+    private var leaveReceiver: BroadcastReceiver? = null
 
     val busy: Boolean get() = completion != null
+
+    /** The API 29 screen covers the activity and stops it. */
+    val credentialScreenOpen: Boolean get() = leaveReceiver != null
 
     /** Returns false without prompting while another verification is open. */
     fun authenticate(reason: String, completion: (Outcome) -> Unit): Boolean {
         if (busy) return false
         this.completion = completion
         val title = activity.getString(R.string.device_auth_title)
-        val started = runCatching {
-            when (prompt(Build.VERSION.SDK_INT)) {
-                Prompt.ConfirmCredential -> confirmCredential(title, reason)
-                else -> biometricPrompt(title, reason)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                biometricPrompt(title, reason)
+            } else {
+                confirmCredential(title, reason)
             }
-        }.getOrDefault(false)
-        if (!started) finish(Outcome.Unavailable)
+        }.onFailure { finish(unavailable(it)) }
         return true
     }
 
@@ -72,74 +78,85 @@ internal class DeviceAuthenticator(
     fun dispose() {
         completion = null
         cancellation?.cancel()
-        cancellation = null
+        release()
     }
 
-    private fun confirmCredential(title: String, reason: String): Boolean {
-        val intent = activity.getSystemService(KeyguardManager::class.java)
-            ?.createConfirmDeviceCredentialIntent(title, reason) ?: return false
+    /** API 29 BiometricPrompt has no credential fallback on devices without biometric hardware. */
+    private fun confirmCredential(title: String, reason: String) {
+        @Suppress("DEPRECATION")
+        val intent = checkNotNull(
+            activity.getSystemService(KeyguardManager::class.java)?.createConfirmDeviceCredentialIntent(title, reason),
+        )
         @Suppress("DEPRECATION")
         activity.startActivityForResult(intent, CONFIRM_CREDENTIAL_REQUEST)
-        return true
+        val signal = CancellationSignal().apply {
+            setOnCancelListener { activity.finishActivity(CONFIRM_CREDENTIAL_REQUEST) }
+        }
+        cancellation = signal
+        // The screen outlives Home and Recents; leaving closes it, as it closes BiometricPrompt.
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                signal.cancel()
+                finish(Outcome.Cancelled)
+            }
+        }
+        @Suppress("DEPRECATION")
+        activity.registerReceiver(receiver, IntentFilter(Intent.ACTION_CLOSE_SYSTEM_DIALOGS))
+        leaveReceiver = receiver
     }
 
-    @Suppress("DEPRECATION", "NewApi")
-    private fun biometricPrompt(title: String, reason: String): Boolean {
-        val builder = BiometricPrompt.Builder(activity).setTitle(title).setDescription(reason)
-        val cipher = if (prompt(Build.VERSION.SDK_INT) == Prompt.BiometricOrCredential) {
-            builder.setAllowedAuthenticators(
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL,
-            )
-            keyCipher(perUse = true)
-        } else {
-            builder.setDeviceCredentialAllowed(true)
-            null
-        }
+    @Suppress("NewApi")
+    private fun biometricPrompt(title: String, reason: String) {
+        val cipher = keys.cipher(perUse = true)
         val signal = CancellationSignal()
         val callback = object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                val returned = result.cryptoObject?.cipher
-                finish(if (cipher == null) timeBoundProof() else cryptoProof(cipher, returned))
+                finish(cryptoProof(cipher, result.cryptoObject?.cipher))
             }
 
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) =
                 finish(outcome(errorCode))
         }
         cancellation = signal
-        val biometric = builder.build()
-        if (cipher == null) {
-            biometric.authenticate(signal, activity.mainExecutor, callback)
-        } else {
-            biometric.authenticate(BiometricPrompt.CryptoObject(cipher), signal, activity.mainExecutor, callback)
-        }
-        return true
+        BiometricPrompt.Builder(activity)
+            .setTitle(title)
+            .setDescription(reason)
+            .setAllowedAuthenticators(
+                BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                    BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+            )
+            .build()
+            .authenticate(BiometricPrompt.CryptoObject(cipher), signal, activity.mainExecutor, callback)
     }
 
     /**
-     * Credential prompts before API 30 cannot carry a CryptoObject, so these
-     * use a key that only works for a few seconds after the owner verified.
+     * The confirm-credential screen cannot carry a CryptoObject, so it uses a
+     * key that only works for a few seconds after the owner verified.
      */
-    private fun timeBoundProof(): Outcome = prove { keyCipher(perUse = false) }
+    private fun timeBoundProof(): Outcome = prove { keys.cipher(perUse = false) }
 
-    /** An invalidated key (lock screen or biometrics changed) is recreated once. */
-    private fun keyCipher(perUse: Boolean): Cipher = try {
-        keys.cipher(perUse)
-    } catch (_: KeyPermanentlyInvalidatedException) {
-        keys.delete(perUse)
-        keys.cipher(perUse)
+    private fun release() {
+        cancellation = null
+        leaveReceiver?.let(activity::unregisterReceiver)
+        leaveReceiver = null
     }
 
     private fun finish(outcome: Outcome) {
-        cancellation = null
+        release()
         val completion = completion ?: return
         this.completion = null
+        // Callers only stay locked; a check that cannot work at all needs a reason.
+        if (outcome == Outcome.Unavailable) {
+            Toast.makeText(activity.applicationContext, R.string.device_auth_unavailable, Toast.LENGTH_LONG).show()
+        }
         completion(outcome)
     }
 
     companion object {
-        const val CONFIRM_CREDENTIAL_REQUEST = 48124
+        /** MainActivity hands every result to [HistoryFilesChannel] too, so the codes must differ. */
+        const val CONFIRM_CREDENTIAL_REQUEST = 48125
         private const val CHALLENGE_BYTES = 32
+        private const val logTag = "CopyPasteDeviceAuth"
 
         /** Succeeds only when the prompt returned the cipher it was handed and that cipher still works. */
         internal fun cryptoProof(handed: Cipher, returned: Cipher?): Outcome =
@@ -149,17 +166,13 @@ internal class DeviceAuthenticator(
         private fun prove(cipher: () -> Cipher): Outcome = try {
             cipher().doFinal(ByteArray(CHALLENGE_BYTES).also(SecureRandom()::nextBytes))
             Outcome.Success
-        } catch (_: UserNotAuthenticatedException) {
-            Outcome.Cancelled
-        } catch (_: Exception) {
-            Outcome.Unavailable
+        } catch (error: Exception) {
+            unavailable(error)
         }
 
-        /** API 28 BiometricPrompt cannot fall back to the credential, so it confirms the credential instead. */
-        fun prompt(sdk: Int): Prompt = when {
-            sdk >= Build.VERSION_CODES.R -> Prompt.BiometricOrCredential
-            sdk == Build.VERSION_CODES.Q -> Prompt.BiometricWithCredentialFallback
-            else -> Prompt.ConfirmCredential
+        private fun unavailable(error: Throwable): Outcome {
+            Log.w(logTag, "Verification could not run", error)
+            return Outcome.Unavailable
         }
 
         /** Every prompt accepts the screen-lock credential, so a secure lock screen is enough. */
@@ -183,33 +196,42 @@ internal class DeviceAuthenticator(
 }
 
 /** Keystore keys that work only after the owner verifies; host tests fake them. */
-internal interface VerificationKeys {
-    /** An encrypting cipher; creates the key when it is missing. */
+internal fun interface VerificationKeys {
+    /** An encrypting cipher on a key made for this verification. */
     fun cipher(perUse: Boolean): Cipher
-
-    fun delete(perUse: Boolean)
 }
 
-/** Non-exportable AES keys in AndroidKeyStore; they guard nothing but the proof. */
+/**
+ * Non-exportable AES keys in AndroidKeyStore; they guard nothing but the proof.
+ * A lock screen change can leave a stored key that is neither usable nor
+ * deletable, so every verification gets a new key under a new alias.
+ */
 internal object KeystoreVerificationKeys : VerificationKeys {
     private const val PROVIDER = "AndroidKeyStore"
     private const val TRANSFORMATION = "AES/GCM/NoPadding"
     private const val VALIDITY_SECONDS = 10
 
+    private const val ALIAS_PREFIX = "device_auth_"
+
     override fun cipher(perUse: Boolean): Cipher {
-        val key = store().getKey(alias(perUse), null) as? SecretKey ?: generate(perUse)
+        deleteUsedKeys()
+        val key = generate(perUse)
         return Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key) }
     }
 
-    override fun delete(perUse: Boolean) = store().deleteEntry(alias(perUse))
-
-    private fun store() = KeyStore.getInstance(PROVIDER).apply { load(null) }
-
-    private fun alias(perUse: Boolean) = if (perUse) "device_auth_per_use" else "device_auth_time_bound"
+    /** Only tidies up: a key that reports an error here is never used again. */
+    private fun deleteUsedKeys() {
+        runCatching {
+            val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
+            store.aliases().toList().filter { it.startsWith(ALIAS_PREFIX) }
+                .forEach { runCatching { store.deleteEntry(it) } }
+        }
+    }
 
     @Suppress("DEPRECATION", "NewApi")
     private fun generate(perUse: Boolean): SecretKey {
-        val spec = KeyGenParameterSpec.Builder(alias(perUse), KeyProperties.PURPOSE_ENCRYPT)
+        val alias = ALIAS_PREFIX + UUID.randomUUID()
+        val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
             .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
             .setUserAuthenticationRequired(true)

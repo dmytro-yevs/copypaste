@@ -8,7 +8,7 @@ import android_manifest_policy as policy
 
 MAIN = ROOT / "apps/copypaste_flutter/android/app/src/main/AndroidManifest.xml"
 SMS = ROOT / "apps/copypaste_flutter/android/sms/src/main/AndroidManifest.xml"
-USES_SDK = '<uses-sdk android:minSdkVersion="24" android:targetSdkVersion="{}" />'
+USES_SDK = '<uses-sdk android:minSdkVersion="29" android:targetSdkVersion="{}" />'
 
 
 def merged(path, target, extra=""):
@@ -36,6 +36,10 @@ class AndroidManifestPolicyTest(unittest.TestCase):
         self.assertIn("RECEIVE_SMS", problems[0])
         self.assertIn(".Reader is an accessibility service", problems[1])
         self.assertIn(".Listener is a notification listener", problems[2])
+
+    def test_missing_biometric_permission_is_reported(self):
+        manifest = merged(MAIN, 36).replace("android.permission.USE_BIOMETRIC", "example.OTHER")
+        self.assertIn("USE_BIOMETRIC is missing", policy.check("main", manifest)[0])
 
     def test_local_network_permission_follows_target(self):
         permission = '<uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />'

@@ -23,7 +23,7 @@ import org.robolectric.util.ReflectionHelpers
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [24, 36], manifest = Config.NONE, application = Application::class)
+@Config(sdk = [29, 36], manifest = Config.NONE, application = Application::class)
 class AppUpdateInstallerTest {
     private lateinit var context: Application
     private lateinit var update: AppUpdateInstaller
@@ -155,7 +155,6 @@ class AppUpdateInstallerTest {
         start()
         val sessionId = packageInstaller.mySessions.single().sessionId
         // Robolectric does not mark a session sealed when commit is called.
-        update.preferences.edit().putBoolean("committed", false).commit()
         update.restore()
         assertNull(packageInstaller.getSessionInfo(sessionId))
         assertEquals("installation_interrupted", update.state())

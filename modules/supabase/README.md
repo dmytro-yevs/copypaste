@@ -10,7 +10,7 @@ and briefly stores the encrypted data.
 - macOS 11 or later on Apple silicon
 - Windows 10 version 1809 or later, x64
 - Linux x86_64 with glibc 2.39 or later (the GNOME X11 release scope)
-- Android 7 or later
+- Android 10 or later
 
 ## Set up your Supabase project (once)
 

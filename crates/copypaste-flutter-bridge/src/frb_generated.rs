@@ -6661,6 +6661,7 @@ impl SseDecode for crate::api::runtime::CaptureState {
         let mut var_runtimeWatch = <bool>::sse_decode(deserializer);
         let mut var_syncStatus = <crate::api::devices::RuntimeSyncStatus>::sse_decode(deserializer);
         let mut var_running = <bool>::sse_decode(deserializer);
+        let mut var_held = <bool>::sse_decode(deserializer);
         let mut var_paused = <bool>::sse_decode(deserializer);
         let mut var_privateModeEpoch = <u64>::sse_decode(deserializer);
         let mut var_settingsHealth =
@@ -6672,6 +6673,7 @@ impl SseDecode for crate::api::runtime::CaptureState {
             runtime_watch: var_runtimeWatch,
             sync_status: var_syncStatus,
             running: var_running,
+            held: var_held,
             paused: var_paused,
             private_mode_epoch: var_privateModeEpoch,
             settings_health: var_settingsHealth,
@@ -11260,6 +11262,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::runtime::CaptureState {
             self.runtime_watch.into_into_dart().into_dart(),
             self.sync_status.into_into_dart().into_dart(),
             self.running.into_into_dart().into_dart(),
+            self.held.into_into_dart().into_dart(),
             self.paused.into_into_dart().into_dart(),
             self.private_mode_epoch.into_into_dart().into_dart(),
             self.settings_health.into_into_dart().into_dart(),
@@ -14959,6 +14962,7 @@ impl SseEncode for crate::api::runtime::CaptureState {
         <bool>::sse_encode(self.runtime_watch, serializer);
         <crate::api::devices::RuntimeSyncStatus>::sse_encode(self.sync_status, serializer);
         <bool>::sse_encode(self.running, serializer);
+        <bool>::sse_encode(self.held, serializer);
         <bool>::sse_encode(self.paused, serializer);
         <u64>::sse_encode(self.private_mode_epoch, serializer);
         <Option<crate::api::settings::RuntimeSettingsHealth>>::sse_encode(

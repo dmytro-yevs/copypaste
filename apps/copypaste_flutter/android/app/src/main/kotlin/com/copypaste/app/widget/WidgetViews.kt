@@ -34,7 +34,7 @@ internal object WidgetIntents {
     const val EXTRA_TAP = "tap"
 }
 
-/** Rows handed to [RecentClipsWidgetService] on API 24–30; process memory only (W5). */
+/** Rows handed to [RecentClipsWidgetService] on API 29–30; process memory only (W5). */
 internal object WidgetRowsCache {
     private val rows = ConcurrentHashMap<Int, List<WidgetRow>>()
 

@@ -68,7 +68,7 @@
 
 - A clipboard panel in the CopyPaste keyboard, Quick Settings tiles, a home-screen widget and pinned shortcuts.
 - **Transform** and **Add to Paste Queue** in the text selection menu of any app, and **Share to CopyPaste**.
-- Android 10 and later restrict background clipboard access. Onboarding explains the options: a one-time setup with Shizuku or `adb`, the optional CopyPaste Access app, the "display over other apps" permission, or the CopyPaste keyboard.
+- Android restricts background clipboard access. Onboarding explains the options: a one-time setup with Shizuku or `adb`, the optional CopyPaste Access app, the "display over other apps" permission, or the CopyPaste keyboard.
 
 ### General
 
@@ -101,7 +101,7 @@ Download from [GitHub Releases][releases] only. Every app download has a `.sha25
 | macOS | `CopyPaste-v<version>-macos-arm64.dmg`, Homebrew, or the install script | Apple silicon, macOS 14 or later |
 | Windows | `CopyPaste-v<version>-windows-x86_64-setup.exe` | Windows 10 or 11, x64 |
 | Linux | `.AppImage`, `.deb` or `.rpm` (`-linux-x86_64`) | x86_64, glibc 2.39 or later, such as Ubuntu 24.04 or Fedora 40 |
-| Android | `-android-arm64.apk` for most phones, `-android-armv7.apk` for older 32-bit phones, `-android.apk` (universal, much larger) for anything else | Android 7.0 or later |
+| Android | `-android-arm64.apk` for most phones, `-android-armv7.apk` for older 32-bit phones, `-android.apk` (universal, much larger) for anything else | Android 10 or later |
 
 ### macOS
 
@@ -146,6 +146,8 @@ Or run the AppImage directly:
 ```bash
 chmod +x CopyPaste-v<version>-linux-x86_64.AppImage && ./CopyPaste-v<version>-linux-x86_64.AppImage
 ```
+
+On GNOME 46 to 51 with Wayland, setup turns on the CopyPaste extension that comes with the app; sign out and back in once so that GNOME loads it. GNOME and most other Wayland desktops do not say which app a copy came from, so there copies have no source app, and capture stops while **Settings → Privacy → Excluded apps** has entries.
 
 Each release is qualified on Ubuntu 24.04 with GNOME. The packages install `copypaste` (the app) and `copypaste-cli` (the command-line client) into `/usr/bin`.
 

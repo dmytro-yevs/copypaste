@@ -117,11 +117,7 @@ internal object FeatureControls {
         val horizontal = context.resources.getDimensionPixelSize(R.dimen.app_spacing_md)
         setPadding(horizontal, context.resources.getDimensionPixelSize(R.dimen.app_spacing_sm), horizontal, 0)
         isFocusable = false
-        accessibilityHeading()
-    }
-
-    private fun TextView.accessibilityHeading() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) isAccessibilityHeading = true
+        isAccessibilityHeading = true
     }
 
     private fun control(context: Context, label: String, filled: Boolean, selected: Boolean, onTap: () -> Unit): TextView =

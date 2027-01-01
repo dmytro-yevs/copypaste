@@ -44,6 +44,7 @@
     <string name="ime_copied">Copié</string>
     <string name="ime_copy_failed">Impossible de copier le clip</string>
     <string name="ime_insert_failed">Impossible d\'insérer ici</string>
+    <string name="ime_field_gone">L\'élément n\'a pas été inséré. Revenez au champ de texte et touchez à nouveau l\'élément.</string>
     <string name="ime_insert_too_large">Trop volumineux pour être inséré ici</string>
     <string name="ime_paste_via_clipboard">Coller via le presse-papiers</string>
     <string name="ime_image_not_accepted">Ce champ n\'accepte pas les images</string>

@@ -2,4 +2,5 @@
 <resources>
     <string name="device_auth_title">Potwierdź tożsamość</string>
     <string name="device_auth_reason_unlock_secrets">Odblokuj tajne wpisy</string>
+    <string name="device_auth_unavailable">Nie udało się sprawdzić tożsamości. Użyj kodu PIN, wzoru lub hasła albo uruchom urządzenie ponownie.</string>
 </resources>

@@ -2,4 +2,5 @@
 <resources>
     <string name="device_auth_title">Confirm your identity</string>
     <string name="device_auth_reason_unlock_secrets">Unlock secret clips</string>
+    <string name="device_auth_unavailable">Couldn\'t check your identity. Use your PIN, pattern or password, or restart the device.</string>
 </resources>

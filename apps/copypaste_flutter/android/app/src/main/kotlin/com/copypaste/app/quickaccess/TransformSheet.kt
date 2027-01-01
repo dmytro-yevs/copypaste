@@ -443,7 +443,7 @@ internal class TransformSheet(
                     setPadding(padding, context.resources.getDimensionPixelSize(R.dimen.app_spacing_md), padding, 0)
                     setTextColor(context.getColor(R.color.app_color_muted_foreground))
                     setTextSize(TypedValue.COMPLEX_UNIT_PX, context.resources.getDimension(R.dimen.app_text_size_x_small))
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) isAccessibilityHeading = true
+                    isAccessibilityHeading = true
                 }
                 header.setText(row as Int)
                 return header

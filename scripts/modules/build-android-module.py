@@ -8,9 +8,9 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[2]
 TARGETS = {
-    "arm": ("armv7-linux-androideabi", "armv7a-linux-androideabi24-clang"),
-    "aarch64": ("aarch64-linux-android", "aarch64-linux-android24-clang"),
-    "x86_64": ("x86_64-linux-android", "x86_64-linux-android24-clang"),
+    "arm": ("armv7-linux-androideabi", "armv7a-linux-androideabi29-clang"),
+    "aarch64": ("aarch64-linux-android", "aarch64-linux-android29-clang"),
+    "x86_64": ("x86_64-linux-android", "x86_64-linux-android29-clang"),
 }
 
 

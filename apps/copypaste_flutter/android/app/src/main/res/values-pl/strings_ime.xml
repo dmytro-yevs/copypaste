@@ -44,6 +44,7 @@
     <string name="ime_copied">Skopiowano</string>
     <string name="ime_copy_failed">Nie udało się skopiować klipu</string>
     <string name="ime_insert_failed">Nie można tu wstawić</string>
+    <string name="ime_field_gone">Wpis nie został wstawiony. Wróć do pola tekstowego i ponownie dotknij wpisu.</string>
     <string name="ime_insert_too_large">Za duży, aby go tu wstawić</string>
     <string name="ime_paste_via_clipboard">Wklej przez schowek</string>
     <string name="ime_image_not_accepted">To pole nie przyjmuje obrazów</string>

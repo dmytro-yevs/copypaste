@@ -5,7 +5,6 @@ import android.content.SharedPreferences
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.provider.Settings
 import android.os.Handler
 import android.os.Looper
@@ -137,9 +136,7 @@ class AppUpdateChannel(
             failInstallation(validationError)
             return
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            !activity.packageManager.canRequestPackageInstalls()
-        ) {
+        if (!activity.packageManager.canRequestPackageInstalls()) {
             main.post {
                 if (disposed) return@post
                 try {
@@ -164,7 +161,7 @@ class AppUpdateChannel(
             ?: return failInstallation("package_invalid")
         val versionName = update.versionName
         if (versionName.isNullOrBlank()) return failInstallation("package_invalid")
-        installer.start(packageFile, update.versionCodeCompat(), versionName)
+        installer.start(packageFile, update.longVersionCode, versionName)
         main.post { onResume() }
     }
 
@@ -177,19 +174,14 @@ class AppUpdateChannel(
     }
 
     private fun validatePackage(file: File): String? {
-        val flags = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            PackageManager.GET_SIGNING_CERTIFICATES
-        } else {
-            @Suppress("DEPRECATION")
-            PackageManager.GET_SIGNATURES
-        }
+        val flags = PackageManager.GET_SIGNING_CERTIFICATES
         val installed = runCatching {
             activity.packageManager.getPackageInfo(activity.packageName, flags)
         }.getOrNull() ?: return "package_invalid"
         val update = activity.packageManager.getPackageArchiveInfo(file.path, flags)
             ?: return "package_invalid"
         if (update.packageName != activity.packageName) return "package_invalid"
-        if (update.versionCodeCompat() < installed.versionCodeCompat()) {
+        if (update.longVersionCode < installed.longVersionCode) {
             return "downgrade_refused"
         }
         val installedSigners = installed.signerDigests()
@@ -233,26 +225,12 @@ class AppUpdateChannel(
         if (opened) result.success(null) else result.error("settings_unavailable", null, null)
     }
 
-    private fun PackageInfo.versionCodeCompat(): Long =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) longVersionCode
-        else {
-            @Suppress("DEPRECATION")
-            versionCode.toLong()
-        }
-
-    private fun PackageInfo.signerDigests(): Set<String> {
-        val signatures = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            signingInfo?.apkContentsSigners?.toList().orEmpty()
-        } else {
-            @Suppress("DEPRECATION")
-            signatures?.toList().orEmpty()
-        }
-        return signatures.mapTo(mutableSetOf()) { signature ->
+    private fun PackageInfo.signerDigests(): Set<String> =
+        signingInfo?.apkContentsSigners.orEmpty().mapTo(mutableSetOf()) { signature ->
             MessageDigest.getInstance("SHA-256")
                 .digest(signature.toByteArray())
                 .joinToString("") { "%02x".format(it) }
         }
-    }
 
     private fun File.sha256(): ByteArray {
         val digest = MessageDigest.getInstance("SHA-256")

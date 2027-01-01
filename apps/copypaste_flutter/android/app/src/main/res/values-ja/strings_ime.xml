@@ -44,6 +44,7 @@
     <string name="ime_copied">コピーしました</string>
     <string name="ime_copy_failed">クリップをコピーできませんでした</string>
     <string name="ime_insert_failed">ここには挿入できません</string>
+    <string name="ime_field_gone">クリップは挿入されませんでした。テキスト欄に戻り、もう一度クリップをタップしてください。</string>
     <string name="ime_insert_too_large">大きすぎるため挿入できません</string>
     <string name="ime_paste_via_clipboard">クリップボード経由で貼り付け</string>
     <string name="ime_image_not_accepted">このフィールドは画像を受け付けません</string>

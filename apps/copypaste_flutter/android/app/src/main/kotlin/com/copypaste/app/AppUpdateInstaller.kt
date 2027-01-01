@@ -61,9 +61,6 @@ internal class AppUpdateInstaller(private val context: Context) {
                         } else 0,
                 )
                 session.commit(callback.intentSender)
-                if (state() == installing) {
-                    preferences.edit().putBoolean(committedKey, true).commit()
-                }
             }
         } catch (error: Exception) {
             runCatching { installer.abandonSession(sessionId) }
@@ -126,10 +123,7 @@ internal class AppUpdateInstaller(private val context: Context) {
         val info = installer.getSessionInfo(preferences.getInt(sessionKey, -1))
         if (info != null) {
             // A process can die after staging but before committing the session.
-            val committed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                info.isSealed
-            } else preferences.getBoolean(committedKey, false)
-            if (!committed) {
+            if (!info.isSealed) {
                 installer.abandonSession(info.sessionId)
                 finish("installation_interrupted")
             }
@@ -137,13 +131,7 @@ internal class AppUpdateInstaller(private val context: Context) {
         }
         @Suppress("DEPRECATION")
         val installed = context.packageManager.getPackageInfo(context.packageName, 0)
-        val version = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            installed.longVersionCode
-        } else {
-            @Suppress("DEPRECATION")
-            installed.versionCode.toLong()
-        }
-        finish(if (version >= preferences.getLong(versionKey, Long.MAX_VALUE) &&
+        finish(if (installed.longVersionCode >= preferences.getLong(versionKey, Long.MAX_VALUE) &&
             installed.versionName == preferences.getString(versionNameKey, null)
         ) {
             "installed"
@@ -168,7 +156,6 @@ internal class AppUpdateInstaller(private val context: Context) {
         private const val sessionKey = "session"
         private const val versionKey = "version"
         private const val versionNameKey = "version_name"
-        private const val committedKey = "committed"
         private const val callbackKey = "callback"
     }
 }

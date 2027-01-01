@@ -2,7 +2,6 @@ package com.copypaste.app.ime
 
 import android.content.ClipDescription
 import android.net.Uri
-import android.os.Build
 import android.os.SystemClock
 import android.view.KeyCharacterMap
 import android.view.KeyEvent
@@ -46,7 +45,9 @@ internal class PanelInsert(private val connection: () -> InputConnection?) {
         } finally {
             ic.endBatchEdit()
         }
-        if (!committed) {
+        // The editor applies the commit later, and Android 10 drops it when the keyboard switches
+        // first. A read is answered after it, and with null only when the connection is gone.
+        if (!committed || ic.getTextBeforeCursor(1, 0) == null) {
             last = null
             return InsertOutcome.REJECTED
         }
@@ -68,9 +69,7 @@ internal class PanelInsert(private val connection: () -> InputConnection?) {
 
     /** Commits [uri] as rich content when the editor declared [mimeType]. */
     fun insertContent(uri: Uri, mimeType: String, label: String, field: FieldPolicy): InsertOutcome {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1 || !field.accepts(mimeType)) {
-            return InsertOutcome.UNSUPPORTED
-        }
+        if (!field.accepts(mimeType)) return InsertOutcome.UNSUPPORTED
         val ic = connection() ?: return InsertOutcome.REJECTED
         last = null
         val info = InputContentInfo(uri, ClipDescription(label, arrayOf(mimeType)))

@@ -2,4 +2,5 @@
 <resources>
     <string name="device_auth_title">Kimliğinizi doğrulayın</string>
     <string name="device_auth_reason_unlock_secrets">Gizli öğelerin kilidini aç</string>
+    <string name="device_auth_unavailable">Kimliğiniz doğrulanamadı. PIN, desen veya şifrenizi kullanın ya da cihazı yeniden başlatın.</string>
 </resources>

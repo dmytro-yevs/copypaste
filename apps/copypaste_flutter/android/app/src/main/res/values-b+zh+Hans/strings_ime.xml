@@ -44,6 +44,7 @@
     <string name="ime_copied">已复制</string>
     <string name="ime_copy_failed">无法复制该剪贴</string>
     <string name="ime_insert_failed">无法在此处插入</string>
+    <string name="ime_field_gone">未插入剪贴项。请返回文本框并再次点按剪贴项。</string>
     <string name="ime_insert_too_large">内容太大，无法在此处插入</string>
     <string name="ime_paste_via_clipboard">通过剪贴板粘贴</string>
     <string name="ime_image_not_accepted">此字段不接受图片</string>

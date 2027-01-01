@@ -2,7 +2,6 @@ package com.copypaste.app.ime
 
 import android.content.ClipboardManager
 import android.content.Context
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import com.copypaste.app.AndroidCaptureState
@@ -98,7 +97,7 @@ internal class NativePanelClipboard(context: Context) : PanelClipboard {
     override fun clipStamp(): Long? {
         val description = runCatching { manager?.primaryClipDescription }.getOrNull() ?: return null
         if (AndroidClipboardWriter.isOwned(app, description)) return null
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) description.timestamp else 0L
+        return description.timestamp
     }
 
     override fun currentText(): String? = runCatching {

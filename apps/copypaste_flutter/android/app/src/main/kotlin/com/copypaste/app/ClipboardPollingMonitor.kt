@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.PixelFormat
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -67,7 +66,6 @@ internal object ClipboardPollingMonitor : BackgroundCaptureMonitor {
     private var overlay: FocusProbe? = null
     private var params: WindowManager.LayoutParams? = null
     private var screenReceiver: BroadcastReceiver? = null
-    private var clipboardListener: ClipboardManager.OnPrimaryClipChangedListener? = null
     private var onLost: (() -> Unit)? = null
     private var awaitingFocus = false
     @Volatile private var listening = false
@@ -96,15 +94,10 @@ internal object ClipboardPollingMonitor : BackgroundCaptureMonitor {
         host = opened
         this.onLost = onLost
         try {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
-                // Background clipboard reads are unrestricted before Android 10.
-                listenDirectly(app, opened)
-            } else {
-                addOverlay(app)
-                registerScreenReceiver(app)
-                policy = ClipboardPollingPolicy(AndroidCaptureState.lastCaptureAt(app))
-                schedule()
-            }
+            addOverlay(app)
+            registerScreenReceiver(app)
+            policy = ClipboardPollingPolicy(AndroidCaptureState.lastCaptureAt(app))
+            schedule()
         } catch (_: RuntimeException) {
             stop(expectedHost = opened.id)
             return false
@@ -132,10 +125,6 @@ internal object ClipboardPollingMonitor : BackgroundCaptureMonitor {
         val context = app
         screenReceiver?.let { receiver -> runCatching { context?.unregisterReceiver(receiver) } }
         screenReceiver = null
-        clipboardListener?.let { listener ->
-            context?.getSystemService(ClipboardManager::class.java)?.removePrimaryClipChangedListener(listener)
-        }
-        clipboardListener = null
         val view = overlay
         val manager = windowManager
         // Removing a window during its focus dispatch crashes ViewRootImpl on some OEMs.
@@ -148,14 +137,6 @@ internal object ClipboardPollingMonitor : BackgroundCaptureMonitor {
         onLost = null
         app = null
         AndroidClipboardReader.stopBackground(completion)
-    }
-
-    private fun listenDirectly(context: Context, opened: AndroidClipboardReader.Host) {
-        clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
-            if (!MainActivity.isForeground && host === opened) {
-                AndroidClipboardReader.captureBackground(context, opened.id)
-            }
-        }.also { context.getSystemService(ClipboardManager::class.java)?.addPrimaryClipChangedListener(it) }
     }
 
     private fun addOverlay(context: Context) {

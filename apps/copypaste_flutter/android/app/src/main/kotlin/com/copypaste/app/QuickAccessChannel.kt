@@ -175,8 +175,7 @@ internal object QuickAccessStatus {
             ClipboardCaptureService.isRunning()
 
     fun widgetPinSupported(context: Context): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-            AppWidgetManager.getInstance(context)?.isRequestPinAppWidgetSupported == true
+        AppWidgetManager.getInstance(context)?.isRequestPinAppWidgetSupported == true
 
     private fun widgetCount(context: Context): Int =
         AppWidgetManager.getInstance(context)

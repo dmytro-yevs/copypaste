@@ -257,7 +257,7 @@ Snippets preferences, including `require-auth`, are module preferences, so chang
 - Peer identity on Linux is path-based (section 4.2).
 - Linux is not in the parity triad.
 - On Windows builds without the window interop (before 22000), Windows Hello falls back to the unparented `UserConsentVerifier` prompt.
-- On Android API 24–28 the confirm-credential screen is used instead of `BiometricPrompt`.
+- On Android API 29 the confirm-credential screen is used instead of `BiometricPrompt`, which offers no PIN there without biometric hardware.
 
 ### 4.4 Clients that predate organization records
 
@@ -354,7 +354,7 @@ Still to measure:
   - an Authenticode-signed `CopyPaste.exe` accepted while another binary from the same signer is refused.
 - **Android (emulator and physical devices):**
   - toast exemption and callbacks while the panel is hidden (Pixel, Samsung, Xiaomi, GrapheneOS; decision A8);
-  - `BiometricPrompt` on API 30+ and 29, and confirm-credential on API 26;
+  - `BiometricPrompt` on API 30+ and the confirm-credential screen on API 29;
   - queue drag reordering;
   - template caret;
   - the image paste-via-clipboard path;

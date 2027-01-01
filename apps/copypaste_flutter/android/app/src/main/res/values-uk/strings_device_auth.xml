@@ -2,4 +2,5 @@
 <resources>
     <string name="device_auth_title">Підтвердьте особу</string>
     <string name="device_auth_reason_unlock_secrets">Розблокувати секретні кліпи</string>
+    <string name="device_auth_unavailable">Не вдалося перевірити вашу особу. Скористайтеся PIN-кодом, ключем або паролем чи перезапустіть пристрій.</string>
 </resources>

@@ -72,6 +72,27 @@ class PanelInsertTest {
         assertEquals("", editor.text.toString())
     }
 
+    @Test fun aCommitTheEditorNeverRanKeepsThePanelAndSaysSo() {
+        val editor = object : BaseInputConnection(TextView(activity), true) {
+            var active = true
+            override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean = true
+            override fun getTextBeforeCursor(length: Int, flags: Int): CharSequence? = if (active) "a" else null
+        }
+        val host = FakeHost(editor)
+        val panel = controller(activity, FakeRuntime(listOf(FakeRuntime.item("a", "alpha"))), host)
+        val root = panel.createView()
+        panel.onShow(FieldPolicy(textEditor = true))
+        panel.onItemTapped(panel.history.loaded.single())
+        assertEquals(1, host.switchedBack)
+
+        editor.active = false
+        panel.onItemTapped(panel.history.loaded.single())
+
+        assertEquals(1, host.switchedBack)
+        val notice = root.findViewById<TextView>(R.id.ime_notice_text)
+        assertEquals(activity.getString(R.string.ime_insert_failed), notice.text.toString())
+    }
+
     @Test fun aRejectedCommitOffersPasteViaClipboard() {
         val rejecting = object : BaseInputConnection(TextView(activity), true) {
             var pasted = false

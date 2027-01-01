@@ -2,4 +2,5 @@
 <resources>
     <string name="device_auth_title">Confirme sua identidade</string>
     <string name="device_auth_reason_unlock_secrets">Desbloquear clipes secretos</string>
+    <string name="device_auth_unavailable">Não foi possível verificar sua identidade. Use seu PIN, padrão ou senha ou reinicie o dispositivo.</string>
 </resources>
