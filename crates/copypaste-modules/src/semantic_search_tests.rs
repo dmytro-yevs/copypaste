@@ -416,27 +416,154 @@ fn cached_query_vectors_survive_worker_exit_and_preserve_semantic_results() {
     assert!(service.queries.lock().unwrap().is_empty());
 }
 
-#[test]
-fn a_failing_fragment_backs_off_without_holding_back_other_fragments() {
-    let work = |item: &str| SemanticWork {
-        item_id: item.into(),
-        content_hash: "hash".into(),
-        text: "text".into(),
-        offset: 0,
-        next_offset: 4,
-        complete: true,
-    };
-    let now = Instant::now();
-    let mut retry = FragmentRetry::default();
-    assert!(retry.admits(&work("a"), now));
-    retry.failed(&work("a"), now);
-    retry.failed(&work("a"), now);
-    assert!(!retry.admits(&work("a"), now + FIRST_RETRY_DELAY));
-    assert!(retry.admits(&work("a"), now + FIRST_RETRY_DELAY * 2));
-    assert!(retry.admits(&work("b"), now));
-    for _ in 0..64 {
-        retry.failed(&work("a"), now);
+fn insert_text(fixture: &Fixture, id: &str, text: &str, created_at: i64) {
+    let keyring = copypaste_core::Keyring::from_secret(&[19; 32]);
+    let (nonce, ciphertext) =
+        copypaste_core::encrypt(text.as_bytes(), &keyring.item_key(), id).unwrap();
+    fixture
+        .store
+        .insert(copypaste_core::NewItem {
+            id: id.into(),
+            content_ciphertext: ciphertext,
+            nonce,
+            content_type: "text".into(),
+            content_hash: copypaste_core::compute_content_hash(text.as_bytes()),
+            search_text: Some(text.into()),
+            created_at,
+            app_bundle_id: None,
+            app_name: None,
+            payload_metadata: None,
+        })
+        .unwrap();
+}
+
+/// The clips still waiting to be indexed, newest first.
+fn unfinished(fixture: &Fixture) -> Vec<String> {
+    let configuration = fixture.manager.search_configuration().unwrap().unwrap();
+    let mut skip = Vec::new();
+    while let SemanticNext::Work(work) = fixture
+        .store
+        .next_semantic_work(&configuration.scope, &[], &skip)
+        .unwrap()
+    {
+        skip.push((work.item_id, work.content_hash));
     }
-    assert!(!retry.admits(&work("a"), now + MAX_RETRY_DELAY - Duration::from_secs(1)));
-    assert!(retry.admits(&work("a"), now + MAX_RETRY_DELAY));
+    skip.into_iter().map(|(id, _)| id).collect()
+}
+
+#[test]
+fn failing_clips_hold_back_neither_older_ones_nor_each_others_retries() {
+    // The fixture worker refuses text that starts with "error".
+    let fixture = Fixture::new(Some("older clip"));
+    for (id, created_at) in [("a", 2), ("b", 3), ("c", 4)] {
+        insert_text(&fixture, id, &format!("error {id}"), created_at);
+    }
+    let service = fixture.service();
+    until(|| unfinished(&fixture) == ["c", "b", "a"]);
+    until(|| service.ready.load(Ordering::Acquire));
+    // A clip that is gone while it waits takes no later retry with it.
+    assert!(fixture.store.delete("c").unwrap());
+    service.history_changed();
+
+    // Four failed retries of each remaining clip, one worker start apiece.
+    let launched = Arc::new(AtomicUsize::new(0));
+    fixture
+        .manager
+        .set_inference_launcher(crate::inference::launcher_refusing(
+            Some("error"),
+            &launched,
+        ));
+    until_for(Duration::from_secs(20), || {
+        launched.load(Ordering::SeqCst) >= 8
+    });
+    // The clips embed from now on, and nothing else changes in the history.
+    fixture
+        .manager
+        .set_inference_launcher(crate::inference::launcher_refusing(None, &launched));
+    until_for(Duration::from_secs(20), || unfinished(&fixture).is_empty());
+    service.shutdown();
+}
+
+#[test]
+fn a_broken_model_is_tried_on_one_schedule_and_blames_no_clip() {
+    let fixture = Fixture::new(Some("first clip"));
+    for index in 0..20 {
+        insert_text(
+            &fixture,
+            &format!("clip-{index}"),
+            &format!("clip {index}"),
+            index + 2,
+        );
+    }
+    let launched = Arc::new(AtomicUsize::new(0));
+    fixture
+        .manager
+        .set_inference_launcher(crate::inference::launcher_refusing(Some(""), &launched));
+    let service = fixture.service();
+    // One clip and the model check, then one check per retry.
+    let started = Instant::now();
+    until_for(Duration::from_secs(20), || {
+        launched.load(Ordering::SeqCst) >= 6
+    });
+    assert!(started.elapsed() >= FIRST_RETRY_DELAY * 15);
+    fixture
+        .manager
+        .set_inference_launcher(crate::inference::launcher_refusing(None, &launched));
+    until_for(Duration::from_secs(20), || unfinished(&fixture).is_empty());
+    until(|| service.ready.load(Ordering::Acquire));
+    service.shutdown();
+}
+
+#[test]
+fn an_index_waiting_for_a_retry_does_no_work_and_still_takes_new_clips() {
+    let fixture = Fixture::new(None);
+    insert_text(&fixture, "failing-item", "error", 1);
+    let service = fixture.service();
+    // Six attempts of one query each, every one followed by the query that
+    // settles the index: the next retry is 32 delays away.
+    until_for(Duration::from_secs(20), || {
+        fixture.launched.load(Ordering::SeqCst) >= 6
+            && service.work_queries.load(Ordering::SeqCst) >= 12
+    });
+    let queries = service.work_queries.load(Ordering::SeqCst);
+    std::thread::sleep(MAINTENANCE + Duration::from_millis(1500));
+    assert_eq!(
+        service.work_queries.load(Ordering::SeqCst),
+        queries,
+        "an index with nothing due asked the store for work"
+    );
+    insert_text(&fixture, "new-item", "new clip", 2);
+    service.history_changed();
+    until_for(Duration::from_secs(20), || {
+        unfinished(&fixture) == ["failing-item"]
+    });
+    service.shutdown();
+}
+
+#[test]
+fn shutdown_during_a_fragment_starts_no_other_worker() {
+    let fixture = Fixture::new(Some("block"));
+    let service = fixture.service();
+    fixture
+        .entered
+        .recv_timeout(Duration::from_secs(2))
+        .unwrap();
+    service.shutdown();
+    assert_eq!(fixture.launched.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn an_attempt_during_an_outage_does_not_prolong_it() {
+    let now = Instant::now();
+    let mut backoff = IndexBackoff::default();
+    backoff.out_of_service(now);
+    for _ in 0..10 {
+        backoff.out_of_service(now + FIRST_RETRY_DELAY / 2);
+    }
+    assert!(!backoff.suspended(now + FIRST_RETRY_DELAY));
+    for _ in 0..64 {
+        let due = backoff.next_due().unwrap();
+        backoff.out_of_service(due);
+        assert!(backoff.next_due().unwrap() <= due + MAX_RETRY_DELAY);
+    }
 }

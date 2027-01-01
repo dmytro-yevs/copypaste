@@ -19,4 +19,4 @@ pub(crate) fn is_ocr_command(id: &str, command: &str) -> bool {
 }
 
 #[cfg(test)]
-pub(crate) use client::tests::launcher_fixture;
+pub(crate) use client::tests::{launcher_fixture, launcher_refusing};

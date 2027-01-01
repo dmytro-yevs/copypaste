@@ -17,6 +17,21 @@ pub struct SemanticWork {
     pub complete: bool,
 }
 
+/// What the indexer does next for one scope.
+pub enum SemanticNext {
+    /// A fragment to embed.
+    Work(SemanticWork),
+    /// The clip's stored text cannot be read as a fragment.
+    Unreadable {
+        item_id: String,
+        content_hash: String,
+    },
+    /// Unfinished clips remain and every one of them was skipped.
+    Deferred,
+    /// Every text clip is indexed.
+    Done,
+}
+
 /// The model identity binds continuation cursors. Scores come from live,
 /// content-hash-bound records and may be reused only at the same database revision.
 pub struct SemanticMatches {
@@ -98,8 +113,72 @@ impl SemanticCache {
 }
 
 impl Store {
+    /// The newest unfinished fragment, or `None` when every clip is indexed.
     pub fn semantic_work(&self, scope: &str) -> Result<Option<SemanticWork>, StoreError> {
-        let conn = self.conn()?;
+        match self.next_semantic_work(scope, &[], &[])? {
+            SemanticNext::Work(work) => Ok(Some(work)),
+            SemanticNext::Unreadable { .. } => Err(StoreError::InvalidHistoryQuery),
+            SemanticNext::Deferred | SemanticNext::Done => Ok(None),
+        }
+    }
+
+    /// Chooses the newest unfinished clip and reads one fragment of it. Clips
+    /// are named as `(item_id, content_hash)`: those in `last` are offered in
+    /// that order once nothing else is left, those in `skip` not at all.
+    ///
+    /// The choice reads no clip text: text is fetched for the chosen clip only,
+    /// so a pass over an indexed history never decrypts the full-text table.
+    pub fn next_semantic_work(
+        &self,
+        scope: &str,
+        last: &[(String, String)],
+        skip: &[(String, String)],
+    ) -> Result<SemanticNext, StoreError> {
+        let mut conn = self.conn()?;
+        // One snapshot: a clip finished or deleted between the two reads would
+        // look unreadable.
+        let tx = conn.transaction()?;
+        let candidates = tx
+            .prepare(
+                "SELECT ci.id, ci.content_hash FROM clipboard_items ci \
+                 LEFT JOIN module_search_documents d ON d.item_id = ci.id AND d.scope = ?1 \
+                 WHERE ci.deleted = 0 AND ci.fts_rowid IS NOT NULL \
+                 AND (ci.content_type = 'text' OR ci.content_type LIKE 'text/%') \
+                 AND (d.item_id IS NULL OR d.content_hash != ci.content_hash OR d.complete = 0) \
+                 ORDER BY ci.created_at DESC, ci.id DESC LIMIT ?2",
+            )?
+            .query_map(
+                params![scope, (last.len() + skip.len()) as i64 + 1],
+                |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+            )?
+            .collect::<Result<Vec<_>, _>>()?;
+        if candidates.is_empty() {
+            return Ok(SemanticNext::Done);
+        }
+        let Some((item_id, content_hash)) = candidates
+            .iter()
+            .find(|clip| !skip.contains(clip) && !last.contains(clip))
+            .or_else(|| last.iter().find(|clip| candidates.contains(clip)))
+            .cloned()
+        else {
+            return Ok(SemanticNext::Deferred);
+        };
+        match Self::semantic_fragment(&tx, scope, &item_id) {
+            // Nothing can be embedded from an empty clip.
+            Ok(Some(work)) if !work.text.is_empty() => Ok(SemanticNext::Work(work)),
+            Ok(_) | Err(StoreError::InvalidHistoryQuery) => Ok(SemanticNext::Unreadable {
+                item_id,
+                content_hash,
+            }),
+            Err(error) => Err(error),
+        }
+    }
+
+    fn semantic_fragment(
+        conn: &rusqlite::Connection,
+        scope: &str,
+        item_id: &str,
+    ) -> Result<Option<SemanticWork>, StoreError> {
         let row = conn.query_row(
             "SELECT ci.id, ci.content_hash, CASE WHEN d.content_hash = ci.content_hash THEN d.next_offset ELSE 0 END, \
              length(CAST(fts.content_text AS BLOB)), \
@@ -107,10 +186,8 @@ impl Store {
                CASE WHEN d.content_hash = ci.content_hash THEN d.next_offset + 1 ELSE 1 END, ?2) \
              FROM clipboard_items ci JOIN clipboard_fts fts ON fts.rowid = ci.fts_rowid \
              LEFT JOIN module_search_documents d ON d.item_id = ci.id AND d.scope = ?1 \
-             WHERE ci.deleted = 0 AND (ci.content_type = 'text' OR ci.content_type LIKE 'text/%') \
-             AND (d.item_id IS NULL OR d.content_hash != ci.content_hash OR d.complete = 0) \
-             ORDER BY ci.created_at DESC, ci.id DESC LIMIT 1",
-            params![scope, FRAGMENT_BYTES as i64],
+             WHERE ci.id = ?3 AND ci.deleted = 0",
+            params![scope, FRAGMENT_BYTES as i64, item_id],
             |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?, row.get::<_, usize>(2)?, row.get::<_, usize>(3)?, row.get::<_, Vec<u8>>(4)?)),
         ).optional()?;
         let Some((item_id, content_hash, offset, total, mut bytes)) = row else {
@@ -324,6 +401,68 @@ mod tests {
         let matches = s.semantic_matches("model-a", &[1.0, 0.0], 0.8).unwrap();
         assert_eq!(matches.scores.len(), 1);
         assert_eq!(matches.scores[0].0, row.id);
+    }
+
+    #[test]
+    fn a_skipped_clip_gives_way_to_older_ones_and_is_named_when_only_it_remains() {
+        let s = store();
+        let older = s.insert(item("older text", T0)).unwrap();
+        let newest = s.insert(item("newest text", T0 + 1)).unwrap();
+        let skip = [(newest.id.clone(), newest.content_hash.clone())];
+        assert!(matches!(
+            s.next_semantic_work("model-a", &skip, &[]).unwrap(),
+            SemanticNext::Work(work) if work.item_id == older.id
+        ));
+        let SemanticNext::Work(work) = s.next_semantic_work("model-a", &[], &skip).unwrap() else {
+            panic!("the older clip was not offered");
+        };
+        assert_eq!(work.item_id, older.id);
+        s.save_semantic_work("module-a", "model-a", &work, &[vec![1.0, 0.0]])
+            .unwrap();
+        assert!(matches!(
+            s.next_semantic_work("model-a", &[], &skip).unwrap(),
+            SemanticNext::Deferred
+        ));
+        let SemanticNext::Work(work) = s.next_semantic_work("model-a", &skip, &[]).unwrap() else {
+            panic!("the skipped clip was not offered again");
+        };
+        assert_eq!(work.item_id, newest.id);
+        s.save_semantic_work("module-a", "model-a", &work, &[vec![1.0, 0.0]])
+            .unwrap();
+        assert!(matches!(
+            s.next_semantic_work("model-a", &[], &[]).unwrap(),
+            SemanticNext::Done
+        ));
+    }
+
+    #[test]
+    fn a_clip_without_readable_text_is_named_instead_of_failing_the_pass() {
+        let s = store();
+        let older = s.insert(item("older text", T0)).unwrap();
+        let broken = s.insert(item("broken", T0 + 1)).unwrap();
+        s.conn()
+            .unwrap()
+            .execute(
+                "UPDATE clipboard_fts SET content_text = CAST(x'61ff62' AS TEXT) \
+                 WHERE rowid = (SELECT fts_rowid FROM clipboard_items WHERE id = ?1)",
+                [&broken.id],
+            )
+            .unwrap();
+        let SemanticNext::Unreadable {
+            item_id,
+            content_hash,
+        } = s.next_semantic_work("model-a", &[], &[]).unwrap()
+        else {
+            panic!("the unreadable clip was not named");
+        };
+        assert_eq!(item_id, broken.id);
+        let SemanticNext::Work(work) = s
+            .next_semantic_work("model-a", &[], &[(item_id, content_hash)])
+            .unwrap()
+        else {
+            panic!("the readable clip was not offered");
+        };
+        assert_eq!(work.item_id, older.id);
     }
 
     #[test]

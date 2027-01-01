@@ -3,7 +3,7 @@
 use crate::{manager::SearchConfiguration, ModuleError, ModuleManager};
 use copypaste_core::{
     storage::ResourceRevisions, HistoryCursor, HistoryPage, HistoryQuery, SemanticMatches,
-    SemanticWork, Store, StoreError,
+    SemanticNext, SemanticWork, Store, StoreError,
 };
 use copypaste_module_sdk::{validate_embeddings, ModuleOutput};
 use std::{
@@ -64,41 +64,129 @@ fn settled_after_no_work(
 }
 
 const QUERY_CAPACITY: usize = 32;
+#[cfg(not(test))]
 const FIRST_RETRY_DELAY: Duration = Duration::from_secs(5);
+/// Short enough for tests to see several retries of the real loop.
+#[cfg(test)]
+const FIRST_RETRY_DELAY: Duration = Duration::from_millis(300);
 const MAX_RETRY_DELAY: Duration = Duration::from_secs(30 * 60);
 
-/// A fragment that keeps failing to embed waits progressively longer, so it
-/// does not relaunch inference every few seconds. Other fragments go ahead.
-#[derive(Default)]
-struct FragmentRetry {
-    failed: Option<(String, String, usize)>,
+/// How often an idle index looks at the history revision for writes it was
+/// not told about. The look is one row; nothing else runs at rest.
+const MAINTENANCE: Duration = Duration::from_secs(5);
+/// The gap left for UI work between two fragments.
+const FRAGMENT_YIELD: Duration = Duration::from_millis(15);
+/// Passage that any working model embeds. It tells a clip the model cannot
+/// take from a model that is out of service.
+const MODEL_CHECK: &str = "search";
+
+/// A delay that doubles with every failed attempt.
+struct Retry {
     failures: u32,
-    retry_at: Option<Instant>,
+    at: Instant,
 }
 
-impl FragmentRetry {
-    fn key(work: &SemanticWork) -> (String, String, usize) {
-        (work.item_id.clone(), work.content_hash.clone(), work.offset)
-    }
-
-    fn admits(&self, work: &SemanticWork, now: Instant) -> bool {
-        self.failed.as_ref() != Some(&Self::key(work))
-            || self.retry_at.is_none_or(|retry_at| now >= retry_at)
-    }
-
-    fn failed(&mut self, work: &SemanticWork, now: Instant) {
-        let key = Self::key(work);
-        if self.failed.as_ref() != Some(&key) {
-            self.failed = Some(key);
-            self.failures = 0;
+impl Retry {
+    fn new(now: Instant) -> Self {
+        Self {
+            failures: 0,
+            at: now,
         }
-        let delay = FIRST_RETRY_DELAY
-            .saturating_mul(1 << self.failures.min(16))
-            .min(MAX_RETRY_DELAY);
-        self.failures = self.failures.saturating_add(1);
-        self.retry_at = Some(now + delay);
+    }
+
+    /// An attempt ahead of time, made for a new clip, leaves the schedule as is.
+    fn failed(&mut self, now: Instant, longest: Duration) {
+        if now >= self.at {
+            self.at = now
+                + FIRST_RETRY_DELAY
+                    .saturating_mul(1 << self.failures.min(16))
+                    .min(longest);
+            self.failures = self.failures.saturating_add(1);
+        }
     }
 }
+
+type ClipKey = (String, String);
+
+/// When failed work is tried again. A clip that fails while the model works
+/// waits on its own and the others go ahead. A broken model or database is an
+/// outage: it is no clip's fault, and one schedule covers the whole index.
+#[derive(Default)]
+struct IndexBackoff {
+    clips: Vec<(ClipKey, Retry)>,
+    outage: Option<Retry>,
+}
+
+impl IndexBackoff {
+    fn next_due(&self) -> Option<Instant> {
+        match &self.outage {
+            Some(outage) => Some(outage.at),
+            None => self.clips.iter().map(|(_, retry)| retry.at).min(),
+        }
+    }
+
+    fn suspended(&self, now: Instant) -> bool {
+        self.outage.as_ref().is_some_and(|outage| now < outage.at)
+    }
+
+    /// The failed clips that may be tried again, the longest due first, and
+    /// those that still wait.
+    fn failed_clips(&self, now: Instant) -> (Vec<ClipKey>, Vec<ClipKey>) {
+        let (mut due, waiting): (Vec<_>, Vec<_>) =
+            self.clips.iter().partition(|(_, retry)| now >= retry.at);
+        due.sort_by_key(|(_, retry)| retry.at);
+        let keys =
+            |clips: Vec<&(ClipKey, Retry)>| clips.into_iter().map(|(key, _)| key.clone()).collect();
+        (keys(due), keys(waiting))
+    }
+
+    fn has_failed(&self, key: &ClipKey) -> bool {
+        self.clips.iter().any(|(clip, _)| clip == key)
+    }
+
+    fn clip_failed(&mut self, key: ClipKey, now: Instant) {
+        self.outage = None;
+        if !self.has_failed(&key) {
+            self.clips.push((key.clone(), Retry::new(now)));
+        }
+        // In the long run all failing clips together cost one attempt per
+        // MAX_RETRY_DELAY, however many there are.
+        let longest = MAX_RETRY_DELAY.saturating_mul(self.clips.len() as u32);
+        if let Some((_, retry)) = self.clips.iter_mut().find(|(clip, _)| clip == &key) {
+            retry.failed(now, longest);
+        }
+    }
+
+    fn clip_indexed(&mut self, key: &ClipKey) {
+        self.clips.retain(|(clip, _)| clip != key);
+        self.outage = None;
+    }
+
+    fn out_of_service(&mut self, now: Instant) {
+        self.outage
+            .get_or_insert_with(|| Retry::new(now))
+            .failed(now, MAX_RETRY_DELAY);
+    }
+
+    /// Nothing can be tried at `now`: a clip that was due and yet not offered
+    /// has been deleted, edited or indexed elsewhere.
+    fn settled(&mut self, now: Instant) {
+        self.clips.retain(|(_, retry)| now < retry.at);
+        self.outage = None;
+    }
+}
+
+/// What became of one fragment.
+enum Indexed {
+    Saved,
+    /// The clip was deleted or edited meanwhile; the next choice sees that.
+    Outdated,
+    /// The model works but cannot take this clip.
+    Failed,
+    /// The model or the database does not work at all.
+    OutOfService,
+}
+
 pub(crate) type ChangeCallback = Arc<dyn Fn() + Send + Sync>;
 
 pub(crate) struct SearchBinding {
@@ -116,6 +204,9 @@ pub(crate) struct SemanticSearch {
     worker: Mutex<Option<JoinHandle<()>>>,
     queries: Mutex<VecDeque<CachedQuery>>,
     pending: Mutex<QueryQueue>,
+    /// How many times the loop asked the store for work.
+    #[cfg(test)]
+    work_queries: std::sync::atomic::AtomicUsize,
 }
 
 impl SemanticSearch {
@@ -137,6 +228,8 @@ impl SemanticSearch {
             worker: Mutex::new(None),
             queries: Mutex::new(VecDeque::new()),
             pending: Mutex::new(QueryQueue::default()),
+            #[cfg(test)]
+            work_queries: std::sync::atomic::AtomicUsize::new(0),
         });
         let service = Arc::clone(&owner);
         let worker = std::thread::Builder::new()
@@ -358,14 +451,52 @@ impl SemanticSearch {
             })
     }
 
+    /// Embeds and saves one fragment, and finds out whose fault a failure is.
+    fn index_fragment(
+        &self,
+        config: &SearchConfiguration,
+        work: &SemanticWork,
+        backoff: &IndexBackoff,
+    ) -> Indexed {
+        // Shutdown cancels inference; that must not start another worker.
+        let model_works = || {
+            !self.stopped.load(Ordering::Acquire)
+                && self.embeddings(config, "passage", MODEL_CHECK).is_ok()
+        };
+        // After an outage the model goes first, so that no clip is blamed.
+        if backoff.outage.is_some() && !model_works() {
+            return Indexed::OutOfService;
+        }
+        let Ok(vectors) = self.embeddings(config, "passage", &work.text) else {
+            // A clip that failed before needs no second worker start to tell.
+            let key = (work.item_id.clone(), work.content_hash.clone());
+            return if backoff.has_failed(&key) || model_works() {
+                Indexed::Failed
+            } else {
+                Indexed::OutOfService
+            };
+        };
+        match self.manager.search_lease(config, || {
+            self.store
+                .save_semantic_work(&config.id, &config.scope, work, &vectors)
+                .map_err(|_| ModuleError::State)
+        }) {
+            Ok(true) => Indexed::Saved,
+            Ok(false) => Indexed::Outdated,
+            Err(_) => Indexed::OutOfService,
+        }
+    }
+
     fn index_loop(&self) {
         let mut current = String::new();
         let mut settled_revision = None;
         let mut handled_background = 0;
         let mut indexing = false;
         let mut dirty = false;
-        let mut retry = FragmentRetry::default();
-        let mut last_maintenance = Instant::now() - Duration::from_secs(5);
+        let mut backoff = IndexBackoff::default();
+        // The revision of the last attempt: an outage yields only to newer input.
+        let mut attempted = None;
+        let mut last_maintenance = Instant::now() - MAINTENANCE;
         while !self.stopped.load(Ordering::Acquire) {
             let (iteration_background, iteration_urgent) = self
                 .wake
@@ -375,6 +506,8 @@ impl SemanticSearch {
                 .unwrap_or((handled_background, 0));
             let config = self.manager.search_configuration().ok().flatten();
             let mut did_work = false;
+            // How long to wait when it is not until the next retry.
+            let mut wait = None;
             if let Some(config) = config {
                 let scope_changed = current != config.scope;
                 if scope_changed {
@@ -384,7 +517,8 @@ impl SemanticSearch {
                     }
                     current = config.scope.clone();
                     settled_revision = None;
-                    retry = FragmentRetry::default();
+                    backoff = IndexBackoff::default();
+                    attempted = None;
                     indexing = true;
                     self.store.clear_semantic_cache();
                     self.queries
@@ -438,59 +572,82 @@ impl SemanticSearch {
                         (self.changed)();
                     }
                     did_work = true;
+                    wait = Some(FRAGMENT_YIELD);
                 } else {
-                    let maintenance_due = last_maintenance.elapsed() >= Duration::from_secs(5);
-                    let should_check = indexing
+                    let now = Instant::now();
+                    let maintenance_due = last_maintenance.elapsed() >= MAINTENANCE;
+                    let retry_due = backoff.next_due().is_some_and(|due| now >= due);
+                    let suspended = backoff.suspended(now);
+                    let should_check = (indexing && !suspended)
                         || scope_changed
                         || iteration_background != handled_background
-                        || maintenance_due;
+                        || maintenance_due
+                        || retry_due;
                     if should_check {
                         handled_background = iteration_background;
-                        last_maintenance = Instant::now();
+                        last_maintenance = now;
                         match self.store.resource_revisions() {
                             Ok(revision) => {
                                 let revision = SemanticRevision::from(revision);
                                 self.observe_revision(revision.clone());
                                 let revision_changed = settled_revision.as_ref() != Some(&revision);
-                                if scope_changed || revision_changed || indexing {
-                                    match self.store.semantic_work(&config.scope) {
-                                        Ok(Some(work)) if !retry.admits(&work, Instant::now()) => {}
-                                        Ok(Some(work)) => {
-                                            let result = self
-                                                .embeddings(&config, "passage", &work.text)
-                                                .and_then(|vectors| {
-                                                    self.manager.search_lease(&config, || {
-                                                        self.store
-                                                            .save_semantic_work(
-                                                                &config.id,
-                                                                &config.scope,
-                                                                &work,
-                                                                &vectors,
-                                                            )
-                                                            .map_err(|_| ModuleError::State)
-                                                    })
-                                                });
-                                            if result.is_err() {
-                                                retry.failed(&work, Instant::now());
-                                            }
-                                            if matches!(result, Ok(true)) {
-                                                if let Ok(revision) =
-                                                    self.store.resource_revisions()
-                                                {
-                                                    self.observe_revision(SemanticRevision::from(
-                                                        revision,
-                                                    ));
+                                // A new clip is tried at once, even in an outage.
+                                let wanted = scope_changed
+                                    || retry_due
+                                    || if suspended {
+                                        attempted.as_ref() != Some(&revision)
+                                    } else {
+                                        indexing || revision_changed
+                                    };
+                                if wanted {
+                                    attempted = Some(revision.clone());
+                                    #[cfg(test)]
+                                    self.work_queries.fetch_add(1, Ordering::SeqCst);
+                                    let (due, waiting) = backoff.failed_clips(now);
+                                    match self.store.next_semantic_work(
+                                        &config.scope,
+                                        &due,
+                                        &waiting,
+                                    ) {
+                                        Ok(SemanticNext::Work(work)) => {
+                                            let key =
+                                                (work.item_id.clone(), work.content_hash.clone());
+                                            indexing = true;
+                                            match self.index_fragment(&config, &work, &backoff) {
+                                                Indexed::Saved => {
+                                                    backoff.clip_indexed(&key);
+                                                    if let Ok(revision) =
+                                                        self.store.resource_revisions()
+                                                    {
+                                                        self.observe_revision(revision.into());
+                                                    }
+                                                    did_work = true;
+                                                    dirty = true;
+                                                    if !self.ready.swap(true, Ordering::AcqRel) {
+                                                        (self.changed)();
+                                                        dirty = false;
+                                                    }
+                                                    wait = Some(FRAGMENT_YIELD);
                                                 }
-                                                did_work = true;
-                                                indexing = true;
-                                                dirty = true;
-                                                if !self.ready.swap(true, Ordering::AcqRel) {
-                                                    (self.changed)();
-                                                    dirty = false;
+                                                Indexed::Outdated => wait = Some(FRAGMENT_YIELD),
+                                                Indexed::Failed => {
+                                                    backoff.clip_failed(key, Instant::now());
+                                                    wait = Some(FRAGMENT_YIELD);
+                                                }
+                                                Indexed::OutOfService => {
+                                                    backoff.out_of_service(Instant::now());
                                                 }
                                             }
                                         }
-                                        Ok(None) => {
+                                        Ok(SemanticNext::Unreadable {
+                                            item_id,
+                                            content_hash,
+                                        }) => {
+                                            backoff.clip_failed((item_id, content_hash), now);
+                                            indexing = true;
+                                            wait = Some(FRAGMENT_YIELD);
+                                        }
+                                        Ok(SemanticNext::Deferred | SemanticNext::Done) => {
                                             // Pruning is meaningful only after a durable
                                             // input or scope change. At rest, it would
                                             // repeatedly wake SQLite and invalidate caches.
@@ -504,12 +661,17 @@ impl SemanticSearch {
                                                 // Settle only the revision examined before
                                                 // this no-work pass. A concurrent write (or
                                                 // the prune itself) must force another pass.
+                                                // Clips that wait for a retry do not keep
+                                                // the index unsettled: they are retried when
+                                                // due, and everything else is searchable.
                                                 settled_revision = Some(settled);
                                                 indexing = false;
+                                                backoff.settled(now);
                                                 self.ready.store(true, Ordering::Release);
                                             } else {
                                                 indexing = true;
                                                 self.ready.store(false, Ordering::Release);
+                                                backoff.out_of_service(now);
                                             }
                                         }
                                         Err(_) => {
@@ -517,6 +679,7 @@ impl SemanticSearch {
                                             // that indexing is complete.
                                             indexing = true;
                                             self.ready.store(false, Ordering::Release);
+                                            backoff.out_of_service(now);
                                         }
                                     }
                                 }
@@ -524,6 +687,8 @@ impl SemanticSearch {
                             Err(_) => {
                                 indexing = true;
                                 self.ready.store(false, Ordering::Release);
+                                // This read is the maintenance look itself.
+                                wait = Some(MAINTENANCE);
                             }
                         }
                     }
@@ -537,6 +702,7 @@ impl SemanticSearch {
                     self.ready.store(false, Ordering::Release);
                     current.clear();
                     settled_revision = None;
+                    backoff = IndexBackoff::default();
                     indexing = false;
                     self.manager.stop_inference();
                     self.store.clear_semantic_cache();
@@ -558,11 +724,13 @@ impl SemanticSearch {
                     .unwrap_or_else(|error| error.into_inner()) = QueryQueue::default();
             }
             self.wait_for_wake(
-                if did_work {
-                    Duration::from_millis(15)
-                } else {
-                    Duration::from_secs(5)
-                },
+                wait.unwrap_or_else(|| {
+                    // Sleep to the next retry when it comes before maintenance.
+                    backoff.next_due().map_or(MAINTENANCE, |due| {
+                        due.saturating_duration_since(Instant::now())
+                            .min(MAINTENANCE)
+                    })
+                }),
                 did_work,
                 iteration_background,
                 iteration_urgent,
