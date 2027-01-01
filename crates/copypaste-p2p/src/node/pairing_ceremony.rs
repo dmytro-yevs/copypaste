@@ -118,31 +118,37 @@ impl Node {
         let connected = match (lan, short_code, legacy_token) {
             (Some(addr), None, None) => Session::connect_nearby(addr).await,
             (lan, Some(code), _) => {
-                let mut connected = Err(TransportError::Handshake);
-                if let Some(addr) = lan {
-                    connected = Session::connect_pairing(&Endpoint::Tcp(addr), &code).await;
+                let direct = match lan {
+                    Some(addr) => Session::connect_pairing(&Endpoint::Tcp(addr), &code).await,
+                    None => Err(no_route()),
+                };
+                match (direct, relay) {
+                    (Err(refused), Some(route)) => {
+                        // A relay that finds nobody does not undo a refusal.
+                        Session::connect_pairing(&Endpoint::Relay(route), &code)
+                            .await
+                            .map_err(|error| match error {
+                                TransportError::Io(_) => refused,
+                                error => error,
+                            })
+                    }
+                    (direct, _) => direct,
                 }
-                if let (Err(_), Some(route)) = (&connected, relay) {
-                    connected = Session::connect_pairing(&Endpoint::Relay(route), &code).await;
-                }
-                connected
             }
             (Some(addr), None, Some(token)) => Session::connect(addr, &token.psk())
                 .await
                 .map(|session| (session, token)),
-            (None, None, _) => Err(TransportError::Handshake),
+            (None, None, _) => Err(no_route()),
         };
         let (session, token) = connected.map_err(|error| {
+            let error = NodeError::of_dial(&error);
             log_pairing_failure(match error {
-                TransportError::Io(_) => "the other device could not be reached",
+                NodeError::Unreachable => "the other device could not be reached",
                 _ => "the other device did not accept the code; it may be wrong or expired",
             });
-            self.pairing.finish(
-                &pairing_id,
-                PairingPhase::Failed,
-                Some(NodeError::Handshake),
-            );
-            NodeError::Handshake
+            self.pairing
+                .finish(&pairing_id, PairingPhase::Failed, Some(error));
+            error
         })?;
         let actual_id = token.pairing_id();
         self.pairing.bind_join_id(&pairing_id, &actual_id)?;
@@ -364,6 +370,10 @@ impl Node {
 /// codes, keys and device identities never reach the log.
 pub(super) fn log_pairing_failure(reason: &'static str) {
     info!("pairing did not complete: {reason}");
+}
+
+fn no_route() -> TransportError {
+    TransportError::Io(std::io::ErrorKind::NotConnected.into())
 }
 
 fn establish_failure_reason(error: NodeError) -> &'static str {
@@ -935,6 +945,33 @@ mod tests {
             .unwrap();
         session.recv::<PairingMessage>().await.unwrap();
         session
+    }
+
+    /// Only a device that answered can have refused the code.
+    #[tokio::test]
+    async fn a_dial_nobody_answers_is_not_blamed_on_the_code() {
+        let dir = tempfile::tempdir().unwrap();
+        let joiner = node(&dir, "joiner");
+        let source = Arc::new(TestSource::new("joiner-id", Vec::new()));
+        let code = joiner.pair_create_invite().unwrap().code;
+        joiner.pair_cancel();
+        let closed = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = closed.local_addr().unwrap();
+        drop(closed);
+        assert_eq!(
+            joiner.pair_join(&code, &addr.to_string(), &*source).await,
+            Err(NodeError::Unreachable)
+        );
+        assert_eq!(joiner.pair_progress().error, Some(NodeError::Unreachable));
+
+        let other = node(&dir, "other");
+        let (addr, shutdown) = start_listener(Arc::clone(&other), Arc::clone(&source)).await;
+        other.pair_create_invite().unwrap();
+        assert_eq!(
+            joiner.pair_join(&code, &addr.to_string(), &*source).await,
+            Err(NodeError::Handshake)
+        );
+        let _ = shutdown.send(true);
     }
 
     #[tokio::test]

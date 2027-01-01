@@ -20,14 +20,14 @@ mod transfer;
 pub(crate) mod testutil;
 
 pub use copypaste_sync_model::{
-    merge_decision, merge_decision_by_summary, pin_state_wins, DeferredFileSource,
+    merge_decision, merge_decision_by_summary, newer_forms, pin_state_wins, DeferredFileSource,
     FileTransferObserver, MemorySummaryWorkspace, MergeDecision, SummaryWorkspace, SyncError,
     SyncSource,
 };
 pub use offer::{offer_for, receive_offer, send_offer};
 pub use plan::MAX_FUTURE_SKEW_MS;
 pub use session::{run_initiator, run_responder, run_responder_from_first};
-pub use source::{SyncChannel, SyncCursor, SyncOutcome, SyncStats};
+pub use source::{SyncChannel, SyncCursor, SyncOutcome, SyncStats, EXCHANGE_REVISION};
 
 // A cancelled session leaves the blocking task owning the workspace until it
 // completes and drops it; no SQLite operation remains on the async reactor.

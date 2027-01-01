@@ -41,13 +41,18 @@ pub struct SyncOutcome {
     /// The relay the peer uses, when it offered one this device accepts.
     pub peer_relay: Option<crate::relay::RelayConfig>,
     pub cursor: SyncCursor,
-    pub applied_floor: Option<i64>,
 }
+
+/// Raised when what earlier builds left different between devices has to be
+/// found again: every peer is then exchanged with in full once.
+pub const EXCHANGE_REVISION: u32 = 1;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct SyncCursor {
     pub since_ms: i64,
     pub relay_floor_ms: Option<i64>,
+    /// No session completed since [`EXCHANGE_REVISION`] was raised.
+    pub renew: bool,
 }
 
 impl SyncCursor {
@@ -56,6 +61,18 @@ impl SyncCursor {
         self.relay_floor_ms
             .map_or(peer_since_ms, |floor| floor.min(peer_since_ms))
             .max(0)
+    }
+
+    /// [`Self::advertise_from`] for a peer whose hello stated `peer_revision`.
+    /// A renewal waits for the peer's own update: an older build with a
+    /// history limit would fetch in every session what its limit deletes.
+    #[must_use]
+    pub fn advertise_to(&self, peer_since_ms: i64, peer_revision: u32) -> i64 {
+        if self.renew && peer_revision >= EXCHANGE_REVISION {
+            0
+        } else {
+            self.advertise_from(peer_since_ms)
+        }
     }
 }
 

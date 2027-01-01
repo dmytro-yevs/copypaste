@@ -8,9 +8,8 @@
 
 use std::sync::{Arc, Mutex};
 
-use copypaste_core::{RemoteVersion, Store, StoreSource};
+use copypaste_core::{AttachedForms, RemoteVersion, Store, StoreSource};
 use tracing::warn;
-use zeroize::Zeroizing;
 
 use super::cloud_id;
 use super::source::{Applied, LocalItem, LocalRepresentation, VersionRepresentations};
@@ -345,8 +344,22 @@ impl StoreView {
     ///
     /// [`SyncError::Source`] for a store failure.
     pub fn apply_page(&self, items: Vec<LocalItem>) -> Result<Vec<Applied>, SyncError> {
+        self.apply_page_since(items).map(|(applied, _)| applied)
+    }
+
+    /// [`StoreView::apply_page`], with the oldest version in the page that
+    /// changed anything here. One that is declined can still bring newer forms
+    /// for the clip that won, which peers then have to be offered.
+    ///
+    /// # Errors
+    ///
+    /// [`SyncError::Source`] for a store failure.
+    pub fn apply_page_since(
+        &self,
+        items: Vec<LocalItem>,
+    ) -> Result<(Vec<Applied>, Option<i64>), SyncError> {
         if items.is_empty() {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), None));
         }
         let settings = self.shared.settings();
         let (admitted, refused): (Vec<_>, Vec<_>) =
@@ -359,18 +372,19 @@ impl StoreView {
         let (positions, admitted): (Vec<usize>, Vec<LocalItem>) = admitted.into_iter().unzip();
         let mut answers: Vec<Option<Applied>> = Vec::new();
         answers.resize_with(positions.len() + refused.len(), || None);
-        for (position, outcome) in positions.into_iter().zip(self.merge_page(admitted)?) {
+        let (merged, changed_since) = self.merge_page(admitted)?;
+        for (position, outcome) in positions.into_iter().zip(merged) {
             answers[position] = Some(outcome);
         }
         for (position, item) in refused {
             answers[position] = Some(Applied::Declined(Box::new(item)));
         }
-        Ok(answers.into_iter().flatten().collect())
+        Ok((answers.into_iter().flatten().collect(), changed_since))
     }
 
-    fn merge_page(&self, items: Vec<LocalItem>) -> Result<Vec<Applied>, SyncError> {
+    fn merge_page(&self, items: Vec<LocalItem>) -> Result<(Vec<Applied>, Option<i64>), SyncError> {
         if items.is_empty() {
-            return Ok(Vec::new());
+            return Ok((Vec::new(), None));
         }
         let texts: Vec<Option<String>> = items
             .iter()
@@ -384,15 +398,26 @@ impl StoreView {
             .map(|item| cloud_id::to_local(&item.item_id, &item.content_type))
             .collect();
         // Copied, not moved: a declined item is handed back whole.
-        let extras: Vec<Vec<copypaste_core::Representation>> = items
+        let settings = self.shared.settings();
+        let extras: Vec<(Vec<copypaste_core::Representation>, Option<i64>)> = items
             .iter()
             .map(|item| {
-                item.representations
+                let mut forms = item
+                    .representations
                     .iter()
-                    .map(|rep| {
-                        copypaste_core::Representation::new(&rep.content_type, rep.bytes.to_vec())
+                    .map(|rep| copypaste_core::Representation {
+                        content_type: rep.content_type.clone(),
+                        bytes: rep.bytes.clone(),
+                        captured_at: rep.captured_at,
                     })
-                    .collect()
+                    .collect();
+                let mut forms_at = item.forms_at;
+                copypaste_core::representations::retain_allowed(
+                    &mut forms,
+                    &mut forms_at,
+                    |content_type| settings.sync_allows(content_type, &[&item.origin_device_id]),
+                );
+                (forms, forms_at)
             })
             .collect();
         let versions: Vec<RemoteVersion<'_>> = items
@@ -400,19 +425,23 @@ impl StoreView {
             .zip(&ids)
             .zip(&texts)
             .zip(&extras)
-            .map(|(((item, id), text), extras)| remote_version(item, id, text.as_deref(), extras))
+            .map(|(((item, id), text), (forms, forms_at))| RemoteVersion {
+                representations: forms,
+                forms_at: *forms_at,
+                ..remote_version(item, id, text.as_deref())
+            })
             .collect();
 
         let applied = self
             .shared
             .apply_versions(&versions)
             .map_err(|e| SyncError::Source(e.message()))?;
-        if applied.len() != items.len() {
+        if applied.stored.len() != items.len() {
             return Err(SyncError::Source(copypaste_core::sync::MSG_STORE));
         }
-        Ok(items
+        let answers = items
             .into_iter()
-            .zip(applied)
+            .zip(applied.stored)
             .map(|(item, stored)| {
                 if stored {
                     Applied::Merged
@@ -420,7 +449,8 @@ impl StoreView {
                     Applied::Declined(Box::new(item))
                 }
             })
-            .collect())
+            .collect();
+        Ok((answers, applied.changed_since))
     }
 
     /// The stamp to lower the upload floor to so a declined row's local winner
@@ -436,7 +466,7 @@ impl StoreView {
         copypaste_core::local_winner_stamp(
             self.shared.store(),
             &self.device_id,
-            &remote_version(incoming, &id, text.as_deref(), &[]),
+            &remote_version(incoming, &id, text.as_deref()),
         )
         .map_err(|e| SyncError::Source(e.message()))
     }
@@ -447,16 +477,14 @@ impl StoreView {
     /// A tombstone has no payload to open, and carries none on the wire either
     /// (manifest 05 T-4).
     fn to_local(&self, row: &copypaste_core::StoredItem) -> Option<LocalItem> {
-        let (content, representations) = if row.deleted {
-            (Zeroizing::new(Vec::new()), Vec::new())
+        let (content, (representations, forms_at)) = if row.deleted {
+            Default::default()
         } else {
-            (
-                self.shared.open_bytes(row).ok()?,
-                self.representations(&row.id),
-            )
+            (self.shared.open_bytes(row).ok()?, self.forms(&row.id))
         };
         Some(LocalItem {
             representations,
+            forms_at,
             origin_device_id: copypaste_core::origin_or(&row.origin_device_id, &self.device_id)
                 .to_string(),
             item_id: cloud_id::to_provider(&row.id, &row.content_type).into_owned(),
@@ -470,57 +498,43 @@ impl StoreView {
         })
     }
 
-    /// A live row's other forms, in the plain. A row whose forms cannot be
-    /// read goes without them rather than not at all; one that will not open
-    /// is left out, as on paste.
-    fn representations(&self, id: &str) -> Vec<LocalRepresentation> {
-        use copypaste_p2p::sync::SyncSource as _;
-        let read = self
-            .shared
-            .store()
-            .representation_types(&[id])
-            .map_err(source_error)
-            .and_then(|types| {
-                if types.is_empty() {
-                    Ok(Vec::new())
-                } else {
-                    self.shared
-                        .representations(id)
-                        .map_err(|_| SyncError::Source("an item's extra formats could not be read"))
-                }
-            });
-        match read {
-            Ok(reps) => reps
-                .into_iter()
-                .map(|rep| LocalRepresentation {
-                    content_type: rep.content_type,
-                    bytes: rep.bytes,
-                })
-                .collect(),
-            Err(_) => {
-                warn!("offering an item without its extra formats");
-                Vec::new()
-            }
-        }
+    /// A live row's other forms this device shares with the account, in the
+    /// plain, and their stamp. A row whose forms cannot be read goes without
+    /// them rather than not at all; one that will not open is left out, as on
+    /// paste.
+    fn forms(&self, id: &str) -> (Vec<LocalRepresentation>, Option<i64>) {
+        let Ok((forms, forms_at)) = self.shared.shared_forms(id, &[]) else {
+            warn!("offering an item without its extra formats");
+            return (Vec::new(), None);
+        };
+        let forms = forms
+            .into_iter()
+            .map(|rep| LocalRepresentation {
+                content_type: rep.content_type,
+                bytes: rep.bytes,
+                captured_at: rep.captured_at,
+            })
+            .collect();
+        (forms, forms_at)
     }
 
-    /// Give a clip here the other forms its current version was captured
-    /// with. Organization records carry none, so the provider id is the local
-    /// one. This device's own versions keep the forms captured here.
+    /// Give a clip here the other forms delivered for its content.
+    /// Organization records carry none, so the provider id is the local one.
     ///
     /// # Errors
     ///
     /// [`SyncError::Source`] for a store failure.
-    pub fn attach_representations(&self, set: VersionRepresentations) -> Result<bool, SyncError> {
-        if set.origin_device_id == self.device_id {
-            return Ok(false);
-        }
-        let extras: Vec<copypaste_core::Representation> = set
+    pub fn attach_representations(
+        &self,
+        set: VersionRepresentations,
+    ) -> Result<AttachedForms, SyncError> {
+        let extras: Vec<_> = set
             .representations
             .into_iter()
             .map(|rep| copypaste_core::Representation {
                 content_type: rep.content_type,
                 bytes: rep.bytes,
+                captured_at: rep.captured_at,
             })
             .collect();
         self.shared
@@ -530,6 +544,7 @@ impl StoreView {
                 &set.origin_device_id,
                 &set.content_hash,
                 &extras,
+                set.forms_at,
             )
             .map_err(|e| SyncError::Source(e.message()))
     }
@@ -595,15 +610,15 @@ pub fn floor_after_round(offer: &Offer, round_started_ms: i64) -> UploadFloor {
 ///
 /// `item_id` is the local form of the provider's id, and `text` is the lossy
 /// decode the caller already made, kept out of here so a page allocates its
-/// decodes once. `representations` are the item's other forms in core's shape.
+/// decodes once. The item's other forms are the caller's to add.
 fn remote_version<'a>(
     item: &'a LocalItem,
     item_id: &'a str,
     text: Option<&'a str>,
-    representations: &'a [copypaste_core::Representation],
 ) -> RemoteVersion<'a> {
     RemoteVersion {
-        representations,
+        representations: &[],
+        forms_at: None,
         item_id,
         content: text.unwrap_or(""),
         binary_content: (!item.deleted
@@ -642,6 +657,7 @@ pub type SharedStoreView = Arc<StoreView>;
 #[cfg(test)]
 mod tests {
     use copypaste_core::{IncomingItem, Keyring};
+    use zeroize::Zeroizing;
 
     use super::*;
 
@@ -1164,6 +1180,7 @@ mod tests {
                 source_app_bundle_id: Some("com.todesktop.230313mzl4w4u92".into()),
                 source_app_name: Some("Cursor".into()),
                 representations: Vec::new(),
+                forms_at: None,
             }])
             .unwrap();
 
@@ -1195,12 +1212,14 @@ mod tests {
                 source_app_bundle_id: None,
                 source_app_name: None,
                 representations: Vec::new(),
+                forms_at: None,
             }])
             .unwrap();
         assert_eq!(applied, [Applied::Merged]);
         let html = vec![LocalRepresentation {
             content_type: "text/html".into(),
             bytes: Zeroizing::new(b"<b>shared</b> text".to_vec()),
+            captured_at: 1_700_000_000_000,
         }];
         let set = |payload: &[u8]| VersionRepresentations {
             item_id: "cloud-item".into(),
@@ -1208,16 +1227,76 @@ mod tests {
             origin_device_id: "device-b".into(),
             content_hash: copypaste_core::compute_content_hash(payload),
             representations: html.clone(),
+            forms_at: None,
         };
 
-        assert!(!view.attach_representations(set(b"older text")).unwrap());
-        assert!(view.attach_representations(set(content)).unwrap());
-
-        let scan = view
-            .scan(&device.store, 0, None, 0, &UnreadableUploads::default())
+        let older = view.attach_representations(set(b"older text")).unwrap();
+        assert_eq!(older, AttachedForms::default());
+        // Beside text, a picture is still an image to the policy.
+        let mut with_picture = set(content);
+        with_picture.representations.push(LocalRepresentation {
+            content_type: "image/png".into(),
+            bytes: Zeroizing::new(b"png".to_vec()),
+            captured_at: 1_700_000_000_000,
+        });
+        with_picture.forms_at = Some(1_700_000_000_000);
+        let mut policy = copypaste_ipc::ConfigData::default();
+        policy.device_sync.this_device.images = false;
+        let filtered = device.view_with(policy);
+        let offered = |view: &StoreView| {
+            let mut items = view
+                .scan(&device.store, 0, None, 0, &UnreadableUploads::default())
+                .unwrap()
+                .items;
+            assert_eq!(items.len(), 1);
+            let item = items.remove(0);
+            (item.representations, item.forms_at)
+        };
+        let attached = filtered
+            .attach_representations(with_picture.clone())
             .unwrap();
-        assert_eq!(scan.items.len(), 1);
-        assert_eq!(scan.items[0].representations, html);
+        assert!(attached.changed.is_some());
+        assert_eq!(offered(&view), (html.clone(), None));
+
+        let attached = view.attach_representations(with_picture.clone()).unwrap();
+        assert!(attached.changed.is_some());
+        assert_eq!(
+            offered(&view),
+            (with_picture.representations, with_picture.forms_at)
+        );
+        assert_eq!(offered(&filtered), (html, None));
+    }
+
+    /// An older version that loses can still say more of the clip's forms; the
+    /// peers of this device learn that only when the host hears of it.
+    #[test]
+    fn forms_taken_from_a_declined_version_are_reported() {
+        let device = device();
+        let view = device.view();
+        let version = |created_at: i64, forms_at: Option<i64>| LocalItem {
+            item_id: "cloud-item".into(),
+            content: Zeroizing::new(b"shared text".to_vec()),
+            content_type: "text".into(),
+            payload_metadata: None,
+            created_at,
+            deleted: false,
+            origin_device_id: "device-b".into(),
+            source_app_bundle_id: None,
+            source_app_name: None,
+            representations: Vec::new(),
+            forms_at,
+        };
+        view.apply_page(vec![version(3_000, None)]).unwrap();
+
+        let (applied, changed) = view
+            .apply_page_since(vec![version(2_000, Some(2_000))])
+            .unwrap();
+        assert!(matches!(applied[..], [Applied::Declined(_)]));
+        assert_eq!(changed, Some(2_000));
+        let (_, changed) = view
+            .apply_page_since(vec![version(2_000, Some(2_000))])
+            .unwrap();
+        assert_eq!(changed, None);
     }
 
     #[test]
@@ -1261,6 +1340,7 @@ mod tests {
             source_app_bundle_id: None,
             source_app_name: None,
             representations: Vec::new(),
+            forms_at: None,
         };
         let applied = view
             .apply_page(vec![

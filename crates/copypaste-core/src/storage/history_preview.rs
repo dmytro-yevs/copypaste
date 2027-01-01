@@ -468,6 +468,7 @@ mod tests {
             source_reference: Some(path.to_string_lossy().into_owned()),
             transfer: None,
             more_references: Vec::new(),
+            more_transfers: Vec::new(),
         };
         row.payload_metadata = crate::PayloadMetadata::new(Some(file), None)
             .unwrap()

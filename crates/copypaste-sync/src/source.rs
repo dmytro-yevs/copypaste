@@ -45,6 +45,10 @@ pub struct LocalItem {
     /// tombstone, and on a version read without them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub representations: Vec<LocalRepresentation>,
+    /// The version stamp of the newest copy whose forms are all known; any
+    /// form captured before it is gone. `None` when they are not known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forms_at: Option<i64>,
 }
 
 /// One other form of a copy, in the plain: its shared content type
@@ -54,6 +58,9 @@ pub struct LocalRepresentation {
     pub content_type: String,
     #[serde(with = "payload")]
     pub bytes: Zeroizing<Vec<u8>>,
+    /// The version stamp of the copy it was captured with, 0 when unknown.
+    #[serde(default)]
+    pub captured_at: i64,
 }
 
 /// Clipboard content never reaches a log: only the type and size do.
@@ -75,8 +82,13 @@ pub struct VersionRepresentations {
     pub created_at: i64,
     pub origin_device_id: String,
     /// The version's content hash: SHA-256 of its payload, lowercase hex.
+    /// Empty for a set that was removed with a deleted version: a clip that
+    /// outlived the delete is then short of its forms.
     pub content_hash: String,
     pub representations: Vec<LocalRepresentation>,
+    /// See [`LocalItem::forms_at`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forms_at: Option<i64>,
 }
 
 /// What [`CloudSource::apply_remote`] did with the version it was given.
@@ -273,10 +285,10 @@ pub trait CloudSource: Send + Sync {
         Ok(false)
     }
 
-    /// Give a clip already here the other forms its version was captured with.
-    /// Attached only while the local row is exactly that version, replacing
-    /// whatever forms it had; `false` changes nothing. A source that keeps no
-    /// extra forms keeps the default.
+    /// Give a clip already here the other forms delivered for its content. Each
+    /// replaces only an older one. `true` when the clip here holds newer forms
+    /// than the set and was scheduled for upload with them. A source that
+    /// keeps no extra forms keeps the default.
     fn attach_representations(&self, _set: VersionRepresentations) -> Result<bool, SyncError> {
         Ok(false)
     }

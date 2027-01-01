@@ -116,6 +116,7 @@ fn an_explicit_secret_flag_survives_invalid_optional_metadata() {
     let sync_metadata = store.payload_metadata_for_sync(&old).unwrap();
     let incoming = RemoteVersion {
         representations: &[],
+        forms_at: None,
         item_id: &old.id,
         content: text,
         binary_content: None,
@@ -202,6 +203,7 @@ fn privacy_survives_sync_and_allows_automatic_clipboard_writes() {
     let metadata = sender.payload_metadata_for_sync(&item).unwrap().unwrap();
     let mut incoming = RemoteVersion {
         representations: &[],
+        forms_at: None,
         item_id: &item.id,
         content: "synthetic remote secret",
         binary_content: None,

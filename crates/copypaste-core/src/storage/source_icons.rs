@@ -59,6 +59,24 @@ fn known_asset(conn: &Connection, app_id: Option<&str>) -> Result<Option<String>
         .optional()?)
 }
 
+/// Records the application a recopy came from. A copy that names none keeps
+/// the clip's known source: its id, name and icon together.
+pub(super) fn replace_source(
+    conn: &Connection,
+    item_id: &str,
+    app_id: Option<&str>,
+    app_name: Option<&str>,
+    icon_id: Option<&str>,
+) -> rusqlite::Result<()> {
+    if app_id.is_some() || app_name.is_some() {
+        conn.execute(
+            "UPDATE clipboard_items SET app_bundle_id = ?2, app_name = ?3, source_icon_id = ?4 WHERE id = ?1",
+            params![item_id, app_id, app_name, icon_id],
+        )?;
+    }
+    Ok(())
+}
+
 pub(super) fn release_unused(conn: &Connection, id: Option<&str>) -> rusqlite::Result<()> {
     if let Some(id) = id {
         conn.execute(

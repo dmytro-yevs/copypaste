@@ -26,6 +26,7 @@ const CURRENT_TABLES: &[&str] = &[
     "file_download_partials",
     "file_copies",
     "clip_representations",
+    "clip_form_sets",
     "file_operations",
     "copypaste_schema_migrations",
     "module_search_documents",
@@ -97,7 +98,9 @@ fn schema_objects(conn: &Connection) -> rusqlite::Result<Vec<SchemaObject>> {
                 kind: row.get(0)?,
                 name: row.get(1)?,
                 table: row.get(2)?,
-                sql: row.get(3)?,
+                // SQLite keeps the text it was given, whose line endings
+                // depend on the checkout that built the application.
+                sql: row.get::<_, String>(3)?.replace("\r\n", "\n"),
             })
         })?
         .collect();
@@ -117,6 +120,16 @@ mod tests {
         let store = Store::open(&path, &KEY).unwrap();
 
         verify_schema(&store.conn().unwrap()).unwrap();
+    }
+
+    #[test]
+    fn line_endings_of_the_building_checkout_do_not_matter() {
+        let unix = super::super::schema::SCHEMA.replace("\r\n", "\n");
+        for schema in [unix.replace('\n', "\r\n"), unix] {
+            let conn = rusqlite::Connection::open_in_memory().unwrap();
+            conn.execute_batch(&schema).unwrap();
+            verify_schema(&conn).unwrap();
+        }
     }
 
     #[test]

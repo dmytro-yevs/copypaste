@@ -104,7 +104,7 @@ impl SyncItem {
                 max: MAX_CONTENT_BYTES,
             });
         }
-        if item.deleted && !item.representations.is_empty() {
+        if item.deleted && (!item.representations.is_empty() || item.forms_at.is_some()) {
             return Err(ProtocolError::Decode(
                 "a tombstone carries extra representations".into(),
             ));

@@ -32,8 +32,9 @@ pub use copypaste_sync_model::protocol::{
 /// carries `max` when it differs, so a single-version range is the v11 wire
 /// form unchanged and a released v11 build accepts any range starting at 11.
 /// Versioned messages must stay readable by every version in the range; only
-/// what follows them may depend on the negotiated version. An offer or file
-/// request gets no versioned reply, so only its receiver learns both ranges.
+/// what follows them may depend on the negotiated version. An offer's sender
+/// learns the receiver's newest version from its request; a file request gets
+/// no versioned reply, so only its receiver learns both ranges.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct VersionRange {
     pub(crate) min: u32,
@@ -126,6 +127,10 @@ pub enum SyncMessage {
         /// device that has none. Older peers ignore the field.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         relay: Option<String>,
+        /// [`crate::sync::EXCHANGE_REVISION`] of the sender's build; older
+        /// builds leave it out.
+        #[serde(default, skip_serializing_if = "is_zero")]
+        exchange_revision: u32,
     },
     /// Opens a manual send: the chosen versions, outside any session cursor.
     Offer {
@@ -144,6 +149,10 @@ pub enum SyncMessage {
     },
     Request {
         item_ids: Vec<String>,
+        /// The newest version the requester speaks, answering an offer, whose
+        /// sender has no other way to learn it. Older peers ignore the field.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        max_protocol_version: Option<u32>,
     },
     /// Encoded only as the binary items envelope, never as JSON.
     #[serde(skip)]
@@ -200,6 +209,11 @@ impl SyncMessage {
             Self::FileChecksum { .. } => "file_checksum",
         }
     }
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_zero(value: &u32) -> bool {
+    *value == 0
 }
 
 #[cfg(test)]

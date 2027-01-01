@@ -271,10 +271,10 @@ mod tests {
             writes.clone(),
         );
         let page = [version("new", "newest", 300), version("old", "older", 100)];
-        assert_eq!(source.apply_versions(&page).unwrap(), [true, true]);
+        assert_eq!(source.apply_versions(&page).unwrap().stored, [true, true]);
         assert_eq!(writes.lock().unwrap().len(), 1);
         assert_eq!(writes.lock().unwrap()[0].1, b"newest");
-        assert_eq!(source.apply_versions(&page).unwrap(), [false, false]);
+        assert_eq!(source.apply_versions(&page).unwrap().stored, [false, false]);
         let mut local = version("local", "local clipboard", 500);
         local.origin_device_id = &f.here;
         source.apply_version(&local).unwrap();
@@ -326,6 +326,7 @@ mod tests {
         let text = "peer text";
         let peer = SyncItem {
             representations: Vec::new(),
+            forms_at: None,
             item_id: "peer-text".into(),
             content: text.into(),
             binary_content: vec![],

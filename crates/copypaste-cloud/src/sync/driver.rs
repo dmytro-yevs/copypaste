@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use super::cadence::AdaptiveCadence;
 use super::outcome::{SyncError, SyncStats};
+use super::pull::Listed;
 use super::source::CloudSource;
 use super::transport::{AuthApi, RestApi};
 use crate::auth::Session;
@@ -198,7 +199,8 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
 
     /// Pushes first so a new tombstone cannot be briefly shadowed by a stale
     /// live row (INV-N2). Retained local LWW winners are then republished
-    /// because backend upserts resolve same-item writes by arrival.
+    /// because backend upserts resolve same-item writes by arrival. For the
+    /// same reason nothing goes up over a row that is still unread here.
     pub async fn sync(&self, source: &dyn CloudSource) -> Result<SyncStats, SyncError> {
         let round = self.round(source).await;
         // A failed round saw no change, so it lengthens the interval like a
@@ -232,16 +234,23 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 "waiting for another device to share the space key",
             ));
         }
-        let cursor = self.load_cursor(source)?;
+        let (cursor, upgraded) = self.load_cursor(source)?;
         // Behind the space, rows still come down but none go up under the
         // older key; see `key_outdated`.
         if self.key_outdated() {
-            return Ok(self.pull_from(source, cursor).await?.0);
+            return Ok(self.pull_from(source, cursor, None).await?.0);
         }
-        let pushed = self.push(source).await?;
-        let (pulled, republish) = self.pull_from(source, cursor).await?;
+        if upgraded {
+            self.note_held(source)?;
+        }
+        let (pushed, listed) = self.push_listed(source, &cursor).await?;
+        let sent = Listed::known(listed.as_ref());
+        let (pulled, republish) = self.pull_from(source, cursor.clone(), listed).await?;
+        sent?;
         Ok(if republish {
-            pushed.merge(pulled).merge(self.push(source).await?)
+            let (repaired, listed) = self.push_listed(source, &cursor).await?;
+            Listed::known(listed.as_ref())?;
+            pushed.merge(pulled).merge(repaired)
         } else {
             pushed.merge(pulled)
         })
@@ -262,7 +271,10 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::Ordering;
+
     use super::super::fakes::{cloud_row, driver, item, session, FakeAuth, FakeRest, FakeSource};
+    use super::super::source::{CloudSource, PullCursor};
     use super::SessionRevision;
 
     #[tokio::test]
@@ -306,6 +318,58 @@ mod tests {
 
         assert_eq!(stats.uploaded, 1);
         assert_eq!(sync.rest.row("shared").created_at, 5);
+    }
+
+    /// The unread version is behind more rows than one listing page.
+    #[tokio::test]
+    async fn an_unread_version_behind_a_long_backlog_is_not_written_over() {
+        let mut backlog: Vec<_> = (0..450)
+            .map(|n| item(&format!("other-{n}"), 6, "backlog"))
+            .collect();
+        backlog.push(item("shared", 9, "newer"));
+        let other = driver(FakeRest::default(), FakeAuth::default());
+        let backlog = FakeSource::with_outgoing(backlog);
+        other.push(&backlog).await.unwrap();
+        let source = FakeSource::with_local(item("shared", 5, "local"));
+        let sync = driver(other.rest, FakeAuth::default());
+
+        sync.sync(&source).await.unwrap();
+
+        assert_eq!(sync.rest.row("shared").created_at, 9);
+        assert_eq!(source.get("shared").unwrap().created_at, 9);
+        assert!(source.get("other-449").is_some());
+    }
+
+    /// A cursor of an earlier build reads the account again once, and
+    /// downloads only the version it had passed.
+    #[tokio::test]
+    async fn an_upgrade_reads_the_account_again_without_downloading_what_is_here() {
+        let now = copypaste_clock::now_ms();
+        let rest = FakeRest::default();
+        rest.clock.store(now * 1_000, Ordering::SeqCst);
+        let other = driver(rest, FakeAuth::default());
+        let account = vec![item("held", now, "same"), item("passed", now, "never read")];
+        other
+            .push(&FakeSource::with_outgoing(account))
+            .await
+            .unwrap();
+        let source = FakeSource::with_local(item("held", now, "same"));
+        source.set_upload_floor(now + 1);
+        let past_every_row = |account| PullCursor {
+            position: i64::MAX,
+            account,
+            ..PullCursor::default()
+        };
+        source.plant_cursor(past_every_row("user-1".into()));
+        let sync = driver(other.rest, FakeAuth::default());
+
+        let upgraded = sync.sync(&source).await.unwrap();
+        assert!(source.get("passed").is_some());
+        assert_eq!((upgraded.downloaded, upgraded.uploaded), (1, 0));
+
+        source.plant_cursor(past_every_row(source.pull_cursor().unwrap().account));
+        let restarted = driver(sync.rest, FakeAuth::default());
+        assert_eq!(restarted.sync(&source).await.unwrap().downloaded, 0);
     }
 
     #[tokio::test]

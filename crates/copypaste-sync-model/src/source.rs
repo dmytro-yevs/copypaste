@@ -111,11 +111,32 @@ pub trait SyncSource {
         false
     }
 
-    /// Whether this device accepts `item` from `peer_device_id`. A refused
-    /// version is skipped like an LWW loser.
-    fn accepts_from(&self, _peer_device_id: &str, _item: &SyncItem) -> bool {
+    /// Whether this device accepts `item` from `peer_device_id`, dropping the
+    /// extra representations it does not. A refused version is skipped like
+    /// an LWW loser.
+    fn accepts_from(&self, _peer_device_id: &str, _item: &mut SyncItem) -> bool {
         true
     }
+
+    /// The ids among `clips`, live ones this device does not hold, that its own
+    /// history limits would delete as soon as they were stored. They are not
+    /// asked for, and count as dealt with.
+    fn outside_retention(
+        &self,
+        _peer_device_id: &str,
+        _clips: &[ItemSummary],
+    ) -> Result<std::collections::HashSet<String>, SyncError> {
+        Ok(std::collections::HashSet::new())
+    }
+
+    /// Versions stamped from `from_ms` on are about to be asked for. The peer
+    /// takes them for delivered even if they never get stored here.
+    fn expecting(&self, _from_ms: i64) {}
+
+    /// Clears [`ItemSummary::forms_at`] of each summary with an extra that this
+    /// device does not exchange with `peer_device_id`, or a peer would ask for
+    /// the missing one in every session.
+    fn hide_partial_forms(&self, _peer_device_id: &str, _items: &mut [ItemSummary]) {}
 
     fn device_profile(&self) -> DeviceProfile {
         DeviceProfile::current()
@@ -143,13 +164,10 @@ pub trait SyncSource {
     /// than erroring.
     fn fetch(&self, ids: &[String]) -> Result<Vec<SyncItem>, SyncError>;
 
-    /// The extra representations of one live item, plaintext, for a session
-    /// whose peer reads them.
-    fn representations(
-        &self,
-        _id: &str,
-    ) -> Result<Vec<copypaste_payload::Representation>, SyncError> {
-        Ok(Vec::new())
+    /// Gives a live item the extra representations `peer_device_id` may have,
+    /// plaintext, for a session whose peer reads them.
+    fn attach_forms(&self, _peer_device_id: &str, _item: &mut SyncItem) -> Result<(), SyncError> {
+        Ok(())
     }
 
     /// An upper bound on each item's plaintext among `ids`, from local

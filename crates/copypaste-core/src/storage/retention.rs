@@ -5,6 +5,8 @@
 //! item is never removed by anything in here.** Dedup folds one into a bump
 //! rather than away, and no sweep can select one.
 
+use std::collections::HashSet;
+
 use rusqlite::{params, Connection, OptionalExtension, Transaction};
 
 use super::connection::write_tx;
@@ -59,8 +61,15 @@ pub struct QuotaUsage {
     pub oldest_unpinned_at: Option<i64>,
 }
 
+/// Offered clips that may never be stored: too large, or the same copy twice.
+const SPARE_ARRIVALS: usize = 64;
+
+/// Size of the last row [`Store::evict_over_byte_cap`] removed, which did not
+/// fit beside the newer ones.
+const QUOTA_VICTIM_BYTES: &str = "retention_quota_victim_bytes";
+
 const OLDEST_UNPINNED_SQL: &str = concat!(
-    "SELECT created_at FROM ",
+    "SELECT created_at, content_bytes FROM ",
     "clipboard_items INDEXED BY idx_items_evictable",
     " WHERE deleted = 0 AND pinned = 0 ORDER BY created_at ASC, id ASC LIMIT 1"
 );
@@ -123,6 +132,21 @@ const CAP_VICTIMS_SQL: &str = concat!(
     " ORDER BY created_at ASC, id ASC LIMIT ?2"
 );
 
+/// Keys in the order [`CAP_VICTIMS_SQL`] deletes their rows.
+const VICTIM_KEYS_SQL: &str = concat!(
+    "SELECT created_at, id FROM ",
+    "clipboard_items INDEXED BY idx_items_evictable",
+    " WHERE deleted = 0 AND pinned = 0",
+    unqueued!(),
+    " ORDER BY created_at ASC, id ASC LIMIT ?1"
+);
+
+fn victim_keys(conn: &Connection, count: usize) -> rusqlite::Result<Vec<(i64, String)>> {
+    let mut stmt = conn.prepare_cached(VICTIM_KEYS_SQL)?;
+    let rows = stmt.query_map([count as i64], |r| Ok((r.get(0)?, r.get(1)?)))?;
+    rows.collect()
+}
+
 /// Covering: ranking runs in index order so the window needs no sort, and the
 /// sizes come out of the index, so weighing the history fetches no payload.
 const BYTE_VICTIMS_SQL: &str = concat!(
@@ -135,7 +159,7 @@ const BYTE_VICTIMS_SQL: &str = concat!(
     "clipboard_items INDEXED BY idx_items_evictable",
     " WHERE deleted = 0 AND pinned = 0 AND id <> ?1",
     unqueued!(),
-    ") SELECT id FROM ranked WHERE cumulative_bytes - row_bytes < ?2"
+    ") SELECT id, row_bytes, cumulative_bytes FROM ranked WHERE cumulative_bytes - row_bytes < ?2"
 );
 
 const AGE_GATE_SQL: &str = concat!(
@@ -238,17 +262,83 @@ impl Store {
         let keep_id = keep_newest(&tx)?;
         let excess =
             i64::try_from(total).unwrap_or(i64::MAX) - i64::try_from(max_bytes).unwrap_or(i64::MAX);
-        let victims: Vec<String> = {
-            let mut stmt = tx.prepare_cached(BYTE_VICTIMS_SQL)?;
-            let rows = stmt.query_map(params![keep_id, excess], |r| r.get(0))?;
-            rows.collect::<rusqlite::Result<Vec<_>>>()?
-        };
+        let mut stmt = tx.prepare_cached(BYTE_VICTIMS_SQL)?;
+        let (mut victims, mut newest) = (Vec::<String>::new(), (0i64, 0i64));
+        for row in stmt.query_map(params![keep_id, excess], |r| {
+            Ok((r.get(0)?, (r.get(2)?, r.get(1)?)))
+        })? {
+            let (id, weight) = row?;
+            victims.push(id);
+            newest = newest.max(weight);
+        }
+        drop(stmt);
 
         let removed = hard_delete_in_tx(&tx, &victims)?;
+        if removed > 0 {
+            tx.execute(
+                "INSERT INTO sync_device_state (key, value) VALUES (?1, ?2) \
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![QUOTA_VICTIM_BYTES, newest.1.to_string()],
+            )?;
+        }
         tx.commit()?;
         drop(conn);
         self.request_space_reclaim();
         Ok(removed)
+    }
+
+    /// The oldest clip both caps would keep if `arriving` came too, or `None`
+    /// while they have room for an older one.
+    ///
+    /// Up to [`SPARE_ARRIVALS`] of `arriving` may turn out not to be storable,
+    /// so that many more than fit are let in. The byte cap cannot weigh them.
+    /// It has no room as long as the last clip it removed would still not fit:
+    /// whatever is older went, and would go again, before that one. 0.1.8 did
+    /// not note its size, so until then the oldest clip kept stands in for it.
+    pub(crate) fn oldest_kept(
+        &self,
+        max_items: Option<u64>,
+        max_bytes: u64,
+        arriving: Vec<(i64, String)>,
+    ) -> Result<Option<(i64, String)>, StoreError> {
+        let removed: Option<u64> = self
+            .state(QUOTA_VICTIM_BYTES)?
+            .and_then(|bytes| bytes.parse().ok());
+        let conn = self.conn()?;
+        let removed = match removed {
+            Some(bytes) => bytes,
+            None => conn
+                .query_row(OLDEST_UNPINNED_SQL, [], |r| r.get(1))
+                .optional()?
+                .unwrap_or(0),
+        };
+        let mut oldest = None;
+        if unpinned_bytes(&conn)?.saturating_add(removed) > max_bytes {
+            oldest = victim_keys(&conn, 1)?.pop();
+        }
+        if let Some(max_items) = max_items {
+            let (live, max) = (live_count(&conn)? as usize, max_items as usize);
+            let over = live.checked_sub(max);
+            let crowded = (live + arriving.len()).saturating_sub(max + SPARE_ARRIVALS);
+            let mut keys = victim_keys(&conn, over.unwrap_or(0).max(crowded) + 1)?;
+            // The newest one stays, however many are pinned.
+            oldest = oldest.max(over.and_then(|over| keys.get(over).or(keys.last()).cloned()));
+            if crowded > 0 {
+                keys.extend(arriving);
+                keys.sort_unstable();
+                keys.truncate(crowded + 1);
+                oldest = oldest.max(keys.pop());
+            }
+        }
+        Ok(oldest)
+    }
+
+    /// Clips that a pin record names as pinned, here or not.
+    pub(crate) fn pinned_by_record(&self) -> Result<HashSet<String>, StoreError> {
+        let conn = self.conn()?;
+        let mut stmt = conn.prepare("SELECT clip_id FROM history_pin_state WHERE pinned = 1")?;
+        let rows = stmt.query_map([], |r| r.get(0))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     /// Enforces a TTL: hard-deletes unpinned live items created before
@@ -349,42 +439,59 @@ pub(super) fn newest_live_with_representation(
 ///
 /// Forward only (T-37). `pinned` and `pin_order` are untouched, so a pin a
 /// bump reaches keeps its slot instead of jumping to the top (INV-31).
+///
+/// With `restamp` the stamp always moves, past the row's own and past a dedup
+/// bucket another row holds: the caller changes what the version carries, and
+/// peers would never ask for a change under an old stamp.
 pub(super) fn bump_in_tx(
     tx: &Transaction<'_>,
     existing: StoredItem,
     created_at: i64,
+    restamp: bool,
     app_bundle_id: &Option<String>,
     app_name: &Option<String>,
     source_icon_id: &Option<String>,
 ) -> rusqlite::Result<StoredItem> {
-    if created_at <= existing.created_at {
-        return Ok(existing);
+    let first = if restamp {
+        created_at.max(existing.created_at.saturating_add(1))
+    } else {
+        created_at
+    };
+    let stamps = std::iter::successors(Some(first), |stamp| {
+        restamp
+            .then(|| (stamp / DEDUP_BUCKET_MS + 1).checked_mul(DEDUP_BUCKET_MS))
+            .flatten()
+    });
+    for created_at in stamps.take_while(|stamp| *stamp > existing.created_at) {
+        match tx.execute(
+            "UPDATE clipboard_items \
+             SET created_at = ?2, app_bundle_id = ?3, app_name = ?4, source_icon_id = ?5 \
+             WHERE id = ?1 AND deleted = 0",
+            params![
+                &existing.id,
+                created_at,
+                app_bundle_id,
+                app_name,
+                source_icon_id
+            ],
+        ) {
+            Ok(_) => {
+                return Ok(StoredItem {
+                    created_at,
+                    app_bundle_id: app_bundle_id.clone(),
+                    app_name: app_name.clone(),
+                    source_icon_id: source_icon_id.clone(),
+                    ..existing
+                })
+            }
+            // The new stamp lands in a dedup bucket another live row already
+            // holds. Leaving the row where it is costs a recency bump; failing
+            // here would cost the capture, and data loss is the worse outcome.
+            Err(e) if is_constraint_violation(&e) => {}
+            Err(e) => return Err(e),
+        }
     }
-    match tx.execute(
-        "UPDATE clipboard_items \
-         SET created_at = ?2, app_bundle_id = ?3, app_name = ?4, source_icon_id = ?5 \
-         WHERE id = ?1 AND deleted = 0",
-        params![
-            &existing.id,
-            created_at,
-            app_bundle_id,
-            app_name,
-            source_icon_id
-        ],
-    ) {
-        Ok(_) => Ok(StoredItem {
-            created_at,
-            app_bundle_id: app_bundle_id.clone(),
-            app_name: app_name.clone(),
-            source_icon_id: source_icon_id.clone(),
-            ..existing
-        }),
-        // The new stamp lands in a dedup bucket another live row already holds.
-        // Leaving the row where it is costs a recency bump; failing here would
-        // cost the capture, and data loss is the worse outcome.
-        Err(e) if is_constraint_violation(&e) => Ok(existing),
-        Err(e) => Err(e),
-    }
+    Ok(existing)
 }
 
 /// Resolves the row that won a dedup race, inside the caller's transaction,

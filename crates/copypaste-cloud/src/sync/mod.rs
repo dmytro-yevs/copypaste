@@ -143,6 +143,7 @@ mod tests {
             deleted: false,
             origin_device_id: "device-a".into(),
             representations: Vec::new(),
+            forms_at: None,
         }]);
         let device_a = CloudSync::new(
             SharedRest(Arc::clone(&backend)),
@@ -327,6 +328,311 @@ mod tests {
                 .as_deref(),
             Some(r#"{"legacy_private":true}"#)
         );
+    }
+
+    /// A device whose history is a real store, with the upload floor its host
+    /// keeps.
+    #[cfg(feature = "storage")]
+    struct Device {
+        keys: Arc<copypaste_core::Keyring>,
+        view: StoreView,
+        floor: std::sync::Mutex<i64>,
+        cursor: std::sync::Mutex<PullCursor>,
+        sync: CloudSync<SharedRest, FakeAuth>,
+    }
+
+    #[cfg(feature = "storage")]
+    impl Device {
+        fn new(name: &str, backend: &Arc<FakeRest>) -> Self {
+            use copypaste_core::{Keyring, Store, StoreSource};
+            let keys = Arc::new(Keyring::from_secret(&[name.as_bytes()[0]; 32]));
+            let store = Store::open_in_memory(&keys.db_key()).unwrap();
+            let shared = StoreSource::new(
+                store,
+                Arc::clone(&keys),
+                name.into(),
+                name.into(),
+                Default::default(),
+            );
+            Self {
+                keys,
+                view: StoreView::new(shared, name.into()),
+                floor: Default::default(),
+                cursor: Default::default(),
+                sync: CloudSync::new(
+                    SharedRest(Arc::clone(backend)),
+                    FakeAuth::default(),
+                    key(),
+                    config(),
+                    session("token-1"),
+                ),
+            }
+        }
+
+        fn copy(&self, at: i64, forms: &[copypaste_core::Representation]) -> String {
+            copypaste_core::ingest::ingest_text_with_rules(
+                self.view.shared().store(),
+                &self.keys,
+                "Hi",
+                "text",
+                at,
+                None,
+                None,
+                None,
+                &Default::default(),
+                Default::default,
+                &Default::default(),
+                forms,
+            )
+            .unwrap()
+            .into_item()
+            .id
+        }
+
+        /// Takes a version of the clip from a peer, which says of its forms
+        /// at most that the copy of `forms_at` had none.
+        fn learn(&self, id: &str, created_at: i64, forms_at: Option<i64>) -> bool {
+            let version = copypaste_core::RemoteVersion {
+                item_id: id,
+                content: "Hi",
+                binary_content: None,
+                payload_metadata: None,
+                content_type: "text",
+                created_at,
+                deleted: false,
+                content_hash: None,
+                origin_device_id: "released",
+                app_bundle_id: None,
+                app_name: None,
+                representations: &[],
+                forms_at,
+            };
+            let applied = self.view.shared().apply_versions(&[version]).unwrap();
+            self.requeue(applied.changed_since)
+        }
+
+        fn stamp(&self, id: &str) -> i64 {
+            let store = self.view.shared().store();
+            store.version(id).unwrap().unwrap().created_at
+        }
+
+        fn forms(&self, id: &str) -> Vec<Vec<u8>> {
+            let (forms, _) = self.view.shared().shared_forms(id, &[]).unwrap();
+            forms.into_iter().map(|form| form.bytes.to_vec()).collect()
+        }
+
+        async fn round(&self, started: i64) {
+            self.sync.sync(self).await.unwrap();
+            *self.floor.lock().unwrap() = started;
+        }
+
+        fn requeue(&self, stamp: Option<i64>) -> bool {
+            let mut floor = self.floor.lock().unwrap();
+            *floor = stamp.map_or(*floor, |stamp| stamp.min(*floor));
+            stamp.is_some()
+        }
+    }
+
+    #[cfg(feature = "storage")]
+    impl CloudSource for Device {
+        fn device_id(&self) -> String {
+            self.view.device_id().into()
+        }
+        fn local_changes_since(&self, since_ms: i64) -> Result<Vec<LocalItem>, SyncError> {
+            let store = self.view.shared().store();
+            let scan = self
+                .view
+                .scan(store, since_ms, None, 0, &UnreadableUploads::default())?;
+            Ok(scan.items)
+        }
+        fn apply_remote(&self, item: LocalItem) -> Result<Applied, SyncError> {
+            Ok(self.view.apply_page(vec![item])?.remove(0))
+        }
+        fn pull_cursor(&self) -> Result<PullCursor, SyncError> {
+            Ok(self.cursor.lock().unwrap().clone())
+        }
+        fn set_pull_cursor(&self, cursor: &PullCursor) -> Result<(), SyncError> {
+            *self.cursor.lock().unwrap() = cursor.clone();
+            Ok(())
+        }
+        fn upload_floor(&self) -> Result<i64, SyncError> {
+            Ok(*self.floor.lock().unwrap())
+        }
+        fn requeue_local_winner(&self, incoming: &LocalItem) -> Result<bool, SyncError> {
+            Ok(self.requeue(self.view.requeue_stamp(incoming)?))
+        }
+        fn attach_representations(&self, set: VersionRepresentations) -> Result<bool, SyncError> {
+            Ok(self.requeue(self.view.attach_representations(set)?.newer_here))
+        }
+    }
+
+    #[cfg(feature = "storage")]
+    fn html(link: &str) -> copypaste_core::Representation {
+        let body = format!("<a href={link}>Hi</a>");
+        copypaste_core::Representation::new("text/html", body.into_bytes())
+    }
+
+    /// `a` was offline while `b` copied the clip again, and `b` is gone when
+    /// `a` returns with an older version of its own.
+    #[cfg(feature = "storage")]
+    #[tokio::test]
+    async fn an_unread_version_is_read_and_not_written_over() {
+        let backend = Arc::new(FakeRest::default());
+        let [a, b] = ["a", "b"].map(|name| Device::new(name, &backend));
+        let id = a.copy(1_000, &[]);
+        a.round(1_100).await;
+        b.round(1_200).await;
+        a.copy(2_000, &[]);
+        b.copy(3_000, &[html("new")]);
+        b.round(3_100).await;
+
+        a.round(3_200).await;
+
+        assert_eq!(backend.row(&id).created_at, 3_000);
+        assert_eq!(a.stamp(&id), 3_000);
+        assert_eq!(a.forms(&id), [html("new").bytes.to_vec()]);
+    }
+
+    /// Two devices can still write at once. The one whose version is lost sees
+    /// the older one in its place, although it had dealt with that one before.
+    #[cfg(feature = "storage")]
+    #[tokio::test]
+    async fn a_newer_version_lost_from_the_backend_goes_up_again() {
+        let backend = Arc::new(FakeRest::default());
+        let [a, b] = ["a", "b"].map(|name| Device::new(name, &backend));
+        let id = a.copy(1_000, &[]);
+        a.round(1_100).await;
+        let earlier = backend.sorted_rows();
+        assert_eq!(earlier.len(), 1, "a new clip has no older forms to retire");
+        b.round(1_200).await;
+        b.copy(2_000, &[]);
+        b.round(2_100).await;
+        backend.upsert("token-1", &earlier).await.unwrap();
+        assert_eq!(backend.row(&id).created_at, 1_000);
+
+        b.round(2_200).await;
+
+        assert_eq!(backend.row(&id).created_at, 2_000);
+    }
+
+    /// A copy without forms says so in its own row. When that row does not go
+    /// up, because a newer version is there or because others have read it,
+    /// the older forms on the backend still have to be taken back.
+    #[cfg(feature = "storage")]
+    #[tokio::test]
+    async fn a_copy_without_forms_takes_back_older_ones_under_another_version() {
+        for passed_over in [true, false] {
+            let backend = Arc::new(FakeRest::default());
+            let [a, c] = ["a", "c"].map(|name| Device::new(name, &backend));
+            let id = a.copy(1_000, &[html("old")]);
+            a.round(1_100).await;
+            c.round(1_200).await;
+            assert_eq!(c.forms(&id).len(), 1);
+            if passed_over {
+                a.copy(2_000, &[]);
+                // A version that knows nothing of the forms.
+                let released = super::fakes::driver(FakeRest::default(), FakeAuth::default());
+                let clip = FakeSource::with_outgoing(vec![item(&id, 3_000, "Hi")]);
+                released.push(&clip).await.unwrap();
+                let rows = released.rest.sorted_rows();
+                backend.upsert("token-1", &rows).await.unwrap();
+            } else {
+                a.learn(&id, 3_000, None);
+                a.round(3_100).await;
+                c.round(3_200).await;
+                assert!(a.learn(&id, 2_000, Some(2_000)));
+            }
+            a.round(3_300).await;
+            c.round(3_400).await;
+
+            assert_eq!((a.stamp(&id), c.stamp(&id)), (3_000, 3_000));
+            assert!(c.forms(&id).is_empty(), "passed over: {passed_over}");
+        }
+    }
+
+    /// A delete takes the forms off the backend with the clip. A device that
+    /// had not seen it copies the clip again and has no forms to put back.
+    #[cfg(feature = "storage")]
+    #[tokio::test]
+    async fn forms_removed_with_a_delete_that_lost_go_up_again() {
+        let backend = Arc::new(FakeRest::default());
+        let [a, b] = ["a", "b"].map(|name| Device::new(name, &backend));
+        let id = a.copy(1_000, &[html("one")]);
+        a.round(1_100).await;
+        let other = super::fakes::driver(FakeRest::default(), FakeAuth::default());
+        for version in [super::fakes::tombstone(&id, 2_000), item(&id, 3_000, "Hi")] {
+            let source = FakeSource::with_outgoing(vec![version]);
+            other.push(&source).await.unwrap();
+        }
+        let rows = other.rest.sorted_rows();
+        assert_eq!(rows.len(), 2, "a live clip beside removed forms");
+        backend.upsert("token-1", &rows).await.unwrap();
+
+        a.round(3_100).await;
+        b.round(3_200).await;
+
+        assert_eq!((a.stamp(&id), b.stamp(&id)), (3_000, 3_000));
+        assert_eq!(b.forms(&id), [html("one").bytes.to_vec()]);
+    }
+
+    /// The clip and its forms were written after the listing, which named only
+    /// the older row of the forms.
+    #[cfg(feature = "storage")]
+    #[tokio::test]
+    async fn forms_fetched_before_their_clip_are_read_again_with_it() {
+        let backend = Arc::new(FakeRest::default());
+        let [a, b] = ["a", "b"].map(|name| Device::new(name, &backend));
+        let id = a.copy(1_000, &[html("one")]);
+        a.round(1_100).await;
+        let companion = crate::crypto::row_id::seal_id(&key(), &format!("reps_{id}")).unwrap();
+        let mut listed = backend.list_since("token-1", 0, None, 10).await.unwrap();
+        listed.retain(|row| row.item_id == companion);
+        listed[0].position -= 1;
+        let (cursor, _) = b.sync.load_cursor(&b).unwrap();
+        let listed = super::pull::Listed {
+            rows: listed,
+            all: true,
+        };
+        b.sync.pull_from(&b, cursor, Some(listed)).await.unwrap();
+        assert_eq!(b.view.shared().store().count().unwrap(), 0);
+
+        b.round(1_200).await;
+
+        assert_eq!(b.forms(&id), [html("one").bytes.to_vec()]);
+    }
+
+    /// `b` uploads a newer version of a clip with forms older than those of
+    /// `a`: the newest forms, or their absence, win on every device, one that
+    /// joins later included, and then nothing more is uploaded.
+    #[cfg(feature = "storage")]
+    #[tokio::test]
+    async fn the_newest_forms_win_on_devices_that_meet_only_in_the_cloud() {
+        for forms in [vec![html("new")], Vec::new()] {
+            let backend = Arc::new(FakeRest::default());
+            let [a, b, c] = ["a", "b", "c"].map(|name| Device::new(name, &backend));
+            let id = a.copy(1_000, &[html("old")]);
+            a.round(1_100).await;
+            b.round(1_200).await;
+            assert_eq!(a.copy(2_000, &forms), id);
+            a.round(2_100).await;
+            // A version without forms, as a released device restamps the clip.
+            assert!(b.learn(&id, 3_000, None));
+
+            for (round, device) in [&b, &a, &b, &c].into_iter().enumerate() {
+                device.round(3_100 + round as i64).await;
+            }
+
+            let newest: Vec<_> = forms.iter().map(|form| form.bytes.to_vec()).collect();
+            for device in [&a, &b, &c] {
+                assert_eq!(device.forms(&id), newest, "{}", device.device_id());
+            }
+            let uploads = || backend.upserts.load(std::sync::atomic::Ordering::SeqCst);
+            let settled = uploads();
+            for device in [&a, &b, &c] {
+                device.round(4_000).await;
+            }
+            assert_eq!(uploads(), settled);
+        }
     }
 
     /// One backend shared by two drivers.

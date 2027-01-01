@@ -153,6 +153,7 @@ fn history(n: usize, origin: &str) -> Vec<SyncItem> {
             let content = format!("clipping {i:016x} the quick brown fox");
             SyncItem {
                 representations: Vec::new(),
+                forms_at: None,
                 item_id: format!("00000000-0000-4000-8000-{i:012x}"),
                 content_hash: content_hash(&content),
                 content,

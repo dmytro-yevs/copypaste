@@ -55,6 +55,7 @@ pub(super) fn version<'a>(
 ) -> RemoteVersion<'a> {
     RemoteVersion {
         representations: &[],
+        forms_at: None,
         item_id,
         content,
         binary_content: None,

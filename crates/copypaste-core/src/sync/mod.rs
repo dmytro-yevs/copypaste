@@ -30,7 +30,7 @@ pub use merge::{
     OpenVersionError, RemoteVersion,
 };
 pub use round::{RoundGate, RoundGuard};
-pub use source::StoreSource;
+pub use source::{AppliedVersions, AttachedForms, StoreSource};
 
 /// Fixed, pathless sentences: these reach a peer's log and a user's screen
 /// (the privacy contract).

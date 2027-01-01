@@ -11,9 +11,9 @@ use copypaste_sync_model::{merge_decision, pin_state_wins, MergeDecision};
 use tracing::{debug, warn};
 use zeroize::Zeroizing;
 
-use super::prepare::prepare_remote_version;
+use super::prepare::{prepare_remote_version, sealed_forms};
 use super::{MSG_ENCRYPT, MSG_STORE};
-use crate::storage::{origin_or, Store, StoredItem, Version};
+use crate::storage::{origin_or, SealedForms, Store, StoredItem, Version};
 use crate::Keyring;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -129,9 +129,11 @@ pub struct RemoteVersion<'a> {
     pub origin_device_id: &'a str,
     pub app_bundle_id: Option<&'a str>,
     pub app_name: Option<&'a str>,
-    /// The copy's other forms, when the transport carried them. A version
-    /// without them replaces whatever extras the local row had.
+    /// The copy's other forms, when the transport carried them, joined with
+    /// those of a local row that holds the same content.
     pub representations: &'a [crate::Representation],
+    /// See [`copypaste_sync_model::protocol::SyncItem::forms_at`].
+    pub forms_at: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -148,12 +150,14 @@ pub enum MergeError {
 pub struct P2pApply {
     pub content: bool,
     pub pin: bool,
+    /// Newer forms of a version that lost, stored beside the local winner.
+    pub forms: bool,
 }
 
 impl P2pApply {
     #[must_use]
     pub fn any(self) -> bool {
-        self.content || self.pin
+        self.content || self.pin || self.forms
     }
 }
 
@@ -205,6 +209,9 @@ pub(super) fn stored_summary(local: &Version, here: &str) -> ItemSummary {
         pinned: local.pinned,
         pin_order: local.pin_order,
         pin_updated_at: local.pin_updated_at,
+        forms_at: local.forms_at,
+        picture_form: local.picture_form,
+        forms_tag: local.forms_tag,
     }
 }
 
@@ -222,10 +229,13 @@ pub(super) fn remote_summary(
         pinned: pin_state.is_some_and(|state| state.0),
         pin_order: pin_state.and_then(|state| state.1),
         pin_updated_at: pin_state.map_or(0, |state| state.2),
+        forms_at: incoming.forms_at,
+        picture_form: false,
+        forms_tag: 0,
     }
 }
 
-fn remote_content_hash(incoming: &RemoteVersion<'_>, local: Option<&Version>) -> String {
+pub(super) fn remote_content_hash(incoming: &RemoteVersion<'_>, local: Option<&Version>) -> String {
     if incoming.deleted {
         return incoming
             .content_hash
@@ -330,6 +340,9 @@ pub fn apply_remote_p2p_version_with_pin_stamp(
                     pinned: local.pinned,
                     pin_order: local.pin_order,
                     pin_updated_at: local.pin_updated_at,
+                    forms_at: None,
+                    picture_form: false,
+                    forms_tag: 0,
                 },
                 &ItemSummary {
                     item_id: incoming.item_id.to_string(),
@@ -340,6 +353,9 @@ pub fn apply_remote_p2p_version_with_pin_stamp(
                     pinned,
                     pin_order,
                     pin_updated_at,
+                    forms_at: None,
+                    picture_form: false,
+                    forms_tag: 0,
                 },
             )
         });
@@ -366,7 +382,11 @@ pub fn apply_remote_p2p_version_with_pin_stamp(
     } else {
         false
     };
-    Ok(P2pApply { content, pin })
+    Ok(P2pApply {
+        content,
+        pin,
+        forms: false,
+    })
 }
 
 /// `local` is read by the entry points rather than here: both of them already
@@ -385,7 +405,7 @@ fn apply_remote_version_with_pin_state(
         return Ok(false);
     };
     let stored = store
-        .upsert_with_representations(&prepared.as_incoming(), prepared.representations())
+        .upsert_with_forms(&prepared.as_incoming(), prepared.forms())
         .map_err(|e| {
             warn!(error = ?e, "could not store an incoming item");
             MergeError::StoreCause(super::diagnostics::store(&e))
@@ -397,6 +417,49 @@ fn apply_remote_version_with_pin_state(
         }
     }
     Ok(stored)
+}
+
+/// Whether a version that lost to `local` may still carry forms it lacks.
+pub(super) fn may_add_forms(incoming: &RemoteVersion<'_>, local: Option<&Version>) -> bool {
+    !incoming.deleted
+        && local.is_some_and(|local| {
+            !local.deleted
+                && (!incoming.representations.is_empty() || incoming.forms_at > local.forms_at)
+        })
+}
+
+/// Join the forms of `incoming` with those of a local row holding the same
+/// content, at whatever version. `false` changed nothing.
+pub(super) fn join_forms(
+    store: &Store,
+    keyring: &Keyring,
+    incoming: &RemoteVersion<'_>,
+    content_hash: &str,
+    applying: impl FnOnce(),
+) -> Result<bool, MergeError> {
+    let forms = sealed_forms(keyring, incoming)?;
+    join_sealed_forms(store, incoming, content_hash, &forms, applying)
+}
+
+pub(super) fn join_sealed_forms(
+    store: &Store,
+    incoming: &RemoteVersion<'_>,
+    content_hash: &str,
+    forms: &SealedForms,
+    applying: impl FnOnce(),
+) -> Result<bool, MergeError> {
+    store
+        .join_forms(
+            incoming.item_id,
+            content_hash,
+            incoming.content_type,
+            forms,
+            applying,
+        )
+        .map_err(|e| {
+            warn!(error = ?e, "could not store an incoming item's extra formats");
+            MergeError::StoreCause(super::diagnostics::store(&e))
+        })
 }
 
 /// An apply holds no item key, so a snippet conflict copy it projected gets
@@ -459,6 +522,7 @@ mod tests {
         let payload = b"not actually a PDF";
         let incoming = RemoteVersion {
             representations: &[],
+            forms_at: None,
             item_id: "file-a",
             content: "",
             binary_content: Some(payload),
@@ -484,6 +548,7 @@ mod tests {
         let metadata = r#"{"filename":"report.pdf","mime_type":"application/pdf","source_reference":"/Users/person/Documents/report.pdf"}"#;
         let incoming = RemoteVersion {
             representations: &[],
+            forms_at: None,
             item_id: "file-with-source",
             content: "",
             binary_content: Some(b"file bytes"),
@@ -520,6 +585,7 @@ mod tests {
         let descriptor = br#"{"size_bytes":4,"sha256":"","source_version":"0123456789abcdef0123456789abcdef","source_reference":"/Users/person/Documents/report.pdf"}"#;
         let incoming = RemoteVersion {
             representations: &[],
+            forms_at: None,
             item_id: "file-with-sealed-path",
             content: "",
             binary_content: Some(descriptor),
@@ -602,6 +668,7 @@ mod tests {
             let exact_text = (!binary).then(|| String::from_utf8(exact.clone()).unwrap());
             let exact_incoming = RemoteVersion {
                 representations: &[],
+                forms_at: None,
                 item_id: "shared",
                 content: exact_text.as_deref().unwrap_or(""),
                 binary_content: binary.then_some(exact.as_slice()),
@@ -627,6 +694,7 @@ mod tests {
             let oversized_text = (!binary).then(|| String::from_utf8(oversized.clone()).unwrap());
             let oversized_incoming = RemoteVersion {
                 representations: &[],
+                forms_at: None,
                 item_id: "shared",
                 content: oversized_text.as_deref().unwrap_or(""),
                 binary_content: binary.then_some(oversized.as_slice()),
@@ -781,6 +849,32 @@ mod tests {
         assert!(f.store.version("a").unwrap().unwrap().deleted);
     }
 
+    /// A peer that never received the forms bumps the clip without them.
+    #[test]
+    fn a_newer_version_without_forms_keeps_them_only_while_the_content_is_the_same() {
+        let f = fixture();
+        let html = [crate::Representation::new(
+            "text/html",
+            b"<b>Hello</b>".to_vec(),
+        )];
+        let held =
+            || crate::representations::open_all(&f.store, &f.keyring.item_key(), "clip").unwrap();
+        assert!(f.apply(&RemoteVersion {
+            representations: &html,
+            ..version("clip", "Hello", 1_000)
+        }));
+        assert!(f.apply(&version("clip", "Hello", 2_000)));
+        // 0.1.8 sends no stamp of a form: it is that of the version.
+        let stamped = crate::Representation {
+            captured_at: 1_000,
+            ..html[0].clone()
+        };
+        assert_eq!(held(), [stamped]);
+
+        assert!(f.apply(&version("clip", "Edited", 3_000)));
+        assert!(held().is_empty());
+    }
+
     #[test]
     fn a_tombstone_for_an_unknown_item_is_persisted() {
         // T-3 / CopyPaste-bfiu: without the tombstone there is nothing for a
@@ -831,6 +925,7 @@ mod tests {
         let f = fixture_named("beta");
         let local = RemoteVersion {
             representations: &[],
+            forms_at: None,
             item_id: "shared",
             content: "new content",
             binary_content: None,
@@ -847,6 +942,7 @@ mod tests {
 
         let stale = RemoteVersion {
             representations: &[],
+            forms_at: None,
             item_id: "shared",
             content: "stale content",
             binary_content: None,

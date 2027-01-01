@@ -659,7 +659,9 @@ fn ingest_binary(
     let item_id = crate::binary::capture_item_id_from_digest(&digest, content_type);
     let key = keyring.item_key();
     let write = crate::rules::apply::capture_writer(&key, effects, created_at);
-    let seal_extras = extras.map(|extras| extras_sealer(extras, &key));
+    let seal_extras = extras
+        .filter(|_| crate::representations::beside(content_type))
+        .map(|extras| extras_sealer(extras, &key));
     let seal_id = item_id.clone();
     let item = NewItem {
         id: item_id,

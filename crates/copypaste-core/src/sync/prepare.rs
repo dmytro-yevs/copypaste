@@ -10,7 +10,7 @@ use copypaste_sync_model::{merge_decision, MergeDecision};
 use tracing::{debug, warn};
 
 use super::merge::{remote_summary, stored_summary, MergeError, RemoteVersion};
-use crate::storage::{origin_or, IncomingItem, Version};
+use crate::storage::{origin_or, IncomingItem, SealedForms, Version};
 use crate::Keyring;
 
 /// One version the merge has decided to take, sealed and ready to write.
@@ -34,7 +34,7 @@ pub(super) struct Prepared {
     pin_updated_at: i64,
     search_text: Option<String>,
     payload_metadata: Option<String>,
-    representations: Vec<crate::SealedRepresentation>,
+    forms: SealedForms,
 }
 
 impl Prepared {
@@ -50,11 +50,14 @@ impl Prepared {
             pin_order: self.pin_order,
             pin_updated_at: self.pin_updated_at,
             origin_device_id: origin_or(&self.origin_device_id, here).to_string(),
+            forms_at: self.forms.captured_at,
+            picture_form: false,
+            forms_tag: 0,
         }
     }
 
-    pub(super) fn representations(&self) -> &[crate::SealedRepresentation] {
-        &self.representations
+    pub(super) fn forms(&self) -> &SealedForms {
+        &self.forms
     }
 
     pub(super) fn as_incoming(&self) -> IncomingItem<'_> {
@@ -196,21 +199,7 @@ pub(super) fn prepare_remote_version(
         Some((nonce, ciphertext)) => (Some(nonce), Some(ciphertext)),
         None => (None, None),
     };
-    let representations = if incoming.deleted
-        || !representations_admitted(incoming.content_type, incoming.representations)
-    {
-        Vec::new()
-    } else {
-        crate::representations::seal(
-            incoming.item_id,
-            incoming.representations,
-            &keyring.item_key(),
-        )
-        .map_err(|e| {
-            warn!(error = ?e, "could not seal an incoming item's extra formats");
-            MergeError::Encrypt
-        })?
-    };
+    let forms = sealed_forms(keyring, incoming)?;
     // The P2P wire always supplies both fields. Cloud deliberately does not
     // carry pin state, so its `None` preserves the receiver's local choice.
     let (pinned, pin_order, pin_updated_at) = if incoming.deleted {
@@ -271,20 +260,52 @@ pub(super) fn prepare_remote_version(
             Some(incoming.content.to_string())
         },
         payload_metadata,
-        representations,
+        forms,
     }))
+}
+
+/// What `incoming` says of its extras, sealed for its row. Nothing for a
+/// tombstone or a set outside its bounds.
+pub(super) fn sealed_forms(
+    keyring: &Keyring,
+    incoming: &RemoteVersion<'_>,
+) -> Result<SealedForms, MergeError> {
+    if incoming.deleted
+        || !representations_admitted(incoming.content_type, incoming.representations)
+    {
+        return Ok(SealedForms::default());
+    }
+    let forms = crate::representations::seal(
+        incoming.item_id,
+        incoming.representations,
+        &keyring.item_key(),
+    )
+    .map_err(|e| {
+        warn!(error = ?e, "could not seal an incoming item's extra formats");
+        MergeError::Encrypt
+    })?;
+    let mut forms = SealedForms {
+        captured_at: incoming.forms_at,
+        forms,
+    };
+    // 0.1.8 stamps no form: what it sends is what its version was copied with.
+    if incoming.forms_at.is_none()
+        && !forms.forms.is_empty()
+        && forms.forms.iter().all(|form| form.captured_at == 0)
+    {
+        forms = SealedForms::captured(forms.forms, incoming.created_at);
+    }
+    forms.cap_stamps(incoming.created_at);
+    Ok(forms)
 }
 
 /// Extras are kept only beside text or an image, within the bounds a local
 /// capture keeps, and once per type. A set outside them is dropped whole; the
 /// version itself still applies.
-pub(super) fn representations_admitted(content_type: &str, reps: &[crate::Representation]) -> bool {
-    use copypaste_ipc::ContentClass;
+fn representations_admitted(content_type: &str, reps: &[crate::Representation]) -> bool {
     let total: usize = reps.iter().map(|rep| rep.bytes.len()).sum();
-    let admitted = matches!(
-        copypaste_ipc::content_type::classify(content_type),
-        ContentClass::Text | ContentClass::Image
-    ) && reps.len() <= copypaste_ipc::MAX_REPRESENTATIONS
+    let admitted = crate::representations::beside(content_type)
+        && reps.len() <= copypaste_ipc::MAX_REPRESENTATIONS
         && total <= copypaste_ipc::MAX_REPRESENTATION_BYTES
         && reps.iter().enumerate().all(|(at, rep)| {
             crate::representations::rank(&rep.content_type) != usize::MAX

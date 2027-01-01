@@ -361,6 +361,7 @@ fn write_record(
         pin_updated_at: row.pin_updated_at,
         item_id: row.id,
         representations: Vec::new(),
+        forms_at: None,
     };
     let header = serde_json::to_vec(&item).map_err(|_| HistoryError::Backup)?;
     frame(out, &header).map_err(write_error)?;
@@ -532,6 +533,7 @@ impl Batch {
                 app_bundle_id: item.source_app_bundle_id.as_deref(),
                 app_name: item.source_app_name.as_deref(),
                 representations: &[],
+                forms_at: None,
             });
             pins.push(P2pPin {
                 pinned: item.pinned,
@@ -539,11 +541,11 @@ impl Batch {
                 pin_updated_at: item.pin_updated_at,
             });
         }
-        let outcomes =
-            apply_remote_p2p_versions(store, keyring, here, &versions, &pins).map_err(|error| {
-                tracing::warn!(?error, "a portable backup page could not be merged");
-                HistoryError::Restore
-            })?;
+        let outcomes = apply_remote_p2p_versions(store, keyring, here, &versions, &pins, &|_| {})
+            .map_err(|error| {
+            tracing::warn!(?error, "a portable backup page could not be merged");
+            HistoryError::Restore
+        })?;
         for (item, outcome) in self.records.iter().map(|(item, _)| item).zip(outcomes) {
             if outcome.any() {
                 restored.records += 1;

@@ -339,6 +339,9 @@ mod tests {
             pinned: false,
             pin_order: None,
             pin_updated_at: stamp,
+            forms_at: None,
+            picture_form: false,
+            forms_tag: 0,
         }
     }
 

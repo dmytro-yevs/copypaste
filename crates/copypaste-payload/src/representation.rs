@@ -7,6 +7,9 @@ use zeroize::Zeroizing;
 pub struct Representation {
     pub content_type: String,
     pub bytes: Zeroizing<Vec<u8>>,
+    /// The version stamp of the copy this form was captured with, which orders
+    /// two forms of one content. 0 when unknown.
+    pub captured_at: i64,
 }
 
 impl Representation {
@@ -15,6 +18,7 @@ impl Representation {
         Self {
             content_type: content_type.to_owned(),
             bytes: Zeroizing::new(bytes),
+            captured_at: 0,
         }
     }
 
@@ -33,6 +37,7 @@ impl std::fmt::Debug for Representation {
         f.debug_struct("Representation")
             .field("content_type", &self.content_type)
             .field("bytes", &self.bytes.len())
+            .field("captured_at", &self.captured_at)
             .finish()
     }
 }

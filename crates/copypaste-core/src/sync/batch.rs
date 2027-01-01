@@ -18,8 +18,8 @@ use copypaste_sync_model::pin_state_wins;
 use copypaste_sync_model::protocol::ItemSummary;
 
 use super::merge::{
-    apply_remote_p2p_version_with_pin_stamp, apply_remote_version, payload_is_refused,
-    stored_summary, MergeError, P2pApply, RemoteVersion,
+    apply_remote_p2p_version_with_pin_stamp, apply_remote_version, join_forms, may_add_forms,
+    payload_is_refused, remote_content_hash, stored_summary, MergeError, P2pApply, RemoteVersion,
 };
 use super::prepare::{prepare_remote_version, Prepared};
 use crate::storage::{IncomingItem, MergePageError, Store, Version};
@@ -39,28 +39,25 @@ pub struct P2pPin {
 /// against a live writer is not.
 const SNAPSHOT_ATTEMPTS: usize = 2;
 
-/// [`apply_remote_version`] for a whole page, answering positionally.
+/// [`apply_remote_version`] for a whole page, answering positionally: one
+/// read, then one write transaction. Row by row, a cloud page of 500 queued
+/// behind itself on a pool four deep.
 ///
-/// The same comparator, seal and refusals; what changes is how often the store
-/// is touched. A cloud page of 500 rows went through 1,000 pooled connection
-/// checkouts and up to 500 IMMEDIATE write transactions when it was driven a
-/// row at a time, on a pool four deep, so it spent most of its wall clock
-/// queueing behind itself. Now: one read, then one write transaction.
+/// `applying` is told a stamp at or below every version about to be stored,
+/// and nothing of the declined ones.
 ///
 /// # Errors
 ///
 /// [`MergeError::Store`] or [`MergeError::Encrypt`]. A version this device
-/// declines is `false`, never an error.
+/// declines is an outcome that changed nothing, never an error.
 pub fn apply_remote_versions(
     store: &Store,
     keyring: &Keyring,
     here: &str,
     incoming: &[RemoteVersion<'_>],
-) -> Result<Vec<bool>, MergeError> {
-    Ok(apply_page(store, keyring, here, incoming, None)?
-        .into_iter()
-        .map(ApplyFlags::any)
-        .collect())
+    applying: &dyn Fn(i64),
+) -> Result<Vec<P2pApply>, MergeError> {
+    apply_page(store, keyring, here, incoming, None, applying).map(outcomes)
 }
 
 pub fn apply_remote_p2p_versions(
@@ -69,22 +66,28 @@ pub fn apply_remote_p2p_versions(
     here: &str,
     incoming: &[RemoteVersion<'_>],
     pins: &[P2pPin],
+    applying: &dyn Fn(i64),
 ) -> Result<Vec<P2pApply>, MergeError> {
     debug_assert_eq!(incoming.len(), pins.len());
-    let applied = apply_page(store, keyring, here, incoming, Some(pins))?;
-    Ok(applied
+    apply_page(store, keyring, here, incoming, Some(pins), applying).map(outcomes)
+}
+
+fn outcomes(applied: Vec<ApplyFlags>) -> Vec<P2pApply> {
+    applied
         .into_iter()
         .map(|flags| P2pApply {
             content: flags.content,
             pin: flags.pin,
+            forms: flags.forms,
         })
-        .collect())
+        .collect()
 }
 
 #[derive(Clone, Copy)]
 struct ApplyFlags {
     content: bool,
     pin: bool,
+    forms: bool,
 }
 
 impl ApplyFlags {
@@ -99,6 +102,7 @@ fn apply_page(
     here: &str,
     incoming: &[RemoteVersion<'_>],
     pins: Option<&[P2pPin]>,
+    applying: &dyn Fn(i64),
 ) -> Result<Vec<ApplyFlags>, MergeError> {
     if incoming.is_empty() {
         return Ok(Vec::new());
@@ -110,10 +114,18 @@ fn apply_page(
     })?;
 
     for _ in 0..SNAPSHOT_ATTEMPTS {
-        let (prepared, slots, pin_only) = prepare(keyring, here, incoming, pins, &snapshot)?;
+        let Decided {
+            prepared,
+            slots,
+            pin_only,
+            forms_only,
+        } = prepare(keyring, here, incoming, pins, &snapshot)?;
         let writes: Vec<IncomingItem<'_>> = prepared.iter().map(Prepared::as_incoming).collect();
-        let extras: Vec<_> = prepared.iter().map(Prepared::representations).collect();
-        match store.merge_page(&ids, &snapshot, &writes, &extras) {
+        let forms: Vec<_> = prepared.iter().map(Prepared::forms).collect();
+        if let Some(floor) = writes.iter().map(|row| row.created_at).min() {
+            applying(floor);
+        }
+        match store.merge_page(&ids, &snapshot, &writes, &forms) {
             Ok(written) => {
                 if written.len() != prepared.len() {
                     warn!("the database did not answer for every row of a merged page");
@@ -126,6 +138,7 @@ fn apply_page(
                         ApplyFlags {
                             content,
                             pin: content && pins.is_some(),
+                            forms: false,
                         }
                     })
                     .collect();
@@ -146,6 +159,13 @@ fn apply_page(
                             MergeError::StoreCause(super::diagnostics::store(&e))
                         })?;
                 }
+                for index in forms_only {
+                    let item = &incoming[index];
+                    let hash = remote_content_hash(item, None);
+                    applied[index].forms = join_forms(store, keyring, item, &hash, || {
+                        applying(item.created_at);
+                    })?;
+                }
                 redo_after_refusals(
                     store,
                     keyring,
@@ -155,6 +175,7 @@ fn apply_page(
                     &slots,
                     &written,
                     &mut applied,
+                    applying,
                 )?;
                 if incoming.iter().zip(&applied).any(|(item, flags)| {
                     flags.content && item.content_type == crate::storage::organization::CONTENT_TYPE
@@ -180,21 +201,30 @@ fn apply_page(
     ))
 }
 
+/// What a page comes to: the rows to write, and the versions that lost but
+/// still carry a newer pin state or forms the winner may lack.
+struct Decided {
+    prepared: Vec<Prepared>,
+    /// Per incoming version, its index in `prepared`; `None` when it lost.
+    slots: Vec<Option<usize>>,
+    pin_only: Vec<usize>,
+    forms_only: Vec<usize>,
+}
+
 /// Decide the whole page against `local`, threading each id's own decisions
-/// forward. `slots[i]` is `None` for a version that lost outright, otherwise
-/// its index in the returned writes.
-#[allow(clippy::type_complexity)]
+/// forward.
 fn prepare(
     keyring: &Keyring,
     here: &str,
     incoming: &[RemoteVersion<'_>],
     pins: Option<&[P2pPin]>,
     local: &HashMap<String, Version>,
-) -> Result<(Vec<Prepared>, Vec<Option<usize>>, Vec<usize>), MergeError> {
+) -> Result<Decided, MergeError> {
     let mut local = local.clone();
     let mut prepared: Vec<Prepared> = Vec::new();
     let mut slots: Vec<Option<usize>> = Vec::with_capacity(incoming.len());
     let mut pin_only: Vec<usize> = Vec::new();
+    let mut forms_only: Vec<usize> = Vec::new();
     for (index, item) in incoming.iter().enumerate() {
         if payload_is_refused(item) {
             slots.push(None);
@@ -215,6 +245,9 @@ fn prepare(
                             pinned: pin.pinned,
                             pin_order: pin.pin_order,
                             pin_updated_at: pin.pin_updated_at,
+                            forms_at: None,
+                            picture_form: false,
+                            forms_tag: 0,
                         },
                     )
                 });
@@ -235,11 +268,19 @@ fn prepare(
                 if pin_state.is_some_and(|state| state.3) {
                     pin_only.push(index);
                 }
+                if may_add_forms(item, local.get(item.item_id)) {
+                    forms_only.push(index);
+                }
                 slots.push(None);
             }
         }
     }
-    Ok((prepared, slots, pin_only))
+    Ok(Decided {
+        prepared,
+        slots,
+        pin_only,
+        forms_only,
+    })
 }
 
 /// Re-apply the versions that were decided against a winner the store then
@@ -262,6 +303,7 @@ fn redo_after_refusals(
     slots: &[Option<usize>],
     written: &[bool],
     applied: &mut [ApplyFlags],
+    applying: &dyn Fn(i64),
 ) -> Result<(), MergeError> {
     let mut refused_at: HashMap<&str, usize> = HashMap::new();
     for (index, slot) in slots.iter().enumerate() {
@@ -280,6 +322,7 @@ fn redo_after_refusals(
         {
             continue;
         }
+        applying(item.created_at);
         applied[index] = match pins {
             Some(pins) => {
                 let pin = pins[index];
@@ -295,11 +338,13 @@ fn redo_after_refusals(
                 ApplyFlags {
                     content: outcome.content,
                     pin: outcome.pin,
+                    forms: applied[index].forms,
                 }
             }
             None => ApplyFlags {
                 content: apply_remote_version(store, keyring, here, item)?,
                 pin: false,
+                forms: applied[index].forms,
             },
         };
     }
@@ -312,14 +357,40 @@ mod tests {
     use super::*;
 
     fn apply_page(f: &Fixture, page: &[RemoteVersion<'_>]) -> Vec<bool> {
-        apply_remote_versions(&f.store, &f.keyring, &f.here, page).expect("merge")
+        apply_remote_versions(&f.store, &f.keyring, &f.here, page, &|_| {})
+            .expect("merge")
+            .into_iter()
+            .map(|outcome| outcome.content)
+            .collect()
     }
 
-    /// Occupy the dedup key `(content_hash, created_at / 60000, origin)` under
-    /// a different id, which is what makes the store refuse a later row with
-    /// the same content in the same minute from the same device.
+    /// A version that names no origin counts as a copy made here, the only
+    /// kind the dedup index refuses.
+    fn unnamed<'a>(id: &'a str, content: &'a str, created_at: i64) -> RemoteVersion<'a> {
+        RemoteVersion {
+            origin_device_id: "",
+            ..version(id, content, created_at)
+        }
+    }
+
+    /// Occupy the dedup key `(content_hash, created_at / 60000)` under a
+    /// different id, which is what makes the store refuse a later row with the
+    /// same content in the same minute.
     fn occupy(f: &Fixture) {
-        assert!(apply_page(f, &[version("occupant", "collides", 5_000)])[0]);
+        assert!(apply_page(f, &[unnamed("occupant", "collides", 5_000)])[0]);
+    }
+
+    /// The clip was deleted, copied again and promoted within a minute, and
+    /// the versions arrive under two ids: each device keeps both, whichever
+    /// comes first.
+    #[test]
+    fn alike_clips_of_one_device_and_minute_are_both_kept() {
+        let f = fixture_named("alike");
+        let page = [
+            version("first", "collides", 5_000),
+            version("second", "collides", 9_000),
+        ];
+        assert_eq!(apply_page(&f, &page), [true, true]);
     }
 
     /// B7, reproduced. The first version of `target` wins the comparator and is
@@ -335,8 +406,8 @@ mod tests {
         let answers = apply_page(
             &batched,
             &[
-                version("target", "collides", 9_000),
-                version("target", "admissible", 8_000),
+                unnamed("target", "collides", 9_000),
+                unnamed("target", "admissible", 8_000),
             ],
         );
 
@@ -363,17 +434,17 @@ mod tests {
         let together = apply_page(
             &batched,
             &[
-                version("target", "collides", 9_000),
-                version("target", "admissible", 8_000),
+                unnamed("target", "collides", 9_000),
+                unnamed("target", "admissible", 8_000),
             ],
         );
 
         let apart = fixture_named("same");
         occupy(&apart);
-        let mut separately = apply_page(&apart, &[version("target", "collides", 9_000)]);
+        let mut separately = apply_page(&apart, &[unnamed("target", "collides", 9_000)]);
         separately.extend(apply_page(
             &apart,
-            &[version("target", "admissible", 8_000)],
+            &[unnamed("target", "admissible", 8_000)],
         ));
 
         assert_eq!(together, separately);

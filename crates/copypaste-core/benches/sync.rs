@@ -40,6 +40,7 @@ fn incoming(n: usize) -> Vec<SyncItem> {
             let content = clipping(ROW_BYTES, seed());
             SyncItem {
                 representations: Vec::new(),
+                forms_at: None,
                 item_id: format!("peer-{:016x}", seed()),
                 content_hash: content_hash(&content),
                 content,

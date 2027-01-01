@@ -49,9 +49,9 @@ use tokio_util::sync::CancellationToken;
 use tracing::{debug, warn};
 
 use crate::discovery::{DiscoveredPeer, Discovery};
-use crate::peers::{CursorStore, Peer, PeerStore, DEFAULT_CURSOR_FILE_NAME};
+use crate::peers::{CursorSession, CursorStore, Peer, PeerStore, DEFAULT_CURSOR_FILE_NAME};
 use crate::protocol::{ItemSummary, SyncItem};
-use crate::sync::{SyncError, SyncOutcome, SyncSource};
+use crate::sync::{SyncError, SyncSource};
 use crate::{AuthenticatedDeviceProfile, DeviceProfile};
 
 pub use channel::{NoiseChannel, READ_TIMEOUT, SESSION_TIMEOUT};
@@ -377,13 +377,18 @@ impl Drop for ActiveSourceOperation {
 /// It deliberately does not hold a guard across any network await.
 struct ActiveSyncSource<'a, S> {
     source: &'a S,
-    state: Arc<ActiveSyncState>,
+    active: &'a ActiveSync<'a>,
+    /// `None` for a manual send, which moves no cursor.
+    cursor: Option<&'a CursorSession<'a>>,
     relay: Option<String>,
 }
 
 impl<S: SyncSource> ActiveSyncSource<'_, S> {
     fn operation(&self) -> Result<ActiveSourceOperation, SyncError> {
-        self.state.enter_operation().ok_or(SyncError::Cancelled)
+        self.active
+            .state
+            .enter_operation()
+            .ok_or(SyncError::Cancelled)
     }
 }
 
@@ -402,6 +407,8 @@ impl crate::sync::DeferredFileSource for ActiveDeferredFileSource {
     }
 }
 
+// A method left to its default would hide the source's own from every session.
+#[deny(clippy::missing_trait_methods)]
 impl<S: SyncSource> SyncSource for ActiveSyncSource<'_, S> {
     fn relay_offer(&self) -> Option<String> {
         self.relay.clone()
@@ -414,7 +421,7 @@ impl<S: SyncSource> SyncSource for ActiveSyncSource<'_, S> {
         Ok(self.source.deferred_file(id)?.map(|source| {
             Box::new(ActiveDeferredFileSource {
                 source,
-                state: Arc::clone(&self.state),
+                state: Arc::clone(&self.active.state),
             }) as Box<dyn crate::sync::DeferredFileSource>
         }))
     }
@@ -461,7 +468,7 @@ impl<S: SyncSource> SyncSource for ActiveSyncSource<'_, S> {
         Ok(self.source.deferred_member(id, file)?.map(|source| {
             Box::new(ActiveDeferredFileSource {
                 source,
-                state: Arc::clone(&self.state),
+                state: Arc::clone(&self.active.state),
             }) as Box<dyn crate::sync::DeferredFileSource>
         }))
     }
@@ -496,8 +503,28 @@ impl<S: SyncSource> SyncSource for ActiveSyncSource<'_, S> {
         self.source.withheld_from(peer_device_id, ids)
     }
 
-    fn accepts_from(&self, peer_device_id: &str, item: &SyncItem) -> bool {
+    fn accepts_from(&self, peer_device_id: &str, item: &mut SyncItem) -> bool {
         self.source.accepts_from(peer_device_id, item)
+    }
+
+    fn outside_retention(
+        &self,
+        peer_device_id: &str,
+        clips: &[ItemSummary],
+    ) -> Result<HashSet<String>, SyncError> {
+        let _operation = self.operation()?;
+        self.source.outside_retention(peer_device_id, clips)
+    }
+
+    fn expecting(&self, from_ms: i64) {
+        self.source.expecting(from_ms);
+        if let Some(cursor) = self.cursor {
+            cursor.expecting(from_ms);
+        }
+    }
+
+    fn hide_partial_forms(&self, peer_device_id: &str, items: &mut [ItemSummary]) {
+        self.source.hide_partial_forms(peer_device_id, items);
     }
 
     fn auto_sync_paused(&self, peer_device_id: Option<&str>) -> bool {
@@ -523,14 +550,42 @@ impl<S: SyncSource> SyncSource for ActiveSyncSource<'_, S> {
         self.source.fetch(ids)
     }
 
-    fn apply(&self, item: SyncItem) -> Result<bool, SyncError> {
+    fn attach_forms(&self, peer_device_id: &str, item: &mut SyncItem) -> Result<(), SyncError> {
         let _operation = self.operation()?;
-        self.source.apply(item)
+        self.source.attach_forms(peer_device_id, item)
     }
 
+    fn apply(&self, item: SyncItem) -> Result<bool, SyncError> {
+        Ok(self.apply_batch(vec![item])?.pop().unwrap_or(false))
+    }
+
+    /// The other peers are owed what a batch stored, whatever becomes of the
+    /// session that brought it.
     fn apply_batch(&self, items: Vec<SyncItem>) -> Result<Vec<bool>, SyncError> {
         let _operation = self.operation()?;
-        self.source.apply_batch(items)
+        let stamps: Vec<i64> = items.iter().map(SyncItem::listed_from).collect();
+        // The app can die before the note below. A session told the cursors
+        // what it expects; for a manual send nothing else knows.
+        let unknown = stamps.iter().copied().min();
+        if let Some(floor) = unknown.filter(|_| self.cursor.is_none()) {
+            let ActiveSync {
+                node, pairing_id, ..
+            } = self.active;
+            node.cursors.note_applied(pairing_id, floor);
+        }
+        let stored = self.source.apply_batch(items)?;
+        let applied = stamps
+            .into_iter()
+            .zip(&stored)
+            .filter(|(_, stored)| **stored);
+        if let Some(floor) = applied.map(|(stamp, _)| stamp).min() {
+            let ActiveSync {
+                node, pairing_id, ..
+            } = self.active;
+            node.sync_activity.local_changed(Some(pairing_id));
+            node.cursors.note_applied(pairing_id, floor);
+        }
+        Ok(stored)
     }
 
     fn summary_page(
@@ -761,19 +816,11 @@ impl Node {
         &self.cursors
     }
 
-    /// Re-exchange full history with the peers whose device id is in
-    /// `device_ids`, or with every peer for `None`, so versions a sync policy
+    /// Re-exchange full history with every peer, so versions a sync policy
     /// passed over are offered again.
-    pub fn rewind_sync(&self, device_ids: Option<&[String]>) {
+    pub fn rewind_sync(&self) {
         for peer in self.peers().list() {
-            let selected = device_ids.is_none_or(|ids| {
-                peer.device_id
-                    .as_ref()
-                    .is_some_and(|device_id| ids.contains(device_id))
-            });
-            if selected {
-                self.cursors.rewind(&peer.pairing_id);
-            }
+            self.cursors.rewind(&peer.pairing_id);
         }
         self.sync_activity.local_changed(None);
     }
@@ -782,18 +829,6 @@ impl Node {
     pub fn note_local_version(&self, floor_ms: i64) {
         self.sync_activity.local_changed(None);
         self.cursors.note_local(floor_ms);
-    }
-
-    /// Order is load-bearing: `record_session` clears this peer's relay floor,
-    /// so lowering the *other* peers' floors has to happen first. Swapped, the
-    /// session would wipe the floor this exchange just established.
-    pub(crate) fn record_cursor(&self, pairing_id: &str, outcome: &SyncOutcome) {
-        if let Some(floor) = outcome.applied_floor {
-            self.sync_activity.local_changed(Some(pairing_id));
-            self.cursors.note_applied(pairing_id, floor);
-        }
-        self.cursors
-            .record_session(pairing_id, outcome.cursor.since_ms);
     }
 
     /// Register a history session only while this pairing is still present.
@@ -1784,11 +1819,16 @@ mod tests {
             writes: AtomicUsize::new(0),
         });
         let applying_source = Arc::clone(&source);
-        let state = Arc::clone(&active.state);
+        let applying_node = Arc::clone(&node);
+        let applying_id = pairing_id.clone();
         let applying = thread::spawn(move || {
+            let active = applying_node
+                .begin_active_sync(&applying_id)
+                .expect("active session");
             ActiveSyncSource {
                 source: applying_source.as_ref(),
-                state,
+                active: &active,
+                cursor: None,
                 relay: None,
             }
             .apply_batch(vec![crate::sync::testutil::item(
@@ -1819,7 +1859,8 @@ mod tests {
 
         let refused = ActiveSyncSource {
             source: source.as_ref(),
-            state: Arc::clone(&active.state),
+            active: &active,
+            cursor: None,
             relay: None,
         }
         .apply_batch(vec![crate::sync::testutil::item(
@@ -1866,14 +1907,53 @@ mod tests {
         }
 
         let source = ForwardingSource(crate::sync::testutil::TestSource::new("local", vec![]));
+        let (node, _dir) = node();
+        let active = ActiveSync {
+            node: &node,
+            pairing_id: String::new(),
+            id: 0,
+            state: Arc::new(ActiveSyncState::new()),
+        };
         let guarded = ActiveSyncSource {
             source: &source,
-            state: Arc::new(ActiveSyncState::new()),
+            active: &active,
+            cursor: None,
             relay: None,
         };
         assert!(guarded.summary_workspace().is_err());
         assert!(guarded.local_summaries(&[]).is_err());
         assert!(guarded.file_size("file", "hash").is_err());
+    }
+
+    /// The tombstone is stored without the later pin stamp it travels with.
+    #[test]
+    fn a_delete_of_a_pinned_clip_is_owed_to_other_peers_from_its_own_stamp() {
+        let (node, _dir) = node();
+        let cursors = node.cursors();
+        let read = crate::sync::SyncCursor {
+            since_ms: 9_000,
+            ..Default::default()
+        };
+        cursors.record_session(&cursors.begin_session("laptop"), read);
+        let active = ActiveSync {
+            node: &node,
+            pairing_id: "phone".into(),
+            id: 0,
+            state: Arc::new(ActiveSyncState::new()),
+        };
+        let mut deleted = crate::sync::testutil::tombstone("clip", 5_000, "hash", "phone");
+        deleted.pin_updated_at = 8_000;
+
+        ActiveSyncSource {
+            source: &crate::sync::testutil::TestSource::new("local", vec![]),
+            active: &active,
+            cursor: None,
+            relay: None,
+        }
+        .apply_batch(vec![deleted])
+        .unwrap();
+
+        assert_eq!(cursors.get("laptop").relay_floor_ms, Some(5_000));
     }
 
     #[test]

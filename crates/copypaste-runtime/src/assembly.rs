@@ -238,7 +238,7 @@ impl Runtime {
     ) -> StoreSource {
         let received_files = Arc::clone(file_jobs);
         let source_settings = Arc::clone(settings);
-        let versions = Arc::downgrade(modules);
+        let (expected, versions) = (Arc::downgrade(modules), Arc::downgrade(modules));
         let (gate, clip_store, clip_keyring, clip_settings, writer, received) = (
             Arc::clone(instant_clipboard),
             store.clone(),
@@ -256,6 +256,11 @@ impl Runtime {
         )
         // A peer's row carries the sender's stamp, routinely older than the
         // cloud upload floor; pull the floor back or it is never forwarded.
+        .on_applying(move |stamp| {
+            if let Some(modules) = expected.upgrade() {
+                modules.note_version(stamp);
+            }
+        })
         .on_applied(move |stamp| {
             if let Some(modules) = versions.upgrade() {
                 modules.note_version(stamp);
@@ -314,12 +319,15 @@ impl Runtime {
             Arc::clone(changes),
         );
         let revision_node = Arc::clone(p2p.node());
+        let applying_node = Arc::clone(p2p.node());
         modules
             .set_sync_services(Arc::new(
                 copypaste_modules::SyncServices::new(
                     store.clone(),
                     copypaste_sync::store::StoreView::new(
-                        source.without_version_hook(),
+                        source
+                            .without_version_hook()
+                            .on_applying(move |stamp| applying_node.cursors().note_local(stamp)),
                         meta.device_id().to_owned(),
                     ),
                     move || {

@@ -23,7 +23,9 @@ pub use device_profile::AndroidHardwareProfile;
 pub use device_profile::{AuthenticatedDeviceProfile, DeviceProfile, ORGANIZATION_KINDS};
 pub use error::SyncError;
 pub use files::{FileRange, PeerFiles};
-pub use merge::{merge_decision, merge_decision_by_summary, pin_state_wins, MergeDecision};
+pub use merge::{
+    merge_decision, merge_decision_by_summary, newer_forms, pin_state_wins, MergeDecision,
+};
 pub use protocol::{
     content_hash, plaintext_content_hash, ItemSummary, ProtocolError, SyncItem,
     FILE_RANGE_UNSUPPORTED, PROTOCOL_VERSION,

@@ -1469,13 +1469,12 @@ impl Runtime {
             self.modules
                 .sync_enabled_changed(transition.config().sync_enabled);
         }
-        // Peers re-exchange summaries, so versions passed over while a kind
-        // was off arrive without re-sending what both sides already hold.
-        let widening = transition.sync_widening();
-        if widening.this_device {
-            self.p2p.node().rewind_sync(None);
-        } else if !widening.devices.is_empty() {
-            self.p2p.node().rewind_sync(Some(&widening.devices));
+        // Every peer and the account exchange summaries again, so versions
+        // passed over while a kind was off arrive without re-sending what both
+        // sides already hold. Any of them can hold what one device made.
+        if !transition.sync_widening().is_empty() {
+            self.p2p.node().rewind_sync();
+            self.modules.reexchange();
         }
     }
 

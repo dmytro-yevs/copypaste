@@ -18,7 +18,7 @@
 //! listing starts [`OVERLAP`] below the cursor: a slow write that surfaces
 //! behind it is listed and fetched, and everything else there costs a line.
 
-use std::collections::{HashSet, VecDeque};
+use std::collections::{HashMap, VecDeque};
 use std::sync::MutexGuard;
 use std::time::{Duration, Instant};
 
@@ -27,7 +27,7 @@ use sha2::{Digest, Sha256};
 use super::driver::CloudSync;
 use super::outcome::{SyncError, SyncStats};
 use super::source::{Applied, CloudSource, LocalItem, PullCursor, VersionRepresentations};
-use super::space::RowKey;
+use super::space::{RowKey, REUPLOAD_WINDOW_MS};
 use super::transport::{AuthApi, RestApi};
 use crate::crypto::{
     decrypt_row, open_item, open_padded_item, open_representations, representations_parent, row_id,
@@ -80,6 +80,7 @@ const HANDLED_KEYS: usize = 2048;
 const APPLY_BATCH_BYTES: usize = copypaste_ipc::MAX_CONTENT_BYTES;
 
 const MSG_BATCH_ARITY: &str = "the history database did not answer for every row of a page";
+const MSG_LONG_BACKLOG: &str = "too many rows are still unread to upload over them";
 const MSG_UNPLACED_ROW: &str = "the sync backend returned a row without its position";
 
 /// How far ahead of the moment the backend took a row its `created_at` may be
@@ -101,59 +102,90 @@ const MSG_UNPLACED_ROW: &str = "the sync backend returned a row without its posi
 /// the build instead if they diverge.
 pub const MAX_FUTURE_SKEW_MS: i64 = 24 * 60 * 60 * 1000;
 
+/// Follows the account in the stored cursor. A cursor without it was earned by
+/// a build that could pass a row unread or write over one: its rows are read
+/// again once, and a build that knows no revision starts over the same way.
+const CURSOR_REVISION: &str = "#2";
+
 type Key = [u8; 16];
 
 /// What this process has already dealt with, so that a listing which names it
 /// again costs no download. Held in memory and bounded, oldest out first.
 ///
-/// Two kinds of key. A *version* — what the merge would see, the same for every
+/// Three kinds of mark. A *version* — what the merge would see, the same for every
 /// upload of it — is added only once this device uploaded it, or verified its
 /// signature and had the store take or decline it; a refused row never adds
 /// one, or a garbage row claiming a real version would hide the genuine one.
 /// A *stored row* — one item at the position one write gave it — is added for
-/// anything dealt with, so a refused row is not fetched again.
+/// anything dealt with, so a refused row is not fetched again. A *signature* is
+/// added for a companion this device uploaded: one version can be given other
+/// forms later, so its version alone says nothing of them.
+///
+/// A row keeps only its last mark of each kind. An earlier version listed
+/// again took the place of a newer one, which then has to go up again.
 #[derive(Default)]
 pub(super) struct Handled {
-    keys: HashSet<Key>,
+    last: HashMap<Key, Key>,
     order: VecDeque<Key>,
 }
 
+/// What was last seen of one row, by kind.
+#[derive(Clone, Copy)]
+struct Mark {
+    row: Key,
+    seen: Key,
+}
+
 impl Handled {
-    fn insert(&mut self, key: Key) {
-        if self.keys.insert(key) {
-            self.order.push_back(key);
+    fn insert(&mut self, mark: Mark) {
+        if self.last.insert(mark.row, mark.seen).is_none() {
+            self.order.push_back(mark.row);
             if self.order.len() > HANDLED_KEYS {
                 if let Some(oldest) = self.order.pop_front() {
-                    self.keys.remove(&oldest);
+                    self.last.remove(&oldest);
                 }
             }
         }
     }
 
+    fn contains(&self, mark: &Mark) -> bool {
+        self.last.get(&mark.row) == Some(&mark.seen)
+    }
+
     fn clear(&mut self) {
-        self.keys.clear();
+        self.last.clear();
         self.order.clear();
     }
 }
 
-fn key(kind: &str, item_id: &str, rest: std::fmt::Arguments<'_>) -> Key {
-    // `item_id` holds no NUL, so the fields cannot run into each other.
-    let digest = Sha256::digest(format!("{kind}\0{item_id}\0{rest}"));
+fn digest(text: std::fmt::Arguments<'_>) -> Key {
+    let digest = Sha256::digest(text.to_string());
     let mut key = Key::default();
     key.copy_from_slice(&digest[..16]);
     key
 }
 
-fn version_key(item_id: &str, created_at: i64, deleted: bool, origin: &str) -> Key {
-    key(
+fn mark(kind: &str, item_id: &str, seen: std::fmt::Arguments<'_>) -> Mark {
+    Mark {
+        row: digest(format_args!("{kind}\0{item_id}")),
+        seen: digest(seen),
+    }
+}
+
+fn version_mark(item_id: &str, created_at: i64, deleted: bool, origin: &str) -> Mark {
+    mark(
         "version",
         item_id,
         format_args!("{created_at}\0{deleted}\0{origin}"),
     )
 }
 
-fn stored_key(item_id: &str, position: i64) -> Key {
-    key("stored", item_id, format_args!("{position}"))
+fn stored_mark(item_id: &str, position: i64) -> Mark {
+    mark("stored", item_id, format_args!("{position}"))
+}
+
+fn signature_mark(item_id: &str, signature: &str) -> Mark {
+    mark("signature", item_id, format_args!("{signature}"))
 }
 
 /// Why a row is not merged.
@@ -173,9 +205,26 @@ enum Opened {
     /// A version of a clip, for the merge.
     Item(LocalItem),
     /// A clip's other forms, attached once the clips read before them are
-    /// merged. `None` for a companion tombstone: the clip's own tombstone
-    /// releases them.
-    Representations(Option<VersionRepresentations>),
+    /// merged. Of no content for a companion tombstone.
+    Representations(VersionRepresentations),
+}
+
+/// What one round found before it wrote anything.
+pub(super) struct Listed {
+    pub(super) rows: Vec<RowListing>,
+    /// Whether nothing was left to list.
+    pub(super) all: bool,
+}
+
+impl Listed {
+    /// A round that held its uploads back has to fail, or its caller would
+    /// take the local changes for uploaded.
+    pub(super) fn known(listed: Option<&Self>) -> Result<(), SyncError> {
+        match listed {
+            Some(listed) if !listed.all => Err(SyncError::Transport(MSG_LONG_BACKLOG)),
+            _ => Ok(()),
+        }
+    }
 }
 
 /// One listed row and whether it has been dealt with: skipped as handled,
@@ -204,8 +253,51 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
     /// A row that will not decrypt is **not** an error: it is skipped, counted,
     /// and the cursor still advances past it (INV-N3, INV-I4).
     pub async fn pull(&self, source: &dyn CloudSource) -> Result<SyncStats, SyncError> {
-        let cursor = self.load_cursor(source)?;
-        self.pull_from(source, cursor).await.map(|(stats, _)| stats)
+        let (cursor, _) = self.load_cursor(source)?;
+        self.pull_from(source, cursor, None)
+            .await
+            .map(|(stats, _)| stats)
+    }
+
+    /// One page of the listing after `cursor`.
+    async fn list(&self, cursor: &Cursor) -> Result<Vec<RowListing>, SyncError> {
+        let mut listed = self
+            .execute(|token| {
+                let after = cursor.item_id.clone();
+                async move {
+                    self.rest
+                        .list_since(&token, cursor.position, after.as_deref(), LIST_PAGE_LIMIT)
+                        .await
+                }
+            })
+            .await?;
+        for listing in &mut listed {
+            listing.created_at = clamp_stamp(listing.created_at);
+        }
+        Ok(listed)
+    }
+
+    /// Everything the backend holds that this device may not have read.
+    pub(super) async fn list_after(&self, stored: &PullCursor) -> Result<Listed, SyncError> {
+        let mut cursor = Cursor::below(stored);
+        let started = Instant::now();
+        let mut rows = Vec::new();
+        loop {
+            let page = self.list(&cursor).await?;
+            // As in `pull_from`: `OVERLAP` reaches back over this long.
+            if !rows.is_empty() && started.elapsed() > DRAIN_SPAN {
+                return Ok(Listed { rows, all: false });
+            }
+            let from = cursor.clone();
+            if let Some(last) = page.last() {
+                cursor.pass(last.position, &last.item_id);
+            }
+            let last_page = page.len() < LIST_PAGE_LIMIT as usize || cursor == from;
+            rows.extend(page);
+            if last_page {
+                return Ok(Listed { rows, all: true });
+            }
+        }
     }
 
     /// The cursor this account and key may continue from. Starts over, and
@@ -214,13 +306,19 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
     /// later epoch were passed unread while this device lacked its key.
     ///
     /// Before a round uploads anything, so that what the round then uploads
-    /// is still remembered when it lists.
-    pub(super) fn load_cursor(&self, source: &dyn CloudSource) -> Result<PullCursor, SyncError> {
+    /// is still remembered when it lists. The flag is set when the cursor
+    /// started over because an earlier build had counted the rows.
+    pub(super) fn load_cursor(
+        &self,
+        source: &dyn CloudSource,
+    ) -> Result<(PullCursor, bool), SyncError> {
         let row_key = self
             .row_key()
             .ok_or(SyncError::Source("the space key is not available yet"))?;
-        let account = self.inspect_session(|session| session.user_id.clone());
+        let user = self.inspect_session(|session| session.user_id.clone());
+        let account = format!("{user}{CURSOR_REVISION}");
         let mut stored = source.pull_cursor()?;
+        let upgraded = stored.account == user;
         if stored.account != account || row_key.epoch > stored.epoch {
             stored = PullCursor {
                 account,
@@ -230,13 +328,49 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             self.lock_handled().clear();
             source.set_pull_cursor(&stored)?;
         }
-        Ok(stored)
+        Ok((stored, upgraded))
     }
 
+    /// Mark as dealt with what this device holds itself, so that a cursor
+    /// that starts over lists the account again without downloading it.
+    pub(super) fn note_held(&self, source: &dyn CloudSource) -> Result<(), SyncError> {
+        let row_key = self
+            .row_key()
+            .ok_or(SyncError::Source("the space key is not available yet"))?;
+        let mut after = (
+            copypaste_clock::now_ms().saturating_sub(REUPLOAD_WINDOW_MS),
+            String::new(),
+        );
+        loop {
+            let after_id = Some(after.1.as_str()).filter(|id| !id.is_empty());
+            let items = source.local_changes_after(after.0, after_id)?;
+            self.note_handled(items.iter().filter_map(|item| {
+                let row = row_id::seal_id(&row_key.key, &item.item_id)?;
+                Some(version_mark(
+                    &row,
+                    item.created_at,
+                    item.deleted,
+                    &item.origin_device_id,
+                ))
+            }));
+            let last = items
+                .into_iter()
+                .map(|item| (item.created_at, item.item_id))
+                .max();
+            match last.filter(|last| *last > after) {
+                Some(last) => after = last,
+                None => return Ok(()),
+            }
+        }
+    }
+
+    /// `listed` is what the round listed already, instead of the pages from
+    /// the cursor on.
     pub(super) async fn pull_from(
         &self,
         source: &dyn CloudSource,
         mut stored: PullCursor,
+        mut listed: Option<Listed>,
     ) -> Result<(SyncStats, bool), SyncError> {
         let row_key = self
             .row_key()
@@ -246,11 +380,7 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             position: stored.position,
             item_id: stored.item_id.clone(),
         };
-        let overlap = i64::try_from(OVERLAP.as_micros()).unwrap_or(i64::MAX);
-        let mut cursor = Cursor {
-            position: stored.position.saturating_sub(overlap).max(0),
-            item_id: None,
-        };
+        let mut cursor = Cursor::below(&stored);
         // The overlap lists rows at or below `head` first; only what follows
         // them in the server's order moves the cursor.
         let mut beyond = false;
@@ -260,27 +390,24 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         let mut requests = 0usize;
 
         while requests < MAX_REQUESTS_PER_PULL {
-            let listed = self
-                .execute(|token| {
-                    let after = cursor.item_id.clone();
-                    async move {
-                        self.rest
-                            .list_since(&token, cursor.position, after.as_deref(), LIST_PAGE_LIMIT)
-                            .await
-                    }
-                })
-                .await?;
+            let (listed, full) = match listed.take() {
+                // A round that could not list everything resumes in the next.
+                Some(listed) => (listed.rows, false),
+                None => {
+                    let page = self.list(&cursor).await?;
+                    let full = page.len() >= LIST_PAGE_LIMIT as usize;
+                    (page, full)
+                }
+            };
             requests += 1;
             // A later page moves the cursor past rows whose writes began
             // before the first; `OVERLAP` reaches back over this long.
             if requests > 1 && started.elapsed() > DRAIN_SPAN {
                 break;
             }
-            let full = listed.len() >= LIST_PAGE_LIMIT as usize;
             let mut entries: Vec<Entry> = listed
                 .into_iter()
-                .map(|mut listing| {
-                    listing.created_at = clamp_stamp(listing.created_at);
+                .map(|listing| {
                     let done = !self.wants(&listing, &row_key, &mut stats);
                     Entry { listing, done }
                 })
@@ -338,22 +465,24 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 }
 
                 let mut batch: Vec<LocalItem> = Vec::new();
-                let mut batch_keys: Vec<Key> = Vec::new();
-                let mut companions: Vec<(VersionRepresentations, Key)> = Vec::new();
+                let mut batch_marks: Vec<Mark> = Vec::new();
+                let mut companions: Vec<VersionRepresentations> = Vec::new();
                 let mut batch_bytes = 0usize;
                 for mut row in rows {
                     // As loud as a page that does not parse: a row that cannot
                     // be placed is never skipped.
                     let position = row.position.ok_or(SyncError::Transport(MSG_UNPLACED_ROW))?;
                     row.created_at = clamp_stamp(row.created_at);
+                    let mut as_listed = true;
                     if let Some(entry) = entries[passed..]
                         .iter_mut()
                         .find(|entry| entry.listing.item_id == row.item_id)
                     {
                         entry.done = true;
+                        as_listed = entry.listing.position == position;
                     }
-                    let stored_row = stored_key(&row.item_id, position);
-                    let version = version_key(
+                    let stored_row = stored_mark(&row.item_id, position);
+                    let version = version_mark(
                         &row.item_id,
                         row.created_at,
                         row.deleted,
@@ -365,19 +494,23 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                         Ok(Opened::Item(item)) => {
                             batch_bytes += item.content.len();
                             batch.push(item);
-                            batch_keys.extend([stored_row, version]);
+                            batch_marks.extend([stored_row, version]);
                         }
-                        Ok(Opened::Representations(None)) => {
-                            self.note_handled([stored_row, version]);
-                        }
-                        Ok(Opened::Representations(Some(set))) => {
-                            self.lock_handled().insert(stored_row);
+                        Ok(Opened::Representations(set)) => {
+                            // Written since the listing, its clip may be as
+                            // new and still unread: the next listing has both.
+                            if as_listed {
+                                self.lock_handled().insert(stored_row);
+                            }
+                            if set.content_hash.is_empty() {
+                                self.lock_handled().insert(version);
+                            }
                             batch_bytes += set
                                 .representations
                                 .iter()
                                 .map(|rep| rep.bytes.len())
                                 .sum::<usize>();
-                            companions.push((set, version));
+                            companions.push(set);
                         }
                         Err(refusal) => {
                             self.note_refusal(&refusal, &item_id, &mut stats);
@@ -385,15 +518,17 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                         }
                     }
                     if batch_bytes >= APPLY_BATCH_BYTES {
-                        republish |= apply_batch(source, std::mem::take(&mut batch), &mut stats)?;
-                        self.note_handled(std::mem::take(&mut batch_keys));
-                        self.attach_representations(source, std::mem::take(&mut companions));
+                        republish |=
+                            self.apply_batch(source, std::mem::take(&mut batch), &mut stats)?;
+                        self.note_handled(std::mem::take(&mut batch_marks));
+                        republish |=
+                            self.attach_representations(source, std::mem::take(&mut companions));
                         batch_bytes = 0;
                     }
                 }
-                republish |= apply_batch(source, batch, &mut stats)?;
-                self.note_handled(batch_keys);
-                self.attach_representations(source, companions);
+                republish |= self.apply_batch(source, batch, &mut stats)?;
+                self.note_handled(batch_marks);
+                republish |= self.attach_representations(source, companions);
 
                 if !cut {
                     // Asked for, and absent from a page that was not cut: the
@@ -424,16 +559,25 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
 
     /// Whether a listed row has to be fetched: this process has not dealt with
     /// it, and what the listing says of it does not already refuse it.
-    fn wants(&self, listing: &RowListing, row_key: &RowKey, stats: &mut SyncStats) -> bool {
-        let stored_row = stored_key(&listing.item_id, listing.position);
-        let version = version_key(
+    pub(super) fn wants(
+        &self,
+        listing: &RowListing,
+        row_key: &RowKey,
+        stats: &mut SyncStats,
+    ) -> bool {
+        let stored_row = stored_mark(&listing.item_id, listing.position);
+        let version = version_mark(
             &listing.item_id,
             listing.created_at,
             listing.deleted,
             &listing.origin_device_id,
         );
         let mut handled = self.lock_handled();
-        if handled.keys.contains(&stored_row) || handled.keys.contains(&version) {
+        let signature = signature_mark(&listing.item_id, &listing.signature);
+        if [stored_row, version, signature]
+            .iter()
+            .any(|mark| handled.contains(mark))
+        {
             return false;
         }
         let Some(refusal) = refusal(
@@ -483,29 +627,62 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         tracing::warn!(item_id = %item_id, "{reason}");
     }
 
+    /// Merge decrypted rows. Returns whether a declined row's local winner was
+    /// queued for upload.
+    fn apply_batch(
+        &self,
+        source: &dyn CloudSource,
+        batch: Vec<LocalItem>,
+        stats: &mut SyncStats,
+    ) -> Result<bool, SyncError> {
+        if batch.is_empty() {
+            return Ok(false);
+        }
+        let offered = batch.len();
+        let outcomes = source.apply_remote_batch(batch)?;
+        if outcomes.len() != offered {
+            return Err(SyncError::Source(MSG_BATCH_ARITY));
+        }
+        let mut republish = false;
+        for outcome in outcomes {
+            match outcome {
+                Applied::Merged => stats.applied += 1,
+                Applied::Declined(declined) => {
+                    republish |= source.requeue_local_winner(&declined)?;
+                }
+            }
+        }
+        Ok(republish)
+    }
+
     /// Give each clip the other forms read for it, now that the clips read
-    /// before them are merged. A clip not here, or here at another version,
+    /// before them are merged. A clip not here, or here with other content,
     /// leaves its forms dropped; they are remembered only by position, so a
-    /// later upload of them is read again. Never fails the round.
+    /// later upload of them is read again. Never fails the round. Returns
+    /// whether a clip with newer forms here was queued for upload.
     fn attach_representations(
         &self,
         source: &dyn CloudSource,
-        companions: Vec<(VersionRepresentations, Key)>,
-    ) {
-        for (set, version) in companions {
+        companions: Vec<VersionRepresentations>,
+    ) -> bool {
+        let mut republish = false;
+        for set in companions {
             match source.attach_representations(set) {
-                Ok(true) => self.note_handled([version]),
-                Ok(false) => {}
+                Ok(newer_here) => republish |= newer_here,
                 Err(_) => tracing::warn!("could not give a clip its other forms"),
             }
         }
+        republish
     }
 
     /// This device uploaded these versions; reading them back would only be
     /// declined.
     pub(super) fn note_uploaded(&self, rows: &[CloudItem]) {
         self.note_handled(rows.iter().map(|row| {
-            version_key(
+            if row.content_type == REPRESENTATIONS_CONTENT_TYPE && !row.deleted {
+                return signature_mark(&row.item_id, &row.signature);
+            }
+            version_mark(
                 &row.item_id,
                 clamp_stamp(row.created_at),
                 row.deleted,
@@ -514,10 +691,10 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         }));
     }
 
-    fn note_handled(&self, keys: impl IntoIterator<Item = Key>) {
+    fn note_handled(&self, marks: impl IntoIterator<Item = Mark>) {
         let mut handled = self.lock_handled();
-        for key in keys {
-            handled.insert(key);
+        for mark in marks {
+            handled.insert(mark);
         }
     }
 
@@ -617,6 +794,7 @@ fn open_row(
             deleted: true,
             origin_device_id: row.origin_device_id,
             representations: Vec::new(),
+            forms_at: None,
         }));
     }
     // A format-1 row, as clients before sealed rows write: metadata in the
@@ -641,6 +819,7 @@ fn open_row(
         deleted: row.deleted,
         origin_device_id: row.origin_device_id,
         representations: Vec::new(),
+        forms_at: None,
     }))
 }
 
@@ -651,9 +830,18 @@ fn open_representations_row(
     row: CloudItem,
     companion_id: Option<String>,
     row_key: &RowKey,
-) -> Result<Option<VersionRepresentations>, Refusal> {
+) -> Result<VersionRepresentations, Refusal> {
+    let companion_id = companion_id.as_deref().unwrap_or(&row.item_id);
+    let item_id = representations_parent(companion_id).ok_or(Refusal::Undecryptable)?;
     if row.deleted {
-        return Ok(None);
+        return Ok(VersionRepresentations {
+            item_id: item_id.to_owned(),
+            created_at: row.created_at,
+            origin_device_id: row.origin_device_id,
+            content_hash: String::new(),
+            representations: Vec::new(),
+            forms_at: None,
+        });
     }
     if row.payload_metadata.is_some()
         || row.source_app_bundle_id.is_some()
@@ -661,23 +849,22 @@ fn open_representations_row(
     {
         return Err(Refusal::Undecryptable);
     }
-    let companion_id = companion_id.as_deref().unwrap_or(&row.item_id);
-    let item_id = representations_parent(companion_id).ok_or(Refusal::Undecryptable)?;
     let parent = ParentVersion {
         item_id,
         created_at: row.created_at,
         origin_device_id: &row.origin_device_id,
     };
-    let (content_hash, representations) =
+    let (content_hash, representations, forms_at) =
         open_representations(&row.ciphertext, &row.nonce, &row_key.key, parent)
             .map_err(|_| Refusal::Undecryptable)?;
-    Ok(Some(VersionRepresentations {
+    Ok(VersionRepresentations {
         item_id: item_id.to_owned(),
         created_at: row.created_at,
         origin_device_id: row.origin_device_id,
         content_hash,
         representations,
-    }))
+        forms_at,
+    })
 }
 
 /// A verified sealed row: everything but the columns the merge orders on comes
@@ -715,34 +902,8 @@ fn open_sealed_row(
         deleted: false,
         origin_device_id: row.origin_device_id,
         representations: Vec::new(),
+        forms_at: None,
     })
-}
-
-/// Merge decrypted rows. Returns whether a declined row's local winner was
-/// queued for upload.
-fn apply_batch(
-    source: &dyn CloudSource,
-    batch: Vec<LocalItem>,
-    stats: &mut SyncStats,
-) -> Result<bool, SyncError> {
-    if batch.is_empty() {
-        return Ok(false);
-    }
-    let offered = batch.len();
-    let outcomes = source.apply_remote_batch(batch)?;
-    if outcomes.len() != offered {
-        return Err(SyncError::Source(MSG_BATCH_ARITY));
-    }
-    let mut republish = false;
-    for outcome in outcomes {
-        match outcome {
-            Applied::Merged => stats.applied += 1,
-            Applied::Declined(declined) => {
-                republish |= source.requeue_local_winner(&declined)?;
-            }
-        }
-    }
-    Ok(republish)
 }
 
 /// Where a read has reached, as a keyset over `(position, item_id)`.
@@ -759,6 +920,15 @@ struct Cursor {
 }
 
 impl Cursor {
+    /// Where a listing starts: [`OVERLAP`] below what was passed.
+    fn below(stored: &PullCursor) -> Self {
+        let overlap = i64::try_from(OVERLAP.as_micros()).unwrap_or(i64::MAX);
+        Self {
+            position: stored.position.saturating_sub(overlap).max(0),
+            item_id: None,
+        }
+    }
+
     /// Move onto a row, in the order the server listed it. Returns whether it
     /// moved.
     ///
@@ -921,6 +1091,7 @@ mod tests {
         let html = |text: &str| LocalRepresentation {
             content_type: "text/html".into(),
             bytes: Zeroizing::new(format!("<b>{text}</b>").into_bytes()),
+            captured_at: 1_000,
         };
         let rich = |id: &str, text: &str| {
             let mut clip = item(id, 1_000, text);
@@ -948,6 +1119,43 @@ mod tests {
         assert_eq!(receiver.get("a").unwrap().representations, [html("fresh")]);
         assert!(receiver.get("b").unwrap().representations.is_empty());
         assert_eq!(reached(&receiver), last);
+    }
+
+    /// A picture withheld until the policy allows it goes up under the version
+    /// the receiver has already dealt with.
+    #[tokio::test]
+    async fn forms_added_to_a_known_version_are_read_and_own_ones_are_not() {
+        let form = |content_type: &str| copypaste_sync::LocalRepresentation {
+            content_type: content_type.into(),
+            bytes: Zeroizing::new(b"form".to_vec()),
+            captured_at: 1_000,
+        };
+        let mut clip = item("a", 1_000, "Hi");
+        clip.representations = vec![form("text/html")];
+        let sync = driver(FakeRest::default(), FakeAuth::default());
+        let own = FakeSource::default();
+        sync.pull(&own).await.unwrap();
+        sync.push(&FakeSource::with_outgoing(vec![clip.clone()]))
+            .await
+            .unwrap();
+        let receiver = FakeSource::default();
+        let reader = driver(
+            FakeRest::seeded(sync.rest.sorted_rows()),
+            FakeAuth::default(),
+        );
+        reader.pull(&receiver).await.unwrap();
+
+        clip.representations.push(form("image/png"));
+        sync.push(&FakeSource::with_outgoing(vec![clip.clone()]))
+            .await
+            .unwrap();
+        reader.rest.write(sync.rest.sorted_rows());
+        assert_eq!(reader.pull(&receiver).await.unwrap().downloaded, 1);
+        assert_eq!(
+            receiver.get("a").unwrap().representations,
+            clip.representations
+        );
+        assert_eq!(sync.pull(&own).await.unwrap().downloaded, 0);
     }
 
     #[tokio::test]
@@ -1407,7 +1615,7 @@ mod tests {
         let cursor = source.pull_cursor().unwrap();
         assert_eq!(
             (cursor.account.as_str(), cursor.item_id.as_deref()),
-            ("user-1", Some("mine"))
+            (format!("user-1{CURSOR_REVISION}").as_str(), Some("mine"))
         );
     }
 
@@ -1673,7 +1881,7 @@ mod tests {
         source.plant_cursor(PullCursor {
             position: 25,
             item_id: Some("zz".into()),
-            account: "user-1".into(),
+            account: format!("user-1{CURSOR_REVISION}"),
             epoch: 0,
         });
         let sync = driver(

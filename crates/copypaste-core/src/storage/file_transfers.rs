@@ -68,6 +68,14 @@ impl Store {
     ) -> Result<StoredItem, FileTransferError> {
         let mut conn = self.conn()?;
         let tx = write_tx(&mut conn).map_err(StoreError::from)?;
+        let (metadata, source_icon_id) = super::source_icons::normalise(
+            &tx,
+            item.app_bundle_id.as_deref(),
+            &item.content_type,
+            item.created_at,
+            item.payload_metadata.as_deref(),
+        )?;
+        item.payload_metadata = metadata;
         if !explicit && !replace {
             let existing: bool = tx
                 .query_row(
@@ -96,8 +104,16 @@ impl Store {
                     item.payload_metadata = next.to_json("file");
                 }
                 tx.execute(
-                    "UPDATE clipboard_items SET created_at=MAX(created_at + 1, ?2),app_bundle_id=?3,app_name=?4,payload_metadata=?5,content_bytes=?6 WHERE id=?1",
-                    params![item.id, item.created_at,item.app_bundle_id,item.app_name,item.payload_metadata,offer.size_bytes+item.content_ciphertext.len() as u64+item.payload_metadata.as_ref().map_or(0,|m|m.len() as u64)],
+                    "UPDATE clipboard_items SET created_at=MAX(created_at + 1, ?2),payload_metadata=?3,content_bytes=?4 WHERE id=?1",
+                    params![item.id, item.created_at,item.payload_metadata,offer.size_bytes+item.content_ciphertext.len() as u64+item.payload_metadata.as_ref().map_or(0,|m|m.len() as u64)],
+                )
+                .map_err(StoreError::from)?;
+                super::source_icons::replace_source(
+                    &tx,
+                    &item.id,
+                    item.app_bundle_id.as_deref(),
+                    item.app_name.as_deref(),
+                    source_icon_id.as_deref(),
                 )
                 .map_err(StoreError::from)?;
                 tx.commit().map_err(StoreError::from)?;
@@ -112,9 +128,9 @@ impl Store {
             .map_err(StoreError::from)?;
         }
         if replace {
-            tx.execute("UPDATE clipboard_items SET content_ciphertext=?2,nonce=X'',content_hash=?3,created_at=?4,payload_metadata=?5,content_bytes=?6 WHERE id=?1 AND deleted=0",params![item.id,item.content_ciphertext,item.content_hash,item.created_at,item.payload_metadata,offer.size_bytes+item.content_ciphertext.len() as u64+item.payload_metadata.as_ref().map_or(0,|m|m.len() as u64)]).map_err(StoreError::from)?;
+            tx.execute("UPDATE clipboard_items SET content_ciphertext=?2,nonce=X'',content_hash=?3,created_at=?4,payload_metadata=?5,content_bytes=?6,source_icon_id=COALESCE(?7,source_icon_id) WHERE id=?1 AND deleted=0",params![item.id,item.content_ciphertext,item.content_hash,item.created_at,item.payload_metadata,offer.size_bytes+item.content_ciphertext.len() as u64+item.payload_metadata.as_ref().map_or(0,|m|m.len() as u64),source_icon_id]).map_err(StoreError::from)?;
         } else {
-            tx.execute("INSERT INTO clipboard_items (id,content_ciphertext,nonce,content_type,content_hash,created_at,app_bundle_id,app_name,payload_metadata,content_bytes) VALUES (?1,?2,X'',?3,?4,?5,?6,?7,?8,?9)", params![item.id,item.content_ciphertext,item.content_type,item.content_hash,item.created_at,item.app_bundle_id,item.app_name,item.payload_metadata,offer.size_bytes + item.content_ciphertext.len() as u64 + item.payload_metadata.as_ref().map_or(0,|m|m.len() as u64)]).map_err(StoreError::from)?;
+            tx.execute("INSERT INTO clipboard_items (id,content_ciphertext,nonce,content_type,content_hash,created_at,app_bundle_id,app_name,payload_metadata,content_bytes,source_icon_id) VALUES (?1,?2,X'',?3,?4,?5,?6,?7,?8,?9,?10)", params![item.id,item.content_ciphertext,item.content_type,item.content_hash,item.created_at,item.app_bundle_id,item.app_name,item.payload_metadata,offer.size_bytes + item.content_ciphertext.len() as u64 + item.payload_metadata.as_ref().map_or(0,|m|m.len() as u64),source_icon_id]).map_err(StoreError::from)?;
         }
 
         write_body(&tx, reader, offer, key)?;

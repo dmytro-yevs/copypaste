@@ -57,12 +57,13 @@ impl Node {
         let cancel = active.cancelled();
         let source = ActiveSyncSource {
             source,
-            state: std::sync::Arc::clone(&active.state),
+            active: &active,
+            cursor: None,
             relay: None,
         };
         let operation = async {
             let mut channel = NoiseChannel::new(session);
-            let stats = send_offer(&mut channel, &source, items).await;
+            let stats = send_offer(&mut channel, &source, &device_id, items).await;
             channel.close().await;
             stats
         };
@@ -94,10 +95,11 @@ impl Node {
         let cancel = active.cancelled();
         let source = ActiveSyncSource {
             source,
-            state: std::sync::Arc::clone(&active.state),
+            active: &active,
+            cursor: None,
             relay: None,
         };
-        let (stats, floor) = tokio::select! {
+        tokio::select! {
             biased;
             _ = cancel.cancelled() => Err(SyncError::Cancelled),
             result = tokio::time::timeout(
@@ -105,11 +107,6 @@ impl Node {
                 receive_offer(channel, &source, device_id, items),
             ) => result
                 .map_err(|_| SyncError::Source("The device stopped responding.".into()))?,
-        }?;
-        if let Some(floor) = floor {
-            // Peers other than the sender do not have these versions yet.
-            self.cursors().note_applied(pairing_id, floor);
         }
-        Ok(stats)
     }
 }

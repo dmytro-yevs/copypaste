@@ -103,7 +103,15 @@ pub fn prepare_copy(
     } else {
         Vec::new()
     };
-    let local_reference = !references.is_empty();
+    // Files whose original is gone come back from the copies history kept.
+    let kept_copies = references.iter().any(|(source, _, _)| {
+        !source.starts_with("content://") && !history_item::source_available(source)
+    }) && store
+        .file_copies(&row.id)
+        .map_err(crate::file_transfer::FileTransferError::from)?
+        .len()
+        == references.len();
+    let local_reference = !references.is_empty() && !kept_copies;
     let staged =
         if options.plain_text || crate::file_transfer::offer(&payload).is_none() || local_reference
         {

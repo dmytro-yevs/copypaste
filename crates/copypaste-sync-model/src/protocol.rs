@@ -115,6 +115,36 @@ pub struct ItemSummary {
     /// older content version.
     #[serde(default)]
     pub pin_updated_at: i64,
+    /// See [`SyncItem::forms_at`]. Not a merge key: it only tells that forms
+    /// newer than the reader's own can be had. Older peers ignore it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forms_at: Option<i64>,
+    /// Whether one of those forms is a picture, which a policy may withhold
+    /// apart from the clip.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub picture_form: bool,
+    /// Differs between two sets of forms with one `forms_at`.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub forms_tag: i64,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_zero(value: &i64) -> bool {
+    *value == 0
+}
+
+impl ItemSummary {
+    /// Whether both describe one version with one pin state, whatever is
+    /// known of its forms.
+    #[must_use]
+    pub fn same_version(&self, other: &Self) -> bool {
+        Self {
+            forms_at: other.forms_at,
+            picture_form: other.picture_form,
+            forms_tag: other.forms_tag,
+            ..self.clone()
+        } == *other
+    }
 }
 
 /// The wire definition of content identity: lowercase hex SHA-256 of the
@@ -178,9 +208,25 @@ pub struct SyncItem {
     /// travel raw after the envelope header, as the payload's do.
     #[serde(skip)]
     pub representations: Vec<copypaste_payload::Representation>,
+    /// The version stamp of the newest copy whose forms are all known: any form
+    /// captured before it is gone. `None` when the sender does not know them,
+    /// or left one out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forms_at: Option<i64>,
 }
 
 impl SyncItem {
+    /// A stamp at or below which the history that stores this version lists
+    /// it. A tombstone is stored without the pin state it travels with.
+    #[must_use]
+    pub fn listed_from(&self) -> i64 {
+        if self.deleted {
+            self.created_at
+        } else {
+            self.created_at.max(self.pin_updated_at)
+        }
+    }
+
     /// The metadata view of this item, which is all the merge ever sees.
     pub fn summary(&self) -> ItemSummary {
         ItemSummary {
@@ -192,6 +238,9 @@ impl SyncItem {
             pinned: self.pinned,
             pin_order: self.pin_order,
             pin_updated_at: self.pin_updated_at,
+            forms_at: self.forms_at,
+            picture_form: false,
+            forms_tag: 0,
         }
     }
 }
@@ -216,6 +265,7 @@ mod tests {
     fn item(id: &str, content: &str) -> SyncItem {
         SyncItem {
             representations: Vec::new(),
+            forms_at: None,
             item_id: id.into(),
             content: content.into(),
             binary_content: Vec::new(),

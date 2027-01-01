@@ -28,7 +28,7 @@ impl Node {
             // credential. Content operations still require a persisted lease.
             let session = crate::Session::connect_to(endpoint, &peer.psk)
                 .await
-                .map_err(|_| NodeError::Handshake)?;
+                .map_err(|error| NodeError::of_dial(&error))?;
             self.note_authenticated(&peer.pairing_id);
             return Ok((session, peer.clone()));
         };
@@ -62,9 +62,16 @@ impl Node {
         peer: &crate::Peer,
     ) -> Result<(crate::Session, crate::Peer), NodeError> {
         let peer = self.current_peer(peer).unwrap_or_else(|| peer.clone());
-        if let Ok(session) = crate::Session::connect_to(endpoint, &peer.psk).await {
-            self.note_authenticated(&peer.pairing_id);
-            return Ok((session, peer));
+        match crate::Session::connect_to(endpoint, &peer.psk).await {
+            Ok(session) => {
+                self.note_authenticated(&peer.pairing_id);
+                return Ok((session, peer));
+            }
+            // Another key cannot reach a device that did not answer.
+            Err(error) => match NodeError::of_dial(&error) {
+                NodeError::Handshake => {}
+                error => return Err(error),
+            },
         }
         let key = peer
             .device_id
@@ -73,7 +80,7 @@ impl Node {
             .ok_or(NodeError::Handshake)?;
         let session = crate::Session::connect_membership(endpoint, &key)
             .await
-            .map_err(|_| NodeError::Handshake)?;
+            .map_err(|error| NodeError::of_dial(&error))?;
         self.note_authenticated(&peer.pairing_id);
         let mut channel = NoiseChannel::new(session);
         let refreshed = tokio::time::timeout(super::SESSION_TIMEOUT, async {
@@ -108,7 +115,7 @@ impl Node {
         let peer = self.current_peer(&peer).ok_or(NodeError::NoPeer)?;
         let session = crate::Session::connect_to(endpoint, &peer.psk)
             .await
-            .map_err(|_| NodeError::Handshake)?;
+            .map_err(|error| NodeError::of_dial(&error))?;
         Ok((session, peer))
     }
     /// Tells a device that was just removed here — unpaired, revoked, or left

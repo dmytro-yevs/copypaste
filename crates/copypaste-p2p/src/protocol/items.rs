@@ -6,7 +6,7 @@
 //! `{"items":[metadata…],"payloads":[[len,binary]…]}`, then the payloads
 //! concatenated in item order. From protocol 12 an item's extra
 //! representations follow every payload, listed per item in `extras` as
-//! `[[content_type,len]…]`; a header without `extras` is the v11 envelope.
+//! `[[content_type,len]…]`, and stamped in `captured`, which 0.1.8 ignores.
 //!
 //! The total length lets a receiver allocate once. Noise authenticates every
 //! byte; bounds are checked before payloads are copied.
@@ -36,6 +36,8 @@ struct HeaderOut<'a> {
     payloads: Vec<Payload>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     extras: Vec<Vec<Extra>>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    captured: Vec<Vec<i64>>,
 }
 
 #[derive(Deserialize)]
@@ -44,6 +46,8 @@ struct HeaderIn {
     payloads: Vec<Payload>,
     #[serde(default)]
     extras: Vec<Vec<Extra>>,
+    #[serde(default)]
+    captured: Vec<Vec<i64>>,
 }
 
 fn payload(item: &SyncItem) -> (&[u8], bool) {
@@ -81,7 +85,7 @@ impl<'a> ItemsFrame<'a> {
             body = body.saturating_add(bytes.len());
             payloads.push(bytes);
         }
-        let mut extras = Vec::new();
+        let (mut extras, mut captured) = (Vec::new(), Vec::new());
         if items.iter().any(|item| !item.representations.is_empty()) {
             for item in items {
                 let mut listed = Vec::with_capacity(item.representations.len());
@@ -97,12 +101,19 @@ impl<'a> ItemsFrame<'a> {
                     payloads.push(&rep.bytes);
                 }
                 extras.push(listed);
+                captured.push(
+                    item.representations
+                        .iter()
+                        .map(|rep| rep.captured_at)
+                        .collect(),
+                );
             }
         }
         let header = HeaderOut {
             items,
             payloads: table,
             extras,
+            captured,
         };
         let header_len = json_len(&header)?;
         let total = PREFIX_BYTES.saturating_add(header_len).saturating_add(body);
@@ -149,12 +160,18 @@ pub(super) fn announced_len(first: &[u8]) -> Option<usize> {
 }
 
 /// Items without payloads, each payload's byte range and kind, and each
-/// item's extra representations as content type and byte range.
+/// item's extra representations.
 type Layout = (
     Vec<SyncItem>,
     Vec<(Range<usize>, bool)>,
-    Vec<Vec<(String, Range<usize>)>>,
+    Vec<Vec<ExtraRange>>,
 );
+
+struct ExtraRange {
+    content_type: String,
+    captured_at: i64,
+    bytes: Range<usize>,
+}
 
 fn layout(bytes: &[u8]) -> Result<Layout, ProtocolError> {
     let field = |at: usize| -> Result<usize, ProtocolError> {
@@ -173,8 +190,14 @@ fn layout(bytes: &[u8]) -> Result<Layout, ProtocolError> {
         items,
         payloads,
         extras,
+        captured,
     } = serde_json::from_slice(&bytes[PREFIX_BYTES..header_end]).map_err(|_| invalid())?;
-    if payloads.len() != items.len() || !(extras.is_empty() || extras.len() == items.len()) {
+    let listed: Vec<usize> = extras.iter().map(Vec::len).collect();
+    let stamped = captured.iter().map(Vec::len);
+    if payloads.len() != items.len()
+        || !(extras.is_empty() || extras.len() == items.len())
+        || !(captured.is_empty() || stamped.eq(listed))
+    {
         return Err(invalid());
     }
     let mut ranges = Vec::with_capacity(payloads.len());
@@ -195,6 +218,7 @@ fn layout(bytes: &[u8]) -> Result<Layout, ProtocolError> {
         at = end;
     }
     let mut extra_ranges = Vec::with_capacity(extras.len());
+    let mut stamps = captured.into_iter().flatten();
     for listed in extras {
         let mut item_ranges = Vec::with_capacity(listed.len());
         for Extra(content_type, len) in listed {
@@ -209,7 +233,11 @@ fn layout(bytes: &[u8]) -> Result<Layout, ProtocolError> {
                 .checked_add(len)
                 .filter(|&end| end <= bytes.len())
                 .ok_or_else(invalid)?;
-            item_ranges.push((content_type, at..end));
+            item_ranges.push(ExtraRange {
+                content_type,
+                captured_at: stamps.next().unwrap_or(0),
+                bytes: at..end,
+            });
             at = end;
         }
         extra_ranges.push(item_ranges);
@@ -220,12 +248,16 @@ fn layout(bytes: &[u8]) -> Result<Layout, ProtocolError> {
     Ok((items, ranges, extra_ranges))
 }
 
-fn fill_extras(items: &mut [SyncItem], bytes: &[u8], extras: Vec<Vec<(String, Range<usize>)>>) {
+fn fill_extras(items: &mut [SyncItem], bytes: &[u8], extras: Vec<Vec<ExtraRange>>) {
     for (item, listed) in items.iter_mut().zip(extras) {
         item.representations = listed
             .into_iter()
-            .map(|(content_type, range)| {
-                copypaste_payload::Representation::new(&content_type, bytes[range].to_vec())
+            .map(|extra| copypaste_payload::Representation {
+                captured_at: extra.captured_at,
+                ..copypaste_payload::Representation::new(
+                    &extra.content_type,
+                    bytes[extra.bytes].to_vec(),
+                )
             })
             .collect();
     }
@@ -290,6 +322,7 @@ mod tests {
     fn item(id: &str, content_type: &str) -> SyncItem {
         SyncItem {
             representations: Vec::new(),
+            forms_at: None,
             item_id: id.into(),
             content: String::new(),
             binary_content: Vec::new(),
@@ -352,8 +385,12 @@ mod tests {
     fn extra_representations_follow_every_payload_and_round_trip() {
         let mut text = item("text", "text");
         text.content = "Hello".into();
+        text.forms_at = Some(900);
         text.representations = vec![
-            copypaste_payload::Representation::new("text/html", b"<b>Hello</b>".to_vec()),
+            copypaste_payload::Representation {
+                captured_at: 900,
+                ..copypaste_payload::Representation::new("text/html", b"<b>Hello</b>".to_vec())
+            },
             copypaste_payload::Representation::new("image/png", vec![1, 2, 3]),
         ];
         let plain = item("plain", "text");
@@ -362,6 +399,9 @@ mod tests {
         };
         let encoded = message.encode().unwrap();
         assert_eq!(SyncMessage::decode(&encoded).unwrap(), message);
+        // 0.1.8 reads exactly this field, and refuses a third value in it.
+        let extras = br#""extras":[[["text/html",12],["image/png",3]],[]]"#;
+        assert!(encoded.windows(extras.len()).any(|part| part == extras));
         assert_eq!(
             SyncMessage::decode_owned(Zeroizing::new(encoded)).unwrap(),
             message

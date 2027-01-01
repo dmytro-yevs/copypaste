@@ -78,6 +78,7 @@ fn incoming_credentials_are_classified_even_without_new_sender_metadata() {
     let store = Store::open_in_memory(&keys.db_key()).unwrap();
     let incoming = RemoteVersion {
         representations: &[],
+        forms_at: None,
         item_id: "incoming-key",
         content: KEY,
         binary_content: None,

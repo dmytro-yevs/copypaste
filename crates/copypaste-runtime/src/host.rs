@@ -99,6 +99,12 @@ pub trait RuntimeHost: Send + Sync {
         None
     }
 
+    /// Whether the host is still reading a copy newer than anything in
+    /// history, which an automatic write must not replace.
+    fn reads_newer_copy(&self) -> bool {
+        false
+    }
+
     fn platform_status(&self) -> PlatformStatus;
 
     /// Native effects of an applied settings change, run before the next one

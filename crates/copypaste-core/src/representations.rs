@@ -148,6 +148,29 @@ pub fn assemble(read: Vec<Representation>, limits: Limits) -> Option<Assembled> 
     })
 }
 
+/// Whether a copy whose primary is `content_type` keeps extras beside it.
+#[must_use]
+pub fn beside(content_type: &str) -> bool {
+    matches!(
+        content_type::classify(content_type),
+        copypaste_ipc::ContentClass::Text | copypaste_ipc::ContentClass::Image
+    )
+}
+
+/// Leaves only the extras `allows` admits. A set that lost one can no longer
+/// say which forms its copy did not have, so its `forms_at` goes too.
+pub fn retain_allowed(
+    extras: &mut Vec<Representation>,
+    forms_at: &mut Option<i64>,
+    allows: impl Fn(&str) -> bool,
+) {
+    let known = extras.len();
+    extras.retain(|rep| allows(&rep.content_type));
+    if extras.len() != known {
+        *forms_at = None;
+    }
+}
+
 /// Whether a copy's extras include formatted text (HTML or RTF).
 #[must_use]
 pub fn carries_formatting(extras: &[Representation]) -> bool {
@@ -219,6 +242,11 @@ fn sealing_id(item_id: &str, content_type: &str) -> String {
     format!("{item_id}\u{1f}{content_type}")
 }
 
+fn digest(bytes: &[u8]) -> u32 {
+    let [a, b, c, d, ..] = crate::binary::content_digest(bytes);
+    u32::from_be_bytes([a, b, c, d])
+}
+
 /// Seal extras for the row they will belong to.
 pub fn seal(
     item_id: &str,
@@ -235,6 +263,8 @@ pub fn seal(
                     &sealing_id(item_id, &rep.content_type),
                 )?,
                 content_type: rep.content_type.clone(),
+                captured_at: rep.captured_at,
+                digest: digest(&rep.bytes),
             })
         })
         .collect()
@@ -254,6 +284,7 @@ pub fn open(
     Ok(Representation {
         content_type: sealed.content_type.clone(),
         bytes,
+        captured_at: sealed.captured_at,
     })
 }
 
@@ -264,8 +295,19 @@ pub fn open_all(
     key: &ItemKey,
     item_id: &str,
 ) -> Result<Vec<Representation>, crate::StoreError> {
-    let mut extras: Vec<Representation> = store
-        .representations(item_id)?
+    Ok(open_known(store, key, item_id)?.0)
+}
+
+/// [`open_all`] with the stamp of the newest copy whose extras are all here,
+/// for a transport ([`copypaste_sync_model::protocol::SyncItem::forms_at`]).
+pub(crate) fn open_known(
+    store: &Store,
+    key: &ItemKey,
+    item_id: &str,
+) -> Result<(Vec<Representation>, Option<i64>), crate::StoreError> {
+    let sealed = store.forms(item_id)?;
+    let mut extras: Vec<Representation> = sealed
+        .forms
         .iter()
         .filter_map(|sealed| match open(item_id, sealed, key) {
             Ok(rep) => Some(rep),
@@ -276,7 +318,8 @@ pub fn open_all(
         })
         .collect();
     extras.sort_by_key(|rep| rank(&rep.content_type));
-    Ok(extras)
+    let complete = extras.len() == sealed.forms.len();
+    Ok((extras, sealed.captured_at.filter(|_| complete)))
 }
 
 #[cfg(test)]
