@@ -296,17 +296,20 @@ class HistoryWindowController {
   double? quickPasteRowExtent(String id, {required bool pinned}) =>
       (pinned ? _quickPastePinnedRowExtents : _quickPasteRecentRowExtents)[id];
 
-  void reportQuickPasteRowExtent(
+  Future<void> reportQuickPasteRowExtent(
     String id, {
     required bool pinned,
     required double extent,
-  }) {
+  }) async {
     if (_scope.disposed || extent < 0) return;
     (pinned ? _quickPastePinnedRowExtents : _quickPasteRecentRowExtents)[id] =
         extent;
     final index = _window.pages.indexWhere((page) => page.ids.contains(id));
     if (index < 0 || !_window.exceedsLimits) return;
-    _window.retainAround(index, protectedIds: {id});
+    final epoch = _queryEpoch;
+    final anchors = await beforeWindowChange?.call() ?? const <String>{};
+    if (!isCurrent(epoch)) return;
+    _window.retainAround(index, protectedIds: {id, ...anchors});
     _publishWindow();
     _scope.notify();
   }

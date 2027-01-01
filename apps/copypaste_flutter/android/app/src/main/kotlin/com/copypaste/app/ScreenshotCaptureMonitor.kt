@@ -115,19 +115,18 @@ internal class ScreenshotCaptureMonitor(
             var rowsRead = 0
             try {
                 val allowed = reader.readMetadata {
-                    val pathColumn = if (Build.VERSION.SDK_INT >= 29) MediaStore.Images.Media.RELATIVE_PATH else MediaStore.Images.Media.DATA
-                    val columns = mutableListOf(Images._ID, Images.DISPLAY_NAME, pathColumn, Images.MIME_TYPE, Images.DATE_ADDED, Images.DATE_TAKEN)
-                    if (Build.VERSION.SDK_INT >= 29) columns.add(Images.IS_PENDING)
+                    val columns = arrayOf(Images._ID, Images.DISPLAY_NAME, Images.RELATIVE_PATH, Images.MIME_TYPE,
+                        Images.DATE_ADDED, Images.DATE_TAKEN, Images.IS_PENDING)
                     val selection = "${Images.DATE_ADDED} >= ? AND (${Images._ID} > ? OR ${Images.DATE_ADDED} >= ?) AND ${Images._ID} > ?"
                     val arguments = arrayOf((since / 1000).toString(), mark.id.toString(),
                         mark.addedSeconds.toString(), afterId.toString())
-                    queryImages(columns.toTypedArray(), selection, arguments)?.use { cursor ->
+                    queryImages(columns, selection, arguments)?.use { cursor ->
                         while (!closed && rowsRead < CANDIDATE_PAGE_SIZE && cursor.moveToNext()) {
                             rowsRead++
                             val id = cursor.getLong(0)
                             afterId = id
                             val added = cursor.getLong(4)
-                            if (Build.VERSION.SDK_INT >= 29 && cursor.getInt(6) != 0) {
+                            if (cursor.getInt(6) != 0) {
                                 rows.add(Row(id, added, null, settled = false))
                                 continue
                             }
@@ -199,8 +198,7 @@ internal class ScreenshotCaptureMonitor(
             }, null,
         ) else {
             @Suppress("DEPRECATION")
-            val uri = if (Build.VERSION.SDK_INT >= 29) MediaStore.setIncludePending(Images.EXTERNAL_CONTENT_URI)
-                else Images.EXTERNAL_CONTENT_URI
+            val uri = MediaStore.setIncludePending(Images.EXTERNAL_CONTENT_URI)
             context.contentResolver.query(uri, columns, selection, arguments, order)
         }
     }

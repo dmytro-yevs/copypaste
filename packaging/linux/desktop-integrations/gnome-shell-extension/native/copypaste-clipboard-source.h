@@ -19,11 +19,20 @@ GObject *copypaste_clipboard_source_new (GVariant *payloads, GError **error);
  * @selection: (not nullable): the actual Mutter selection service
  * @error: (out) (optional): return location for a #GError
  *
- * Returns: whether the loaded Mutter process exposes the required patched
- * symbols and compatible selection-source ABI.
+ * Returns: whether the loaded Mutter process has a compatible
+ * selection-source ABI, which reading and writing need. Stock Mutter does.
  */
 gboolean copypaste_clipboard_source_is_available (GObject *selection,
                                                    GError **error);
+
+/**
+ * copypaste_clipboard_source_identifies_writers:
+ * @error: (out) (optional): return location for a #GError
+ *
+ * Returns: whether the loaded Mutter process exports the patched symbols that
+ * name the writer of a selection. Stock Mutter does not.
+ */
+gboolean copypaste_clipboard_source_identifies_writers (GError **error);
 
 /**
  * copypaste_clipboard_source_writer_identity:

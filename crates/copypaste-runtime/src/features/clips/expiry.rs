@@ -132,6 +132,9 @@ impl Runtime {
     }
 
     fn clear_clipboard(&self) {
+        if self.host.reads_newer_copy() {
+            return;
+        }
         let cleared = self.host.write(
             "",
             &ClipboardPayload::Text(String::new().into()),

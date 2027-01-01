@@ -97,6 +97,9 @@ class CaptureState {
   final bool runtimeWatch;
   final RuntimeSyncStatus syncStatus;
   final bool running;
+
+  /// The loop runs, but this session or its exclusions let nothing through.
+  final bool held;
   final bool paused;
   final BigInt privateModeEpoch;
   final RuntimeSettingsHealth? settingsHealth;
@@ -110,6 +113,7 @@ class CaptureState {
     required this.runtimeWatch,
     required this.syncStatus,
     required this.running,
+    required this.held,
     required this.paused,
     required this.privateModeEpoch,
     this.settingsHealth,
@@ -123,6 +127,7 @@ class CaptureState {
       runtimeWatch.hashCode ^
       syncStatus.hashCode ^
       running.hashCode ^
+      held.hashCode ^
       paused.hashCode ^
       privateModeEpoch.hashCode ^
       settingsHealth.hashCode ^
@@ -138,6 +143,7 @@ class CaptureState {
           runtimeWatch == other.runtimeWatch &&
           syncStatus == other.syncStatus &&
           running == other.running &&
+          held == other.held &&
           paused == other.paused &&
           privateModeEpoch == other.privateModeEpoch &&
           settingsHealth == other.settingsHealth &&

@@ -44,6 +44,7 @@
     <string name="ime_copied">Скопійовано</string>
     <string name="ime_copy_failed">Не вдалося скопіювати кліп</string>
     <string name="ime_insert_failed">Сюди не вдається вставити</string>
+    <string name="ime_field_gone">Кліп не вставлено. Поверніться до текстового поля й торкніться кліпа ще раз.</string>
     <string name="ime_insert_too_large">Завеликий, щоб вставити сюди</string>
     <string name="ime_paste_via_clipboard">Вставити через буфер обміну</string>
     <string name="ime_image_not_accepted">Це поле не приймає зображення</string>

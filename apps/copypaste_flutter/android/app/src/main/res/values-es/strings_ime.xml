@@ -44,6 +44,7 @@
     <string name="ime_copied">Copiado</string>
     <string name="ime_copy_failed">No se pudo copiar el clip</string>
     <string name="ime_insert_failed">No se puede insertar aquí</string>
+    <string name="ime_field_gone">El recorte no se insertó. Vuelve al campo de texto y toca el recorte de nuevo.</string>
     <string name="ime_insert_too_large">Demasiado grande para insertarlo aquí</string>
     <string name="ime_paste_via_clipboard">Pegar mediante el portapapeles</string>
     <string name="ime_image_not_accepted">Este campo no admite imágenes</string>

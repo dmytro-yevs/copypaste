@@ -160,18 +160,15 @@ internal object AndroidCaptureState {
             manager.checkOpNoThrow(op, context.applicationInfo.uid, context.packageName) ==
                 AppOpsManager.MODE_ALLOWED
         }.getOrDefault(false)
-        return allowed(runInBackgroundOp) &&
-            (Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
-                allowed(runAnyInBackgroundOp))
+        return allowed(runInBackgroundOp) && allowed(runAnyInBackgroundOp)
     }
 
     private fun activeForBackgroundWork(context: Context): Boolean {
         val manager = context.getSystemService(UsageStatsManager::class.java) ?: return false
         return runCatching {
             !manager.isAppInactive(context.packageName) &&
-                (Build.VERSION.SDK_INT < Build.VERSION_CODES.P ||
-                    // Exempted apps have a lower bucket and are also unrestricted.
-                    manager.appStandbyBucket <= UsageStatsManager.STANDBY_BUCKET_ACTIVE)
+                // Exempted apps have a lower bucket and are also unrestricted.
+                manager.appStandbyBucket <= UsageStatsManager.STANDBY_BUCKET_ACTIVE
         }.getOrDefault(false)
     }
 }

@@ -57,6 +57,7 @@ const RESTORED_TABLES: &[&str] = &[
     "downloaded_files",
     "file_copies",
     "clip_representations",
+    "clip_form_sets",
     "file_transfer_files",
     "file_transfer_chunks",
     "history_file_payloads",
@@ -332,6 +333,10 @@ impl super::Store {
             )?;
             tx.execute(
                 "INSERT INTO clip_representations SELECT * FROM restore_src.clip_representations",
+                [],
+            )?;
+            tx.execute(
+                "INSERT INTO clip_form_sets SELECT * FROM restore_src.clip_form_sets",
                 [],
             )?;
             tx.execute(

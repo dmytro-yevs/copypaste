@@ -387,7 +387,7 @@ pub fn prepare_copy(
     };
     check_limit(&transfer, limit)?;
     let mut more = Vec::new();
-    if let Some((mut paths, directory)) = kept_copies(store, key, row, &payload)? {
+    if let Some((mut copies, directory)) = kept_copies(store, key, row, &payload)? {
         let ClipboardPayload::File {
             metadata: Some(metadata),
             bytes,
@@ -395,9 +395,12 @@ pub fn prepare_copy(
         else {
             return Err(FileTransferError::Integrity);
         };
-        metadata.source_reference = Some(paths.remove(0));
-        metadata.more_references = paths;
-        metadata.transfer = None;
+        // The folder goes once the clipboard is written. The offers make the
+        // native writer take its own copies.
+        let (path, transfer) = copies.remove(0);
+        metadata.source_reference = Some(path);
+        metadata.transfer = Some(transfer);
+        (metadata.more_references, metadata.more_transfers) = copies.into_iter().unzip();
         bytes.clear();
         return Ok(Some(PreparedFileCopy {
             payload,
@@ -458,6 +461,9 @@ pub fn prepare_copy(
     }))
 }
 
+/// Every kept file with its offer, and the folder that holds them.
+type KeptCopies = (Vec<(String, FileTransfer)>, tempfile::TempDir);
+
 /// Copy mode: once an original is missing or changed, paste writes the kept
 /// copies out to a scoped folder instead.
 fn kept_copies(
@@ -465,7 +471,7 @@ fn kept_copies(
     key: &ItemKey,
     row: &StoredItem,
     payload: &ClipboardPayload,
-) -> Result<Option<(Vec<String>, tempfile::TempDir)>, FileTransferError> {
+) -> Result<Option<KeptCopies>, FileTransferError> {
     let copies = store.file_copies(&row.id)?;
     let references = store.file_references(&row.id)?;
     if copies.len() != references.len()
@@ -488,7 +494,7 @@ fn kept_copies(
     let descriptor = payload
         .file_descriptor()
         .ok_or(FileTransferError::Integrity)?;
-    let mut paths = Vec::with_capacity(copies.len());
+    let mut kept = Vec::with_capacity(copies.len());
     for (index, blob) in copies {
         let name = descriptor
             .files
@@ -529,9 +535,16 @@ fn kept_copies(
             return Err(FileTransferError::Integrity);
         }
         output.finish()?;
-        paths.push(path.to_string_lossy().into_owned());
+        kept.push((
+            path.to_string_lossy().into_owned(),
+            FileTransfer {
+                size_bytes: *size,
+                sha256: blob,
+                source_version: None,
+            },
+        ));
     }
-    Ok(Some((paths, directory)))
+    Ok(Some((kept, directory)))
 }
 
 /// Creates files in a folder the platform owns, such as an Android tree URI.

@@ -23,6 +23,7 @@ fn send(source: &Store, target: &Store, target_keys: &Keyring, item: &StoredItem
         "target",
         &RemoteVersion {
             representations: &[],
+            forms_at: None,
             item_id: &item.id,
             content: "toggle searchable content",
             binary_content: None,

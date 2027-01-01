@@ -2,6 +2,7 @@
 #include "copypaste-clipboard-source.h"
 
 #include <gmodule.h>
+#include <limits.h>
 #include <meta/meta-selection.h>
 #include <meta/meta-selection-source.h>
 
@@ -52,6 +53,28 @@ typedef struct {
 
 static GType source_type;
 
+/* Mutter writes each read into the blocking pipe of the reader on the main
+ * loop of the Shell. A pipe that polls as writable has room for PIPE_BUF bytes,
+ * so a longer read can block the Shell for as long as the reader does not read. */
+typedef struct { GMemoryInputStream parent; } CopyPastePayloadStream;
+typedef struct { GMemoryInputStreamClass parent; } CopyPastePayloadStreamClass;
+static GType payload_stream_get_type (void);
+G_DEFINE_TYPE (CopyPastePayloadStream, payload_stream, G_TYPE_MEMORY_INPUT_STREAM)
+
+static gssize payload_stream_read (GInputStream *stream, void *buffer, gsize count,
+                                   GCancellable *cancellable, GError **error) {
+  return G_INPUT_STREAM_CLASS (payload_stream_parent_class)->read_fn (
+      stream, buffer, MIN (count, PIPE_BUF), cancellable, error);
+}
+
+static void payload_stream_class_init (CopyPastePayloadStreamClass *klass) {
+  G_INPUT_STREAM_CLASS (klass)->read_fn = payload_stream_read;
+}
+
+static void payload_stream_init (CopyPastePayloadStream *self) {
+  (void) self;
+}
+
 static GList *source_get_mimetypes (MetaSelectionSource *source) {
   CopyPasteClipboardSource *self = (CopyPasteClipboardSource *) source;
   GList *result = NULL;
@@ -69,7 +92,8 @@ static void source_read_async (MetaSelectionSource *source, const gchar *mime,
   if (!bytes) {
     g_task_return_new_error (task, G_IO_ERROR, G_IO_ERROR_NOT_FOUND, "Unsupported MIME type");
   } else {
-    GInputStream *stream = g_memory_input_stream_new_from_bytes (bytes);
+    GInputStream *stream = g_object_new (payload_stream_get_type (), NULL);
+    g_memory_input_stream_add_bytes (G_MEMORY_INPUT_STREAM (stream), bytes);
     g_task_return_pointer (task, stream, g_object_unref);
   }
   g_object_unref (task);
@@ -166,7 +190,11 @@ gboolean copypaste_clipboard_source_is_available (GObject *selection,
                          "MetaSelection is unavailable");
     return FALSE;
   }
-  return ensure_source_type (error) && resolve_mutter_api (error);
+  return ensure_source_type (error);
+}
+
+gboolean copypaste_clipboard_source_identifies_writers (GError **error) {
+  return resolve_mutter_api (error);
 }
 
 GVariant *copypaste_clipboard_source_writer_identity (GObject *source,
@@ -196,7 +224,8 @@ GVariant *copypaste_clipboard_source_writer_identity (GObject *source,
 }
 
 GObject *copypaste_clipboard_selection_owner (GObject *selection, GError **error) {
-  if (!copypaste_clipboard_source_is_available (selection, error))
+  if (!copypaste_clipboard_source_is_available (selection, error) ||
+      !resolve_mutter_api (error))
     return NULL;
   return G_OBJECT (current_owner ((MetaSelection *) selection, META_SELECTION_CLIPBOARD));
 }

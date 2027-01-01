@@ -5,12 +5,15 @@
 //! copied file, so it takes the file storage path up to the file limit rather
 //! than being dropped. Once its clip is stored, [`Spill::seal`] keeps an
 //! encrypted copy in history and deletes the plaintext file; the folder keeps
-//! nothing a live clip no longer references.
+//! nothing a live clip no longer needs. The capture carries its content hash,
+//! which finds the clip that already keeps the same value.
 
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use copypaste_ipc::content_type;
+
+use copypaste_core::file_transfer::FileTransfer;
 
 use super::Capture;
 
@@ -20,6 +23,7 @@ const MAX_SPILL_BYTES: u64 = 512 * 1024 * 1024;
 const FOLDER: &str = "clipboard-files";
 const SETTLING: std::time::Duration = std::time::Duration::from_secs(60);
 
+#[derive(Clone)]
 pub(crate) struct Spill {
     root: PathBuf,
 }
@@ -67,8 +71,15 @@ impl Spill {
         }
         let mut capture = Capture::text(String::new());
         capture.content_type = content_type::FILE.to_owned();
-        capture.file_metadata =
-            copypaste_core::FileMetadata::with_source_reference(name, mime, reference);
+        let metadata = copypaste_core::FileMetadata::with_source_reference(name, mime, reference);
+        capture.file_metadata = metadata.map(|metadata| copypaste_core::FileMetadata {
+            transfer: Some(FileTransfer {
+                size_bytes: bytes.len() as u64,
+                sha256: copypaste_core::compute_content_hash(bytes),
+                source_version: None,
+            }),
+            ..metadata
+        });
         capture.file_path = Some(path);
         Some(capture)
     }
@@ -82,11 +93,13 @@ impl Spill {
     /// history and delete its plaintext file. A value the clip does not
     /// reference, as after a duplicate, is deleted at once. Should the copy
     /// fail, the file stays as the clip's link, as a copied file would.
+    /// `sha256` is the hash its capture carries.
     pub(crate) fn seal(
         store: &copypaste_core::Store,
         keyring: &copypaste_core::Keyring,
         id: &str,
         path: &Path,
+        sha256: Option<&str>,
         settings: &copypaste_ipc::ConfigData,
     ) {
         let Some(reference) = path.to_str() else {
@@ -94,7 +107,9 @@ impl Spill {
         };
         let referenced = store.references_file(reference).unwrap_or(true);
         let kept = referenced
-            && match copypaste_core::file_reference::keep_copy(store, keyring, id, settings) {
+            && match copypaste_core::file_reference::keep_hashed_copy(
+                store, keyring, id, settings, sha256,
+            ) {
                 Ok(_) => store.file_copies(id).is_ok_and(|copies| !copies.is_empty()),
                 Err(error) => {
                     tracing::warn!(%error, "a large clipboard value stays a plaintext file");
@@ -126,7 +141,7 @@ impl Spill {
         }
     }
 
-    /// Remove every kept value no live clip references. Lists one folder and
+    /// Remove every kept value no live clip needs. Lists one folder and
     /// asks the store one indexed question per entry.
     pub(crate) fn sweep(data_dir: &Path, store: &copypaste_core::Store) {
         let Ok(entries) = std::fs::read_dir(data_dir.join(FOLDER)) else {
@@ -245,7 +260,7 @@ mod tests {
         )
         .unwrap();
 
-        Spill::seal(&store, &keys, &row.id, &path, &settings);
+        Spill::seal(&store, &keys, &row.id, &path, None, &settings);
 
         assert!(!path.parent().unwrap().exists());
         let keys = std::sync::Arc::new(keys);
@@ -259,7 +274,7 @@ mod tests {
             .unwrap()
             .file_path
             .unwrap();
-        Spill::seal(&store, &keys, &row.id, &unreferenced, &settings);
+        Spill::seal(&store, &keys, &row.id, &unreferenced, None, &settings);
         assert!(!unreferenced.exists());
     }
 

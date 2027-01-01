@@ -95,7 +95,12 @@ impl Conn {
                 let stream = TcpStream::connect(addr).await.map_err(TransportError::Io)?;
                 Self::tcp(stream).map_err(TransportError::Io)
             }
-            Endpoint::Relay(route) => route.open().await,
+            // A relay that joins nobody is a device out of reach, like a refused
+            // or unanswered connection: no peer has answered anything yet.
+            Endpoint::Relay(route) => route.open().await.map_err(|error| match error {
+                TransportError::Io(_) => error,
+                _ => TransportError::Io(std::io::ErrorKind::NotConnected.into()),
+            }),
         }
     }
 }

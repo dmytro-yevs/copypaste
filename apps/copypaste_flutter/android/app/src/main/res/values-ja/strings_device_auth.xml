@@ -2,4 +2,5 @@
 <resources>
     <string name="device_auth_title">本人確認</string>
     <string name="device_auth_reason_unlock_secrets">シークレットクリップのロックを解除</string>
+    <string name="device_auth_unavailable">本人確認を行えませんでした。PIN、パターン、パスワードを使うか、デバイスを再起動してください。</string>
 </resources>

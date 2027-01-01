@@ -5,14 +5,17 @@
 //! end-of-batch sweep. Sweeping later deletes *less, later* (safe direction),
 //! so a batch that ends any other way still sweeps.
 
+use std::collections::HashSet;
 use std::sync::atomic::AtomicBool;
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+use copypaste_sync_model::protocol::ItemSummary;
 use scopeguard::{guard_on_success, OnSuccess, ScopeGuard};
 use tracing::warn;
 
-use crate::storage::Store;
+use crate::storage::organization::is_record_id;
+use crate::storage::{Store, StoreError};
 
 /// How long applied versions may coalesce onto one retention sweep.
 pub(crate) const RETENTION_DEBOUNCE: Duration = Duration::from_millis(250);
@@ -66,6 +69,11 @@ pub fn reconcile_policy(
     })
 }
 
+fn age_cutoff(settings: &copypaste_ipc::ConfigData) -> Option<i64> {
+    let days = i64::from(settings.retention_days);
+    (days > 0).then(|| crate::now_ms() - days * 86_400_000)
+}
+
 fn enforce_retention_report_unlocked(store: &Store, settings: &copypaste_ipc::ConfigData) -> u64 {
     #[cfg(test)]
     sweeps::record();
@@ -83,14 +91,49 @@ fn enforce_retention_report_unlocked(store: &Store, settings: &copypaste_ipc::Co
     }
     // Measured from the wall clock: `created_at` is caller-supplied, and one
     // row stamped a year ahead wiped the whole history.
-    if settings.retention_days > 0 {
-        let cutoff = crate::now_ms() - i64::from(settings.retention_days) * 86_400_000;
+    if let Some(cutoff) = age_cutoff(settings) {
         match store.evict_older_than(cutoff) {
             Ok(count) => removed += count,
             Err(e) => warn!(error = ?e, "age-based retention failed"),
         }
     }
     removed
+}
+
+/// Those of `clips`, live ones not held here, that the next sweep would delete
+/// if they were stored now. With `all_wanted`, the newest of them also leave no
+/// room for the oldest; otherwise this device may refuse some of them, and only
+/// what is stored already counts.
+pub(crate) fn outside_retention(
+    store: &Store,
+    settings: &copypaste_ipc::ConfigData,
+    clips: &[ItemSummary],
+    all_wanted: bool,
+) -> Result<HashSet<String>, StoreError> {
+    let mut keys: Vec<(i64, String)> = clips
+        .iter()
+        .filter(|clip| !clip.pinned && !is_record_id(&clip.item_id))
+        .map(|clip| (clip.created_at, clip.item_id.clone()))
+        .collect();
+    let limit = settings.history_limit;
+    let max_items = (limit != copypaste_ipc::NO_HISTORY_LIMIT).then_some(u64::from(limit));
+    let arriving = if all_wanted && max_items.is_some() {
+        keys.clone()
+    } else {
+        Vec::new()
+    };
+    let oldest = store.oldest_kept(max_items, settings.storage_quota_bytes, arriving)?;
+    let cutoff = age_cutoff(settings);
+    keys.retain(|key| {
+        cutoff.is_some_and(|cutoff| key.0 < cutoff)
+            || oldest.as_ref().is_some_and(|oldest| key < oldest)
+    });
+    if keys.is_empty() {
+        return Ok(HashSet::new());
+    }
+    let pinned = store.pinned_by_record()?;
+    keys.retain(|(_, id)| !pinned.contains(id));
+    Ok(keys.into_iter().map(|(_, id)| id).collect())
 }
 
 pub fn enforce_retention(store: &Store, settings: &copypaste_ipc::ConfigData) {
@@ -308,6 +351,81 @@ mod tests {
         assert!(store.get(&newest.id).unwrap().is_some());
         assert!(store.get(&removed.id).unwrap().is_none());
         assert_eq!(enforce_retention_report(&store, &settings), 0);
+    }
+
+    #[test]
+    fn offered_clips_the_full_limits_would_delete_are_outside_retention() {
+        let now = crate::now_ms();
+        let store = store();
+        let offer = |id: &str, created_at: i64, pinned: bool| ItemSummary {
+            item_id: id.into(),
+            created_at,
+            deleted: false,
+            content_hash: id.into(),
+            origin_device_id: "peer".into(),
+            pinned,
+            pin_order: None,
+            pin_updated_at: 0,
+            forms_at: None,
+            picture_form: false,
+            forms_tag: 0,
+        };
+        let offered = [
+            offer("old", now - 10_000, false),
+            offer("old-pinned", now - 10_000, true),
+            offer("org:v1:record", now - 10_000, false),
+            offer("between", now - 1_500, false),
+        ];
+        let outside = |settings: &copypaste_ipc::ConfigData| {
+            let mut ids: Vec<_> = outside_retention(&store, settings, &offered, true)
+                .unwrap()
+                .into_iter()
+                .collect();
+            ids.sort();
+            ids
+        };
+        for age in [3_000, 2_000, 1_000] {
+            store
+                .insert(item(&format!("clip-{age}"), now - age))
+                .unwrap();
+        }
+        let bytes = store.quota_usage().unwrap().unpinned_bytes;
+        let mut limits = settings();
+        limits.history_limit = 4;
+        assert_eq!(outside(&limits), [""; 0], "one more fits");
+        limits.history_limit = 3;
+        assert_eq!(outside(&limits), ["old"]);
+
+        let mut quota = settings();
+        quota.storage_quota_bytes = bytes + 1;
+        assert_eq!(outside(&quota), ["old"], "full since an earlier build");
+        quota.storage_quota_bytes = bytes - 1;
+        assert_eq!(enforce_retention_report(&store, &quota), 1);
+        assert_eq!(outside(&quota), ["old"], "the last one dropped did not fit");
+        quota.storage_quota_bytes = bytes;
+        assert_eq!(outside(&quota), [""; 0], "the quota was raised");
+
+        let days = copypaste_ipc::ConfigData {
+            retention_days: 1,
+            ..settings()
+        };
+        let expired = [offer("expired", now - 86_500_000, false)];
+        let expired = outside_retention(&store, &days, &expired, true).unwrap();
+        assert_eq!(expired.len(), 1);
+
+        // Two are left, and room for 64 is left to offers that go nowhere.
+        limits.history_limit = 13;
+        let many: Vec<_> = (0..100)
+            .map(|n| offer(&format!("offer-{n:03}"), now - 10_000 + n, false))
+            .collect();
+        let mut late: Vec<_> = outside_retention(&store, &limits, &many, true)
+            .unwrap()
+            .into_iter()
+            .collect();
+        late.sort();
+        assert_eq!((late.len(), &*late[24]), (25, "offer-024"));
+        let some_refused = outside_retention(&store, &limits, &many, false).unwrap();
+        assert!(some_refused.is_empty());
     }
 
     /// The defaults keep forever: with no item limit and no retention period,

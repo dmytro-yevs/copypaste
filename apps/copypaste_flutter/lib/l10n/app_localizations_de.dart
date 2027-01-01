@@ -695,6 +695,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get platformCaptureStateRunning => 'Aktiv';
 
   @override
+  String get platformCaptureStateHeld => 'Blockiert';
+
+  @override
   String get platformCaptureStateStopped => 'Nicht aktiv';
 
   @override
@@ -705,6 +708,10 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => 'Erfassung pausieren';
+
+  @override
+  String get platformCaptureActionShowCause =>
+      'Zeigen, warum die Erfassung blockiert ist';
 
   @override
   String get platformCaptureActionResumeStopped =>
@@ -4234,7 +4241,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      'Das signierte Sitzungspaket der Begleiterweiterung installieren und aktivieren, dann hierher zurückkehren.';
+      'In CopyPaste enthalten. Zum Einschalten die Einrichtung öffnen, dann hierher zurückkehren.';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      'Eingeschaltet. Ab- und wieder anmelden, dann CopyPaste erneut öffnen.';
 
   @override
   String get onboardingLinuxOpenSetup => 'Einrichtung öffnen';
@@ -4288,7 +4299,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get onboardingLinuxSetupOpenFailed =>
-      'Die Einrichtung der Desktop-Integration konnte nicht geöffnet werden.';
+      'Die Desktop-Integration konnte nicht eingerichtet werden.';
 
   @override
   String get onboardingLinuxKeyboardDenied =>
@@ -4814,11 +4825,11 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      'Für die Erfassung ist die Begleiterweiterung nötig. Zum Hinzufügen die Einrichtung öffnen.';
+      'Für die Erfassung ist die Begleiterweiterung nötig. Die Einrichtung öffnen und, falls die Erfassung nicht startet, ab- und wieder anmelden.';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      'Die Begleiterweiterung ist veraltet. Zum Aktualisieren die Einrichtung öffnen.';
+      'Die Begleiterweiterung ist veraltet. Zum Aktualisieren die Einrichtung öffnen, dann ab- und wieder anmelden.';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4839,6 +4850,18 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get sharedLinuxCaptureReconnecting =>
       'Verbindung zur Zwischenablage verloren. Wird neu verbunden …';
+
+  @override
+  String get sharedLinuxCaptureBasic =>
+      'Die einfache Erfassung ist aktiv. Kopien werden ohne ihre Quell-App gespeichert.';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      'Die Erfassung der Zwischenablage ist durch Ausschlüsse von Quell-Apps pausiert, da dieser Desktop keine Quell-Apps meldet. Zum Fortsetzen die ausgeschlossenen Apps entfernen.';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste unterstützt diese GNOME-Version noch nicht, daher funktionieren Zwischenablage-Erfassung und Quick Paste hier nicht. Prüfe, ob es ein CopyPaste-Update gibt.';
 
   @override
   String get sharedLinuxCaptureUnavailable =>

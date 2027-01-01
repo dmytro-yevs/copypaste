@@ -178,7 +178,8 @@ pub fn reopen(dir: tempfile::TempDir, name: &str) -> (Arc<AppState>, tempfile::T
     )
 }
 
-fn reopen_with(
+/// [`reopen`] with this clipboard.
+pub fn reopen_with(
     dir: tempfile::TempDir,
     name: &str,
     clipboard: Box<dyn ClipboardSource>,

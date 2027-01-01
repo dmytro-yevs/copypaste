@@ -192,8 +192,9 @@ mod tests {
         assert_eq!(new_stats, old_stats);
         let attempted = HashSet::from(["item-900".to_string()]);
         assert_eq!(
-            super::super::summary::workspace_watermark(0, &mut workspace, &wanted, &attempted)
-                .unwrap(),
+            super::super::summary::workspace_cursor(0, &mut workspace, &wanted, &attempted)
+                .unwrap()
+                .since_ms,
             super::super::summary::watermark(0, &remote, &old, &attempted),
         );
     }

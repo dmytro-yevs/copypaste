@@ -94,6 +94,16 @@ if(PLUGIN_BUNDLED_LIBRARIES)
     COMPONENT Runtime)
 endif()
 
+# Clean Windows has no Visual C++ runtime. Modules load this copy too, and
+# only their ONNX Runtime imports msvcp140_1.dll.
+set(CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS_SKIP TRUE)
+include(InstallRequiredSystemLibraries)
+set(VC_RUNTIME_LIBRARIES ${CMAKE_INSTALL_SYSTEM_RUNTIME_LIBS})
+list(FILTER VC_RUNTIME_LIBRARIES INCLUDE REGEX
+  "/(msvcp140|msvcp140_1|vcruntime140|vcruntime140_1)\\.dll$")
+install(FILES ${VC_RUNTIME_LIBRARIES} DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
 # Copy the native assets provided by the build.dart from all packages.
 set(NATIVE_ASSETS_DIR "${PROJECT_BUILD_DIR}native_assets/windows/")
 install(DIRECTORY "${NATIVE_ASSETS_DIR}"

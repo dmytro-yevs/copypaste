@@ -684,6 +684,9 @@ class AppLocalizationsTr extends AppLocalizations {
   String get platformCaptureStateRunning => 'Yakalanıyor';
 
   @override
+  String get platformCaptureStateHeld => 'Engellendi';
+
+  @override
   String get platformCaptureStateStopped => 'Çalışmıyor';
 
   @override
@@ -694,6 +697,10 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => 'Yakalamayı duraklat';
+
+  @override
+  String get platformCaptureActionShowCause =>
+      'Yakalamanın neden engellendiğini göster';
 
   @override
   String get platformCaptureActionResumeStopped =>
@@ -4170,7 +4177,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      'İmzalı yardımcı oturum paketini yükleyip etkinleştirin, ardından buraya dönün.';
+      'CopyPaste ile birlikte gelir. Açmak için kurulumu açın, ardından buraya dönün.';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      'Etkinleştirildi. Oturumu kapatıp yeniden açın, ardından CopyPaste\'i tekrar açın.';
 
   @override
   String get onboardingLinuxOpenSetup => 'Kurulumu aç';
@@ -4224,7 +4235,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get onboardingLinuxSetupOpenFailed =>
-      'Masaüstü entegrasyonu kurulumu açılamadı.';
+      'Masaüstü entegrasyonu kurulamadı.';
 
   @override
   String get onboardingLinuxKeyboardDenied => 'Klavye denetimi izni verilmedi.';
@@ -4732,11 +4743,11 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      'Yakalama için masaüstü yardımcısı gerekiyor. Eklemek için kurulumu açın.';
+      'Yakalama için masaüstü yardımcısı gerekiyor. Kurulumu açın; yakalama başlamazsa oturumu kapatıp yeniden açın.';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      'Masaüstü yardımcısı eski. Güncellemek için kurulumu açın.';
+      'Masaüstü yardımcısı eski. Güncellemek için kurulumu açın, ardından oturumu kapatıp yeniden açın.';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4757,6 +4768,18 @@ class AppLocalizationsTr extends AppLocalizations {
   @override
   String get sharedLinuxCaptureReconnecting =>
       'Pano bağlantısı koptu. Yeniden bağlanılıyor…';
+
+  @override
+  String get sharedLinuxCaptureBasic =>
+      'Temel yakalama açık. Kopyalar, kaynak uygulamaları olmadan kaydedilir.';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      'Bu masaüstü kaynak uygulamaları bildirmediği için pano yakalama, kaynak uygulama hariç tutmaları nedeniyle duraklatıldı. Sürdürmek için hariç tutulan uygulamaları kaldırın.';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste bu GNOME sürümünü henüz desteklemiyor, bu yüzden pano yakalama ve Quick Paste burada çalışmıyor. CopyPaste güncellemesi olup olmadığını kontrol edin.';
 
   @override
   String get sharedLinuxCaptureUnavailable =>

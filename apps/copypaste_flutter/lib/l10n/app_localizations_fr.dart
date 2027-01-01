@@ -699,6 +699,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get platformCaptureStateRunning => 'Capture en cours';
 
   @override
+  String get platformCaptureStateHeld => 'Bloquée';
+
+  @override
   String get platformCaptureStateStopped => 'À l’arrêt';
 
   @override
@@ -709,6 +712,10 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => 'Suspendre la capture';
+
+  @override
+  String get platformCaptureActionShowCause =>
+      'Afficher pourquoi la capture est bloquée';
 
   @override
   String get platformCaptureActionResumeStopped =>
@@ -4267,7 +4274,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      'Installez et activez le paquet de session du compagnon signé, puis revenez ici.';
+      'Inclus avec CopyPaste. Ouvrez la configuration pour l’activer, puis revenez ici.';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      'Activé. Déconnectez-vous puis reconnectez-vous, et rouvrez CopyPaste.';
 
   @override
   String get onboardingLinuxOpenSetup => 'Ouvrir la configuration';
@@ -4322,7 +4333,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get onboardingLinuxSetupOpenFailed =>
-      'Impossible d’ouvrir la configuration de l’intégration au bureau.';
+      'Impossible de configurer l’intégration au bureau.';
 
   @override
   String get onboardingLinuxKeyboardDenied =>
@@ -4850,11 +4861,11 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      'La capture nécessite le compagnon du bureau. Ouvrez la configuration pour l’ajouter.';
+      'La capture nécessite le compagnon du bureau. Ouvrez la configuration, puis déconnectez-vous et reconnectez-vous si la capture ne démarre pas.';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      'Le compagnon du bureau est obsolète. Ouvrez la configuration pour le mettre à jour.';
+      'Le compagnon du bureau est obsolète. Ouvrez la configuration pour le mettre à jour, puis déconnectez-vous et reconnectez-vous.';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4875,6 +4886,18 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get sharedLinuxCaptureReconnecting =>
       'Connexion au presse-papiers perdue. Reconnexion…';
+
+  @override
+  String get sharedLinuxCaptureBasic =>
+      'La capture de base est active. Les copies sont enregistrées sans leur app source.';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      'La capture du presse-papiers est suspendue par les exclusions d’apps sources, car ce bureau n’indique pas les apps sources. Retirez les apps exclues pour la reprendre.';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste ne prend pas encore en charge cette version de GNOME : la capture du presse-papiers et Quick Paste ne fonctionnent pas ici. Vérifiez s’il existe une mise à jour de CopyPaste.';
 
   @override
   String get sharedLinuxCaptureUnavailable =>

@@ -17,11 +17,18 @@ class OnboardingController extends ChangeNotifier {
   OnboardingController({
     required OnboardingSetup setup,
     this.offersSpace = false,
-  }) : _setup = setup {
-    _setup.addListener(notifyIfActive);
+    Stream<void>? runtimeChanges,
+  }) : _setup = setup,
+       _runtimeChanges = runtimeChanges {
+    _setup.addListener(_setupChanged);
   }
 
   final OnboardingSetup _setup;
+
+  /// Signals that state the runtime reports to the setup step may differ.
+  final Stream<void>? _runtimeChanges;
+  StreamSubscription<void>? _runtimeSubscription;
+  bool _setupStale = false;
   final bool offersSpace;
   OnboardingStep _step = OnboardingStep.setup;
   bool _initialized = false;
@@ -94,7 +101,7 @@ class OnboardingController extends ChangeNotifier {
       _initialized = true;
       _busy = false;
       _syncMonitoring();
-      notifyIfActive();
+      _setupChanged();
     }
   }
 
@@ -172,21 +179,42 @@ class OnboardingController extends ChangeNotifier {
       _returnFromPairing(interrupted: true);
     }
     notifyIfActive();
-    if (pairing != null) unawaited(_readSetupAfterRuntimeStart());
+    unawaited(_runtimeSubscription?.cancel());
+    _runtimeSubscription = null;
+    if (pairing == null) return;
+    _runtimeSubscription = _runtimeChanges?.listen(
+      (_) => _runtimeChanged(),
+      onError: (Object _) {}, // A reconnect signals another change.
+    );
+    _runtimeChanged();
   }
 
   /// The setup step is first read while the runtime it reports on is still
-  /// starting; platforms without a change stream read it again once it is up.
-  Future<void> _readSetupAfterRuntimeStart() async {
-    await _initialization;
-    if (!_initialized ||
+  /// starting; platforms without a change stream read it again once it is up
+  /// and whenever it changes.
+  void _runtimeChanged() {
+    _setupStale = true;
+    _refreshStaleSetup();
+  }
+
+  void _refreshStaleSetup() {
+    if (!_setupStale ||
+        !_initialized ||
         _disposed ||
         _complete ||
         _step != OnboardingStep.setup ||
-        _setup.monitorsChanges) {
+        _setup.monitorsChanges ||
+        _setup.busy) {
       return;
     }
-    await _setup.refresh();
+    _setupStale = false;
+    unawaited(_setup.refresh());
+  }
+
+  void _setupChanged() {
+    notifyIfActive();
+    // Later, so that a step being applied gets to leave the setup first.
+    if (_setupStale) Timer.run(_refreshStaleSetup);
   }
 
   /// Switches between code entry and QR scanning during the ceremony.
@@ -361,7 +389,8 @@ class OnboardingController extends ChangeNotifier {
     _disposed = true;
     _pairing?.removeListener(_pairingChanged);
     if (_pairingOpen) unawaited(_pairing?.close());
-    _setup.removeListener(notifyIfActive);
+    unawaited(_runtimeSubscription?.cancel());
+    _setup.removeListener(_setupChanged);
     if (_monitoring) _setup.setMonitoring(false);
     _setup.dispose();
     super.dispose();

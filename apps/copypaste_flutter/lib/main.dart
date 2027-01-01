@@ -107,6 +107,7 @@ import 'platform/desktop/desktop_window_bootstrap.dart';
 import 'platform/desktop/desktop_window_controller.dart';
 import 'platform/desktop/global_shortcut.dart';
 import 'platform/android/android_quick_access_gateway.dart';
+import 'platform/clipboard/linux_clipboard_binding.dart';
 import 'platform/desktop/quick_paste_host.dart';
 import 'platform/desktop/window_material.dart';
 import 'shared/error_text.dart';
@@ -124,7 +125,7 @@ Future<void> main([List<String> arguments = const []]) async {
     await quickPasteMain();
     return;
   }
-  WidgetsFlutterBinding.ensureInitialized();
+  initializeWidgetsBinding();
   UncaughtErrorReporter().install();
   await AppResourcePolicy.configure();
   AppMotion.configureLibrary();
@@ -179,7 +180,7 @@ Future<void> main([List<String> arguments = const []]) async {
 
 @pragma('vm:entry-point')
 Future<void> quickPasteMain() async {
-  WidgetsFlutterBinding.ensureInitialized();
+  initializeWidgetsBinding();
   // Each engine has its own handlers.
   UncaughtErrorReporter().install();
   await AppResourcePolicy.configure();
@@ -363,6 +364,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
   DevicesController? _devicesController;
   NotificationsController? _notifications;
   QuickPasteSettingsController? _quickPasteSettings;
+  int? _captureRevision;
   MethodChannelQuickPasteWindowHost? _quickPasteHost;
   DesktopShortcutRegistrar? _shortcutRegistrar;
   AppFeatures? _features;
@@ -839,6 +841,9 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
       _onboarding = OnboardingController(
         setup: setup,
         offersSpace: widget.runtimeEnabled,
+        runtimeChanges: RuntimeEventService.instance.eventsOf(const {
+          RuntimeEventKind.capture,
+        }),
       );
       _ownsOnboarding = true;
     }
@@ -898,7 +903,7 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
       _navigation.selectDestination(AppDestination.history);
     });
     host.setOpenSettingsHandler(() {
-      _navigation.selectDestination(AppDestination.settings);
+      _openSettings(SettingsSectionId.quickPaste);
     });
     host.setEngineStoppedHandler(() {
       unawaited(AppResourcePolicy.releaseRetiredEngine());
@@ -991,6 +996,11 @@ class _CopyPasteRootState extends State<CopyPasteRoot> {
         state: capture?.controlState ?? CaptureControlState.unavailable,
       ),
     );
+    // On Linux the integration status names what holds capture back.
+    if (capture?.captureRevision != _captureRevision) {
+      _captureRevision = capture?.captureRevision;
+      unawaited(_quickPasteSettings?.refreshLinuxIntegration());
+    }
   }
 
   @override

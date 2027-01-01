@@ -12,7 +12,7 @@ internal fun TileService.show(face: TileFace) {
     runCatching {
         tile.state = face.state
         tile.icon = Icon.createWithResource(this, face.icon)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) tile.subtitle = face.subtitle
+        tile.subtitle = face.subtitle
         tile.updateTile()
     }
 }

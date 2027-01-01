@@ -44,6 +44,7 @@
     <string name="ime_copied">Kopiert</string>
     <string name="ime_copy_failed">Der Clip konnte nicht kopiert werden</string>
     <string name="ime_insert_failed">Hier kann nicht eingefügt werden</string>
+    <string name="ime_field_gone">Der Eintrag wurde nicht eingefügt. Kehre zum Textfeld zurück und tippe erneut auf den Eintrag.</string>
     <string name="ime_insert_too_large">Zu groß zum Einfügen</string>
     <string name="ime_paste_via_clipboard">Über die Zwischenablage einfügen</string>
     <string name="ime_image_not_accepted">Dieses Feld akzeptiert keine Bilder</string>

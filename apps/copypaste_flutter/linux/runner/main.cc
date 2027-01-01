@@ -5,6 +5,7 @@
 #include <cstring>
 #include <csignal>
 #include <glib-unix.h>
+#include <unistd.h>
 
 namespace {
 gboolean quit_requested(gpointer application) {
@@ -32,5 +33,7 @@ int main(int argc, char** argv) {
   const int result = g_application_run(G_APPLICATION(app), argc, argv);
   g_source_remove(terminate_source);
   g_source_remove(interrupt_source);
-  return result;
+  // Flutter can still draw on its own thread. Exit handlers would free the
+  // graphics driver's state under it and crash the closing process.
+  _exit(result);
 }

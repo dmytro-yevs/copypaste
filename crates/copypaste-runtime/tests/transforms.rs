@@ -163,6 +163,7 @@ fn sync(from: &Device, to: &Device) {
             to.name,
             &RemoteVersion {
                 representations: &[],
+                forms_at: None,
                 item_id: &row.id,
                 content: if binary {
                     ""

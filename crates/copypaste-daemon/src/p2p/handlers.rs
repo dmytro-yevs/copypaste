@@ -492,6 +492,7 @@ mod tests {
     const EVERY_FAILURE: &[(NodeError, ErrorCode)] = &[
         (NodeError::BadCode, ErrorCode::PairingCode),
         (NodeError::Handshake, ErrorCode::PairingCode),
+        (NodeError::Unreachable, ErrorCode::PeerUnreachable),
         (NodeError::SelfPairing, ErrorCode::PairingCode),
         (NodeError::AlreadyPaired, ErrorCode::PairingAlreadyExists),
         (NodeError::PairingBusy, ErrorCode::RateLimited),

@@ -27,7 +27,7 @@ android {
 
     defaultConfig {
         applicationId = "com.copypaste.app.access"
-        minSdk = 24
+        minSdk = 29
         targetSdk = 36
         versionCode = flutterProperties.getProperty("flutter.versionCode", "1").toInt()
         versionName = flutterProperties.getProperty("flutter.versionName", "0.0.0")

@@ -5,9 +5,12 @@
 //! a live row is sealed with its metadata ([`crate::crypto::sealed`]), and every
 //! row is signed before it is handed to the transport.
 
+use std::collections::{HashMap, HashSet};
+
 use super::driver::CloudSync;
 use super::outcome::{SyncError, SyncStats};
-use super::source::{CloudSource, LocalItem};
+use super::pull::Listed;
+use super::source::{CloudSource, LocalItem, PullCursor};
 use super::transport::{AuthApi, RestApi};
 use crate::crypto::representations::content_hash;
 use crate::crypto::{
@@ -15,7 +18,7 @@ use crate::crypto::{
     ParentVersion, SealedMetadata, SyncKey, REPRESENTATIONS_CONTENT_TYPE, SEALED_CONTENT_TYPE,
 };
 use crate::rest::item::validate_payload_metadata;
-use crate::rest::CloudItem;
+use crate::rest::{CloudItem, RowListing};
 
 /// Rows per upsert request. Bounds request size without needing to measure it.
 const UPLOAD_BATCH: usize = 50;
@@ -46,6 +49,21 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
     /// row cannot be sealed, and the auth and transport variants per
     /// [`CloudSync::pull`].
     pub async fn push(&self, source: &dyn CloudSource) -> Result<SyncStats, SyncError> {
+        let cursor = source.pull_cursor()?;
+        let (stats, listed) = self.push_listed(source, &cursor).await?;
+        Listed::known(listed.as_ref())?;
+        Ok(stats)
+    }
+
+    /// [`CloudSync::push`], with what it listed before it wrote anything, for
+    /// the pull that follows. A row another device placed there is not written
+    /// over unread: the pull reads it, and queues ours again if ours wins.
+    /// Nothing goes up while the backlog is too long to know them all.
+    pub(super) async fn push_listed(
+        &self,
+        source: &dyn CloudSource,
+        cursor: &PullCursor,
+    ) -> Result<(SyncStats, Option<Listed>), SyncError> {
         let row_key = self
             .row_key()
             .ok_or(SyncError::Source("the space key is not available yet"))?;
@@ -54,9 +72,24 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         let device_id = source.device_id();
         let mut stats = SyncStats::default();
 
+        let items = source.local_changes_after(since, after_item_id.as_deref())?;
+        if items.is_empty() {
+            return Ok((stats, None));
+        }
+        let mut listed = self.list_after(cursor).await?;
+        if !listed.all {
+            return Ok((stats, Some(listed)));
+        }
+        let unread: HashMap<String, RowListing> = listed
+            .rows
+            .iter()
+            .filter(|listing| self.wants(listing, &row_key, &mut stats))
+            .map(|listing| (listing.item_id.clone(), listing.clone()))
+            .collect();
+
         let mut rows: Vec<CloudItem> = Vec::new();
 
-        for mut item in source.local_changes_after(since, after_item_id.as_deref())? {
+        for mut item in items {
             // A client older than row ids stores a row id it cannot open as an
             // item id; sending that back would only nest another row id.
             if row_id::is_row_id(&item.item_id) {
@@ -78,7 +111,6 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
                 // travels on the same upsert as a live row — the id-only PATCH
                 // path is gone, because a partial write cannot sign the columns
                 // it does not send.
-                stats.tombstoned += 1;
                 // The clip's other forms leave the relay with it.
                 let companion = if carries_representations(&item.content_type) {
                     companion_id(&row_key.key, &item.item_id, opaque.is_some())
@@ -153,7 +185,6 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             };
             let (nonce, ciphertext) = sealed.map_err(|_| SyncError::Encrypt)?;
 
-            stats.uploaded += 1;
             // `from_sealed_b64` sets `deleted: false` explicitly, never
             // leaving it to the column default (T-5).
             rows.push(self.signed(
@@ -171,13 +202,34 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
             rows.extend(companion);
         }
 
+        rows.retain(|row| {
+            unread
+                .get(&row.item_id)
+                .is_none_or(|unread| may_replace(row, unread))
+        });
+        // The pull has nothing to read where this round writes.
+        let written: HashSet<&str> = rows.iter().map(|row| row.item_id.as_str()).collect();
+        listed
+            .rows
+            .retain(|listing| !written.contains(listing.item_id.as_str()));
+        for row in &rows {
+            if row.content_type == REPRESENTATIONS_CONTENT_TYPE {
+                continue;
+            }
+            if row.deleted {
+                stats.tombstoned += 1;
+            } else {
+                stats.uploaded += 1;
+            }
+        }
+
         for batch in rows.chunks(UPLOAD_BATCH) {
             self.execute(|token| async move { self.rest.upsert(&token, batch).await })
                 .await?;
             self.note_uploaded(batch);
         }
 
-        Ok(stats)
+        Ok((stats, Some(listed)))
     }
 
     /// Stamp the metadata signature.
@@ -190,6 +242,21 @@ impl<R: RestApi, A: AuthApi> CloudSync<R, A> {
         row.sign_epoch(&key.key, key.epoch);
         row
     }
+}
+
+/// Whether an upload may take the place of a row still unread here. Of a live
+/// one only a newer delete may: whatever its version, it can carry newer forms,
+/// and the listing does not say.
+fn may_replace(row: &CloudItem, unread: &RowListing) -> bool {
+    if !row.deleted && !unread.deleted {
+        return false;
+    }
+    let mine = (row.created_at, row.deleted, row.origin_device_id.as_str());
+    mine > (
+        unread.created_at,
+        unread.deleted,
+        unread.origin_device_id.as_str(),
+    )
 }
 
 /// Only text and images keep other forms beside them.
@@ -212,14 +279,17 @@ fn companion_id(key: &SyncKey, item_id: &str, opaque: bool) -> Option<String> {
 }
 
 /// The companion row of a live item's other forms, unsigned, or `None` when
-/// it has none or they cannot travel. The item itself still uploads.
+/// they cannot travel or nothing is known of them. A copy without any says so
+/// in an empty one, or devices with older forms would keep them. The item
+/// itself still uploads.
 fn representations_row(
     item: &LocalItem,
     origin: &str,
     key: &SyncKey,
     opaque: bool,
 ) -> Option<CloudItem> {
-    if item.representations.is_empty() || !carries_representations(&item.content_type) {
+    let known = !item.representations.is_empty() || item.forms_at.is_some();
+    if !known || !carries_representations(&item.content_type) {
         return None;
     }
     let parent = ParentVersion {
@@ -232,6 +302,7 @@ fn representations_row(
             parent,
             &content_hash(&item.content),
             &item.representations,
+            item.forms_at,
             key,
         )
         .ok(),
@@ -293,6 +364,7 @@ mod tests {
         clip.representations = vec![LocalRepresentation {
             content_type: "text/html".into(),
             bytes: zeroize::Zeroizing::new(format!("<b>{text}</b>").into_bytes()),
+            captured_at: created_at,
         }];
         clip
     }

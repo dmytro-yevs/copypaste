@@ -3,7 +3,6 @@ package com.copypaste.app
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 
@@ -91,12 +90,10 @@ internal object AccessibilityCaptureMonitor : BackgroundCaptureMonitor {
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         var timestamp: Long? = null
         if (!AndroidClipboardReader.readCaptureMetadata(opened, named) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    timestamp = clipboard?.primaryClipDescription?.timestamp
-                }
+                timestamp = clipboard?.primaryClipDescription?.timestamp
             }
         ) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && seen?.changed(timestamp) != true) return
+        if (seen?.changed(timestamp) != true) return
         val source = sourcePackage?.let { ScreenshotSourceApps.describe(context, it) }
         AndroidClipboardReader.captureBackground(context, opened.id, source)
     }

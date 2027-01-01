@@ -9,7 +9,7 @@ fill in dates, the clipboard or your own fields as they paste.
 - macOS 11 or later on Apple silicon
 - Windows 10 version 1809 or later, x64
 - Linux x86_64 with glibc 2.39 or later (the GNOME X11 release scope)
-- Android 7 or later
+- Android 10 or later
 
 The tray entry is desktop only.
 

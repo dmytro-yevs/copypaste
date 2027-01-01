@@ -3,6 +3,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart';
 import '../../../app/theme/app_icon_frame.dart';
 import '../../../app/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/failure_toasts.dart';
 import '../../../shared/state_view.dart';
 import '../../devices/devices_controller.dart';
 import '../../devices/devices_gateway.dart';
@@ -57,12 +58,19 @@ class OnboardingPairingStep extends StatelessWidget {
         if (mode == null)
           StateView.loading(message: l10n.pairingConnectingDevice)
         else
-          PairingInspector(
-            key: ValueKey<PairingEntryMode>(mode),
-            controller: devices,
-            inDrawer: false,
-            fillsHeight: false,
-            onClose: onClose,
+          FailureToasts(
+            listenable: devices,
+            failure: () => PairingInspector.showsFailure(devices)
+                ? null
+                : devices.pairingFailure,
+            title: (_) => devices.errorTitle,
+            child: PairingInspector(
+              key: ValueKey<PairingEntryMode>(mode),
+              controller: devices,
+              inDrawer: false,
+              fillsHeight: false,
+              onClose: onClose,
+            ),
           ),
       ],
     );

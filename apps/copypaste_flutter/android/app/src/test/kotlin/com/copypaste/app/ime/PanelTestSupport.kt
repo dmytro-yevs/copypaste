@@ -73,10 +73,12 @@ internal class FakeClipboard(var stamp: Long? = null) : PanelClipboard {
 internal class FakeHost(var connection: InputConnection? = null) : PanelHost {
     val launched = mutableListOf<Intent>()
     var switchedBack = 0
+    var showRequests = 0
     var secure = false
 
     override fun inputConnection(): InputConnection? = connection
     override fun switchBack() { switchedBack += 1 }
+    override fun requestShow() { showRequests += 1 }
     override fun startActivity(intent: Intent) { launched += intent }
     override fun setSecureWindow(secure: Boolean) { this.secure = secure }
 }

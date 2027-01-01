@@ -644,6 +644,17 @@ pub struct StatusData {
     pub settings_health: Option<SettingsHealth>,
 }
 
+impl StatusData {
+    /// What holds capture back while its loop runs. Clients share this rule:
+    /// any state but `Available` means that no copy is kept.
+    #[must_use]
+    pub fn held_capture(&self) -> Option<&CapabilityStatus> {
+        self.platform_capabilities
+            .get(&PlatformCapability::ClipboardCapture)
+            .filter(|capture| self.capture_running && capture.state != CapabilityState::Available)
+    }
+}
+
 /// The private capture gate's authoritative value.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 pub struct PrivateModeData {

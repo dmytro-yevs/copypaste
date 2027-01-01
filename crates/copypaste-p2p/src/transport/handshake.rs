@@ -85,7 +85,7 @@ impl Session {
         .await
         .unwrap_or_else(|_| {
             tracing::debug!("outbound handshake timed out");
-            Err(TransportError::Handshake)
+            Err(TransportError::timed_out())
         })
     }
 

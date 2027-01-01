@@ -3,13 +3,14 @@ import fs from 'node:fs';
 
 const root = new URL('.', import.meta.url);
 
-function loadGnome({focusWindow = null, clipboardFactoryModule = {default: {}}} = {}) {
+function loadGnome({focusWindow = null, clipboardFactoryModule = {default: {}}, shellVersion = '46.9'} = {}) {
     const source = fs.readFileSync(new URL('gnome-shell-extension/extension.js', root), 'utf8')
         .replace(/^import .*;\r?\n/gm, '')
         .replace(
             "const {default: factory} = await import('gi://CopyPasteClipboard?version=1.0');",
             'const {default: factory} = await importClipboardFactory();'
         )
+        .replaceAll(/await import\('gi:\/\/GIRepository\?version=([\d.]+)'\)/g, "importRepository('$1')")
         .replace('export default class ', 'class ');
     const callbacks = {};
     const calls = [];
@@ -78,6 +79,7 @@ function loadGnome({focusWindow = null, clipboardFactoryModule = {default: {}}} 
         PRIORITY_DEFAULT_IDLE: 0,
         SOURCE_REMOVE: false,
         uuid_string_random: () => '00000000-0000-4000-8000-000000000000',
+        get_monotonic_time: () => 0,
         idle_add: (_priority, callback) => timers.push(callback),
         timeout_add_seconds: (_priority, seconds, callback) => {
             timers.push(callback);
@@ -85,23 +87,33 @@ function loadGnome({focusWindow = null, clipboardFactoryModule = {default: {}}} 
         },
         Source: {remove() {}},
     };
-    const GIRepository = {Repository: {
-        prepend_search_path() {},
-        prepend_library_path() {},
-    }};
-    const Extension = class {};
+    // Version 2.0 keeps the search paths on the class, 3.0 on an instance.
+    const searchPaths = [];
+    const repository = version => ({
+        prepend_search_path: path => searchPaths.push(`${version} ${path}`),
+        prepend_library_path: path => searchPaths.push(`${version} ${path}`),
+    });
+    const importRepository = version => ({default: {
+        Repository: version === '2.0' ? repository(version) : {dup_default: () => repository(version)},
+    }});
+    const Extension = class {
+        path = '/usr/share/gnome-shell/extensions/companion';
+    };
     const shell = {display: {focus_window: focusWindow, connect: () => 4, disconnect() {}}, get_current_time: () => 1};
     let clipboardFactory;
+    let daemonPath;
     const ClipboardBridge = class {
-        constructor(_bus, factory) {
+        constructor(_bus, factory, path) {
             clipboardFactory = factory;
+            daemonPath = path;
         }
         destroy() {}
     };
     const ShortcutBridge = class { destroy() {} };
-    const ExtensionClass = new Function('Gio', 'GIRepository', 'GLib', 'Extension', 'ClipboardBridge', 'ShortcutBridge', 'importClipboardFactory', 'global', `${source}; return CopyPasteQuickPasteExtension;`)(
+    const ExtensionClass = new Function('Gio', 'importRepository', 'PACKAGE_VERSION', 'GLib', 'Extension', 'ClipboardBridge', 'ShortcutBridge', 'importClipboardFactory', 'global', `${source}; return CopyPasteQuickPasteExtension;`)(
         Gio,
-        GIRepository,
+        importRepository,
+        shellVersion,
         GLib,
         Extension,
         ClipboardBridge,
@@ -109,7 +121,7 @@ function loadGnome({focusWindow = null, clipboardFactoryModule = {default: {}}} 
         async () => clipboardFactoryModule,
         shell
     );
-    return {bus, callbacks, calls, timers, shell, get clipboardFactory() { return clipboardFactory; }, extension: new ExtensionClass()};
+    return {bus, callbacks, calls, timers, shell, searchPaths, get clipboardFactory() { return clipboardFactory; }, get daemonPath() { return daemonPath; }, extension: new ExtensionClass()};
 }
 
 function completeGnome(bus, call, value) {
@@ -231,7 +243,7 @@ function loadShortcutBridge() {
     return {bus, state, bridge: new ShortcutBridge(bus)};
 }
 
-function loadClipboardBridge({nativeAvailable = true, exposeAvailability = true} = {}) {
+function loadClipboardBridge({nativeAvailable = true, exposeAvailability = true, identifiesWriters = false, daemonPath = null} = {}) {
     const source = fs.readFileSync(new URL('gnome-shell-extension/clipboard_bridge.js', root), 'utf8')
         .replace(/^import .*;\r?\n/gm, '')
         .replace('export class ', 'class ');
@@ -239,14 +251,23 @@ function loadClipboardBridge({nativeAvailable = true, exposeAvailability = true}
         calls: [],
         daemonOwner: ':1.daemon',
         guiOwner: ':1.gui',
+        daemonExecutable: '/usr/lib/copypaste/copypaste-daemon',
         inventoryCalls: 0,
+        signals: [],
+        timers: [],
+        closed: [],
+        written: [],
+        write() {},
     };
     class Variant {
         constructor(_type, value) { this.value = value; }
         deep_unpack() { return this.value; }
     }
     const selection = {
-        connect() { return 1; },
+        connect(_name, callback) {
+            state.changeOwner = source => callback(selection, 1, source);
+            return 1;
+        },
         disconnect() {},
         get_mimetypes(selectionType) {
             assert.equal(selectionType, 1, 'clipboard inventory uses the Mutter clipboard selection enum');
@@ -265,12 +286,16 @@ function loadClipboardBridge({nativeAvailable = true, exposeAvailability = true}
                     name === 'app.copypaste.CopyPaste' ? state.guiOwner : ''];
             } else if (method === 'GetConnectionUnixUser') {
                 reply = [1000];
+            } else if (method === 'GetConnectionUnixProcessID') {
+                reply = [42];
             } else {
                 throw new Error(`unexpected D-Bus call: ${method}`);
             }
             args[9](connection, {value: new Variant('', reply)});
         },
         call_finish(result) { return result.value; },
+        flush: (_cancellable, callback) => callback(connection, {}),
+        flush_finish() {},
     };
     const Gio = {
         DBusCallFlags: {NONE: 0},
@@ -279,19 +304,63 @@ function loadClipboardBridge({nativeAvailable = true, exposeAvailability = true}
         DBusExportedObject: {
             wrapJSObject(_xml, handlers) {
                 state.handlers = handlers;
-                return {export() {}, unexport() {}, emit_signal() {}};
+                return {
+                    export() {},
+                    unexport() {},
+                    emit_signal(name, value) {
+                        const [, mimes, identity] = value.deep_unpack();
+                        state.signals.push({name, mimes, identity});
+                    },
+                };
             },
         },
+        Cancellable: class {
+            cancel() { this.cancelled = true; }
+            is_cancelled() { return this.cancelled === true; }
+        },
     };
-    const GLib = {Variant, VariantType: class { constructor(type) { this.type = type; } }};
-    const Meta = {SelectionType: {SELECTION_CLIPBOARD: 1}};
-    const factory = {};
+    Gio.IOErrorEnum = {PERMISSION_DENIED: 14};
+    Gio.UnixFDList = class {
+        fds = [];
+        append(fd) { return this.fds.push(fd + 100) - 1; }
+        steal_fds() { return this.fds.splice(0); }
+    };
+    const stream = {new: fd => ({
+        fd,
+        close: () => state.closed.push(fd),
+        write_all(text) {
+            state.write();
+            state.written.push(text);
+        },
+    })};
+    const GioUnix = {InputStream: stream, OutputStream: stream};
+    const GLib = {
+        Variant,
+        VariantType: class { constructor(type) { this.type = type; } },
+        PRIORITY_DEFAULT: 0,
+        SOURCE_REMOVE: false,
+        timeout_add: (_priority, delay, callback) => state.timers.push({delay, callback}),
+        Source: {remove() {}},
+        file_read_link(path) {
+            assert.equal(path, '/proc/42/exe');
+            return state.daemonExecutable;
+        },
+    };
+    const Meta = {
+        SelectionType: {SELECTION_CLIPBOARD: 1},
+        SelectionSourceMemory: class {},
+    };
+    state.memorySource = new Meta.SelectionSourceMemory();
+    const factory = {
+        clipboard_source_identifies_writers: () => identifiesWriters,
+        clipboard_source_writer_identity: () => new Variant('', ['verified', 42, 1000, 'org.example.Writer']),
+    };
     if (exposeAvailability)
         factory.clipboard_source_is_available = receivedSelection => receivedSelection === selection && nativeAvailable;
-    const ClipboardBridge = new Function('Gio', 'GLib', 'Meta', 'global', `${source}; return ClipboardBridge;`)(
-        Gio, GLib, Meta, {display: {get_selection: () => selection}}
+    const ClipboardBridge = new Function('Gio', 'GLib', 'GioUnix', 'Meta', 'global', `${source}; return ClipboardBridge;`)(
+        Gio, GLib, GioUnix, Meta, {display: {get_selection: () => selection}}
     );
-    return {bridge: new ClipboardBridge(connection, factory), state};
+    return {bridge: new ClipboardBridge(connection, factory, daemonPath), state};
 }
 
 async function invokeClipboard(runtime, method = 'VersionAsync', params = [], sender = ':1.daemon') {
@@ -316,13 +385,19 @@ async function invokeShortcut(runtime, method, params, sender = ':1.host') {
     return reply;
 }
 
-{
+for (const [shellVersion, girVersion, path, daemonPath] of [
+    ['48.8', '2.0', '/usr/share/gnome-shell/extensions/companion', '/usr/lib/copypaste/copypaste-daemon'],
+    ['49.0', '3.0', '/home/user/.local/share/gnome-shell/extensions/companion', null],
+]) {
     const factory = {clipboard_source_is_available() { return true; }};
-    const runtime = loadGnome({clipboardFactoryModule: {default: factory}});
+    const runtime = loadGnome({clipboardFactoryModule: {default: factory}, shellVersion});
+    runtime.extension.path = path;
     runtime.extension._enabled = true;
     runtime.extension._bus = runtime.bus;
     await runtime.extension._loadClipboardBridge();
     assert.equal(runtime.clipboardFactory, factory, 'GNOME bridge unwraps the dynamic GI module default export');
+    assert.deepEqual(runtime.searchPaths, [`${girVersion} ${path}/native/typelib`, `${girVersion} ${path}/native/lib`], 'the native shim is found through the GIRepository this Shell uses');
+    assert.equal(runtime.daemonPath, daemonPath, 'only a system extension knows where its daemon is installed');
 }
 
 {
@@ -396,8 +471,63 @@ async function invokeShortcut(runtime, method, params, sender = ':1.host') {
         get_title: () => 'CopyPaste Quick Paste',
     };
     completeGnome(runtime.extension._bus, runtime.calls.at(-1), [false]);
+    completeGnome(runtime.extension._bus, runtime.calls.at(-1), [false]);
     assert.equal(restored, true, 'a copy-only GNOME cancellation restores the captured focus');
     assert.equal(runtime.calls.some(call => call.method === 'PasteIntoRestoredWindow'), false, 'a copy-only GNOME cancellation never pastes');
+}
+
+{
+    const editor = {get_transient_for: () => null};
+    const runtime = loadGnome({focusWindow: editor});
+    const {display} = runtime.shell;
+    const handlers = {};
+    display.connect = (name, callback) => { handlers[name] = callback; };
+    const focus = window => { display.focus_window = window; handlers['notify::focus-window'](); };
+    const count = method => runtime.calls.filter(call => call.method === method).length;
+    runtime.extension.enable();
+    runtime.extension._ownCompanionName();
+    runtime.callbacks.ownAppeared();
+    runtime.callbacks.hostAppeared();
+    completeGnome(runtime.extension._bus, runtime.calls.at(-1), [true]);
+    const quickPaste = {
+        get_gtk_application_id: () => 'com.copypaste.CopyPaste',
+        get_title: () => 'CopyPaste Quick Paste',
+        get_transient_for: () => null,
+    };
+    focus(quickPaste);
+    focus({get_transient_for: () => quickPaste});
+    assert.equal(count('CancelQuickPaste'), 0, 'a dialog of Quick Paste keeps it open');
+    const clicked = {get_transient_for: () => null};
+    focus(clicked);
+    assert.equal(count('CancelQuickPaste'), 1, 'Quick Paste closes when another window takes focus');
+    completeGnome(runtime.extension._bus, runtime.calls.at(-1), [true]);
+    assert.equal(count('BeginQuickPaste'), 2, 'the shortcut opens Quick Paste again');
+    assert.equal(runtime.extension._activeTransaction.window, clicked, 'the paste goes to the window in use now');
+
+    // Quick Paste opened without focus because the user clicked meanwhile.
+    display.focus_window = editor;
+    let shown;
+    quickPaste.connect = (name, callback) => { if (name === 'shown') shown = callback; };
+    quickPaste.disconnect = () => {};
+    handlers['window-created'](display, quickPaste);
+    quickPaste.activate = () => { display.focus_window = quickPaste; };
+    shown();
+    assert.equal(display.focus_window, quickPaste, 'Quick Paste that Mutter opened without focus gets it');
+    assert.equal(runtime.extension._activeTransaction.window, editor, 'the paste goes to the window clicked meanwhile');
+
+    let raised = false;
+    runtime.shell.get_window_actors = () => [{meta_window: {
+        get_gtk_application_id: () => 'com.copypaste.CopyPaste',
+        get_title: () => 'CopyPaste',
+        activate: () => { raised = true; },
+    }}];
+    completeGnome(runtime.extension._bus, runtime.calls.filter(call => call.method === 'BeginQuickPaste').at(-1), [false]);
+    const request = runtime.calls.at(-1);
+    assert.equal(request.method, 'MainWindowRequested', 'the companion asks why Quick Paste ended');
+    focus(editor);
+    completeGnome(runtime.extension._bus, request, [true]);
+    assert.equal(raised, true, 'the main window opened from Quick Paste comes to the front');
+    assert.equal(runtime.extension._activeTransaction, null, 'opening the main window rearms the shortcut');
 }
 
 {
@@ -443,7 +573,7 @@ async function invokeShortcut(runtime, method, params, sender = ':1.host') {
 {
     const runtime = loadClipboardBridge({nativeAvailable: false});
     const reply = await invokeClipboard(runtime);
-    assert.equal(reply.error, 'Unavailable', 'Version rejects a loaded native shim without the patched Mutter ABI');
+    assert.equal(reply.error, 'Unavailable', 'Version rejects a native shim that cannot serve the clipboard');
     assert.equal(runtime.state.inventoryCalls, 0, 'Version checks native availability without reading the clipboard snapshot');
 }
 
@@ -455,11 +585,110 @@ async function invokeShortcut(runtime, method, params, sender = ':1.host') {
 
 {
     const runtime = loadClipboardBridge();
-    assert.deepEqual((await invokeClipboard(runtime)).value, [2], 'the daemon owner may complete the native v2 handshake');
-    assert.deepEqual((await invokeClipboard(runtime, 'VersionAsync', [], ':1.gui')).value, [2], 'the GUI owner may complete the native v2 handshake');
+    assert.deepEqual((await invokeClipboard(runtime)).value, [3], 'the daemon owner may complete the native handshake');
+    assert.deepEqual((await invokeClipboard(runtime, 'VersionAsync', [], ':1.gui')).value, [3], 'the GUI owner may complete the native handshake');
     assert.equal((await invokeClipboard(runtime, 'VersionAsync', [], ':1.other')).error, 'AccessDenied', 'foreign session peers cannot probe the clipboard bridge');
     assert.equal((await invokeClipboard(runtime, 'SnapshotAsync', [], ':1.gui')).error, 'AccessDenied', 'the GUI owner cannot access clipboard payload metadata');
     assert.deepEqual((await invokeClipboard(runtime, 'SnapshotAsync')).value[1], ['text/plain'], 'the authenticated daemon can inspect the real clipboard selection');
+}
+
+{
+    const settle = () => new Promise(resolve => setImmediate(resolve));
+    const runtime = loadClipboardBridge();
+    const {state} = runtime;
+    assert.deepEqual((await invokeClipboard(runtime, 'SnapshotAsync')).value[2], ['unsupported', 0, 0, ''], 'a stock Mutter serves the clipboard without naming a writer');
+    state.changeOwner({});
+    await settle();
+    assert.deepEqual(state.signals.pop().identity, ['unsupported', 0, 0, ''], 'a stock Mutter never reports a verified writer');
+
+    state.changeOwner(null);
+    state.changeOwner(state.memorySource);
+    await settle();
+    assert.equal(state.signals.length, 1, 'a vacated selection and its restored copy are one change');
+    assert.deepEqual(state.signals.pop().identity, ['restored', 0, 0, ''], 'the daemon learns that Mutter restored the previous value');
+    state.changeOwner(state.memorySource);
+    await settle();
+    assert.deepEqual(state.signals.pop().identity, ['unsupported', 0, 0, ''], 'a Shell copy from memory is a new value');
+
+    const sequence = (await invokeClipboard(runtime, 'SnapshotAsync')).value[0];
+    const source = (name, fields) => ({
+        constructor: {$gtype: {name}},
+        read_async(_mime, cancellable, callback) { state.cancellable = cancellable; callback(this, {}); },
+        ...fields,
+    });
+    const read = async (selected, during = () => {}) => {
+        const replies = [];
+        state.changeOwner(selected);
+        state.sequence = (state.sequence ?? Number(sequence)) + 1;
+        const done = state.handlers.ReadAsync([state.sequence, 'text/plain', 700, 0], {
+            get_sender: () => ':1.daemon',
+            return_value: value => replies.push(value.deep_unpack()),
+            return_value_with_unix_fd_list: (value, files) => replies.push([value.deep_unpack(), [...files.fds]]),
+            return_dbus_error: (_name, code) => replies.push(code),
+        }, {steal_fds: () => [7]});
+        await settle();
+        during();
+        await done;
+        return replies;
+    };
+    const stream = (...chunks) => ({
+        read_bytes_async(...args) {
+            // Mutter drops a read that starts inside the callback of the last.
+            assert.ok(!state.reading, 'a read starts only after the last callback returned');
+            state.reading = true;
+            if (chunks.length)
+                args.at(-1)(this, {});
+            state.reading = false;
+        },
+        read_bytes_finish: () => (text => ({get_size: () => text.length, toArray: () => text}))(chunks.shift()),
+        close: () => state.closed.push('stream'),
+    });
+    const x11 = (...chunks) => source('MetaSelectionSourceX11', {read_finish: () => stream(...chunks)});
+    assert.deepEqual(await read(x11('abc', 'de', '')), [[[], 5]], 'the value of an X11 app goes into the file of the daemon');
+    assert.deepEqual(state.written, ['abc', 'de'], 'every piece is written in order');
+    state.write = () => { throw {matches: (_domain, code) => code === 14}; };
+    assert.deepEqual(await read(x11('abc')), ['TooLarge'], 'a value past the end of a sealed file is too large');
+    assert.deepEqual(state.closed.splice(0), ['stream', 7, 'stream', 7], 'every descriptor is closed with its read');
+
+    // Neither transfer ever settles, as with an X11 app that stops answering.
+    const silent = source('MetaSelectionSourceX11', {read_async(_mime, cancellable) { state.cancellable = cancellable; }});
+    state.write = () => {};
+    for (const stalled of [silent, x11('abc')]) {
+        assert.deepEqual(await read(stalled, () => {
+            assert.equal(state.timers.at(-1).delay, 700, 'the daemon decides how long one read may take');
+            state.timers.at(-1).callback();
+            assert.equal(state.cancellable.cancelled, true, 'a stalled transfer is cancelled');
+        }), ['Unavailable'], 'a stalled writer fails one read');
+        assert.deepEqual(state.closed.splice(0), [7], 'a stalled read does not keep the file of the daemon');
+    }
+
+    const wayland = source('MetaSelectionSourceWayland', {
+        read_finish: () => ({get_fd: () => 9, close: () => state.closed.push(9)}),
+    });
+    assert.deepEqual(await read(wayland), [[[[0], 0], [109]]], 'the daemon reads the pipe of a Wayland app itself');
+    assert.deepEqual(state.closed, [9, 109, 7], 'the Shell keeps no end of the pipe open');
+}
+
+{
+    const daemonPath = '/usr/lib/copypaste/copypaste-daemon';
+    const allowed = async (daemonExecutable, path) => {
+        const runtime = loadClipboardBridge({daemonPath: path});
+        runtime.state.daemonExecutable = daemonExecutable;
+        return (await invokeClipboard(runtime, 'SnapshotAsync')).error === undefined;
+    };
+    assert.equal(await allowed(daemonPath, daemonPath), true, 'the installed daemon is served');
+    assert.equal(await allowed(`${daemonPath} (deleted)`, daemonPath), true, 'a daemon that runs across an upgrade is served');
+    assert.equal(await allowed('/home/user/copypaste-daemon', daemonPath), false, 'another program with the daemon bus name is refused');
+    assert.equal(await allowed('/tmp/.mount_CopyPaste/usr/lib/copypaste/copypaste-daemon', null), true, 'an AppImage daemon is served by the extension it installed');
+    assert.equal(await allowed('/usr/bin/python3', null), false, 'a program that is not the daemon is refused');
+}
+
+{
+    const runtime = loadClipboardBridge({identifiesWriters: true});
+    assert.deepEqual((await invokeClipboard(runtime, 'SnapshotAsync')).value[2], ['no-client', 0, 0, ''], 'the patched Mutter keeps reporting an unknown writer as unknown');
+    runtime.state.changeOwner({});
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(runtime.state.signals.pop().identity[0], 'verified', 'the patched Mutter keeps naming writers');
 }
 
 {
@@ -625,6 +854,46 @@ function loadKde({activateWindow, windows = [{desktopFileName: 'com.copypaste.Co
     runtime.signals.added(quickPasteWindow);
     runtime.workspace.setFocusedWindow(quickPasteWindow);
     runtime.calls.at(-1).callback(false);
+    runtime.calls.at(-1).callback(false);
     assert.equal(restored, true, 'a copy-only cancellation restores the captured focus');
     assert.equal(runtime.calls.some(call => call.method === 'PasteIntoRestoredWindow'), false, 'a copy-only cancellation never pastes');
+}
+
+{
+    const source = {deleted: false};
+    let target = null;
+    const runtime = loadKde({activateWindow: window => { target = window; }});
+    const cancelled = () => runtime.calls.some(call => call.method === 'CancelQuickPaste');
+    const activate = window => { runtime.workspace.setFocusedWindow(window); runtime.signals.activated(window); };
+    activate(source);
+    const awaits = () => runtime.calls.filter(call => call.method === 'AwaitQuickPaste');
+    awaits()[0].callback(false);
+    assert.equal(awaits().length, 2, 'KWin waits again when the host ends a wait before its D-Bus timeout');
+    awaits()[1].callback(true);
+    const quickPaste = {desktopFileName: 'com.copypaste.CopyPaste', caption: 'CopyPaste Quick Paste', deleted: false};
+    runtime.signals.added(quickPaste);
+    activate(quickPaste);
+    activate({deleted: false, transientFor: quickPaste});
+    assert.equal(cancelled(), false, 'a dialog of Quick Paste keeps it open');
+    activate({deleted: false});
+    assert.equal(cancelled(), true, 'Quick Paste closes when another window takes focus');
+    awaits().at(-1).callback(true);
+    const clicked = {deleted: false};
+    activate(clicked);
+    runtime.signals.added(quickPaste);
+    activate(quickPaste);
+    runtime.calls.at(-1).callback(true);
+    assert.equal(target, clicked, 'the paste goes to the window clicked while Quick Paste was opening');
+    activate(clicked);
+    runtime.calls.at(-1).callback(true);
+
+    awaits().at(-1).callback(true);
+    runtime.signals.added(quickPaste);
+    activate(quickPaste);
+    runtime.calls.at(-1).callback(false);
+    const request = runtime.calls.at(-1);
+    assert.equal(request.method, 'MainWindowRequested', 'the companion asks why Quick Paste ended');
+    activate(clicked);
+    request.callback(true);
+    assert.equal(target.pid, 100, 'the main window opened from Quick Paste comes to the front');
 }

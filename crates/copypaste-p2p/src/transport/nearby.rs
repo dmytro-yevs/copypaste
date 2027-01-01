@@ -43,7 +43,7 @@ impl Session {
             Ok((session, PairingToken::from_bytes(&token.bytes)))
         })
         .await
-        .unwrap_or(Err(TransportError::Handshake))
+        .unwrap_or_else(|_| Err(TransportError::timed_out()))
     }
 }
 

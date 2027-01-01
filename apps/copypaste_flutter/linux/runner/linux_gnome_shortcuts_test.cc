@@ -1,4 +1,4 @@
-// Private-bus GIO fixture for the GNOME 46/47 shortcut fallback. It validates
+// Private-bus GIO fixture for the GNOME shortcut fallback. It validates
 // the D-Bus transport on any host with GIO and dbus-daemon; it is not evidence
 // that Mutter's real shortcut grab works on Linux.
 

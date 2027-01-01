@@ -93,7 +93,7 @@ pub fn merge_decision_by_summary(local: &ItemSummary, remote: &ItemSummary) -> M
 }
 
 /// Whether planning should request `remote`: its content wins, or it carries
-/// pin state that apply will store.
+/// pin state or newer forms that apply will store.
 ///
 /// Apply stores pin state only from a live version onto a live row: a remote
 /// tombstone is written unpinned with no pin stamp, and a pin-only update skips
@@ -102,7 +102,21 @@ pub fn merge_decision_by_summary(local: &ItemSummary, remote: &ItemSummary) -> M
 /// it every session and apply declines it every time.
 pub fn remote_version_wins(local: &ItemSummary, remote: &ItemSummary) -> bool {
     merge_decision_by_summary(local, remote) == MergeDecision::TakeRemote
-        || (!local.deleted && !remote.deleted && pin_state_wins(local, remote))
+        || (!local.deleted
+            && !remote.deleted
+            && (pin_state_wins(local, remote) || newer_forms(local, remote)))
+}
+
+/// Whether `remote` has forms that `local` lacks. They belong to the content,
+/// not to one version of it, so they can be newer on the version that loses.
+/// Two sets of one stamp are joined on both sides, each form by its digest,
+/// and then no longer differ.
+pub fn newer_forms(local: &ItemSummary, remote: &ItemSummary) -> bool {
+    local.content_hash == remote.content_hash
+        && (remote.forms_at > local.forms_at
+            || (remote.forms_at.is_some()
+                && remote.forms_at == local.forms_at
+                && remote.forms_tag != local.forms_tag))
 }
 
 /// Whether a P2P-only pin version should replace the local state. This is a
@@ -142,6 +156,9 @@ mod tests {
             pinned: false,
             pin_order: None,
             pin_updated_at: 0,
+            forms_at: None,
+            picture_form: false,
+            forms_tag: 0,
         }
     }
 

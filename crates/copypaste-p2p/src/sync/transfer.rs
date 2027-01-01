@@ -10,13 +10,17 @@ use crate::protocol::{
 use copypaste_ipc::MAX_REPRESENTATION_BYTES;
 use copypaste_sync_model::protocol::REPRESENTATIONS_PROTOCOL_VERSION;
 
+/// The requested ids and the newest protocol version the request states.
 pub(super) async fn receive_request<C: SyncChannel>(
     chan: &mut C,
-) -> Result<Vec<String>, SyncError> {
+) -> Result<(Vec<String>, Option<u32>), SyncError> {
     let msg = chan.recv().await?;
     msg.validate()?;
     match msg {
-        SyncMessage::Request { item_ids } => Ok(item_ids),
+        SyncMessage::Request {
+            item_ids,
+            max_protocol_version,
+        } => Ok((item_ids, max_protocol_version)),
         other => Err(SyncError::Unexpected {
             expected: "request",
             got: other.kind(),
@@ -25,11 +29,13 @@ pub(super) async fn receive_request<C: SyncChannel>(
 }
 
 /// Serves only ids present in this session's authenticated summary and closes
-/// the stream with `Done`. Items carry their extra representations only when
-/// `version` is one that knows them; an older peer gets the primary payload.
+/// the stream with `Done`. Items carry the extra representations the peer may
+/// have when `version` is one that knows them; an older peer gets the primary
+/// payload.
 pub(super) async fn serve_items<C: SyncChannel, S: SyncSource>(
     chan: &mut C,
     source: &S,
+    peer_device_id: &str,
     advertised: &HashMap<String, ItemSummary>,
     requested: Vec<String>,
     version: u32,
@@ -69,19 +75,13 @@ pub(super) async fn serve_items<C: SyncChannel, S: SyncSource>(
                 tracing::warn!("source returned an item outside the advertised set; dropping it");
                 continue;
             }
+            item.representations.clear();
+            item.forms_at = None;
             if item.deleted {
                 item.content.clear();
                 item.binary_content.clear();
-                item.representations.clear();
-            } else if with_extras {
-                item.representations = source.representations(&item.item_id).unwrap_or_else(|_| {
-                    tracing::warn!(
-                        "an item's extra formats were unavailable; sending it without them"
-                    );
-                    Vec::new()
-                });
-            } else {
-                item.representations.clear();
+            } else if with_extras && source.attach_forms(peer_device_id, &mut item).is_err() {
+                tracing::warn!("an item's extra formats were unavailable; sending it without them");
             }
             let content_bytes = item.content.len().saturating_add(item.binary_content.len());
             if content_bytes > MAX_CONTENT_BYTES {
@@ -171,6 +171,7 @@ mod tests {
         serve_items(
             &mut channel,
             &source,
+            "dev-b",
             &HashMap::new(),
             vec!["secret".into()],
             crate::protocol::PROTOCOL_VERSION,
@@ -197,6 +198,7 @@ mod tests {
         serve_items(
             &mut channel,
             &source,
+            "dev-b",
             &advertised,
             vec!["missing".into(), "valid".into()],
             crate::protocol::PROTOCOL_VERSION,
@@ -223,6 +225,7 @@ mod tests {
         serve_items(
             &mut channel,
             &source,
+            "dev-b",
             &advertised,
             vec!["public".into()],
             crate::protocol::PROTOCOL_VERSION,
@@ -255,6 +258,7 @@ mod tests {
         serve_items(
             &mut channel,
             &source,
+            "dev-b",
             &advertised,
             vec!["oversized".into(), "valid".into()],
             crate::protocol::PROTOCOL_VERSION,
@@ -291,6 +295,7 @@ mod tests {
         serve_items(
             &mut channel,
             &source,
+            "dev-b",
             &advertised,
             vec!["at-content-cap".into()],
             crate::protocol::PROTOCOL_VERSION,
@@ -340,6 +345,7 @@ mod tests {
             serve_items(
                 &mut channel,
                 &source,
+                "dev-b",
                 &advertised,
                 vec!["oversized".into(), "valid".into()],
                 crate::protocol::PROTOCOL_VERSION,
@@ -432,6 +438,7 @@ mod tests {
         serve_items(
             &mut channel,
             &source,
+            "dev-b",
             &advertised,
             requested,
             crate::protocol::PROTOCOL_VERSION,
@@ -475,6 +482,7 @@ mod tests {
         serve_items(
             &mut channel,
             &source,
+            "dev-b",
             &advertised,
             vec!["gone".into(), "valid".into()],
             crate::protocol::PROTOCOL_VERSION,

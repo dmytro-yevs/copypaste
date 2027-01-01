@@ -7,7 +7,6 @@ import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.text.format.DateUtils
 import androidx.core.app.NotificationCompat
 import com.copypaste.app.quickaccess.CaptureTileSnapshot
@@ -74,19 +73,17 @@ internal object BackgroundActivityNotification {
     internal const val ACTION_TOGGLE_PAUSE = "com.copypaste.app.action.TOGGLE_PAUSE"
 
     fun start(service: Service) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            service.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(
-                    channelId,
-                    service.getString(R.string.background_channel_name),
-                    NotificationManager.IMPORTANCE_LOW,
-                ).apply {
-                    description = service.getString(R.string.background_channel_description)
-                    setSound(null, null)
-                    enableVibration(false)
-                },
-            )
-        }
+        service.getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(
+                channelId,
+                service.getString(R.string.background_channel_name),
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = service.getString(R.string.background_channel_description)
+                setSound(null, null)
+                enableVibration(false)
+            },
+        )
         // Android retains this shared ID until the last foreground service stops.
         // Do not cancel it from an individual service's shutdown path.
         service.startForeground(notificationId, build(service, cachedState(service)))

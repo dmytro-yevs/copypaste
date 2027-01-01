@@ -40,12 +40,16 @@ pub(crate) fn summary(id: &str, created_at: i64, hash: &str, deleted: bool) -> I
         pinned: false,
         pin_order: None,
         pin_updated_at: 0,
+        forms_at: None,
+        picture_form: false,
+        forms_tag: 0,
     }
 }
 
 pub(crate) fn item(id: &str, created_at: i64, content: &str, origin: &str) -> SyncItem {
     SyncItem {
         representations: Vec::new(),
+        forms_at: None,
         item_id: id.into(),
         content: content.into(),
         binary_content: Vec::new(),
@@ -76,9 +80,10 @@ pub(crate) fn library_item(id: &str, created_at: i64, origin: &str) -> SyncItem 
     }
 }
 
-pub(super) fn tombstone(id: &str, created_at: i64, hash: &str, origin: &str) -> SyncItem {
+pub(crate) fn tombstone(id: &str, created_at: i64, hash: &str, origin: &str) -> SyncItem {
     SyncItem {
         representations: Vec::new(),
+        forms_at: None,
         item_id: id.into(),
         content: String::new(),
         binary_content: Vec::new(),
@@ -231,7 +236,7 @@ impl SyncSource for TestSource {
             .collect())
     }
 
-    fn accepts_from(&self, peer_device_id: &str, item: &SyncItem) -> bool {
+    fn accepts_from(&self, peer_device_id: &str, item: &mut SyncItem) -> bool {
         !self.blocks(peer_device_id, &item.content_type)
     }
 
@@ -271,6 +276,7 @@ impl SyncSource for TestSource {
             .cloned()
             .map(|mut item| {
                 item.representations.clear();
+                item.forms_at = None;
                 item
             })
             .collect();
@@ -278,17 +284,12 @@ impl SyncSource for TestSource {
         Ok(out)
     }
 
-    fn representations(
-        &self,
-        id: &str,
-    ) -> Result<Vec<copypaste_payload::Representation>, SyncError> {
-        Ok(self
-            .items
-            .lock()
-            .unwrap()
-            .get(id)
-            .map(|item| item.representations.clone())
-            .unwrap_or_default())
+    fn attach_forms(&self, _peer_device_id: &str, item: &mut SyncItem) -> Result<(), SyncError> {
+        if let Some(held) = self.items.lock().unwrap().get(&item.item_id) {
+            item.representations.clone_from(&held.representations);
+            item.forms_at = held.forms_at;
+        }
+        Ok(())
     }
 
     fn apply(&self, incoming: SyncItem) -> Result<bool, SyncError> {

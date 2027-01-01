@@ -15,6 +15,7 @@
 #include <atomic>
 #include <cctype>
 #include <cstdint>
+#include <cstring>
 #include <map>
 #include <memory>
 #include <string>
@@ -32,6 +33,13 @@ constexpr char kRequest[] = "org.freedesktop.portal.Request";
 constexpr char kSession[] = "org.freedesktop.portal.Session";
 constexpr char kGlobalShortcuts[] = "org.freedesktop.portal.GlobalShortcuts";
 constexpr char kRemoteDesktop[] = "org.freedesktop.portal.RemoteDesktop";
+constexpr char kPermissionStore[] = "org.freedesktop.impl.portal.PermissionStore";
+constexpr char kPermissionStorePath[] = "/org/freedesktop/impl/portal/PermissionStore";
+constexpr char kScreenShield[] = "org.gnome.Shell.ScreenShield";
+constexpr char kScreenSaver[] = "org.gnome.ScreenSaver";
+constexpr char kScreenSaverPath[] = "/org/gnome/ScreenSaver";
+// GNOME closes the session at once but reports the lock after its animations.
+constexpr gint64 kLockReportDelay = 2 * G_TIME_SPAN_SECOND;
 constexpr guint kKeyboardDevice = 1;
 constexpr guint kPersistUntilRevoked = 2;
 constexpr gint kEvdevLeftControl = 29;
@@ -334,6 +342,10 @@ struct LinuxPortal::Impl : public std::enable_shared_from_this<LinuxPortal::Impl
                                            shortcut_activation_subscription);
       shortcut_activation_subscription = 0;
     }
+    if (connection != nullptr && screen_subscription != 0) {
+      g_dbus_connection_signal_unsubscribe(connection, screen_subscription);
+      screen_subscription = 0;
+    }
     close_session(shortcut_session, shortcut_session_subscription);
     close_session(remote_session, remote_session_subscription);
   }
@@ -354,13 +366,14 @@ struct LinuxPortal::Impl : public std::enable_shared_from_this<LinuxPortal::Impl
   }
 
   void call(const char* interface_name, const char* method, GVariant* parameters,
-            std::function<void(GVariant*, GError*)> complete) {
+            std::function<void(GVariant*, GError*)> complete,
+            const char* bus_name = kPortalName, const char* path = kPortalPath) {
     if (cancelled || connection == nullptr) {
       complete(nullptr, nullptr);
       return;
     }
     auto* call = new AsyncCall{shared_from_this(), std::move(complete)};
-    g_dbus_connection_call(connection, kPortalName, kPortalPath, interface_name,
+    g_dbus_connection_call(connection, bus_name, path, interface_name,
                            method, parameters, nullptr,
                            G_DBUS_CALL_FLAGS_NONE, -1, cancellable,
                            [](GObject* source, GAsyncResult* result,
@@ -745,6 +758,8 @@ struct LinuxPortal::Impl : public std::enable_shared_from_this<LinuxPortal::Impl
           const auto owner = *static_cast<std::shared_ptr<Impl>*>(data);
           if (owner->remote_session == object_path) {
             owner->remote_active = false;
+            owner->remote_closed_at = g_get_monotonic_time();
+            owner->restore_after_unlock = owner->screen_active;
             owner->remote_session.clear();
             if (owner->connection != nullptr &&
                 owner->remote_session_subscription != 0) {
@@ -772,6 +787,173 @@ struct LinuxPortal::Impl : public std::enable_shared_from_this<LinuxPortal::Impl
         });
   }
 
+  // Whether this desktop gave a stored permission. A portal asks the user
+  // again when its restore data comes from another desktop.
+  static bool given_by_this_desktop(GVariant* permission) {
+    const gchar* desktop = g_getenv("XDG_CURRENT_DESKTOP");
+    g_autoptr(GVariant) data = nullptr;
+    g_variant_get_child(permission, 1, "v", &data);
+    if (desktop == nullptr || !g_variant_is_of_type(data, G_VARIANT_TYPE("(suv)"))) {
+      return false;
+    }
+    const gchar* provider = nullptr;
+    g_variant_get_child(data, 0, "&s", &provider);
+    return *provider != '\0' && strcasestr(desktop, provider) != nullptr;
+  }
+
+  // Whether the portal stores a usable permission behind a restore token.
+  void find_permission(const std::string& restore, std::function<void(bool)> done) {
+    call(kPermissionStore, "Lookup",
+         g_variant_new("(ss)", "remote-desktop", restore.c_str()),
+         [done = std::move(done)](GVariant* response, GError*) {
+           done(response != nullptr && given_by_this_desktop(response));
+         },
+         kPermissionStore, kPermissionStorePath);
+  }
+
+  void restore_remote() {
+    const std::string restore = read_restore_token();
+    if (!remote_desktop_available || remote_active || remote_request_in_flight ||
+        restore.empty()) {
+      return;
+    }
+    remote_request_in_flight = true;
+    find_permission(restore, [owner = shared_from_this()](bool stored) {
+      if (stored) {
+        // Another lock can interrupt this; the next unlock then tries again.
+        owner->open_remote_session(nullptr, false, [owner](bool restored) {
+          owner->restore_after_unlock = owner->restore_after_unlock || !restored;
+        });
+      } else {
+        owner->remote_request_in_flight = false;
+      }
+    });
+  }
+
+  // GNOME closes the session while the screen is locked or blank. A session
+  // that ends at any other time was stopped by the user and stays closed.
+  void screen_changed(bool active) {
+    screen_active = active;
+    if (active) {
+      restore_after_unlock = restore_after_unlock ||
+          (remote_closed_at != 0 &&
+           g_get_monotonic_time() - remote_closed_at < kLockReportDelay);
+    } else if (restore_after_unlock) {
+      restore_after_unlock = false;
+      restore_remote();
+    }
+  }
+
+  // Returns false when the screen is already watched.
+  bool watch_screen() {
+    if (connection == nullptr || cancelled || screen_subscription != 0) return false;
+    screen_subscription = g_dbus_connection_signal_subscribe(
+        connection, kScreenShield, kScreenSaver, "ActiveChanged", kScreenSaverPath,
+        nullptr, G_DBUS_SIGNAL_FLAGS_NONE,
+        [](GDBusConnection*, const gchar*, const gchar*, const gchar*, const gchar*,
+           GVariant* parameters, gpointer data) {
+          const auto owner = *static_cast<std::shared_ptr<Impl>*>(data);
+          if (owner->cancelled || !g_variant_is_of_type(parameters, G_VARIANT_TYPE("(b)"))) {
+            return;
+          }
+          gboolean active = FALSE;
+          g_variant_get(parameters, "(b)", &active);
+          owner->screen_changed(active);
+        },
+        new std::shared_ptr<Impl>(shared_from_this()),
+        [](gpointer data) { delete static_cast<std::shared_ptr<Impl>*>(data); });
+    return true;
+  }
+
+  void fail_remote_request(const std::function<void(bool)>& done) {
+    remote_request_in_flight = false;
+    close_session(remote_session, remote_session_subscription);
+    done(false);
+  }
+
+  // Without `ask`, the session starts only if the portal needs no dialog.
+  void open_remote_session(std::shared_ptr<ParentIdentifierLease> parent_identifier,
+                           bool ask, std::function<void(bool)> done) {
+    GVariantBuilder options;
+    g_variant_builder_init(&options, G_VARIANT_TYPE_VARDICT);
+    option_string(&options, "handle_token", token("remote_create"));
+    option_string(&options, "session_handle_token", token("remote_session"));
+    request(kRemoteDesktop, "CreateSession",
+            g_variant_new("(@a{sv})", g_variant_builder_end(&options)),
+            [portal = shared_from_this(), parent_identifier = std::move(parent_identifier),
+             ask, done = std::move(done)](guint response, GVariant* results) mutable {
+      const std::string session = response == 0
+          ? variant_object_path(results, "session_handle") : std::string();
+      if (session.empty()) {
+        portal->fail_remote_request(done);
+        return;
+      }
+      portal->observe_session(session, true);
+      GVariantBuilder options;
+      g_variant_builder_init(&options, G_VARIANT_TYPE_VARDICT);
+      option_string(&options, "handle_token", token("remote_devices"));
+      option_uint(&options, "types", kKeyboardDevice);
+      option_uint(&options, "persist_mode", kPersistUntilRevoked);
+      const std::string restore = read_restore_token();
+      if (!restore.empty()) {
+        option_string(&options, "restore_token", restore);
+      }
+      portal->request(kRemoteDesktop, "SelectDevices",
+                      g_variant_new("(o@a{sv})", session.c_str(),
+                                    g_variant_builder_end(&options)),
+                      [portal, session, restore,
+                       parent_identifier = std::move(parent_identifier), ask,
+                       done = std::move(done)](guint select_response, GVariant*) mutable {
+        if (select_response != 0) {
+          portal->fail_remote_request(done);
+          return;
+        }
+        if (ask) {
+          portal->start_remote_session(session, std::move(parent_identifier), std::move(done));
+          return;
+        }
+        // The portal takes a token it accepts out of the store. One that is
+        // still there, such as after a start under another application
+        // identity, would make Start ask the user.
+        portal->find_permission(restore, [portal, session, done = std::move(done)](
+                                             bool rejected) mutable {
+          if (rejected || portal->screen_active || portal->remote_session != session) {
+            portal->fail_remote_request(done);
+          } else {
+            portal->start_remote_session(session, nullptr, std::move(done));
+          }
+        });
+      });
+    });
+  }
+
+  void start_remote_session(const std::string& session,
+                            std::shared_ptr<ParentIdentifierLease> parent_identifier,
+                            std::function<void(bool)> done) {
+    GVariantBuilder options;
+    g_variant_builder_init(&options, G_VARIANT_TYPE_VARDICT);
+    option_string(&options, "handle_token", token("remote_start"));
+    request(kRemoteDesktop, "Start",
+            g_variant_new("(os@a{sv})", session.c_str(),
+                          parent_identifier == nullptr
+                              ? "" : parent_identifier->identifier.c_str(),
+                          g_variant_builder_end(&options)),
+            [portal = shared_from_this(), parent_identifier,
+             done = std::move(done)](guint start_response, GVariant* start_results) {
+      const bool keyboard_granted =
+          start_response == 0 &&
+          (variant_uint(start_results, "devices") & kKeyboardDevice) != 0;
+      if (!keyboard_granted) {
+        portal->fail_remote_request(done);
+        return;
+      }
+      portal->remote_request_in_flight = false;
+      portal->remote_active = true;
+      save_restore_token(variant_string(start_results, "restore_token"));
+      done(true);
+    });
+  }
+
   GtkWindow* parent = nullptr;
   LinuxPortalCallbacks callbacks;
   GDBusConnection* connection = nullptr;
@@ -781,6 +963,9 @@ struct LinuxPortal::Impl : public std::enable_shared_from_this<LinuxPortal::Impl
   bool remote_desktop_available = false;
   bool remote_request_in_flight = false;
   bool remote_active = false;
+  bool screen_active = false;
+  bool restore_after_unlock = false;
+  gint64 remote_closed_at = 0;
   std::string remote_session;
   std::string shortcut_session;
   // Every shortcut the host registered, in registration order.
@@ -795,6 +980,7 @@ struct LinuxPortal::Impl : public std::enable_shared_from_this<LinuxPortal::Impl
   guint remote_session_subscription = 0;
   guint shortcut_session_subscription = 0;
   guint shortcut_activation_subscription = 0;
+  guint screen_subscription = 0;
   std::vector<PendingResponse*> pending_responses;
   std::vector<std::shared_ptr<ResponseGate>> pending_gates;
 #ifdef LINUX_PORTAL_TEST
@@ -854,6 +1040,7 @@ void LinuxPortal::request_remote_desktop(std::function<void(bool)> done) {
     done(true);
     return;
   }
+  portal->watch_screen();
   portal->remote_request_in_flight = true;
   portal->with_parent_identifier(
       [portal, done = std::move(done)](auto parent_identifier) mutable {
@@ -862,79 +1049,26 @@ void LinuxPortal::request_remote_desktop(std::function<void(bool)> done) {
           done(false);
           return;
         }
-        GVariantBuilder options;
-        g_variant_builder_init(&options, G_VARIANT_TYPE_VARDICT);
-        option_string(&options, "handle_token", token("remote_create"));
-        option_string(&options, "session_handle_token", token("remote_session"));
-        portal->request(kRemoteDesktop, "CreateSession",
-                        g_variant_new("(@a{sv})", g_variant_builder_end(&options)),
-                        [portal, parent_identifier = std::move(parent_identifier),
-                         done = std::move(done)](guint response,
-                                                  GVariant* results) mutable {
-          if (response != 0 || results == nullptr) {
-            portal->remote_request_in_flight = false;
-            done(false);
-            return;
-          }
-          const std::string session =
-              variant_object_path(results, "session_handle");
-          if (session.empty()) {
-            portal->remote_request_in_flight = false;
-            done(false);
-            return;
-          }
-          portal->observe_session(session, true);
-          GVariantBuilder options;
-          g_variant_builder_init(&options, G_VARIANT_TYPE_VARDICT);
-          option_string(&options, "handle_token", token("remote_devices"));
-          option_uint(&options, "types", kKeyboardDevice);
-          option_uint(&options, "persist_mode", kPersistUntilRevoked);
-          const std::string restore = read_restore_token();
-          if (!restore.empty()) {
-            option_string(&options, "restore_token", restore);
-          }
-          portal->request(kRemoteDesktop, "SelectDevices",
-                          g_variant_new("(o@a{sv})", session.c_str(),
-                                        g_variant_builder_end(&options)),
-                          [portal, session, parent_identifier = std::move(parent_identifier),
-                           done = std::move(done)](guint select_response,
-                                                    GVariant*) mutable {
-            if (select_response != 0) {
-              portal->remote_request_in_flight = false;
-              portal->close_session(portal->remote_session,
-                                    portal->remote_session_subscription);
-              done(false);
-              return;
-            }
-            GVariantBuilder options;
-            g_variant_builder_init(&options, G_VARIANT_TYPE_VARDICT);
-            option_string(&options, "handle_token", token("remote_start"));
-            portal->request(kRemoteDesktop, "Start",
-                            g_variant_new("(os@a{sv})", session.c_str(),
-                                          parent_identifier == nullptr
-                                              ? ""
-                                              : parent_identifier->identifier.c_str(),
-                                          g_variant_builder_end(&options)),
-                            [portal, parent_identifier,
-                             done = std::move(done)](
-                                guint start_response, GVariant* start_results) mutable {
-              (void)parent_identifier;
-              portal->remote_request_in_flight = false;
-              const bool keyboard_granted =
-                  start_response == 0 &&
-                  (variant_uint(start_results, "devices") & kKeyboardDevice) != 0;
-              portal->remote_active = keyboard_granted;
-              if (keyboard_granted) {
-                save_restore_token(variant_string(start_results, "restore_token"));
-              } else {
-                portal->close_session(portal->remote_session,
-                                      portal->remote_session_subscription);
-              }
-              done(keyboard_granted);
-            });
-          });
-        });
+        portal->open_remote_session(std::move(parent_identifier), true, std::move(done));
       });
+}
+
+void LinuxPortal::restore_remote_desktop() {
+  const std::shared_ptr<Impl> portal = impl_;
+  if (!portal->watch_screen()) return;
+  portal->call(kScreenSaver, "GetActive", nullptr,
+               [portal](GVariant* response, GError*) {
+                 if (portal->cancelled) return;
+                 // Other desktops have no such service and keep the session.
+                 gboolean active = FALSE;
+                 if (response != nullptr &&
+                     g_variant_is_of_type(response, G_VARIANT_TYPE("(b)"))) {
+                   g_variant_get(response, "(b)", &active);
+                 }
+                 portal->restore_after_unlock = true;
+                 portal->screen_changed(active);
+               },
+               kScreenShield, kScreenSaverPath);
 }
 
 void LinuxPortal::register_shortcut(const ShortcutRequest& request,

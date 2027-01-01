@@ -214,6 +214,7 @@ impl SyncMessage {
                 listen_addr,
                 since_ms,
                 relay,
+                exchange_revision: _,
             } => {
                 // The version check precedes all fields because a mismatch
                 // means those fields may not have the semantics assumed here.
@@ -251,7 +252,7 @@ impl SyncMessage {
                 check_count("summary", items.len(), MAX_SUMMARIES_PER_MESSAGE)?;
                 check_summaries(items)?;
             }
-            Self::Request { item_ids } => {
+            Self::Request { item_ids, .. } => {
                 check_count("request", item_ids.len(), MAX_REQUEST_IDS_PER_MESSAGE)?;
                 for id in item_ids {
                     check_id("item_id", id)?;
@@ -474,12 +475,16 @@ mod tests {
             pinned: false,
             pin_order: None,
             pin_updated_at: 0,
+            forms_at: None,
+            picture_form: false,
+            forms_tag: 0,
         }
     }
 
     fn item(id: &str, content: &str) -> SyncItem {
         SyncItem {
             representations: Vec::new(),
+            forms_at: None,
             item_id: id.into(),
             content: content.into(),
             binary_content: Vec::new(),
@@ -554,6 +559,7 @@ mod tests {
                 listen_addr: None,
                 since_ms: 0,
                 relay: None,
+                exchange_revision: 0,
             },
             SyncMessage::Probe {
                 protocol_version: PROTOCOL_VERSION,
@@ -646,6 +652,7 @@ mod tests {
             listen_addr: None,
             since_ms: 0,
             relay: None,
+            exchange_revision: 0,
         }
     }
 
@@ -655,6 +662,7 @@ mod tests {
         let message = SyncMessage::Items {
             items: vec![SyncItem {
                 representations: Vec::new(),
+                forms_at: None,
                 item_id: "binary".into(),
                 content: String::new(),
                 binary_content: bytes.clone(),
@@ -801,6 +809,7 @@ mod tests {
             },
             SyncMessage::Request {
                 item_ids: vec!["a".into()],
+                max_protocol_version: Some(PROTOCOL_VERSION),
             },
             SyncMessage::Items {
                 items: vec![item("a", "hello")],
@@ -849,6 +858,7 @@ mod tests {
             listen_addr: Some("192.0.2.1:47654".into()),
             since_ms: 5_000,
             relay: None,
+            exchange_revision: 0,
         };
         let offer = SyncMessage::Offer {
             protocol_version: 11,
@@ -966,6 +976,7 @@ mod tests {
             listen_addr: None,
             since_ms: 0,
             relay: None,
+            exchange_revision: 0,
         };
         let bytes = hello.encode().unwrap();
         assert_eq!(
@@ -1055,7 +1066,12 @@ mod tests {
     #[test]
     fn too_many_requested_ids_is_rejected() {
         let item_ids = vec!["a".to_string(); MAX_REQUEST_IDS_PER_MESSAGE + 1];
-        let err = SyncMessage::Request { item_ids }.validate().unwrap_err();
+        let err = SyncMessage::Request {
+            item_ids,
+            max_protocol_version: None,
+        }
+        .validate()
+        .unwrap_err();
         assert!(matches!(
             err,
             ProtocolError::TooManyEntries {
@@ -1163,6 +1179,7 @@ mod tests {
         let message = SyncMessage::Items {
             items: vec![SyncItem {
                 representations: Vec::new(),
+                forms_at: None,
                 item_id: "nul-text".into(),
                 content_hash: plaintext_content_hash(content.as_bytes()),
                 content,
@@ -1289,6 +1306,7 @@ mod tests {
             },
             SyncMessage::Request {
                 item_ids: vec![String::new()],
+                max_protocol_version: None,
             },
             SyncMessage::Items {
                 items: vec![item("", "c")],
@@ -1302,6 +1320,7 @@ mod tests {
                 listen_addr: None,
                 since_ms: 0,
                 relay: None,
+                exchange_revision: 0,
             },
         ] {
             assert!(
@@ -1341,6 +1360,7 @@ mod tests {
             listen_addr: None,
             since_ms: 0,
             relay: None,
+            exchange_revision: 0,
         }
         .validate()
         .unwrap_err();
@@ -1383,6 +1403,7 @@ mod tests {
             listen_addr: Some("not-an-endpoint".into()),
             since_ms: 0,
             relay: None,
+            exchange_revision: 0,
         };
         assert_eq!(malformed.validate(), Err(ProtocolError::InvalidListenAddr));
 
@@ -1395,6 +1416,7 @@ mod tests {
             listen_addr: Some("1".repeat(MAX_LISTEN_ADDR_BYTES + 1)),
             since_ms: 0,
             relay: None,
+            exchange_revision: 0,
         };
         assert!(matches!(
             oversized.validate(),

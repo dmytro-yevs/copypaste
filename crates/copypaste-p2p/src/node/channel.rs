@@ -71,16 +71,16 @@ impl NoiseChannel {
     /// when it has. Waiting for that close is what makes `copypaste sync` mean
     /// "the other device has these items" rather than "the bytes have left".
     ///
-    /// Never an error. A peer that says something else, or that never closes,
-    /// has still received everything this side sent; the session succeeded
-    /// either way and the deadline keeps a rude peer from holding the caller.
-    pub async fn wait_for_close(&mut self) {
+    /// Never an error: the deadline keeps a rude peer from holding the caller.
+    /// `false` when the peer did not close, so what it stored is not known.
+    pub async fn wait_for_close(&mut self) -> bool {
         match tokio::time::timeout(self.read_timeout, self.session.recv_bytes()).await {
-            Ok(Ok(None)) => {}
+            Ok(Ok(None)) => return true,
             Ok(Ok(Some(_))) => tracing::debug!("peer sent more after the session ended"),
             Ok(Err(e)) => tracing::debug!(error = %e, "peer session ended untidily"),
             Err(_) => tracing::debug!("peer did not close the session"),
         }
+        false
     }
 
     /// Flush and shut the write half down, so the peer's next read sees a clean
@@ -196,6 +196,7 @@ mod tests {
             listen_addr: None,
             since_ms: 0,
             relay: None,
+            exchange_revision: 0,
         })
         .await
         .unwrap();
@@ -212,6 +213,7 @@ mod tests {
         a.send(SyncMessage::Items {
             items: vec![crate::protocol::SyncItem {
                 representations: Vec::new(),
+                forms_at: None,
                 item_id: "item".into(),
                 content: "shared".into(),
                 binary_content: Vec::new(),
@@ -284,6 +286,7 @@ mod tests {
         // One item past the per-message item cap.
         let items = std::iter::repeat_with(|| crate::protocol::SyncItem {
             representations: Vec::new(),
+            forms_at: None,
             item_id: "x".into(),
             content: String::new(),
             binary_content: Vec::new(),

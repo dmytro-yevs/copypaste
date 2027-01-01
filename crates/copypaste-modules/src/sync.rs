@@ -2,14 +2,13 @@
 use crate::ModuleError;
 use copypaste_core::Store;
 use copypaste_sync::{
-    account_state::SIGN_OUT_KEYS,
+    account_state::{CloudStateKey, SIGN_OUT_KEYS},
     host::{
         CloudFileFetch, CloudFileUpload, FileBytes, SyncHostRequest, UNREADABLE_UPLOADS,
         UPLOAD_FLOOR, UPLOAD_FLOOR_ITEM,
     },
     store::{floor_after_round, Offer, StoreView},
     unreadable::{UnreadableUploads, UploadFloor},
-    Applied,
 };
 use serde_json::Value;
 use std::{collections::BTreeMap, sync::Mutex};
@@ -52,6 +51,8 @@ struct GroupServices {
 struct Progress {
     epoch: u64,
     offer: Option<Offer>,
+    /// The next round reads the account again from its start.
+    reread: bool,
 }
 impl SyncServices {
     pub fn new(
@@ -312,6 +313,40 @@ impl SyncServices {
         }
         Ok(())
     }
+    /// Exchanges what the account holds with every cloud provider again, after
+    /// a policy let through content that uploads and downloads had passed. An
+    /// account keeps a day, so nothing older is offered.
+    pub fn reexchange(&self) -> Result<(), ModuleError> {
+        const KEPT_MS: i64 = 24 * 60 * 60 * 1000;
+        self.note_versions(copypaste_core::now_ms().saturating_sub(KEPT_MS))?;
+        let mut progress = self.progress.lock().map_err(|_| ModuleError::State)?;
+        for (id, entry) in progress.iter_mut() {
+            self.forget_cursor(id)?;
+            entry.reread = true;
+        }
+        Ok(())
+    }
+    /// A provider starts over from a cursor without its account.
+    fn forget_cursor(&self, id: &str) -> Result<(), ModuleError> {
+        self.store
+            .set_state(&Self::key(id, CloudStateKey::PullAccount.as_str())?, "")
+            .map_err(|_| ModuleError::State)
+    }
+    /// A round reads its cursor once, as it starts, and writes it back as it
+    /// goes, so one that was running would undo what was forgotten.
+    fn note_cursor_read(&self, id: &str, keys: &[String]) -> Result<(), ModuleError> {
+        let mut progress = self.progress.lock().map_err(|_| ModuleError::State)?;
+        if let Some(entry) = progress.get_mut(id).filter(|entry| {
+            entry.reread
+                && keys
+                    .iter()
+                    .any(|key| key == CloudStateKey::PullAccount.as_str())
+        }) {
+            self.forget_cursor(id)?;
+            entry.reread = false;
+        }
+        Ok(())
+    }
     pub(crate) fn clear(&self, id: &str) -> Result<(), ModuleError> {
         self.store
             .clear_module_state(id)
@@ -403,6 +438,7 @@ impl SyncServices {
                 .map_or(0, |entry| entry.epoch)
                 .wrapping_add(self.group.as_ref().map_or(0, |group| (group.revision)())))),
             SyncHostRequest::ReadState { keys } => {
+                self.note_cursor_read(id, &keys)?;
                 let values = self
                     .store
                     .module_state(id, &keys)
@@ -467,12 +503,11 @@ impl SyncServices {
                 {
                     return Err(ModuleError::State);
                 }
-                let stamp = items.iter().map(|item| item.created_at).min().unwrap_or(0);
-                let applied = self
+                let (applied, changed_since) = self
                     .view
-                    .apply_page(items)
+                    .apply_page_since(items)
                     .map_err(|_| ModuleError::State)?;
-                if applied.iter().any(|item| matches!(item, Applied::Merged)) {
+                if let Some(stamp) = changed_since {
                     (self.remote_change)(stamp);
                 }
                 serde_json::to_value(applied).map_err(|_| ModuleError::State)
@@ -490,15 +525,17 @@ impl SyncServices {
             }
             SyncHostRequest::AttachRepresentations { set } => {
                 self.require_enabled()?;
-                let stamp = set.created_at;
                 let attached = self
                     .view
                     .attach_representations(set)
                     .map_err(|_| ModuleError::State)?;
-                if attached {
+                if let Some(stamp) = attached.changed {
                     (self.remote_change)(stamp);
                 }
-                Ok(Value::Bool(attached))
+                if let Some(stamp) = attached.newer_here {
+                    self.note_version(id, stamp)?;
+                }
+                Ok(Value::Bool(attached.newer_here.is_some()))
             }
             SyncHostRequest::CommitUpload { started_ms } => {
                 self.require_enabled()?;
@@ -685,6 +722,50 @@ mod tests {
             }
         );
     }
+    /// A set older than the forms here queues the clip again, though its
+    /// upload floor has passed it.
+    #[test]
+    fn forms_newer_than_a_delivered_set_go_up_again() {
+        let (service, keyring) = device(6, "device");
+        let id = "copypaste.supabase";
+        let clip = copypaste_core::ingest::ingest_text_with_rules(
+            &service.store,
+            &keyring,
+            "Hi",
+            "text",
+            2_000,
+            None,
+            None,
+            None,
+            &Default::default(),
+            Default::default,
+            &Default::default(),
+            &[copypaste_core::Representation::new(
+                "text/html",
+                b"<b>Hi</b>".to_vec(),
+            )],
+        )
+        .unwrap()
+        .into_item();
+        let passed = UploadFloor {
+            created_at: 5_000,
+            item_id: None,
+        };
+        service.set_floor(id, &passed).unwrap();
+        let set = copypaste_sync::VersionRepresentations {
+            item_id: clip.id,
+            created_at: 2_000,
+            origin_device_id: "other".into(),
+            content_hash: clip.content_hash,
+            representations: Vec::new(),
+            forms_at: Some(1_000),
+        };
+        let queued = service
+            .request(id, SyncHostRequest::AttachRepresentations { set })
+            .unwrap();
+        assert_eq!(queued, Value::Bool(true));
+        assert_eq!(service.floor(id).unwrap().created_at, 2_000);
+    }
     #[test]
     fn encrypted_state_is_namespaced_and_removal_preserves_other_owners() {
         let service = service();
@@ -842,13 +923,15 @@ mod tests {
             );
         }
 
-        let applied: Vec<Applied> = serde_json::from_value(
+        let applied: Vec<copypaste_sync::Applied> = serde_json::from_value(
             receiver
                 .request(MODULE, SyncHostRequest::Apply { items: scan.items })
                 .unwrap(),
         )
         .unwrap();
-        assert!(applied.iter().all(|item| matches!(item, Applied::Merged)));
+        assert!(applied
+            .iter()
+            .all(|item| matches!(item, copypaste_sync::Applied::Merged)));
         assert!(receiver.store.get(&clip).unwrap().unwrap().pinned);
         let tags = receiver
             .store
@@ -923,5 +1006,39 @@ mod tests {
         assert!(second.contains(&short), "offered again after keep");
         assert_eq!(second.len(), 2, "the kept clip and its new note");
         assert!(!second.contains(&gone));
+    }
+
+    /// Turning a kind back on has to bring what the cloud held meanwhile, also
+    /// when a round that began before writes its cursor after.
+    #[test]
+    fn a_widened_policy_reads_the_account_again() {
+        const MODULE: &str = "copypaste.supabase";
+        let account = CloudStateKey::PullAccount.as_str();
+        let (service, _) = device(64, "here");
+        let write = || {
+            let values = [(account.to_owned(), "user".to_owned())].into();
+            let request = SyncHostRequest::WriteState { values };
+            service.request(MODULE, request).unwrap();
+        };
+        let read = || {
+            let keys = vec![account.to_owned()];
+            let request = SyncHostRequest::ReadState { keys };
+            service.request(MODULE, request).unwrap()[account].clone()
+        };
+        let now = copypaste_core::now_ms();
+        let started = UploadFloor {
+            created_at: now,
+            item_id: None,
+        };
+        service.set_floor(MODULE, &started).unwrap();
+        service.note_version(MODULE, now).unwrap();
+        write();
+
+        service.reexchange().unwrap();
+        write();
+
+        assert!(read().is_null(), "the next round starts over");
+        write();
+        assert_eq!(read(), "user", "only once");
     }
 }

@@ -122,12 +122,17 @@ struct LinuxX11QuickPaste::Impl {
   bool xtest_available = false;
   std::uint32_t activation_time = 0;
   std::map<std::string, Binding> bindings;
+  Atom active_window_atom = None;
+  Window watched_window = 0;
+  bool watched_window_focused = false;
+  std::function<void()> focus_left;
 
   Impl() {
     GdkDisplay* gdk_display = gdk_display_get_default();
     if (gdk_display == nullptr || !GDK_IS_X11_DISPLAY(gdk_display)) return;
     display = GDK_DISPLAY_XDISPLAY(gdk_display);
     root = DefaultRootWindow(display);
+    active_window_atom = XInternAtom(display, "_NET_ACTIVE_WINDOW", False);
     int error_base = 0;
     int major = 0;
     int minor = 0;
@@ -143,8 +148,14 @@ struct LinuxX11QuickPaste::Impl {
 
   static GdkFilterReturn filter(GdkXEvent* xevent, GdkEvent*, gpointer user_data) {
     auto* self = static_cast<Impl*>(user_data);
-    if (self->display == nullptr || self->bindings.empty()) return GDK_FILTER_CONTINUE;
     auto* event = static_cast<XEvent*>(xevent);
+    if (self->focus_left != nullptr && event->type == PropertyNotify &&
+        event->xproperty.window == self->root &&
+        event->xproperty.atom == self->active_window_atom) {
+      self->active_window_changed();
+      return GDK_FILTER_CONTINUE;
+    }
+    if (self->display == nullptr || self->bindings.empty()) return GDK_FILTER_CONTINUE;
     if (event->type != KeyPress) return GDK_FILTER_CONTINUE;
     const auto matches_key = [event](const auto& entry) {
       return entry.second.keycode == event->xkey.keycode;
@@ -164,6 +175,48 @@ struct LinuxX11QuickPaste::Impl {
     const std::function<void()> activated = binding->second.activated;
     if (self->activation_time != CurrentTime && activated != nullptr) activated();
     return GDK_FILTER_REMOVE;
+  }
+
+  // The 32-bit items of a window property, or none when it is unreadable.
+  std::vector<unsigned long> property(Window window, Atom name, Atom type) const {
+    Atom actual_type = None;
+    int actual_format = 0;
+    unsigned long count = 0;
+    unsigned long remaining = 0;
+    unsigned char* bytes = nullptr;
+    std::vector<unsigned long> items;
+    GdkDisplay* gdk_display = gdk_display_get_default();
+    gdk_x11_display_error_trap_push(gdk_display);
+    const int status = XGetWindowProperty(display, window, name, 0, 1024, False, type,
+                                          &actual_type, &actual_format, &count,
+                                          &remaining, &bytes);
+    if (gdk_x11_display_error_trap_pop(gdk_display) == 0 && status == Success &&
+        actual_type == type && actual_format == 32 && bytes != nullptr) {
+      const auto* values = reinterpret_cast<unsigned long*>(bytes);
+      items.assign(values, values + count);
+    }
+    if (bytes != nullptr) XFree(bytes);
+    return items;
+  }
+
+  // Whether the active window is `window` or a dialog that belongs to it.
+  bool has_focus(Window window) const {
+    std::vector<unsigned long> current = property(root, active_window_atom, XA_WINDOW);
+    for (int depth = 0; depth < 8 && !current.empty() && current.front() != 0; ++depth) {
+      if (current.front() == window) return true;
+      current = property(current.front(), XA_WM_TRANSIENT_FOR, XA_WINDOW);
+    }
+    return false;
+  }
+
+  void active_window_changed() {
+    if (has_focus(watched_window)) {
+      watched_window_focused = true;
+    } else if (watched_window_focused) {
+      const std::function<void()> left = std::move(focus_left);
+      focus_left = nullptr;
+      left();
+    }
   }
 
   void ungrab(const Binding& binding) {
@@ -319,25 +372,34 @@ bool LinuxX11QuickPaste::move_caret_left(int count) const {
 
 std::string LinuxX11QuickPaste::focused_window() const {
   if (!available()) return {};
-  Atom active = XInternAtom(impl_->display, "_NET_ACTIVE_WINDOW", True);
-  if (active == None) return {};
-  Atom actual_type = None;
-  int actual_format = 0;
-  unsigned long count = 0;
-  unsigned long remaining = 0;
-  unsigned char* bytes = nullptr;
-  const int status = XGetWindowProperty(impl_->display, impl_->root, active, 0,
-                                        1, False, XA_WINDOW, &actual_type,
-                                        &actual_format, &count, &remaining,
-                                        &bytes);
-  if (status != Success || actual_type != XA_WINDOW || actual_format != 32 ||
-      count != 1 || bytes == nullptr) {
-    if (bytes != nullptr) XFree(bytes);
-    return {};
+  const auto active = impl_->property(impl_->root, impl_->active_window_atom, XA_WINDOW);
+  return active.empty() || active.front() == 0 ? std::string()
+                                               : std::to_string(active.front());
+}
+
+void LinuxX11QuickPaste::watch_focus_loss(unsigned long window,
+                                          std::function<void()> left) {
+  if (!available()) return;
+  GdkWindow* root = gdk_get_default_root_window();
+  gdk_window_set_events(root, static_cast<GdkEventMask>(
+      gdk_window_get_events(root) | GDK_PROPERTY_CHANGE_MASK));
+  impl_->watched_window = window;
+  impl_->watched_window_focused = false;
+  impl_->focus_left = std::move(left);
+}
+
+bool LinuxX11QuickPaste::shows_unfocused(int pid) const {
+  if (!available()) return false;
+  const Atom clients = XInternAtom(impl_->display, "_NET_CLIENT_LIST", False);
+  const Atom window_pid = XInternAtom(impl_->display, "_NET_WM_PID", False);
+  bool shown = false;
+  for (const Window window : impl_->property(impl_->root, clients, XA_WINDOW)) {
+    const auto owner = impl_->property(window, window_pid, XA_CARDINAL);
+    if (owner.empty() || owner.front() != static_cast<unsigned long>(pid)) continue;
+    if (impl_->has_focus(window)) return false;
+    shown = true;
   }
-  const Window window = *reinterpret_cast<Window*>(bytes);
-  XFree(bytes);
-  return window == 0 ? std::string() : std::to_string(window);
+  return shown;
 }
 
 bool LinuxX11QuickPaste::restore_focus(const std::string& window) const {

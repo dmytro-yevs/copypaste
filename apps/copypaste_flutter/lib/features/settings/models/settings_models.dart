@@ -72,6 +72,7 @@ class CaptureSettingsState {
     this.captureRevision = 0,
     this.rejectedTooLarge = 0,
     required this.running,
+    this.held = false,
     required this.paused,
     required this.epoch,
   });
@@ -82,6 +83,10 @@ class CaptureSettingsState {
   /// Copies refused for their size since the runtime started.
   final int rejectedTooLarge;
   final bool running;
+
+  /// Capture runs, but the session, a permission or the exclusions let nothing
+  /// in.
+  final bool held;
   final bool paused;
   final int epoch;
   final SyncStatus syncStatus;
@@ -89,6 +94,8 @@ class CaptureSettingsState {
 
   CaptureControlState get controlState => paused
       ? CaptureControlState.paused
+      : held
+      ? CaptureControlState.held
       : running
       ? CaptureControlState.running
       : CaptureControlState.stopped;

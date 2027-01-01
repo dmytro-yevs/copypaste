@@ -694,6 +694,9 @@ class AppLocalizationsUk extends AppLocalizations {
   String get platformCaptureStateRunning => 'Запис триває';
 
   @override
+  String get platformCaptureStateHeld => 'Заблоковано';
+
+  @override
   String get platformCaptureStateStopped => 'Не запущено';
 
   @override
@@ -704,6 +707,10 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => 'Призупинити запис';
+
+  @override
+  String get platformCaptureActionShowCause =>
+      'Показати, чому запис заблоковано';
 
   @override
   String get platformCaptureActionResumeStopped =>
@@ -4259,7 +4266,11 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      'Встановіть і ввімкніть підписаний пакет сеансу супровідного компонента, а потім поверніться сюди.';
+      'Постачається з CopyPaste. Відкрийте налаштування, щоб увімкнути його, а потім поверніться сюди.';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      'Увімкнено. Вийдіть і увійдіть знову, а потім відкрийте CopyPaste.';
 
   @override
   String get onboardingLinuxOpenSetup => 'Налаштувати';
@@ -4313,7 +4324,7 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get onboardingLinuxSetupOpenFailed =>
-      'Не вдалося відкрити налаштування інтеграції з робочим середовищем.';
+      'Не вдалося налаштувати інтеграцію з робочим середовищем.';
 
   @override
   String get onboardingLinuxKeyboardDenied =>
@@ -4827,11 +4838,11 @@ class AppLocalizationsUk extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      'Для запису потрібен супровідний компонент. Відкрийте налаштування, щоб додати його.';
+      'Для запису потрібен супровідний компонент. Відкрийте налаштування, а якщо запис не почнеться, вийдіть і увійдіть знову.';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      'Супровідний компонент застарів. Відкрийте налаштування, щоб оновити його.';
+      'Супровідний компонент застарів. Відкрийте налаштування, щоб оновити його, а потім вийдіть і увійдіть знову.';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4852,6 +4863,18 @@ class AppLocalizationsUk extends AppLocalizations {
   @override
   String get sharedLinuxCaptureReconnecting =>
       'З’єднання з буфером обміну втрачено. Повторне підключення…';
+
+  @override
+  String get sharedLinuxCaptureBasic =>
+      'Базовий запис увімкнено. Копії зберігаються без програми-джерела.';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      'Запис буфера обміну призупинено через виключення програм-джерел, бо це робоче середовище не повідомляє програму-джерело. Видаліть виключені програми, щоб відновити запис.';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste ще не підтримує цю версію GNOME, тому запис буфера обміну та Quick Paste тут не працюють. Перевірте оновлення CopyPaste.';
 
   @override
   String get sharedLinuxCaptureUnavailable =>

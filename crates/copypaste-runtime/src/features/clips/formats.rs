@@ -71,6 +71,7 @@ mod tests {
             .source
             .apply_version(&RemoteVersion {
                 representations: &extras,
+                forms_at: None,
                 item_id: "formatted",
                 content: "Hello world",
                 binary_content: None,

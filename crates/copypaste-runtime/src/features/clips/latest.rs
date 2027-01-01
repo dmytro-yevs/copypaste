@@ -126,6 +126,7 @@ mod tests {
             .source
             .apply_version(&RemoteVersion {
                 representations: &[],
+                forms_at: None,
                 item_id,
                 content: "from another device",
                 binary_content: None,

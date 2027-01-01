@@ -26,9 +26,7 @@ class LinuxSetupStep extends StatelessWidget {
     final companionReady =
         status.companion == LinuxCompanionState.active &&
         status.clipboard &&
-        (status.capabilities.isEmpty ||
-            status.capability(LinuxCapabilityKind.sourceAttribution).state ==
-                LinuxCapabilityState.available);
+        !(captureBlocker?.companionFixes ?? false);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -59,31 +57,34 @@ class LinuxSetupStep extends StatelessWidget {
                 icon: LucideIcons.clipboardCopy,
                 title: l10n.onboardingLinuxCapture,
                 description: captureBlocker == null
-                    ? l10n.onboardingLinuxCaptureReady
+                    ? status.basicCapture
+                          ? l10n.sharedLinuxCaptureBasic
+                          : l10n.onboardingLinuxCaptureReady
+                    : status.awaitsNextLogin
+                    ? l10n.onboardingLinuxQuickPastePending
                     : linuxCaptureBlockerText(l10n, captureBlocker),
                 statusIcon: captureBlocker == null
                     ? LucideIcons.circleCheck
                     : LucideIcons.circleAlert,
               ),
-              if (isWayland) ...[
+              if (isWayland &&
+                  status.companion != LinuxCompanionState.unsupported) ...[
                 const Divider(),
                 SetupSettingRow(
                   icon: LucideIcons.puzzle,
                   title: l10n.onboardingLinuxCompanion,
                   description: companionReady
                       ? l10n.onboardingLinuxCompanionReady
-                      : status
-                                .capability(
-                                  LinuxCapabilityKind.clipboardCapture,
-                                )
-                                .state ==
-                            LinuxCapabilityState.needsCompanion
+                      : status.awaitsNextLogin
+                      ? l10n.onboardingLinuxCompanionNextLogin
+                      : captureBlocker ==
+                            LinuxCaptureBlocker.exclusionsNeedCompanion
                       ? l10n.onboardingLinuxCompanionCapturePaused
                       : setup.captureReady
                       ? l10n.onboardingLinuxCompanionOptional
                       : l10n.onboardingLinuxCompanionInstall,
                   statusIcon: companionReady ? LucideIcons.circleCheck : null,
-                  action: companionReady
+                  action: companionReady || status.awaitsNextLogin
                       ? null
                       : Button.secondary(
                           onPressed: setup.busy
@@ -92,6 +93,8 @@ class LinuxSetupStep extends StatelessWidget {
                           child: Text(l10n.onboardingLinuxOpenSetup),
                         ),
                 ),
+              ],
+              if (isWayland) ...[
                 const Divider(),
                 SetupSettingRow(
                   icon: LucideIcons.keyboard,

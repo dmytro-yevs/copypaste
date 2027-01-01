@@ -415,6 +415,9 @@ impl Runtime {
         let Some(previous) = self.changes.clipboard.take_restore(token) else {
             return false;
         };
+        if self.host.reads_newer_copy() {
+            return false;
+        }
         let key = self.keyring.item_key();
         let restored = previous.as_deref().and_then(|item_id| {
             let opened = history_actions::open(&self.store, &key, item_id).ok()?;

@@ -44,6 +44,7 @@
     <string name="ime_copied">복사됨</string>
     <string name="ime_copy_failed">클립을 복사할 수 없습니다</string>
     <string name="ime_insert_failed">여기에 삽입할 수 없습니다</string>
+    <string name="ime_field_gone">클립이 삽입되지 않았습니다. 텍스트 입력란으로 돌아가 클립을 다시 탭하세요.</string>
     <string name="ime_insert_too_large">너무 커서 여기에 삽입할 수 없습니다</string>
     <string name="ime_paste_via_clipboard">클립보드로 붙여넣기</string>
     <string name="ime_image_not_accepted">이 입력란은 이미지를 받지 않습니다</string>

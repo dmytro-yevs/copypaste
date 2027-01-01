@@ -14,7 +14,7 @@ use std::io;
 use std::net::{IpAddr, SocketAddr};
 use std::pin::Pin;
 use std::sync::{Arc, OnceLock};
-use std::task::{Context, Poll};
+use std::task::{ready, Context, Poll};
 use std::time::Duration;
 
 use copypaste_relay::proto::{
@@ -268,8 +268,14 @@ impl Drop for QuicFrames {
 impl Stream for QuicFrames {
     type Item = io::Result<BytesMut>;
 
+    /// A peer drops the connection right after its last frame, which can
+    /// overtake the end of the stream; both are its hanging up.
     fn poll_next(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<Option<Self::Item>> {
-        Pin::new(&mut self.framed).poll_next(cx)
+        let next = ready!(Pin::new(&mut self.framed).poll_next(cx));
+        let closed = self.connection.close_reason();
+        Poll::Ready(next.filter(|frame| {
+            frame.is_ok() || !matches!(closed, Some(quinn::ConnectionError::ApplicationClosed(_)))
+        }))
     }
 }
 

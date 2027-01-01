@@ -3,7 +3,6 @@ package com.copypaste.app.ime
 import android.app.KeyguardManager
 import android.content.ClipDescription
 import android.content.Context
-import android.os.Build
 import android.os.UserManager
 import android.text.InputType
 import android.view.inputmethod.EditorInfo
@@ -39,17 +38,12 @@ internal data class FieldPolicy(
             val textClass = inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT
             return FieldPolicy(
                 password = isPassword(inputType),
-                incognito = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                    info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0,
+                incognito = info.imeOptions and EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING != 0,
                 textEditor = inputType != InputType.TYPE_NULL,
                 multiLine = textClass && inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE != 0,
                 imeAction = info.imeOptions and EditorInfo.IME_MASK_ACTION,
                 noEnterAction = info.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0,
-                contentMimeTypes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
-                    info.contentMimeTypes?.toList().orEmpty()
-                } else {
-                    emptyList()
-                },
+                contentMimeTypes = info.contentMimeTypes?.toList().orEmpty(),
                 packageName = info.packageName,
             )
         }

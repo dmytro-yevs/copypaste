@@ -32,6 +32,9 @@ enum class ReplyMode {
   kKeyDownTimeout,
 };
 
+// What the portal stored for the restore token of an earlier session.
+enum class Permission { kAccepted, kOtherIdentity, kOtherDesktop, kRevoked };
+
 class PortalFixture {
  public:
   PortalFixture() {
@@ -176,6 +179,24 @@ class PortalFixture {
     return bound_shortcut_ids_;
   }
 
+  void set_permission(Permission permission) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    permission_ = permission;
+  }
+
+  guint count_calls(const std::string& method) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    return static_cast<guint>(
+        std::count(method_calls_.begin(), method_calls_.end(), method));
+  }
+
+  void set_screen_active(bool active) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    g_assert_true(g_dbus_connection_emit_signal(
+        server_connection_, nullptr, kScreenSaverPath, kScreenSaver, "ActiveChanged",
+        g_variant_new("(b)", active), nullptr));
+  }
+
   void set_keyboard_granted(bool granted) {
     std::lock_guard<std::mutex> lock(mutex_);
     keyboard_granted_ = granted;
@@ -257,6 +278,19 @@ class PortalFixture {
             <arg type='a{sv}' direction='in'/>
           </method>
         </interface>
+        <interface name='org.freedesktop.impl.portal.PermissionStore'>
+          <method name='Lookup'>
+            <arg type='s' direction='in'/>
+            <arg type='s' direction='in'/>
+            <arg type='a{sas}' direction='out'/>
+            <arg type='v' direction='out'/>
+          </method>
+        </interface>
+        <interface name='org.gnome.ScreenSaver'>
+          <method name='GetActive'>
+            <arg type='b' direction='out'/>
+          </method>
+        </interface>
       </node>)xml";
     g_autoptr(GDBusNodeInfo) node = g_dbus_node_info_new_for_xml(kIntrospection, &error);
     if (node == nullptr) return report_start_failure(error);
@@ -292,6 +326,19 @@ class PortalFixture {
         server, kPortalPath, node->interfaces[4], &kVTable, this, nullptr, &error);
     g_assert_no_error(error);
     g_assert_cmpuint(registry_registration, !=, 0);
+    const guint permission_registration = g_dbus_connection_register_object(
+        server, kPermissionStorePath, node->interfaces[5], &kVTable, this, nullptr, &error);
+    g_assert_no_error(error);
+    const guint screen_registration = g_dbus_connection_register_object(
+        server, kScreenSaverPath, node->interfaces[6], &kVTable, this, nullptr, &error);
+    g_assert_no_error(error);
+    for (const char* name : {kPermissionStore, kScreenShield}) {
+      g_autoptr(GVariant) reply = g_dbus_connection_call_sync(
+          server, "org.freedesktop.DBus", "/org/freedesktop/DBus",
+          "org.freedesktop.DBus", "RequestName", g_variant_new("(su)", name, 0),
+          G_VARIANT_TYPE("(u)"), G_DBUS_CALL_FLAGS_NONE, -1, nullptr, &error);
+      g_assert_no_error(error);
+    }
     g_autoptr(GVariant) name_reply = g_dbus_connection_call_sync(
         server, "org.freedesktop.DBus", "/org/freedesktop/DBus",
         "org.freedesktop.DBus", "RequestName",
@@ -314,6 +361,8 @@ class PortalFixture {
     g_main_loop_run(server_loop_);
     g_main_loop_unref(server_loop_);
     server_loop_ = nullptr;
+    g_dbus_connection_unregister_object(server, screen_registration);
+    g_dbus_connection_unregister_object(server, permission_registration);
     g_dbus_connection_unregister_object(server, registry_registration);
     g_dbus_connection_unregister_object(server, shortcut_session_registration);
     g_dbus_connection_unregister_object(server, remote_session_registration);
@@ -439,6 +488,30 @@ class PortalFixture {
       g_dbus_method_invocation_return_value(invocation, nullptr);
       return;
     }
+    if (g_strcmp0(interface_name, kPermissionStore) == 0) {
+      bool stored = false;
+      const char* provider = "GNOME";
+      {
+        std::lock_guard<std::mutex> lock(fixture->mutex_);
+        stored = fixture->permission_ != Permission::kRevoked && !fixture->token_taken_;
+        if (fixture->permission_ == Permission::kOtherDesktop) provider = "KDE";
+      }
+      if (stored) {
+        g_dbus_method_invocation_return_value(
+            invocation, g_variant_new("(@a{sas}v)",
+                                      g_variant_new_array(G_VARIANT_TYPE("{sas}"), nullptr, 0),
+                                      g_variant_new("(suv)", provider, 1,
+                                                    g_variant_new_boolean(true))));
+      } else {
+        g_dbus_method_invocation_return_dbus_error(
+            invocation, "org.freedesktop.portal.Error.NotFound", "No entry");
+      }
+      return;
+    }
+    if (g_strcmp0(interface_name, kScreenSaver) == 0) {
+      g_dbus_method_invocation_return_value(invocation, g_variant_new("(b)", FALSE));
+      return;
+    }
     if (g_strcmp0(interface_name, kSession) == 0) {
       g_assert_cmpstr(method_name, ==, "Close");
       g_assert_cmpuint(g_variant_n_children(parameters), ==, 0);
@@ -490,6 +563,10 @@ class PortalFixture {
         g_strcmp0(method_name, "SelectDevices") == 0) {
       const std::string path = request_path(invocation, parameters);
       g_assert_false(path.empty());
+      {
+        std::lock_guard<std::mutex> lock(fixture->mutex_);
+        fixture->token_taken_ = fixture->permission_ == Permission::kAccepted;
+      }
       fixture->emit_response(server, path, 0);
       g_dbus_method_invocation_return_value(invocation,
                                             g_variant_new("(o)", path.c_str()));
@@ -515,6 +592,7 @@ class PortalFixture {
       {
         std::lock_guard<std::mutex> lock(fixture->mutex_);
         keyboard_granted = fixture->keyboard_granted_;
+        fixture->token_taken_ = false;
       }
       fixture->emit_response(server, path, 0, start_result(keyboard_granted));
       g_dbus_method_invocation_return_value(invocation,
@@ -625,6 +703,8 @@ class PortalFixture {
   std::string server_error_;
   ReplyMode mode_ = ReplyMode::kEarlyResponse;
   bool keyboard_granted_ = true;
+  Permission permission_ = Permission::kRevoked;
+  bool token_taken_ = false;
   std::string remote_start_parent_;
   std::string shortcut_bind_parent_;
   std::vector<std::vector<std::string>> bound_shortcut_ids_;
@@ -743,6 +823,63 @@ void test_session_closed_unsubscribes_and_completes() {
   g_assert_cmpuint(client->remote_session_subscription, ==, 0);
   client.reset();
   g_assert_true(wait_until([&] { return weak_client.expired(); }));
+}
+
+void test_remembered_permission_returns_without_asking() {
+  PortalFixture fixture;
+  fixture.set_permission(Permission::kAccepted);
+  save_restore_token("remembered");
+  LinuxPortal client(nullptr);
+  const auto& portal = client.impl_;
+  const auto starts = [&fixture] {
+    return fixture.count_calls("org.freedesktop.portal.RemoteDesktop.Start");
+  };
+  const char session[] = "/org/freedesktop/portal/desktop/session/remote";
+  const auto lock_and_unlock = [&] {
+    fixture.set_screen_active(true);
+    g_assert_true(wait_until([&] { return portal->screen_active; }));
+    fixture.set_screen_active(false);
+    g_assert_true(wait_until([&] { return !portal->screen_active; }));
+  };
+
+  client.restore_remote_desktop();
+  g_assert_true(wait_until([&] { return client.remote_desktop_active(); }));
+  g_assert_cmpuint(starts(), ==, 1);
+
+  // GNOME reports the lock after it closed the session.
+  g_assert_true(fixture.emit_session_closed(session));
+  g_assert_true(wait_until([&] { return !client.remote_desktop_active(); }));
+  lock_and_unlock();
+  g_assert_true(wait_until([&] { return client.remote_desktop_active(); }));
+  g_assert_cmpuint(starts(), ==, 2);
+
+  // A restore that another lock interrupted is left to the next unlock.
+  g_assert_true(fixture.emit_session_closed(session));
+  g_assert_true(wait_until([&] { return !client.remote_desktop_active(); }));
+  fixture.set_mode(ReplyMode::kError);
+  lock_and_unlock();
+  g_assert_true(wait_until([&] { return !portal->remote_request_in_flight; }));
+  fixture.set_mode(ReplyMode::kEarlyResponse);
+  lock_and_unlock();
+  g_assert_true(wait_until([&] { return client.remote_desktop_active(); }));
+  const guint restored = starts();
+
+  // The user stopped the session some time before the screen was locked.
+  g_assert_true(fixture.emit_session_closed(session));
+  g_assert_true(wait_until([&] { return !client.remote_desktop_active(); }));
+  portal->remote_closed_at -= kLockReportDelay;
+  lock_and_unlock();
+  g_assert_false(portal->remote_request_in_flight);
+
+  for (const Permission refused : {Permission::kOtherIdentity, Permission::kOtherDesktop,
+                                   Permission::kRevoked}) {
+    fixture.set_permission(refused);
+    portal->restore_remote();
+    g_assert_true(portal->remote_request_in_flight);
+    g_assert_true(wait_until([&] { return !portal->remote_request_in_flight; }));
+  }
+  g_assert_false(client.remote_desktop_active());
+  g_assert_cmpuint(starts(), ==, restored);
 }
 
 void test_shutdown_drops_queued_session_closed() {
@@ -1086,6 +1223,7 @@ int main(int argc, char** argv) {
   g_assert_no_error(config_error);
   g_assert_nonnull(config_home);
   g_assert_true(g_setenv("XDG_CONFIG_HOME", config_home, true));
+  g_assert_true(g_setenv("XDG_CURRENT_DESKTOP", "ubuntu:GNOME", true));
   g_test_init(&argc, &argv, nullptr);
   g_test_add_func("/linux_portal/early_response_completes_once",
                   test_early_response_completes_once);
@@ -1096,6 +1234,8 @@ int main(int argc, char** argv) {
                   test_key_down_timeout_queues_release);
   g_test_add_func("/linux_portal/session_closed_unsubscribes_and_completes",
                   test_session_closed_unsubscribes_and_completes);
+  g_test_add_func("/linux_portal/remembered_permission_returns_without_asking",
+                  test_remembered_permission_returns_without_asking);
   g_test_add_func("/linux_portal/shutdown_drops_queued_session_closed",
                   test_shutdown_drops_queued_session_closed);
   g_test_add_func("/linux_portal/shutdown_confirms_both_session_releases_before_returning",

@@ -6,7 +6,7 @@ ROOT = Path(__file__).resolve().parents[3]
 SMOKE = runpy.run_path(str(ROOT / "scripts/ci/android-app-smoke.py"))
 
 BADGING = """package: name='com.example.app' versionCode='7' versionName='1.2.3' platformBuildVersionName='16'
-sdkVersion:'24'
+sdkVersion:'29'
 uses-permission: name='android.permission.INTERNET'
 uses-permission: name='android.permission.POST_NOTIFICATIONS'
 launchable-activity: name='com.example.app.MainActivity'  label='Example' icon=''

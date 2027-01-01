@@ -81,6 +81,20 @@ registration.
   crashing. Photo access is asked in setup, not on the first launch.
 - **Re-check.** New boot-receiver type restrictions for `specialUse`.
 
+### Device authentication
+
+- **Rule.** `BiometricPrompt` needs the install-time permission
+  `USE_BIOMETRIC`, also for the screen-lock credential. On Android 10 it refuses
+  a device without biometric hardware even when the credential is allowed.
+  ([Android](https://developer.android.com/reference/android/hardware/biometrics/BiometricPrompt),
+  [Android 10 source](https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-10.0.0_r47/services/core/java/com/android/server/biometrics/BiometricService.java))
+- **What the app does.** The main APK declares the permission, and the manifest
+  policy fails without it. App lock and secret clips use `BiometricPrompt` on
+  Android 11 and later and the system's confirm-credential screen on Android 10.
+  A success counts only when a Keystore key that needs the owner works.
+- **Re-check.** That both still accept the screen-lock credential on a device
+  without biometric hardware.
+
 ### Local network permission (Android 17)
 
 - **Rule.** Apps targeting API 37 lose local network traffic, mDNS included,
@@ -149,7 +163,7 @@ so Android 17 Advanced Protection's accessibility limits do not apply.
   installer and module packages ship. The SignPath configurations and the build
   follow it, module DLLs are signed before packaging, and CI and the release
   fail on an unsigned own binary or an unlisted file. Upstream DLLs (Flutter
-  engine, plugins, ONNX Runtime) are reported; without paid signing they stay
+  engine, plugins, ONNX Runtime, Visual C++ runtime) are reported; without paid signing they stay
   as their vendors ship them.
 - **Re-check.** SignPath's clause that may require signed packages to contain
   only signed files; vendor-signed Flutter, plugin and ONNX Runtime DLLs;

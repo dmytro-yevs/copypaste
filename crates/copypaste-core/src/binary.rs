@@ -88,6 +88,16 @@ pub(crate) fn capture_item_id_from_digest(digest: &[u8; 32], content_type: &str)
     uuid::Uuid::from_bytes(id).to_string()
 }
 
+/// The payload length an envelope's header states, or the envelope's own length
+/// when it has no header.
+pub(crate) fn sealed_payload_len(envelope: &[u8]) -> u64 {
+    envelope
+        .get(5..13)
+        .filter(|_| envelope.starts_with(MAGIC))
+        .and_then(|bytes| bytes.try_into().ok())
+        .map_or(envelope.len() as u64, u64::from_be_bytes)
+}
+
 fn chunk_count(byte_len: usize) -> u32 {
     u32::try_from(byte_len.div_ceil(CHUNK_BYTES).max(1)).unwrap_or(u32::MAX)
 }

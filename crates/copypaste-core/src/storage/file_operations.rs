@@ -1,5 +1,5 @@
 //! Bounded durable records; progress notifications carry no file metadata.
-use super::{connection::write_tx, Store, StoreError};
+use super::{connection::write_tx, content_bytes::content_bytes_sql, Store, StoreError};
 use copypaste_ipc::{FileOperation, FileOperationPhase};
 use rusqlite::{params, OptionalExtension};
 
@@ -153,27 +153,45 @@ impl Store {
         Ok(rows.collect::<Result<_, _>>()?)
     }
 
-    /// Whether a live clip still references this local path.
+    /// Whether a live clip still needs this local path: it links there and
+    /// keeps no copy of its own.
     pub fn references_file(&self, reference: &str) -> Result<bool, StoreError> {
         Ok(self.conn()?.query_row(
             "SELECT EXISTS(SELECT 1 FROM file_references r JOIN clipboard_items i ON i.id = r.item_id \
-             WHERE r.reference = ?1 AND i.deleted = 0)",
+             WHERE r.reference = ?1 AND i.deleted = 0 AND NOT EXISTS(SELECT 1 FROM file_copies k \
+             WHERE k.item_id = r.item_id AND k.file_index = r.file_index))",
             [reference],
             |row| row.get(0),
         )?)
     }
 
+    /// `sha256` is the content of a single file whose path does not identify
+    /// it: a clip that keeps the same content under the same name is recopied.
     pub(crate) fn insert_file_reference(
         &self,
         mut item: super::NewItem,
         members: &[(&str, u64, Option<&str>)],
+        sha256: Option<&str>,
         deduplicate: bool,
         after: Option<super::items::AfterWrite<'_>>,
     ) -> Result<crate::Ingested, StoreError> {
         let mut conn = self.conn()?;
         let tx = write_tx(&mut conn)?;
+        let (metadata, source_icon_id) = super::source_icons::normalise(
+            &tx,
+            item.app_bundle_id.as_deref(),
+            &item.content_type,
+            item.created_at,
+            item.payload_metadata.as_deref(),
+        )?;
+        item.payload_metadata = metadata;
         let existing = if deduplicate {
-            same_file_set(&tx, members)?
+            match (same_file_set(&tx, members)?, sha256) {
+                (None, Some(sha256)) => {
+                    same_kept_content(&tx, sha256, item.payload_metadata.as_deref())?
+                }
+                (existing, _) => existing,
+            }
         } else {
             None
         };
@@ -190,12 +208,24 @@ impl Store {
                 next.merge_privacy(&previous);
                 if let (Some(file), Some(old)) = (&mut next.file, previous.file) {
                     file.transfer = old.transfer;
+                    file.source_reference = old.source_reference;
                 }
                 item.payload_metadata = next.to_json("file");
             }
             tx.execute(
-                "UPDATE clipboard_items SET created_at=MAX(created_at+1,?2),app_bundle_id=?3,app_name=?4,payload_metadata=?5,content_bytes=LENGTH(content_ciphertext)+LENGTH(CAST(COALESCE(?5,'') AS BLOB)) WHERE id=?1",
-                params![id,item.created_at,item.app_bundle_id,item.app_name,item.payload_metadata],
+                concat!(
+                    "UPDATE clipboard_items SET created_at=MAX(created_at+1,?2),payload_metadata=?3,content_bytes=",
+                    content_bytes_sql!("?3"),
+                    " WHERE id=?1"
+                ),
+                params![id,item.created_at,item.payload_metadata],
+            )?;
+            super::source_icons::replace_source(
+                &tx,
+                &id,
+                item.app_bundle_id.as_deref(),
+                item.app_name.as_deref(),
+                source_icon_id.as_deref(),
             )?;
             if let Some(after) = after {
                 after(&tx, &id)?;
@@ -208,7 +238,7 @@ impl Store {
                 .ok_or(StoreError::NotFound);
         }
         let id = item.id.clone();
-        tx.execute("INSERT INTO clipboard_items (id,content_ciphertext,nonce,content_type,content_hash,created_at,app_bundle_id,app_name,payload_metadata,content_bytes) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)", params![item.id,item.content_ciphertext,item.nonce,item.content_type,item.content_hash,item.created_at,item.app_bundle_id,item.app_name,item.payload_metadata,item.content_ciphertext.len()+item.payload_metadata.as_ref().map_or(0, String::len)])?;
+        tx.execute("INSERT INTO clipboard_items (id,content_ciphertext,nonce,content_type,content_hash,created_at,app_bundle_id,app_name,payload_metadata,content_bytes,source_icon_id) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)", params![item.id,item.content_ciphertext,item.nonce,item.content_type,item.content_hash,item.created_at,item.app_bundle_id,item.app_name,item.payload_metadata,item.content_ciphertext.len()+item.payload_metadata.as_ref().map_or(0, String::len),source_icon_id])?;
         for (index, (reference, size, modified)) in members.iter().enumerate() {
             tx.execute(
                 "INSERT INTO file_references (item_id,reference,size_bytes,modified,file_index) VALUES (?1,?2,?3,?4,?5)",
@@ -227,6 +257,22 @@ impl Store {
     pub fn retains_file_reference(&self, reference: &str) -> Result<bool, StoreError> {
         Ok(self.conn()?.query_row("SELECT EXISTS(SELECT 1 FROM file_references f JOIN clipboard_items i ON i.id=f.item_id WHERE f.reference=?1 AND i.deleted=0)", [reference], |row| row.get(0))?)
     }
+}
+
+/// The newest live clip that keeps a copy of this content as its only file,
+/// under the name in `metadata`.
+fn same_kept_content(
+    tx: &rusqlite::Connection,
+    sha256: &str,
+    metadata: Option<&str>,
+) -> Result<Option<(String, Option<String>)>, StoreError> {
+    Ok(tx
+        .query_row(
+            "SELECT i.id,i.payload_metadata FROM file_copies k JOIN clipboard_items i ON i.id=k.item_id WHERE k.blob_id=?1 AND i.deleted=0 AND json_extract(i.payload_metadata,'$.file.filename')=json_extract(?2,'$.file.filename') AND (SELECT COUNT(*) FROM file_references m WHERE m.item_id=i.id)=1 ORDER BY i.created_at DESC,i.id DESC LIMIT 1",
+            params![sha256, metadata],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .optional()?)
 }
 
 /// The newest live clip holding exactly these members, in order.
@@ -275,6 +321,78 @@ fn same_file_set(
 mod tests {
     use super::*;
     use copypaste_ipc::FileOperationKind;
+
+    #[test]
+    fn a_copied_file_keeps_showing_its_source_application() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("report.txt");
+        std::fs::write(&path, b"report").unwrap();
+        let keys = crate::Keyring::from_secret(&[48; 32]);
+        let store = Store::open_in_memory(&keys.db_key()).unwrap();
+        let settings = copypaste_ipc::ConfigData::default();
+        let context = crate::PayloadMetadata {
+            source_app_icon: Some(super::super::source_icons::tests::icon()),
+            ..Default::default()
+        };
+        let metadata = crate::FileMetadata::new("report.txt", "text/plain").unwrap();
+        let app = Some("com.example.files");
+        let reference = path.to_str().unwrap();
+        let referenced = |now, app, context| {
+            crate::file_reference::FileReference::prepare(reference, u64::MAX, None)
+                .unwrap()
+                .publish(
+                    &store,
+                    &keys.item_key(),
+                    crate::FileMetadata::with_source_reference(
+                        "report.txt",
+                        "text/plain",
+                        reference,
+                    )
+                    .unwrap(),
+                    now,
+                    app,
+                    app,
+                    context,
+                    &settings,
+                    false,
+                )
+                .unwrap()
+                .into_item()
+        };
+        let stored = |now, app, context| {
+            crate::file_transfer::import(
+                &store,
+                &keys,
+                &path,
+                metadata.clone(),
+                now,
+                app,
+                app,
+                context,
+                &settings,
+                false,
+            )
+            .unwrap()
+        };
+        let named = [
+            referenced(1, app, Some(&context)),
+            stored(2, app, Some(&context)),
+        ];
+        // The same file seen again once its application is gone.
+        let unnamed = [referenced(3, None, None), stored(4, None, None)];
+        for (item, first) in unnamed.into_iter().zip(named) {
+            assert_eq!(item.id, first.id);
+            assert_eq!(item.app_bundle_id.as_deref(), app);
+            assert_eq!(item.app_name.as_deref(), app);
+            assert_eq!(item.source_icon_id, first.source_icon_id);
+            let icon = item.source_icon_id.as_deref().expect("a linked icon");
+            assert_eq!(
+                store.source_app_icon_by_id(icon).unwrap(),
+                context.source_app_icon
+            );
+        }
+    }
+
     #[test]
     fn history_survives_reopen_pages_without_loss_and_clear_preserves_active_and_files() {
         let directory = tempfile::tempdir().unwrap();

@@ -1045,6 +1045,7 @@ mod tests {
         crate::testutil::calls::store_source(&state)
             .apply_version(&copypaste_core::RemoteVersion {
                 representations: &[],
+                forms_at: None,
                 item_id: "remote-file-copy",
                 content: "",
                 binary_content: Some(b"remote bytes"),
@@ -1296,6 +1297,7 @@ mod tests {
         crate::testutil::calls::store_source(&state)
             .apply_version(&copypaste_core::RemoteVersion {
                 representations: &[],
+                forms_at: None,
                 item_id: "from-the-phone",
                 content: "arrived over the peer transport",
                 binary_content: None,
@@ -1351,6 +1353,7 @@ mod tests {
         crate::testutil::calls::store_source(&state)
             .apply_version(&copypaste_core::RemoteVersion {
                 representations: &[],
+                forms_at: None,
                 item_id: "from-the-phone",
                 content: "captured remotely",
                 binary_content: None,

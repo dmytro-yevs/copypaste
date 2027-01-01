@@ -337,6 +337,15 @@ impl ModuleHost {
         }
         self.wake_sync();
     }
+    /// See [`crate::SyncServices::reexchange`].
+    pub fn reexchange(&self) {
+        if let Ok(services) = self.sync_services.lock() {
+            if let Some(services) = services.as_ref() {
+                let _ = services.reexchange();
+            }
+        }
+        self.wake_sync();
+    }
     pub fn sync_enabled_changed(&self, enabled: bool) {
         if !enabled {
             if let Ok(manager) = self.manager() {

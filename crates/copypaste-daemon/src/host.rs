@@ -1,5 +1,6 @@
 //! The desktop platform pieces the shared runtime asks of this daemon.
 use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Instant;
 
@@ -27,6 +28,16 @@ pub struct DaemonHost {
     backend_name: &'static str,
     started_at: Instant,
     held: Mutex<Option<Held>>,
+    reading: AtomicBool,
+}
+
+/// A clipboard read that waits for another program, until dropped.
+pub struct ReadInProgress<'a>(&'a AtomicBool);
+
+impl Drop for ReadInProgress<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 /// Content this process last captured or wrote, at the clipboard change it
@@ -39,11 +50,24 @@ pub struct Held {
 }
 
 impl Held {
-    /// A text or image capture; other content is not tracked.
+    /// A text or image capture, also one kept as a file for its size; other
+    /// content is not tracked.
     pub fn of_capture(
         generation: Option<i64>,
         capture: &crate::clipboard::Capture,
     ) -> Option<Self> {
+        if let Some(copypaste_core::FileMetadata {
+            mime_type,
+            transfer: Some(offer),
+            ..
+        }) = &capture.file_metadata
+        {
+            return Some(Self {
+                generation,
+                content_type: mime_type.clone(),
+                content_hash: offer.sha256.clone(),
+            });
+        }
         let bytes: &[u8] = match (&capture.binary_content, &capture.file_path) {
             (None, None) if copypaste_ipc::content_type::is_text(&capture.content_type) => {
                 capture.content.as_bytes()
@@ -102,7 +126,27 @@ impl DaemonHost {
             backend_name,
             started_at: Instant::now(),
             held: Mutex::new(None),
+            reading: AtomicBool::new(false),
         }
+    }
+
+    pub fn note_reading(&self) -> ReadInProgress<'_> {
+        self.reading.store(true, Ordering::SeqCst);
+        ReadInProgress(&self.reading)
+    }
+
+    /// End a read that still waits for another program.
+    pub fn end_reading(&self) {
+        if self.reading.load(Ordering::SeqCst) {
+            self.skip_current_copy();
+        }
+    }
+
+    /// A poll in private mode passes the current copy over without reading it.
+    fn skip_current_copy(&self) {
+        let mut private_policy = self.settings.config();
+        private_policy.private_mode = true;
+        lock(&self.clipboard).poll_with_policy(CapturePolicy::new(&private_policy));
     }
 
     pub fn backend_name(&self) -> &'static str {
@@ -190,6 +234,9 @@ impl RuntimeHost for DaemonHost {
     ) -> Result<(), ClipboardWriteError> {
         let incoming = Held::of_payload(None, payload, content_type);
         let mut clipboard = lock(&self.clipboard);
+        if self.reads_newer_copy() {
+            return Err(ClipboardWriteError::Unchanged);
+        }
         if let Some(generation) = clipboard.generation() {
             let held = self
                 .held()
@@ -218,6 +265,10 @@ impl RuntimeHost for DaemonHost {
 
     fn clipboard_is_empty(&self) -> Option<bool> {
         lock(&self.clipboard).is_empty()
+    }
+
+    fn reads_newer_copy(&self) -> bool {
+        self.reading.load(Ordering::SeqCst)
     }
 
     /// One clipboard lock for the transport probes and both adapter counters.
@@ -258,14 +309,14 @@ impl RuntimeHost for DaemonHost {
     }
 
     /// Resuming capture advances the native cursor without reading or
-    /// replacing what was copied while private mode was on.
+    /// replacing what was copied while private mode was on. Pausing it ends a
+    /// read that is still waiting.
     fn settings_applied(&self, transition: &SettingsTransition) {
-        if !transition.resumes_capture() {
-            return;
+        if transition.resumes_capture() {
+            self.skip_current_copy();
+        } else if transition.config().private_mode {
+            self.end_reading();
         }
-        let mut private_policy = transition.config().clone();
-        private_policy.private_mode = true;
-        lock(&self.clipboard).poll_with_policy(CapturePolicy::new(&private_policy));
     }
 }
 

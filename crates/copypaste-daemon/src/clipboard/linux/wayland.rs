@@ -579,7 +579,7 @@ impl Worker {
             let Fetched::Bytes(hint) = receive(queue, &offer, SECRET_HINT, 64) else {
                 return None;
             };
-            hint.eq_ignore_ascii_case(b"secret")
+            formats::marks_secret(&hint)
         } else {
             false
         };

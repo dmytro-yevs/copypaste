@@ -397,7 +397,6 @@ async fn serve_peer<S, F, P>(
                         peer_listen_addr: None,
                         peer_relay: None,
                         cursor: crate::sync::SyncCursor::default(),
-                        applied_floor: None,
                     },
                 );
             }
@@ -472,9 +471,11 @@ async fn serve_peer<S, F, P>(
         return;
     };
     let active_cancel = active.cancelled();
+    let cursor = node.cursors().begin_session(&pairing_id);
     let guarded_source = super::ActiveSyncSource {
         source,
-        state: Arc::clone(&active.state),
+        active: &active,
+        cursor: Some(&cursor),
         relay: node.relay().shared_address(),
     };
     let observation = node.sync_activity.begin(&pairing_id);
@@ -483,12 +484,11 @@ async fn serve_peer<S, F, P>(
     let token = active.id;
     let _transfer = activity.transfer_scope(&pairing_id, token);
     channel = channel.on_transfer(move || activity.transferring(&transfer_pairing_id, token));
-    let cursor = node.cursors().get(&pairing_id);
     let outcome = tokio::select! {
         _ = active_cancel.cancelled() => None,
         outcome = tokio::time::timeout(
             SESSION_TIMEOUT,
-            run_responder_from_first(&mut channel, &guarded_source, listen_addr.as_deref(), cursor, first),
+            run_responder_from_first(&mut channel, &guarded_source, listen_addr.as_deref(), cursor.start(), first),
         ) => Some(outcome),
     };
     channel.close().await;
@@ -517,7 +517,7 @@ async fn serve_peer<S, F, P>(
             if node
                 .commit_active_sync(&active, || {
                     node.note_caller(&pairing_id);
-                    node.record_cursor(&pairing_id, &outcome);
+                    node.cursors().record_session(&cursor, outcome.cursor);
                     node.record_authenticated_profile(&pairing_id, outcome.peer_profile.as_ref());
                     node.relay().note_peer_relay(outcome.peer_relay.as_ref());
                     if let Some(peer) = node.peers().get(&pairing_id) {
@@ -734,14 +734,15 @@ mod tests {
             crate::DEFAULT_PORT,
             true,
         );
-        let a_source = Arc::new(TestSource::new(
-            "desktop",
-            vec![item("from-desktop", 1_000, "desktop item", "desktop")],
-        ));
-        let b_source = TestSource::new(
-            "phone",
-            vec![item("from-phone", 2_000, "phone item", "phone")],
-        );
+        let rich = |mut item: crate::protocol::SyncItem| {
+            let html = format!("<b>{}</b>", item.content).into_bytes();
+            item.representations = vec![copypaste_payload::Representation::new("text/html", html)];
+            item
+        };
+        let from_desktop = rich(item("from-desktop", 1_000, "desktop item", "desktop"));
+        let from_phone = rich(item("from-phone", 2_000, "phone item", "phone"));
+        let a_source = Arc::new(TestSource::new("desktop", vec![from_desktop.clone()]));
+        let b_source = TestSource::new("phone", vec![from_phone.clone()]);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let (shutdown_tx, shutdown_rx) = watch::channel(false);
@@ -803,14 +804,8 @@ mod tests {
                 .as_deref(),
             Some("desktop")
         );
-        assert!(a_source
-            .snapshot()
-            .iter()
-            .any(|entry| entry.item_id == "from-phone"));
-        assert!(b_source
-            .snapshot()
-            .iter()
-            .any(|entry| entry.item_id == "from-desktop"));
+        assert_eq!(a_source.get("from-phone"), Some(from_phone));
+        assert_eq!(b_source.get("from-desktop"), Some(from_desktop));
 
         let _ = shutdown_tx.send(true);
     }

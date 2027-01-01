@@ -6,7 +6,7 @@ away. It runs on Android.
 
 ## Platforms
 
-- Android 7 or later
+- Android 10 or later
 
 It is not available on macOS, Windows or Linux.
 

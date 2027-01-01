@@ -94,6 +94,16 @@ const MIGRATIONS: &[Migration] = &[
         sql: include_str!("migrations/016_clip_representations.sql"),
         transform: |_| Ok(()),
     },
+    Migration {
+        version: 17,
+        sql: include_str!("migrations/017_form_stamps.sql"),
+        transform: |_| Ok(()),
+    },
+    Migration {
+        version: 18,
+        sql: include_str!("migrations/018_dedup_local_copies.sql"),
+        transform: |_| Ok(()),
+    },
 ];
 
 pub(super) fn upgrade(conn: &mut Connection) -> Result<(), StoreError> {
@@ -291,6 +301,33 @@ mod tests {
         );
     }
 
+    /// 0.1.8 keeps the forms of the version a clip has, less what a policy
+    /// withheld: a device with the picture and one without it have two tags.
+    #[test]
+    fn forms_of_a_version_16_history_take_the_stamp_of_their_version() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(&schema_at(16)).unwrap();
+        record_versions(&conn, &(1..=16).collect::<Vec<_>>()).unwrap();
+        conn.pragma_update(None, "user_version", 16).unwrap();
+        conn.execute_batch(
+            "INSERT INTO clipboard_items (id, content_type, content_hash, created_at) \
+                 VALUES ('rich', 'text', 'r', 700), ('plain', 'text', 'p', 800); \
+             INSERT INTO clip_representations VALUES \
+                 ('rich', 'text/html', X'01'), ('rich', 'image/png', X'02');",
+        )
+        .unwrap();
+        upgrade(&mut conn).unwrap();
+        let stamps: (i64, i64, u32, i64) = conn
+            .query_row(
+                "SELECT r.captured_at, s.captured_at, (SELECT COUNT(*) FROM clip_form_sets), \
+                 s.tag FROM clip_representations r JOIN clip_form_sets s USING (item_id)",
+                [],
+                |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)),
+            )
+            .unwrap();
+        assert_eq!(stamps, (700, 700, 1, 9));
+    }
+
     #[test]
     fn a_version_15_history_gains_extras_that_follow_their_clip() {
         let mut conn = Connection::open_in_memory().unwrap();
@@ -310,17 +347,22 @@ mod tests {
             LATEST_VERSION
         );
         conn.execute(
-            "INSERT INTO clip_representations VALUES ('kept', 'text/html', X'0102')",
+            "INSERT INTO clip_representations VALUES ('kept', 'text/html', X'0102', 1, 0)",
             [],
         )
         .unwrap();
+        conn.execute("INSERT INTO clip_form_sets VALUES ('kept', 1, 0)", [])
+            .unwrap();
         let extras = |conn: &Connection| -> u32 {
-            conn.query_row("SELECT COUNT(*) FROM clip_representations", [], |r| {
-                r.get(0)
-            })
+            conn.query_row(
+                "SELECT (SELECT COUNT(*) FROM clip_representations) \
+                      + (SELECT COUNT(*) FROM clip_form_sets)",
+                [],
+                |r| r.get(0),
+            )
             .unwrap()
         };
-        assert_eq!(extras(&conn), 1);
+        assert_eq!(extras(&conn), 2);
         conn.execute(
             "UPDATE clipboard_items SET content_ciphertext = X'03' WHERE id = 'kept'",
             [],
@@ -373,7 +415,7 @@ mod tests {
     #[test]
     fn version_one_history_survives_upgrade_to_the_current_version() {
         use super::super::{connection::apply_key, Store};
-        assert_eq!(LATEST_VERSION, 16);
+        assert_eq!(LATEST_VERSION, 18);
         let keyring = crate::Keyring::from_secret(&[37; 32]);
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("history.db");

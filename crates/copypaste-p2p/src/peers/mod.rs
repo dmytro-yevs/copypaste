@@ -22,7 +22,7 @@ mod tentative;
 #[cfg(test)]
 pub(crate) mod testutil;
 
-pub use cursor::{CursorStore, DEFAULT_CURSOR_FILE_NAME};
+pub use cursor::{CursorSession, CursorStore, DEFAULT_CURSOR_FILE_NAME};
 pub use error::PeerStoreError;
 pub use peer::Peer;
 pub use store::PeerStore;

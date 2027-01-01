@@ -143,6 +143,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       text: widget.controller.navigation.searchText,
     );
     _builtInSections = _createBuiltInSections();
+    // The macOS setting decides whether capture is held.
+    _pasteAccess?.addListener(() => widget.controller.refreshCapture());
     unawaited(_pasteAccess?.refresh());
   }
 
@@ -169,6 +171,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Map<SettingsSectionId, BuiltInSettingsSection> _createBuiltInSections() {
+    final linuxDesktop = widget.quickPaste?.tracksLinuxIntegration == true
+        ? widget.quickPaste
+        : null;
     final sections = <BuiltInSettingsSection>[
       GeneralSettingsSection(
         keys: _keys,
@@ -191,9 +196,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         controller: widget.controller,
         onOpenAndroidCaptureSetup: widget.onOpenAndroidCaptureSetup,
         pasteAccess: _pasteAccess,
-        linuxDesktop: widget.quickPaste?.tracksLinuxIntegration == true
-            ? widget.quickPaste
-            : null,
+        linuxDesktop: linuxDesktop,
       ),
       PrivacySettingsSection(
         keys: _keys,
@@ -201,6 +204,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         controller: widget.controller,
         applications: widget.applications,
         directory: _applications,
+        linuxDesktop: linuxDesktop,
       ),
       QuickPasteSettingsSection(keys: _keys, quickPaste: widget.quickPaste),
       ShortcutsSettingsSection(keys: _keys, quickPaste: widget.quickPaste),

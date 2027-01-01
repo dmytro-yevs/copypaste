@@ -55,7 +55,7 @@ class QuickAccessActivity : Activity(), TransformSheetHost {
         sheetWindow.applySecure()
     }
 
-    /** Android 10+ lets only the focused app read the clipboard, so every read waits for focus. */
+    /** Android lets only the focused app read the clipboard, so every read waits for focus. */
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus || clipboardRead) return

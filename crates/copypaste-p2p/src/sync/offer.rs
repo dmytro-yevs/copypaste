@@ -33,10 +33,11 @@ pub fn offer_for<S: SyncSource>(
     let withheld = source.withheld_from(peer_device_id, &ids)?;
     let mut items = source.local_summaries(&ids)?;
     items.retain(|item| !item.deleted && !withheld.contains(&item.item_id));
+    source.hide_partial_forms(peer_device_id, &mut items);
     Ok(items)
 }
 
-/// Offer `items` and serve the ones the receiver requests.
+/// Offer `items` to `peer_device_id` and serve the ones it requests.
 ///
 /// # Errors
 ///
@@ -44,6 +45,7 @@ pub fn offer_for<S: SyncSource>(
 pub async fn send_offer<C: SyncChannel, S: SyncSource>(
     chan: &mut C,
     source: &S,
+    peer_device_id: &str,
     items: Vec<ItemSummary>,
 ) -> Result<SyncStats, SyncError> {
     chan.send(SyncMessage::Offer {
@@ -53,20 +55,25 @@ pub async fn send_offer<C: SyncChannel, S: SyncSource>(
         items: items.clone(),
     })
     .await?;
-    let requested = receive_request(chan).await?;
+    let (requested, max) = receive_request(chan).await?;
+    // A receiver that does not state its version predates the field.
+    let min = VersionRange::SUPPORTED.min;
+    let version = VersionRange::SUPPORTED.negotiate(VersionRange {
+        min,
+        max: max.unwrap_or(min),
+    })?;
     let advertised = items
         .into_iter()
         .map(|item| (item.item_id.clone(), item))
         .collect();
     let mut stats = SyncStats::default();
-    // The sender never learns the receiver's range, so it sends what every
-    // supported peer reads.
     serve_items(
         chan,
         source,
+        peer_device_id,
         &advertised,
         requested,
-        crate::protocol::MIN_PROTOCOL_VERSION,
+        version,
         &mut stats,
     )
     .await?;
@@ -76,8 +83,6 @@ pub async fn send_offer<C: SyncChannel, S: SyncSource>(
 /// Answer an [`SyncMessage::Offer`] from `peer_device_id`: request what wins
 /// locally and apply it under the same checks as a session.
 ///
-/// Returns the stats and the oldest applied stamp, for relaying the versions on.
-///
 /// # Errors
 ///
 /// [`SyncError`] for a channel or source failure, or an offer that claims
@@ -86,11 +91,12 @@ pub async fn receive_offer<C: SyncChannel, S: SyncSource>(
     chan: &mut C,
     source: &S,
     peer_device_id: &str,
-    offered: Vec<ItemSummary>,
-) -> Result<(SyncStats, Option<i64>), SyncError> {
+    mut offered: Vec<ItemSummary>,
+) -> Result<SyncStats, SyncError> {
     if peer_device_id == source.device_id() {
         return Err(SyncError::SelfSync);
     }
+    source.hide_partial_forms(peer_device_id, &mut offered);
     let ids: Vec<String> = offered.iter().map(|item| item.item_id.clone()).collect();
     let mut workspace = MemorySummaryWorkspace::default();
     workspace.add_comparison(&source.local_summaries(&ids)?)?;
@@ -99,16 +105,17 @@ pub async fn receive_offer<C: SyncChannel, S: SyncSource>(
     let wanted = plan_workspace(&mut workspace, now_ms(), &mut stats)?;
     chan.send(SyncMessage::Request {
         item_ids: wanted.keys().cloned().collect(),
+        max_protocol_version: Some(VersionRange::SUPPORTED.max),
     })
     .await?;
-    let applied = receive_items(chan, source, peer_device_id, &wanted, &mut stats).await?;
-    Ok((stats, applied.floor))
+    receive_items(chan, source, peer_device_id, &wanted, &mut stats).await?;
+    Ok(stats)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sync::testutil::{item, TestSource};
+    use crate::sync::testutil::{item, ScriptChannel, TestSource};
 
     #[tokio::test]
     async fn an_offer_moves_only_the_chosen_versions_the_receiver_lacks() {
@@ -125,24 +132,60 @@ mod tests {
         assert_eq!(items.len(), 2);
 
         let (mut left, mut right) = crate::sync::testutil::duplex();
-        let (sent, received) = tokio::join!(send_offer(&mut left, &sender, items), async {
-            let SyncMessage::Offer {
-                device_id, items, ..
-            } = right.recv().await.unwrap()
-            else {
-                panic!("expected an offer");
-            };
-            receive_offer(&mut right, &receiver, &device_id, items).await
-        });
+        let (sent, received) =
+            tokio::join!(send_offer(&mut left, &sender, "dev-b", items), async {
+                let SyncMessage::Offer {
+                    device_id, items, ..
+                } = right.recv().await.unwrap()
+                else {
+                    panic!("expected an offer");
+                };
+                receive_offer(&mut right, &receiver, &device_id, items).await
+            });
 
         assert_eq!(sent.unwrap().sent, 1);
-        assert_eq!(received.unwrap().0.received, 1);
+        assert_eq!(received.unwrap().received, 1);
         let ids: Vec<_> = receiver
             .snapshot()
             .into_iter()
             .map(|item| item.item_id)
             .collect();
         assert_eq!(ids, ["chosen", "held"]);
+    }
+
+    /// A released v11 receiver sends the same request without a version.
+    #[tokio::test]
+    async fn a_send_carries_the_forms_a_receiver_says_it_reads() {
+        let mut rich = item("rich", 100, "Hello", "dev-a");
+        rich.representations = vec![copypaste_payload::Representation::new(
+            "text/html",
+            b"<b>Hello</b>".to_vec(),
+        )];
+        let sender = TestSource::new("dev-a", vec![rich.clone()]);
+        let receiver = TestSource::new("dev-b", vec![]);
+        let offer = || offer_for(&sender, "dev-b", &["rich".into()]).unwrap();
+        let (mut left, mut right) = crate::sync::testutil::duplex();
+        let (sent, received) =
+            tokio::join!(send_offer(&mut left, &sender, "dev-b", offer()), async {
+                right.recv().await.unwrap();
+                receive_offer(&mut right, &receiver, "dev-a", offer()).await
+            });
+        sent.unwrap();
+        received.unwrap();
+        assert_eq!(receiver.get("rich").unwrap(), rich);
+
+        let mut released = ScriptChannel::new(vec![SyncMessage::Request {
+            item_ids: vec!["rich".into()],
+            max_protocol_version: None,
+        }]);
+        send_offer(&mut released, &sender, "dev-b", offer())
+            .await
+            .unwrap();
+        let [_, SyncMessage::Items { items }, _] = &released.sent[..] else {
+            panic!("the clip was not served");
+        };
+        assert_eq!(items[0].content, "Hello");
+        assert!(items[0].representations.is_empty());
     }
 
     #[test]

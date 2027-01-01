@@ -15,6 +15,10 @@ pub enum NodeError {
     BadAddress,
     #[error("the other device did not accept this pairing code")]
     Handshake,
+    /// Nothing answered the dial: the device is off, elsewhere, or behind a
+    /// firewall. Says nothing about the code or the pairing.
+    #[error("the other device could not be reached; check that it is online and that its firewall allows CopyPaste")]
+    Unreachable,
     #[error("another pairing is already in progress")]
     PairingBusy,
     #[error("no pairing is awaiting confirmation")]
@@ -56,6 +60,15 @@ pub enum NodeError {
 }
 
 impl NodeError {
+    /// Why a dial produced no session. Only a peer that answered can have
+    /// refused the key.
+    pub(super) fn of_dial(error: &crate::transport::TransportError) -> Self {
+        match error {
+            crate::transport::TransportError::Io(_) => Self::Unreachable,
+            _ => Self::Handshake,
+        }
+    }
+
     /// Pairing-form errors belong to that operation, not to the background
     /// synchronization state. An unverified handshake failure proves neither
     /// an invalid pairing nor protocol incompatibility.
@@ -73,6 +86,7 @@ impl NodeError {
             Self::BadCode
             | Self::BadAddress
             | Self::Handshake
+            | Self::Unreachable
             | Self::PairingBusy
             | Self::NoPairing
             | Self::SelfPairing
@@ -115,6 +129,7 @@ mod tests {
         NodeError::BadCode,
         NodeError::BadAddress,
         NodeError::Handshake,
+        NodeError::Unreachable,
         NodeError::PairingBusy,
         NodeError::NoPairing,
         NodeError::SelfPairing,

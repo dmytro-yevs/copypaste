@@ -257,22 +257,17 @@ pub extern "system" fn Java_com_copypaste_app_MainActivity_releaseRuntimeMemory(
     purge_allocator();
 }
 
-/// Asks bionic to return free heap pages to the kernel. `mallopt` exists only
-/// from API 26, below the minimum SDK, so it is resolved at run time; older
-/// releases ignore the purge options and report failure.
+/// Asks bionic to return free heap pages to the kernel. Releases without
+/// `M_PURGE_ALL` report failure and get `M_PURGE`.
 fn purge_allocator() {
-    // bionic <malloc.h>: M_PURGE (API 28) and M_PURGE_ALL (API 34).
+    // bionic <malloc.h>: M_PURGE and M_PURGE_ALL (API 34).
     const M_PURGE: libc::c_int = -101;
     const M_PURGE_ALL: libc::c_int = -104;
-    type Mallopt = unsafe extern "C" fn(libc::c_int, libc::c_int) -> libc::c_int;
-    // SAFETY: the name is NUL-terminated and RTLD_DEFAULT searches the loaded
-    // libraries; a non-null result is bionic's `mallopt`, which takes two ints.
+    extern "C" {
+        fn mallopt(option: libc::c_int, value: libc::c_int) -> libc::c_int;
+    }
+    // SAFETY: bionic exports this signature since before the minimum SDK.
     unsafe {
-        let symbol = libc::dlsym(libc::RTLD_DEFAULT, c"mallopt".as_ptr());
-        if symbol.is_null() {
-            return;
-        }
-        let mallopt = std::mem::transmute::<*mut libc::c_void, Mallopt>(symbol);
         if mallopt(M_PURGE_ALL, 0) == 0 {
             mallopt(M_PURGE, 0);
         }

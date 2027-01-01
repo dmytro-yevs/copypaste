@@ -112,7 +112,7 @@ void main() {
                   AppDestination.devices: [_DeviceCommands()],
                 },
                 headerStatus: [
-                  CaptureHeaderAction(controller: settings),
+                  CaptureHeaderAction(controller: settings, onShowCause: () {}),
                   SyncHeaderAction(
                     controller: settings,
                     onDrawerVisibilityChanged:

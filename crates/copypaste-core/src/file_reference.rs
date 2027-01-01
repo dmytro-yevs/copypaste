@@ -169,7 +169,9 @@ impl FileReference {
     }
 
     /// [`FileReference::publish`] for a capture content rules ran on: their
-    /// effects are written in the transaction that stores the item.
+    /// effects are written in the transaction that stores the item. An offer
+    /// already in `metadata` names the content of a file at a throwaway path,
+    /// so a clip that keeps that content is recopied instead.
     #[allow(clippy::too_many_arguments)]
     pub fn publish_with_rules(
         &self,
@@ -185,6 +187,7 @@ impl FileReference {
         effects: Option<&crate::rules::apply::CaptureEffects>,
     ) -> Result<crate::Ingested, FileTransferError> {
         metadata.source_reference = Some(self.reference.clone());
+        let sha256 = metadata.transfer.take().map(|offer| offer.sha256);
         let item = if self.more.is_empty() {
             let offer = deferred_offer(self.size);
             file_transfer::check_limit(&offer, settings.capture_limit_bytes("file"))?;
@@ -242,6 +245,7 @@ impl FileReference {
         let result = store.insert_file_reference(
             item,
             &members,
+            sha256.as_deref().filter(|_| self.more.is_empty()),
             !explicit,
             write.as_ref().map(|write| write as _),
         )?;
@@ -321,6 +325,18 @@ pub fn keep_copy(
     id: &str,
     settings: &copypaste_ipc::ConfigData,
 ) -> Result<bool, FileTransferError> {
+    keep_hashed_copy(store, keyring, id, settings, None)
+}
+
+/// [`keep_copy`] of a single file whose SHA-256 is already known, which saves
+/// one read of the file. The copy is still verified as it is written.
+pub fn keep_hashed_copy(
+    store: &Store,
+    keyring: &Keyring,
+    id: &str,
+    settings: &copypaste_ipc::ConfigData,
+    sha256: Option<&str>,
+) -> Result<bool, FileTransferError> {
     let Some(row) = store.get(id)?.filter(|row| !row.deleted) else {
         return Ok(false);
     };
@@ -342,22 +358,14 @@ pub fn keep_copy(
         if kept.contains(&index) {
             continue;
         }
-        let mut first = source(store, id, index)?.ok_or(FileTransferError::Unavailable)?;
-        let mut hash = <sha2::Sha256 as sha2::Digest>::new();
-        loop {
-            let bytes = first.read_chunk().map_err(|_| FileTransferError::Read)?;
-            if bytes.is_empty() {
-                break;
-            }
-            sha2::Digest::update(&mut hash, &bytes);
-        }
-        first
-            .verify()
-            .map_err(|_| FileTransferError::SourceChanged)?;
+        let sha256 = match sha256 {
+            Some(sha256) if members.len() == 1 => sha256.to_owned(),
+            _ => hash_source(store, id, index)?,
+        };
         let body = file_transfer::FileTransfer {
             source_version: None,
             size_bytes: *size,
-            sha256: hex::encode(sha2::Digest::finalize(hash)),
+            sha256,
         };
         let mut reader = SourceReader {
             source: source(store, id, index)?.ok_or(FileTransferError::Unavailable)?,
@@ -379,6 +387,22 @@ pub fn keep_copy(
         crate::ingest::enforce_retention(store, settings);
     }
     Ok(copied)
+}
+
+fn hash_source(store: &Store, id: &str, index: usize) -> Result<String, FileTransferError> {
+    let mut source = source(store, id, index)?.ok_or(FileTransferError::Unavailable)?;
+    let mut hash = <sha2::Sha256 as sha2::Digest>::new();
+    loop {
+        let bytes = source.read_chunk().map_err(|_| FileTransferError::Read)?;
+        if bytes.is_empty() {
+            break;
+        }
+        sha2::Digest::update(&mut hash, &bytes);
+    }
+    source
+        .verify()
+        .map_err(|_| FileTransferError::SourceChanged)?;
+    Ok(hex::encode(sha2::Digest::finalize(hash)))
 }
 
 /// Streams a verified source into the chunk writer.

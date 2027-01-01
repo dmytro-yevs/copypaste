@@ -5,16 +5,23 @@
 //! another clipboard implementation exists.
 
 use std::collections::HashMap;
+use std::fs::File;
+use std::io::{ErrorKind, Read, Seek};
+use std::os::fd::{AsFd, OwnedFd as StdOwnedFd};
 use std::os::unix::fs::MetadataExt;
 use std::path::Path;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
+use rustix::event::{poll, PollFd, PollFlags};
+use rustix::fs::{MemfdFlags, SealFlags};
+use rustix::time::Timespec;
 use tracing::debug;
 use zbus::blocking::{connection::Builder, Connection, Proxy};
 use zbus::fdo::RequestNameFlags;
+use zbus::zvariant::{Fd, OwnedFd};
 
 use super::super::linux_capture_status::BridgeProbe;
 use super::super::spill::Spill;
@@ -31,24 +38,39 @@ const MAX_WRITE: usize = 32 * 1024 * 1024;
 const MAX_MIMES: usize = 64;
 const MAX_MIME_BYTES: usize = 255;
 const KDE_PASSWORD_MANAGER_HINT: &str = "x-kde-passwordManagerHint";
-const RPC_TIMEOUT: Duration = Duration::from_secs(2);
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
-const BRIDGE_VERSION: u32 = 2;
+const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
+/// Every form of one copy is read within this time.
+const COPY_TIMEOUT: Duration = Duration::from_secs(3);
+/// Above [`COPY_TIMEOUT`], so a writer that stalls costs its copy and not the
+/// connection to the bridge.
+const RPC_TIMEOUT: Duration = Duration::from_secs(4);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// Sequence, MIME types and writer identity of the current selection.
+type SnapshotReply = (u64, Vec<String>, (String, u32, u32, String));
 
 #[derive(Clone, Copy)]
 struct Bridge {
     service: &'static str,
     backend_name: &'static str,
+    version: u32,
+    /// `Read` passes a value of any size through a descriptor. The other bridge
+    /// returns at most [`MAX_BODY`] in its reply.
+    passes_files: bool,
 }
 
 const GNOME: Bridge = Bridge {
     service: GNOME_BRIDGE,
     backend_name: "linux-gnome-wayland-clipboard",
+    version: 3,
+    passes_files: true,
 };
 
 const KWIN: Bridge = Bridge {
     service: KWIN_BRIDGE,
     backend_name: "linux-kwin-wayland-clipboard",
+    version: 2,
+    passes_files: false,
 };
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -66,16 +88,46 @@ impl SourceIdentity {
     }
 }
 
+/// What one identity tuple says about the writer of a selection.
+struct Writer {
+    source: Option<SourceIdentity>,
+    /// Whether this compositor can name writers at all, when the tuple tells.
+    attributable: Option<bool>,
+    /// The compositor offers the previous value again after its writer exited.
+    restored: bool,
+}
+
+impl Writer {
+    fn from_wire((status, pid, uid, app_id): (String, u32, u32, String)) -> Self {
+        let restored = status == "restored";
+        Self {
+            attributable: (!restored).then_some(status != "unsupported"),
+            restored,
+            source: SourceIdentity::from_wire(status, pid, uid, app_id),
+        }
+    }
+}
+
 #[derive(Default)]
 struct State {
     active: bool,
     watching: bool,
+    /// One thread is already connecting to the bridge in this epoch.
+    activating: bool,
     dirty: bool,
     epoch: u64,
     sequence: u64,
     owned_sequence: Option<u64>,
     mimes: Vec<String>,
     source: Option<SourceIdentity>,
+    /// The bridge runs on a stock compositor, which names no writers.
+    anonymous: bool,
+    /// The last sequence that was captured or refused by policy.
+    decided: u64,
+    /// The last sequence that was read a second time.
+    retried: u64,
+    /// The selection restores a value that carried the password-manager hint.
+    restored_hint: bool,
     owner: Option<String>,
     /// The last bridge that answered spoke another protocol version.
     outdated: bool,
@@ -85,17 +137,35 @@ struct State {
 }
 
 impl State {
+    /// The epoch to connect in, unless a connection exists or is being made.
+    fn begin_activation(&mut self) -> Option<u64> {
+        if self.active || self.activating {
+            return None;
+        }
+        self.activating = true;
+        self.dirty = false;
+        self.sequence = 0;
+        self.owned_sequence = None;
+        self.mimes.clear();
+        self.source = None;
+        Some(self.epoch)
+    }
+
     /// Fence the current owner. The wakeup lets the capture loop observe the
     /// loss and resume its timed reprobe.
     fn invalidate(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
         self.active = false;
         self.watching = false;
+        self.activating = false;
         self.dirty = false;
         self.sequence = 0;
         self.owned_sequence = None;
         self.mimes.clear();
         self.source = None;
+        self.decided = 0;
+        self.retried = 0;
+        self.restored_hint = false;
         self.owner = None;
         self.signal.notify.notify_one();
     }
@@ -120,17 +190,55 @@ pub(in crate::clipboard) struct GnomeClipboard {
     worker: Option<thread::JoinHandle<()>>,
 }
 
+/// `limit` is what a form may hold inline and `most` what is worth fetching.
+#[derive(Clone, Copy)]
+struct Limits {
+    limit: u64,
+    most: u64,
+}
+
+enum Value {
+    Bytes(Vec<u8>),
+    /// Over the inline limit, but already here whole.
+    Large(Kept),
+    TooLarge,
+    Missing,
+}
+
+struct Kept {
+    file: File,
+    size: u64,
+}
+
+impl Kept {
+    fn read(mut self) -> std::io::Result<Vec<u8>> {
+        let mut bytes = Vec::new();
+        self.file.rewind()?;
+        (&self.file).take(self.size).read_to_end(&mut bytes)?;
+        Ok(bytes)
+    }
+}
+
+impl Drop for Kept {
+    /// Frees the value even while another process still has the descriptor.
+    fn drop(&mut self) {
+        let _ = self.file.set_len(0);
+    }
+}
+
 enum Command {
     Read {
         sequence: u64,
         mime: String,
-        limit: u32,
-        reply: mpsc::Sender<Fetched>,
+        limits: Limits,
+        deadline: Instant,
+        reply: mpsc::Sender<Value>,
     },
     Write {
         values: HashMap<String, Vec<u8>>,
         reply: mpsc::Sender<Option<u64>>,
     },
+    Reconnect,
     Stop,
 }
 
@@ -152,6 +260,16 @@ impl GnomeClipboard {
             Ok(state) if state.outdated => BridgeProbe::VersionMismatch,
             _ => BridgeProbe::Absent,
         }
+    }
+
+    /// Whether the live bridge can name the writer of a selection.
+    pub(super) fn identifies_writers(&self) -> bool {
+        self.state.lock().is_ok_and(|state| !state.anonymous)
+    }
+
+    /// Look for the bridge again after a failed call ended the last session.
+    pub(super) fn reconnect(&self) {
+        let _ = self.commands.send(Command::Reconnect);
     }
 
     pub(super) fn new(data_dir: &Path, signal: Arc<ChangeSignal>) -> std::io::Result<Self> {
@@ -188,23 +306,30 @@ impl GnomeClipboard {
             worker: Some(worker),
         })
     }
-    fn read_mime(&self, sequence: u64, mime: &str, limit: u32) -> Fetched {
+    fn read_mime(&self, sequence: u64, mime: &str, limits: Limits, deadline: Instant) -> Value {
+        // The bridge answers a stalled read at the deadline, so let it.
+        const REPLY: Duration = Duration::from_millis(500);
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        if remaining.is_zero() {
+            return Value::Missing;
+        }
         let (reply, received) = mpsc::channel();
         let sent = self.commands.send(Command::Read {
             sequence,
             mime: mime.into(),
-            limit,
+            limits,
+            deadline,
             reply,
         });
         if sent.is_err() {
-            return Fetched::Missing;
+            return Value::Missing;
         }
         received
-            .recv_timeout(REQUEST_TIMEOUT)
-            .unwrap_or(Fetched::Missing)
+            .recv_timeout(remaining + REPLY)
+            .unwrap_or(Value::Missing)
     }
     fn read(&mut self, settings: &copypaste_ipc::ConfigData) -> Option<Capture> {
-        let (epoch, sequence, mimes, source) = {
+        let (epoch, sequence, mimes, source, restored_hint) = {
             let mut state = self.state.lock().ok()?;
             if !state.active || !state.dirty {
                 return None;
@@ -215,27 +340,36 @@ impl GnomeClipboard {
                 state.sequence,
                 state.mimes.clone(),
                 state.source.clone(),
+                state.restored_hint,
             )
         };
         // The cursor has advanced before every policy gate: a value copied
         // during private mode must never be captured when private mode ends.
         if settings.private_mode || !allows_source(settings, source.as_ref()) {
+            self.decide(sequence);
             return None;
         }
+        let deadline = Instant::now() + COPY_TIMEOUT;
         let secret = if mimes.iter().any(|mime| mime == KDE_PASSWORD_MANAGER_HINT) {
-            let Fetched::Bytes(hint) = self.read_mime(sequence, KDE_PASSWORD_MANAGER_HINT, 64)
+            let limits = Limits {
+                limit: 64,
+                most: 64,
+            };
+            let Value::Bytes(hint) =
+                self.read_mime(sequence, KDE_PASSWORD_MANAGER_HINT, limits, deadline)
             else {
                 return None;
             };
-            hint.eq_ignore_ascii_case(b"secret")
+            formats::marks_secret(&hint)
         } else {
-            false
+            restored_hint
         };
         let privacy = copypaste_ipc::ClipboardPrivacy {
             secret,
             transient: false,
         };
         if !privacy.allows(settings) {
+            self.decide(sequence);
             return None;
         }
         if !current_epoch(&self.state, epoch, sequence) {
@@ -245,22 +379,49 @@ impl GnomeClipboard {
             );
             return None;
         }
-        // A bridge serves at most `MAX_BODY` per read, a value to spill included.
+        let read_cap = if self.bridge.passes_files {
+            usize::MAX
+        } else {
+            MAX_BODY
+        };
         let spill_cap = usize::try_from(Spill::limit(settings))
             .unwrap_or(usize::MAX)
-            .min(MAX_BODY);
+            .min(read_cap);
+        let mut kept = None;
+        let mut undelivered = false;
         let forms = formats::read_forms(
             |name| mimes.iter().any(|mime| mime.as_str() == name),
             settings,
             spill_cap,
             |name, cap| {
-                let limit = u32::try_from(cap.min(MAX_BODY)).ok()?;
-                let fetched = self.read_mime(sequence, name, limit);
+                if let Some((_, value)) = kept.take_if(|(large, _)| *large == name) {
+                    return Some(Kept::read(value).map_or(Fetched::Missing, Fetched::Bytes));
+                }
+                let limits = Limits {
+                    limit: cap.min(read_cap) as u64,
+                    most: cap.max(spill_cap) as u64,
+                };
+                let fetched = match self.read_mime(sequence, name, limits, deadline) {
+                    Value::Bytes(bytes) => Fetched::Bytes(bytes),
+                    Value::Large(value) => {
+                        kept.get_or_insert((name, value));
+                        Fetched::TooLarge
+                    }
+                    Value::TooLarge => Fetched::TooLarge,
+                    Value::Missing => Fetched::Missing,
+                };
                 // A changed or lost selection fails every later form too.
                 let missing = matches!(fetched, Fetched::Missing);
+                undelivered |= missing;
                 (!missing || current_epoch(&self.state, epoch, sequence)).then_some(fetched)
             },
-        )?;
+        );
+        let Some(forms) = forms else {
+            if undelivered {
+                self.try_again(sequence);
+            }
+            return None;
+        };
         if !current_epoch(&self.state, epoch, sequence) {
             debug!(
                 outcome = "read_epoch_changed",
@@ -268,6 +429,7 @@ impl GnomeClipboard {
             );
             return None;
         }
+        self.decide(sequence);
         let copied = super::Copied {
             forms,
             privacy,
@@ -276,6 +438,23 @@ impl GnomeClipboard {
         let mut capture = copied.settle(settings, &self.spill, &mut self.rejected_too_large)?;
         attach_source(&mut capture, source);
         Some(capture)
+    }
+    /// Mutter saves a copy of every image and text while this reads it, and some
+    /// X11 apps serve only one large request at a time. Read those once more.
+    fn try_again(&self, sequence: u64) {
+        if let Ok(mut state) = self.state.lock() {
+            if state.active && state.sequence == sequence && state.retried != sequence {
+                state.retried = sequence;
+                state.dirty = true;
+                state.signal.notify.notify_one();
+            }
+        }
+    }
+    /// The selection was captured or refused; a restored copy of it adds nothing.
+    fn decide(&self, sequence: u64) {
+        if let Ok(mut state) = self.state.lock() {
+            state.decided = sequence;
+        }
     }
     fn write(&self, values: HashMap<String, Vec<u8>>) -> anyhow::Result<()> {
         if !valid_payloads(&values) {
@@ -306,6 +485,7 @@ impl GnomeClipboard {
             }
             state.sequence = sequence;
             state.owned_sequence = Some(sequence);
+            state.decided = sequence;
             state.dirty = false;
         }
         Ok(())
@@ -316,26 +496,42 @@ fn probe_bridge(bridge: Bridge) -> BridgeProbe {
     // zbus blocking uses its own runtime and must stay off the Tokio thread.
     thread::spawn(move || {
         let Ok(connection) =
-            Builder::session().and_then(|builder| builder.method_timeout(RPC_TIMEOUT).build())
+            Builder::session().and_then(|builder| builder.method_timeout(PROBE_TIMEOUT).build())
         else {
             return BridgeProbe::Absent;
         };
-        let Some(owner) = verified_service_owner(&connection, bridge) else {
+        // A missing companion is probed again and again, so look for it first.
+        if verified_service_owner(&connection, bridge).is_none() {
             return BridgeProbe::Absent;
-        };
-        let Ok(proxy) = Proxy::new(&connection, owner.as_str(), PATH, INTERFACE) else {
-            return BridgeProbe::Absent;
-        };
-        match proxy.call::<_, _, u32>("Version", &()) {
-            Ok(BRIDGE_VERSION) if owner_is_current(&connection, bridge, &owner) => {
-                BridgeProbe::Ready
-            }
-            Ok(BRIDGE_VERSION) | Err(_) => BridgeProbe::Absent,
-            Ok(_) => BridgeProbe::VersionMismatch,
         }
+        // The bridge answers only the owner of the daemon name.
+        if connection
+            .request_name_with_flags(DAEMON, RequestNameFlags::DoNotQueue.into())
+            .is_err()
+        {
+            return BridgeProbe::Absent;
+        }
+        let probe = version_probe(&connection, bridge);
+        // The adapter takes the name next.
+        let _ = connection.release_name(DAEMON);
+        probe
     })
     .join()
     .unwrap_or(BridgeProbe::Absent)
+}
+
+fn version_probe(connection: &Connection, bridge: Bridge) -> BridgeProbe {
+    let Some(owner) = verified_service_owner(connection, bridge) else {
+        return BridgeProbe::Absent;
+    };
+    let Ok(proxy) = Proxy::new(connection, owner.as_str(), PATH, INTERFACE) else {
+        return BridgeProbe::Absent;
+    };
+    match proxy.call::<_, _, u32>("Version", &()) {
+        Ok(version) if version != bridge.version => BridgeProbe::VersionMismatch,
+        Ok(_) if owner_is_current(connection, bridge, &owner) => BridgeProbe::Ready,
+        _ => BridgeProbe::Absent,
+    }
 }
 
 impl Drop for GnomeClipboard {
@@ -429,9 +625,22 @@ fn worker(commands: mpsc::Receiver<Command>, state: Arc<Mutex<State>>, bridge: B
     // Owner changes arrive on the watch threads, so an idle worker has nothing
     // to wake for.
     while let Ok(command) = commands.recv() {
-        if matches!(command, Command::Stop) {
-            let _ = connection.close();
-            return;
+        match command {
+            Command::Stop => {
+                let _ = connection.close();
+                return;
+            }
+            // Every activation subscribes, so ask for the version first.
+            Command::Reconnect => {
+                let inactive = state
+                    .lock()
+                    .is_ok_and(|state| !state.active && !state.activating);
+                if inactive && version_probe(&connection, bridge) == BridgeProbe::Ready {
+                    activate(&connection, &state, bridge);
+                }
+                continue;
+            }
+            Command::Read { .. } | Command::Write { .. } => {}
         }
         let owner = state
             .lock()
@@ -446,11 +655,19 @@ fn worker(commands: mpsc::Receiver<Command>, state: Arc<Mutex<State>>, bridge: B
             Command::Read {
                 sequence,
                 mime,
-                limit,
+                limits,
+                deadline,
                 reply,
             } => {
                 let read = proxy.as_ref().map(|proxy| {
-                    proxy.call::<_, _, Vec<u8>>("Read", &(sequence, mime.as_str(), limit))
+                    if bridge.passes_files {
+                        read_value(proxy, sequence, &mime, limits, deadline)
+                    } else {
+                        let limit = u32::try_from(limits.limit).unwrap_or(u32::MAX);
+                        proxy
+                            .call("Read", &(sequence, mime.as_str(), limit))
+                            .map(Value::Bytes)
+                    }
                 });
                 let live = owner.as_deref().is_some_and(|owner| {
                     owner_is_current(&connection, bridge, owner)
@@ -472,12 +689,12 @@ fn worker(commands: mpsc::Receiver<Command>, state: Arc<Mutex<State>>, bridge: B
                         "compositor clipboard read was dropped"
                     );
                 }
-                let fetched = match read {
-                    Some(Ok(bytes)) if live => Fetched::Bytes(bytes),
-                    Some(Err(error)) if live && too_large(&error) => Fetched::TooLarge,
-                    _ => Fetched::Missing,
+                let value = match read {
+                    Some(Ok(value)) if live => value,
+                    Some(Err(error)) if live && too_large(&error) => Value::TooLarge,
+                    _ => Value::Missing,
                 };
-                let _ = reply.send(fetched);
+                let _ = reply.send(value);
             }
             Command::Write { values, reply } => {
                 let sequence = proxy
@@ -498,8 +715,90 @@ fn worker(commands: mpsc::Receiver<Command>, state: Arc<Mutex<State>>, bridge: B
                 }
                 let _ = reply.send(sequence);
             }
-            Command::Stop => unreachable!("Stop returned before proxy dispatch"),
+            Command::Reconnect | Command::Stop => {
+                unreachable!("handled before proxy dispatch")
+            }
         }
+    }
+}
+
+/// One value through a descriptor. The bridge passes on the pipe of a Wayland
+/// app, which is read up to one byte past `limit`. From any other writer it
+/// fetches the whole value, at most `most` bytes, because an X11 app does not
+/// survive a transfer that ends early.
+fn read_value(
+    proxy: &Proxy<'_>,
+    sequence: u64,
+    mime: &str,
+    Limits { limit, most }: Limits,
+    deadline: Instant,
+) -> zbus::Result<Value> {
+    // Freed on every way out, because the Shell may still have the descriptor.
+    let mut kept = Kept {
+        file: kept_file(most)?,
+        size: 0,
+    };
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    let (pipes, size) = proxy.call::<_, _, (Vec<OwnedFd>, u64)>(
+        "Read",
+        &(
+            sequence,
+            mime,
+            u32::try_from(remaining.as_millis()).unwrap_or(u32::MAX),
+            Fd::from(kept.file.as_fd()),
+        ),
+    )?;
+    let Some(pipe) = pipes.into_iter().next() else {
+        kept.size = size;
+        return Ok(if size > limit {
+            Value::Large(kept)
+        } else {
+            kept.read().map_or(Value::Missing, Value::Bytes)
+        });
+    };
+    let Ok(bytes) = read_pipe(File::from(StdOwnedFd::from(pipe)), limit, deadline) else {
+        return Ok(Value::Missing);
+    };
+    // A writer that lost the selection may have closed its pipe too early.
+    let (current, _, _) = proxy.call::<_, _, SnapshotReply>("Snapshot", &())?;
+    Ok(if current != sequence {
+        Value::Missing
+    } else if bytes.len() as u64 > limit {
+        Value::TooLarge
+    } else {
+        Value::Bytes(bytes)
+    })
+}
+
+/// An empty file in memory in which a write past `most` bytes fails.
+fn kept_file(most: u64) -> std::io::Result<File> {
+    let file = rustix::fs::memfd_create(
+        "copypaste-clipboard",
+        MemfdFlags::CLOEXEC | MemfdFlags::ALLOW_SEALING,
+    )?;
+    let file = File::from(file);
+    file.set_len(most)?;
+    rustix::fs::fcntl_add_seals(&file, SealFlags::GROW)?;
+    Ok(file)
+}
+
+/// What a nonblocking pipe delivers by `deadline`, at most `limit + 1` bytes.
+fn read_pipe(pipe: File, limit: u64, deadline: Instant) -> std::io::Result<Vec<u8>> {
+    let mut pipe = pipe.take(limit + 1);
+    let mut bytes = Vec::new();
+    loop {
+        match pipe.read_to_end(&mut bytes) {
+            Err(error) if error.kind() == ErrorKind::WouldBlock => {}
+            done => return done.map(|_| bytes),
+        }
+        let remaining = deadline
+            .checked_duration_since(Instant::now())
+            .ok_or(ErrorKind::TimedOut)?;
+        let remaining = Timespec::try_from(remaining).map_err(|_| ErrorKind::TimedOut)?;
+        poll(
+            &mut [PollFd::new(pipe.get_ref(), PollFlags::IN)],
+            Some(&remaining),
+        )?;
     }
 }
 
@@ -526,27 +825,26 @@ fn compositor_transaction_error(error: &zbus::Error) -> bool {
 }
 
 fn activate(connection: &Connection, state: &Arc<Mutex<State>>, bridge: Bridge) {
-    let Some(epoch) = state.lock().ok().map(|state| state.epoch) else {
+    let Some(epoch) = state
+        .lock()
+        .ok()
+        .and_then(|mut state| state.begin_activation())
+    else {
         return;
     };
-    let Some(owner) = verified_service_owner(connection, bridge) else {
+    let owner = verified_service_owner(connection, bridge);
+    let Ok(mut current) = state.lock() else {
         return;
     };
-    if let Ok(mut state) = state.lock() {
-        if state.epoch != epoch {
-            return;
-        }
-        state.active = false;
-        state.watching = false;
-        state.dirty = false;
-        state.sequence = 0;
-        state.owned_sequence = None;
-        state.mimes.clear();
-        state.source = None;
-        state.owner = Some(owner.clone());
-    } else {
+    if current.epoch != epoch {
         return;
     }
+    let Some(owner) = owner else {
+        current.activating = false;
+        return;
+    };
+    current.owner = Some(owner.clone());
+    drop(current);
     let (ready, subscribed) = mpsc::sync_channel(1);
     watch_clipboard(
         connection.clone(),
@@ -567,16 +865,14 @@ fn activate(connection: &Connection, state: &Arc<Mutex<State>>, bridge: Bridge) 
         invalidate_owner(state, Some(&owner));
         return;
     };
-    if version != BRIDGE_VERSION {
+    if version != bridge.version {
         if let Ok(mut state) = state.lock() {
             state.outdated = true;
         }
         invalidate_owner(state, Some(&owner));
         return;
     }
-    let Ok((sequence, mimes, identity)) =
-        proxy.call::<_, _, (u64, Vec<String>, (String, u32, u32, String))>("Snapshot", &())
-    else {
+    let Ok((sequence, mimes, identity)) = proxy.call::<_, _, SnapshotReply>("Snapshot", &()) else {
         invalidate_owner(state, Some(&owner));
         return;
     };
@@ -584,20 +880,23 @@ fn activate(connection: &Connection, state: &Arc<Mutex<State>>, bridge: Bridge) 
         invalidate_owner(state, Some(&owner));
         return;
     }
-    let source = SourceIdentity::from_wire(identity.0, identity.1, identity.2, identity.3);
+    let writer = Writer::from_wire(identity);
     if let Ok(mut state) = state.lock() {
         if state.epoch != epoch || state.owner.as_deref() != Some(owner.as_str()) {
             return;
         }
         state.active = true;
         state.watching = true;
+        state.activating = false;
         state.outdated = false;
         if state.sequence <= sequence {
             state.dirty = false;
             state.sequence = sequence;
             state.mimes = mimes;
-            state.source = source;
+            state.source = writer.source;
+            state.decided = sequence;
         }
+        state.anonymous = writer.attributable == Some(false);
     }
 }
 
@@ -726,7 +1025,7 @@ fn watch_clipboard(
                     &mut state,
                     sequence,
                     mimes.to_vec(),
-                    SourceIdentity::from_wire(identity.0, identity.1, identity.2, identity.3),
+                    Writer::from_wire(identity),
                 );
                 #[cfg(test)]
                 {
@@ -764,21 +1063,32 @@ fn current_epoch(state: &Arc<Mutex<State>>, epoch: u64, sequence: u64) -> bool {
     })
 }
 
-fn apply_owner_changed(
-    state: &mut State,
-    sequence: u64,
-    mimes: Vec<String>,
-    source: Option<SourceIdentity>,
-) {
+fn apply_owner_changed(state: &mut State, sequence: u64, mimes: Vec<String>, writer: Writer) {
     if sequence < state.sequence {
         return;
     }
+    let hinted = state.restored_hint
+        || state
+            .mimes
+            .iter()
+            .any(|mime| mime == KDE_PASSWORD_MANAGER_HINT);
+    let decided = state.decided == state.sequence;
     state.sequence = sequence;
     state.mimes = mimes;
-    state.source = source;
+    state.source = writer.source;
+    // A restored value lost its hint and is no new copy: keep what was decided
+    // about the original.
+    state.restored_hint = writer.restored && hinted;
+    if let Some(attributable) = writer.attributable {
+        state.anonymous = !attributable;
+    }
     if state.owned_sequence == Some(sequence) {
         state.owned_sequence = None;
         state.dirty = false;
+        state.decided = sequence;
+    } else if writer.restored && decided {
+        state.dirty = false;
+        state.decided = sequence;
     } else {
         state.dirty = true;
         state.signal.notify.notify_one();
@@ -845,7 +1155,8 @@ fn valid_payloads(values: &HashMap<String, Vec<u8>>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Instant;
+    use std::io::Write;
+    use std::os::unix::net::UnixStream;
 
     #[derive(Default)]
     struct BridgeState {
@@ -870,15 +1181,74 @@ mod tests {
         AccessDenied,
     }
 
-    struct FixtureBridge(Arc<Mutex<BridgeState>>);
+    type Identity = (String, u32, u32, String);
+
+    #[derive(Clone)]
+    struct Fixture(Arc<Mutex<BridgeState>>);
+
+    /// The bridge that returns a value in its reply.
+    struct ReplyingBridge(Fixture);
 
     #[zbus::interface(name = "app.copypaste.Clipboard")]
-    impl FixtureBridge {
+    impl ReplyingBridge {
         fn version(&self) -> u32 {
-            BRIDGE_VERSION
+            KWIN.version
         }
+        fn snapshot(&self) -> (u64, Vec<String>, Identity) {
+            self.0.snapshot()
+        }
+        fn read(&self, sequence: u64, mime: &str, limit: u32) -> Result<Vec<u8>, FixtureReadError> {
+            self.0.read(sequence, mime, limit as usize)
+        }
+        fn write(&self, values: HashMap<String, Vec<u8>>) -> u64 {
+            self.0.write(values)
+        }
+    }
 
-        fn snapshot(&self) -> (u64, Vec<String>, (String, u32, u32, String)) {
+    /// The bridge that passes a value through a descriptor: text through the
+    /// pipe of its writer, anything else in the file of the daemon.
+    struct PassingBridge(Fixture);
+
+    #[zbus::interface(name = "app.copypaste.Clipboard")]
+    impl PassingBridge {
+        fn version(&self) -> u32 {
+            GNOME.version
+        }
+        fn snapshot(&self) -> (u64, Vec<String>, Identity) {
+            self.0.snapshot()
+        }
+        fn read(
+            &self,
+            sequence: u64,
+            mime: &str,
+            timeout_ms: u32,
+            output: Fd<'_>,
+        ) -> Result<(Vec<OwnedFd>, u64), FixtureReadError> {
+            assert!(Duration::from_millis(timeout_ms.into()) <= COPY_TIMEOUT);
+            let bytes = self.0.read(sequence, mime, usize::MAX)?;
+            if mime.starts_with("text/") {
+                let (pipe, mut writer) = UnixStream::pair().expect("fixture pipe");
+                pipe.set_nonblocking(true).expect("fixture pipe mode");
+                thread::spawn(move || {
+                    // The daemon has to wait for a slow writer.
+                    thread::sleep(Duration::from_millis(50));
+                    let _ = writer.write_all(&bytes);
+                });
+                return Ok((vec![OwnedFd::from(StdOwnedFd::from(pipe))], 0));
+            }
+            let output = output.as_fd().try_clone_to_owned().expect("fixture file");
+            File::from(output)
+                .write_all(&bytes)
+                .expect("fixture file write");
+            Ok((Vec::new(), bytes.len() as u64))
+        }
+        fn write(&self, values: HashMap<String, Vec<u8>>) -> u64 {
+            self.0.write(values)
+        }
+    }
+
+    impl Fixture {
+        fn snapshot(&self) -> (u64, Vec<String>, Identity) {
             let mut state = self.0.lock().expect("fixture bridge state");
             state.snapshots += 1;
             let snapshot = (state.sequence, state.mimes.clone(), state.identity.clone());
@@ -898,7 +1268,12 @@ mod tests {
             snapshot
         }
 
-        fn read(&self, sequence: u64, mime: &str, limit: u32) -> Result<Vec<u8>, FixtureReadError> {
+        fn read(
+            &self,
+            sequence: u64,
+            mime: &str,
+            limit: usize,
+        ) -> Result<Vec<u8>, FixtureReadError> {
             let mut state = self.0.lock().expect("fixture bridge state");
             state.reads += 1;
             if let Some(error) = state.next_read_error.take() {
@@ -911,7 +1286,7 @@ mod tests {
             }
             assert_eq!(sequence, state.sequence, "bridge read sequence");
             let value = state.values.get(mime).cloned().unwrap_or_default();
-            Ok(value[..value.len().min(limit as usize)].to_vec())
+            Ok(value[..value.len().min(limit)].to_vec())
         }
 
         fn write(&self, values: HashMap<String, Vec<u8>>) -> u64 {
@@ -951,10 +1326,13 @@ mod tests {
             connection
                 .request_name(bridge.service)
                 .expect("fixture bridge name");
-            connection
-                .object_server()
-                .at(PATH, FixtureBridge(Arc::clone(&state)))
-                .expect("fixture bridge object");
+            let fixture = Fixture(Arc::clone(&state));
+            if bridge.passes_files {
+                connection.object_server().at(PATH, PassingBridge(fixture))
+            } else {
+                connection.object_server().at(PATH, ReplyingBridge(fixture))
+            }
+            .expect("fixture bridge object");
             Self {
                 _runtime: runtime,
                 connection,
@@ -1104,6 +1482,7 @@ mod tests {
             owner_changed_during_stalled_snapshot_fixture(bridge);
             owner_switch_during_stalled_snapshot_fixture(bridge);
         }
+        stock_compositor_fixture();
     }
 
     fn competing_daemon_keeps_live_owner_fixture(bridge: Bridge) {
@@ -1164,6 +1543,11 @@ mod tests {
             "stale Read unexpectedly captured"
         );
         wait_for_active(&clipboard);
+        assert!(clipboard.changed(), "an unread copy was not read once more");
+        assert_eq!(
+            clipboard.poll().expect("second read").content,
+            "bridge text"
+        );
 
         fixture.update_value("text/plain;charset=utf-8", b"recovered bridge text");
         fixture.update_owner(3, vec!["text/plain;charset=utf-8".into()]);
@@ -1302,20 +1686,21 @@ mod tests {
         fixture.update_owner(
             foreign_sequence,
             vec![
-                KDE_PASSWORD_MANAGER_HINT.into(),
                 "text/plain;charset=utf-8".into(),
+                "text/html".into(),
+                "image/png".into(),
             ],
         );
         wait_for_change(&mut clipboard);
         let start = Instant::now();
         assert!(clipboard.poll().is_none());
         assert!(
-            start.elapsed() >= RPC_TIMEOUT.saturating_sub(Duration::from_millis(100)),
-            "stalled bridge Read never reached the RPC timeout"
+            start.elapsed() >= COPY_TIMEOUT,
+            "a stalled bridge was not given the time of one copy"
         );
         assert!(
             start.elapsed() < REQUEST_TIMEOUT,
-            "stalled bridge Read exceeded the bounded caller wait"
+            "stalled formats of one copy did not share its deadline"
         );
         drop(clipboard);
         let replacement = GnomeClipboard::with_bridge(directory.path(), bridge, Default::default())
@@ -1387,6 +1772,93 @@ mod tests {
         wait_for_change(&mut clipboard);
         let capture = clipboard.poll().expect("replacement OwnerChanged capture");
         assert_eq!(capture.content, "replacement bridge text");
+    }
+
+    fn unknown_writer() -> Writer {
+        Writer::from_wire(("no-client".into(), 0, 0, String::new()))
+    }
+
+    /// Stock Mutter: no writer is ever named, and a value whose app exited
+    /// returns without its password-manager hint.
+    fn stock_compositor_fixture() {
+        const TEXT: &str = "text/plain;charset=utf-8";
+        let anonymous = || ("unsupported".to_owned(), 0, 0, String::new());
+        let restored = || ("restored".to_owned(), 0, 0, String::new());
+        let fixture = BridgeFixture::start(GNOME);
+        fixture.update_identity(anonymous());
+        let directory = tempfile::tempdir().expect("fixture data dir");
+        let mut clipboard =
+            GnomeClipboard::with_bridge(directory.path(), GNOME, Default::default())
+                .expect("compositor clipboard");
+        wait_for_active(&clipboard);
+        assert!(!clipboard.identifies_writers());
+
+        fixture.update_owner(2, vec![TEXT.into()]);
+        wait_for_change(&mut clipboard);
+        let capture = clipboard.poll().expect("basic capture");
+        assert_eq!(capture.content, "bridge text");
+        assert!(capture.app_bundle_id.is_none() && capture.app_name.is_none());
+
+        // A value no reply could carry becomes a file, as on other systems.
+        let screenshot = vec![7; 12 * 1024 * 1024];
+        fixture.update_value("image/png", &screenshot);
+        fixture.update_owner(3, vec!["image/png".into()]);
+        wait_for_change(&mut clipboard);
+        let capture = clipboard.poll().expect("large capture");
+        let file = capture.file_path.expect("large value kept as a file");
+        assert!(std::fs::read(file).expect("kept value") == screenshot);
+
+        fixture.update_identity(restored());
+        fixture.update_owner(4, vec!["image/png".into()]);
+        wait_for_sequence(&clipboard, 4);
+        assert!(!clipboard.changed(), "a captured value was offered twice");
+        assert!(!clipboard.identifies_writers());
+
+        // The selection changes before the hint can be read, so nothing is
+        // decided about it yet.
+        fixture.update_identity(anonymous());
+        fixture.next_read_error(FixtureReadError::StaleSelection);
+        fixture.update_owner(5, vec![KDE_PASSWORD_MANAGER_HINT.into(), TEXT.into()]);
+        wait_for_change(&mut clipboard);
+        assert!(clipboard.poll().is_none());
+        fixture.update_identity(restored());
+        fixture.update_owner(6, vec![TEXT.into()]);
+        wait_for_change(&mut clipboard);
+        assert!(clipboard.poll().is_none(), "a restored secret was captured");
+
+        fixture.update_identity(anonymous());
+        fixture.update_owner(7, vec![TEXT.into()]);
+        wait_for_change(&mut clipboard);
+        let excluded = copypaste_ipc::ConfigData {
+            excluded_app_bundle_ids: vec!["org.example.Vault".into()],
+            ..Default::default()
+        };
+        let reads = fixture.state.lock().expect("fixture bridge state").reads;
+        assert!(clipboard
+            .poll_with_policy(CapturePolicy::new(&excluded))
+            .is_none());
+        fixture.update_identity(restored());
+        fixture.update_owner(8, vec![TEXT.into()]);
+        wait_for_sequence(&clipboard, 8);
+        assert!(clipboard.poll().is_none(), "an excluded value returned");
+        assert_eq!(
+            fixture.state.lock().expect("fixture bridge state").reads,
+            reads,
+            "an unknown source was read while exclusions are set"
+        );
+    }
+
+    #[test]
+    fn one_activation_runs_at_a_time() {
+        let mut state = State::default();
+        let first = state.begin_activation().expect("first activation");
+        assert!(state.begin_activation().is_none());
+        // A new owner of the bridge name supersedes the activation in flight.
+        state.invalidate();
+        assert!(state.begin_activation().is_some_and(|next| next != first));
+        state.activating = false;
+        state.active = true;
+        assert!(state.begin_activation().is_none());
     }
 
     #[test]
@@ -1467,7 +1939,7 @@ mod tests {
             &mut state,
             41,
             vec!["text/plain;charset=utf-8".into()],
-            SourceIdentity::from_wire("verified".into(), 41, 1000, "org.example.Second".into()),
+            Writer::from_wire(("verified".into(), 41, 1000, "org.example.Second".into())),
         );
         assert_eq!(
             state.source.as_ref().map(|source| source.app_id.as_str()),
@@ -1479,7 +1951,7 @@ mod tests {
             &mut state,
             40,
             vec!["text/plain;charset=utf-8".into()],
-            None,
+            unknown_writer(),
         );
         assert_eq!(
             state.source.as_ref().map(|source| source.app_id.as_str()),
@@ -1492,7 +1964,7 @@ mod tests {
             &mut state,
             42,
             vec!["text/plain;charset=utf-8".into()],
-            SourceIdentity::from_wire("verified".into(), 42, 1000, "../invalid".into()),
+            Writer::from_wire(("verified".into(), 42, 1000, "../invalid".into())),
         );
         assert!(state.source.is_none());
         let state = Arc::new(Mutex::new(state));
@@ -1548,11 +2020,21 @@ mod tests {
             ..Default::default()
         };
         use futures_util::FutureExt as _;
-        apply_owner_changed(&mut state, 5, vec!["text/plain;charset=utf-8".into()], None);
+        apply_owner_changed(
+            &mut state,
+            5,
+            vec!["text/plain;charset=utf-8".into()],
+            unknown_writer(),
+        );
         assert!(!state.dirty);
         assert!(state.signal.notify.notified().now_or_never().is_none());
         state.owned_sequence = Some(6);
-        apply_owner_changed(&mut state, 7, vec!["text/plain;charset=utf-8".into()], None);
+        apply_owner_changed(
+            &mut state,
+            7,
+            vec!["text/plain;charset=utf-8".into()],
+            unknown_writer(),
+        );
         assert!(state.dirty);
         assert_eq!(state.sequence, 7);
         assert!(state.signal.notify.notified().now_or_never().is_some());

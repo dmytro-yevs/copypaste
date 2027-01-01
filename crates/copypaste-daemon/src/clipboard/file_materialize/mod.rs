@@ -101,18 +101,18 @@ impl StagingArea {
         Sweeper::new(self.root_fd.try_clone().unwrap()).pass(now, max_age)
     }
 
-    /// [`StagingArea::materialize`], followed by the other files of a direct
-    /// reference. Staged bytes are always one file.
+    /// [`StagingArea::materialize`] for every file of a clip.
     pub(super) fn materialize_all(
         &self,
         bytes: &[u8],
         metadata: &FileMetadata,
     ) -> io::Result<Vec<PathBuf>> {
         let mut paths = vec![self.materialize(bytes, metadata)?];
-        if bytes.is_empty() && metadata.transfer.is_none() && metadata.source_reference.is_some() {
-            for reference in &metadata.more_references {
-                paths.push(direct(reference)?);
-            }
+        for (index, reference) in metadata.more_references.iter().enumerate() {
+            paths.push(match metadata.offered_member(index) {
+                Some(member) => self.materialize(&[], &member)?,
+                None => direct(reference)?,
+            });
         }
         Ok(paths)
     }
@@ -613,6 +613,7 @@ mod tests {
             mime_type: "application/octet-stream".to_string(),
             source_reference: None,
             more_references: Vec::new(),
+            more_transfers: Vec::new(),
         }
     }
 
@@ -664,6 +665,38 @@ mod tests {
             .materialize(b"unicode", &metadata(filename.clone()))
             .unwrap();
         assert_eq!(path.file_name().unwrap(), filename.as_str());
+    }
+
+    #[test]
+    fn every_offered_file_outlives_the_folder_it_came_from() {
+        let data_dir = tempfile::tempdir().unwrap();
+        let staging = StagingArea::new(data_dir.path()).unwrap();
+        let scoped = tempfile::tempdir().unwrap();
+        let [first, second] = [("one", "a"), ("two", "b")].map(|(content, digit)| {
+            let folder = scoped.path().join(content);
+            std::fs::create_dir(&folder).unwrap();
+            let path = folder.join("report.txt");
+            std::fs::write(&path, content).unwrap();
+            let offer = copypaste_core::file_transfer::FileTransfer {
+                size_bytes: 3,
+                sha256: digit.repeat(64),
+                source_version: None,
+            };
+            (path.to_str().unwrap().to_owned(), offer)
+        });
+        let mut clip = metadata("report.txt");
+        clip.source_reference = Some(first.0);
+        clip.transfer = Some(first.1);
+        clip.more_references = vec![second.0];
+        clip.more_transfers = vec![second.1];
+
+        let staged = staging.materialize_all(&[], &clip).unwrap();
+        drop(scoped);
+        let read: Vec<_> = staged
+            .iter()
+            .map(|path| std::fs::read_to_string(path).unwrap())
+            .collect();
+        assert_eq!(read, ["one", "two"]);
     }
 
     #[test]
@@ -1083,6 +1116,8 @@ mod tests {
         let expired = SystemTime::now() - Duration::from_secs(601);
         set_modified(&first, expired);
         set_modified(&second, expired);
+        // A pass already under way can take one file and leave the other to the next.
+        wait_until_gone(&first, Duration::from_secs(10));
         wait_until_gone(&second, Duration::from_secs(10));
         assert!(
             !first.exists() && !second.exists(),

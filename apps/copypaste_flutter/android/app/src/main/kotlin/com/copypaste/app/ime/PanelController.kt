@@ -2,7 +2,6 @@ package com.copypaste.app.ime
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +10,7 @@ import android.text.Html
 import android.util.Base64
 import android.view.View
 import android.view.inputmethod.InputConnection
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.copypaste.app.AndroidClipboardCache
 import com.copypaste.app.AndroidClipboardWriter
@@ -32,6 +32,8 @@ import org.json.JSONObject
 internal interface PanelHost {
     fun inputConnection(): InputConnection?
     fun switchBack()
+    /** Shows the panel again for the current field. */
+    fun requestShow()
     fun startActivity(intent: Intent)
     fun setSecureWindow(secure: Boolean)
 }
@@ -120,12 +122,18 @@ internal class PanelController(
     private var autoReturnSuspended = false
     /** A secret action waiting for the runtime's answer or the device owner. */
     private var pendingSecret: (() -> Unit)? = null
+    /** The app the secret was asked for; the Android 10 PIN screen has an editor of its own. */
+    private var secretApp: String? = null
     /** The authentication screen is up; the hide it causes does not count. */
     private var authenticating = false
     /** A secret was used while this panel is shown, so its window stays secure. */
     private var secretsOpened = false
     private var authorized: (() -> Unit)? = null
+    /** Switching keyboards to type a PIN ends this panel before the answer arrives. */
+    private var destroyed = false
     private val runSearch = Runnable { search() }
+    private val giveUpOnField = Runnable { fieldGone() }
+    private val showForAuthorized = Runnable { if (authorized != null && !shown) host.requestShow() }
     private val authenticationReceiver = object : ResultReceiver(main) {
         override fun onReceiveResult(resultCode: Int, resultData: Bundle?) =
             onAuthenticated(QuickAccessActivity.outcome(resultCode))
@@ -168,6 +176,8 @@ internal class PanelController(
     fun onStartInput(field: FieldPolicy) {
         this.field = field
         capture.onFieldChanged(field)
+        // After a fingerprint prompt Android 10 returns to the field but not to the keyboard.
+        if (authorized != null && field.textEditor && field.packageName == secretApp) main.post(showForAuthorized)
     }
 
     fun onShow(field: FieldPolicy) {
@@ -206,8 +216,12 @@ internal class PanelController(
             history.adapter.notifyDataSetChanged()
         }
         authorized?.let {
-            authorized = null
-            runSecret(it)
+            if (field.packageName == secretApp) {
+                forgetAuthorized()
+                runSecret(it)
+            } else {
+                fieldGone()
+            }
         }
     }
 
@@ -235,6 +249,8 @@ internal class PanelController(
     }
 
     fun onDestroy() {
+        destroyed = true
+        if (authorized != null) fieldGone()
         onHide()
         capture.release()
         view = null
@@ -249,7 +265,7 @@ internal class PanelController(
     fun onScreenLocked() {
         pendingSecret = null
         authenticating = false
-        authorized = null
+        forgetAuthorized()
         secretsOpened = false
         history.secretsRevealed = false
         if (shown) showLocked()
@@ -282,7 +298,23 @@ internal class PanelController(
         // Null after a screen lock: a verification from before it unlocks nothing.
         if (action == null) return applySecureWindow()
         SecretAccess.recordUnlock(worker)
-        if (shown && host.inputConnection() != null) runSecret(action) else authorized = action
+        if (shown && field.packageName == secretApp && host.inputConnection() != null) {
+            runSecret(action)
+        } else {
+            authorized = action
+            main.postDelayed(giveUpOnField, if (destroyed) 0 else FIELD_RETURN_MS)
+        }
+    }
+
+    private fun forgetAuthorized() {
+        authorized = null
+        main.removeCallbacks(giveUpOnField)
+    }
+
+    /** The field a verified secret was for did not come back; a toast also reaches the user without the panel. */
+    private fun fieldGone() {
+        forgetAuthorized()
+        Toast.makeText(context, R.string.ime_field_gone, Toast.LENGTH_LONG).show()
     }
 
     override fun onSearchTapped() {
@@ -543,7 +575,7 @@ internal class PanelController(
 
     private fun insertImage(item: PanelItem) {
         val original = ORIGINAL_IMAGE_TYPES[item.contentType]?.takeIf { field.accepts(item.contentType) }
-        if ((original == null && !field.accepts(IMAGE_PNG)) || Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
+        if (original == null && !field.accepts(IMAGE_PNG)) {
             showNotice(R.string.ime_image_not_accepted, R.string.ime_action_copy) { copy(item, paste = false) }
             return
         }
@@ -609,8 +641,11 @@ internal class PanelController(
                     host.switchBack()
                 }
             }
-            InsertOutcome.REJECTED ->
+            InsertOutcome.REJECTED -> if (shown) {
                 showNotice(R.string.ime_insert_failed, R.string.ime_paste_via_clipboard, pasteViaClipboard)
+            } else {
+                fieldGone()
+            }
             InsertOutcome.TOO_LARGE ->
                 showNotice(R.string.ime_insert_too_large, R.string.ime_paste_via_clipboard, pasteViaClipboard)
             InsertOutcome.UNSUPPORTED -> showNotice(R.string.ime_image_not_accepted)
@@ -690,6 +725,7 @@ internal class PanelController(
         // Without a secure lock screen there is nothing to verify; the tap is the consent.
         if (!authenticationAvailable()) return runSecret(action)
         pendingSecret = action
+        secretApp = field.packageName
         worker.perform({ SecretAccess.read(it) }) { access ->
             if (pendingSecret !== action) return@perform
             if (!shown || access.open(id)) {
@@ -762,6 +798,7 @@ internal class PanelController(
         private val ORIGINAL_IMAGE_TYPES = mapOf("image/gif" to "gif", "image/webp" to "webp")
         private const val IMAGE_COMMIT_EDGE = 2_048
         private const val SEARCH_DEBOUNCE_MS = 150L
+        private const val FIELD_RETURN_MS = 5_000L
         private const val MIN_BODY_DP = 96
         private const val DEFAULT_BODY_DP = 200
         private const val DEFAULT_BODY_SCREEN_SHARE = 0.3

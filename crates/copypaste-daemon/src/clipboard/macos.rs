@@ -127,6 +127,8 @@ pub struct MacOsClipboard {
     source_coverage: super::source_coverage::GenerationCoverage,
     staging: super::file_materialize::StagingArea,
     spill: super::spill::Spill,
+    /// Whether macOS held the last copy back, so `health` costs no lookup.
+    reads_blocked: bool,
 }
 
 impl MacOsClipboard {
@@ -138,6 +140,14 @@ impl MacOsClipboard {
             source_coverage: Default::default(),
             staging: super::file_materialize::StagingArea::new(data_dir)?,
             spill: super::spill::Spill::new(data_dir),
+            reads_blocked: !Self::paste_access().reads_allowed(),
+        })
+    }
+
+    fn paste_access() -> paste_access::PasteAccess {
+        autoreleasepool(|_pool| {
+            let pb = unsafe { NSPasteboard::generalPasteboard() };
+            paste_access::current(&pb)
         })
     }
 
@@ -236,11 +246,15 @@ impl ClipboardSource for MacOsClipboard {
         copypaste_ipc::PlatformCapability,
         copypaste_ipc::CapabilityStatus,
     > {
-        let access = autoreleasepool(|_pool| {
-            let pb = unsafe { NSPasteboard::generalPasteboard() };
-            paste_access::current(&pb)
-        });
-        paste_access::capabilities(access, self.backend_name())
+        paste_access::capabilities(Self::paste_access(), self.backend_name())
+    }
+
+    fn health(&self) -> super::ClipboardHealth {
+        super::ClipboardHealth {
+            available: self.is_available(),
+            names_sources: true,
+            blocker: self.reads_blocked.then_some(paste_access::PERMISSION),
+        }
     }
 
     /// Type names only: reading them does not request pasteboard contents.
@@ -302,7 +316,8 @@ impl ClipboardSource for MacOsClipboard {
                 return None;
             }
             // Ask or Deny: a read would alert on every copy or be refused.
-            if !paste_access::current(&pb).reads_allowed() {
+            self.reads_blocked = !paste_access::current(&pb).reads_allowed();
+            if self.reads_blocked {
                 self.source_coverage.consume(count, observation, None, true);
                 return None;
             }

@@ -25,11 +25,11 @@ import org.robolectric.annotation.Config
 /**
  * The row template is a mutable PendingIntent, so a widget host can fill in
  * any clip id with `tap=Copy`. Authentication must follow the clip itself.
- * API 26 verifies the owner on the confirm-credential screen, which a test
+ * API 29 verifies the owner on the confirm-credential screen, which a test
  * can answer.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26])
+@Config(sdk = [29])
 class WidgetTapTest {
     private val now = 1_000_000L
     private val sent = mutableListOf<JSONObject>()
@@ -188,7 +188,5 @@ class WidgetTapTest {
     private class FakeKeys : VerificationKeys {
         override fun cipher(perUse: Boolean): Cipher = Cipher.getInstance("AES/GCM/NoPadding")
             .apply { init(Cipher.ENCRYPT_MODE, SecretKeySpec(ByteArray(16), "AES")) }
-
-        override fun delete(perUse: Boolean) = Unit
     }
 }

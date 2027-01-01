@@ -21,7 +21,7 @@ impl SystemDeviceName {
     #[cfg(not(target_os = "android"))]
     pub fn current() -> Self {
         let read = || {
-            let system = whoami::devicename().ok();
+            let system = first_usable([whoami::devicename().ok(), whoami::hostname().ok()]);
             let model = model();
             Self::from_sources(system.as_deref(), model.as_deref())
         };
@@ -33,6 +33,15 @@ impl SystemDeviceName {
         #[cfg(not(target_os = "macos"))]
         read()
     }
+}
+
+/// Few Linux systems set the optional pretty name, and some leave it empty.
+#[cfg(not(target_os = "android"))]
+fn first_usable(names: [Option<String>; 2]) -> Option<String> {
+    names
+        .into_iter()
+        .flatten()
+        .find(|name| usable_name(name).is_some())
 }
 
 fn usable_name(raw: &str) -> Option<String> {
@@ -96,6 +105,15 @@ mod tests {
             sanitise_name(&expected).unwrap()
         );
         assert!(model().is_some(), "macOS hardware model must be readable");
+    }
+
+    #[cfg(not(target_os = "android"))]
+    #[test]
+    fn an_empty_pretty_name_falls_back_to_the_hostname() {
+        assert_eq!(
+            first_usable([Some(String::new()), Some("ubuntu-a".into())]).as_deref(),
+            Some("ubuntu-a")
+        );
     }
 
     #[test]

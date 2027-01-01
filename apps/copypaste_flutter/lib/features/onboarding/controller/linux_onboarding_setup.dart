@@ -65,17 +65,18 @@ class LinuxOnboardingSetup extends OnboardingSetup {
   @override
   Future<void> enter() async {
     await super.enter();
-    await _run(_refresh);
+    await _run(_refreshSettled);
   }
 
   @override
-  Future<void> refresh() => _run(_refresh);
+  Future<void> refresh() => _run(_refreshSettled);
 
   Future<void> openCompanionSetup() => _run(() async {
-    if (!await _integration.openCompanionSetup()) {
+    final setup = await _integration.setUpCompanion();
+    _status = setup.status;
+    if (!setup.opened) {
       errorMessage = AppStrings.current.onboardingLinuxSetupOpenFailed;
     }
-    await _refresh();
   });
 
   Future<void> requestRemoteDesktop() => _run(() async {
@@ -106,13 +107,19 @@ class LinuxOnboardingSetup extends OnboardingSetup {
     if (busy) return false;
     var refreshed = false;
     await _run(() async {
-      await _refresh();
+      await _refreshSettled();
       refreshed = true;
     });
     // A failed probe must not turn a previously ready snapshot into current
     // permission to advance. Preserve the refresh error and allow a retry.
     if (!refreshed || disposed || busy) return false;
-    if (captureReady) return true;
+    // Nothing in setup can fix an unsupported GNOME version, so it says so and
+    // lets the user go on to history and sync.
+    if (captureReady ||
+        _status?.captureBlocker ==
+            LinuxCaptureBlocker.gnomeVersionUnsupported) {
+      return true;
+    }
     errorMessage = _captureRequirement();
     notifyIfActive();
     return false;
@@ -140,6 +147,10 @@ class LinuxOnboardingSetup extends OnboardingSetup {
     _status = await _integration.status();
   }
 
+  Future<void> _refreshSettled() async {
+    _status = await _integration.settledStatus();
+  }
+
   /// The daemon's named cause when it reported one, else the session's
   /// general requirement.
   String _captureRequirement() {
@@ -147,6 +158,9 @@ class LinuxOnboardingSetup extends OnboardingSetup {
     final strings = AppStrings.current;
     final blocker = status?.captureBlocker;
     if (status == null) return strings.onboardingLinuxSessionRequired;
+    if (status.awaitsNextLogin) {
+      return strings.onboardingLinuxCompanionNextLogin;
+    }
     if (blocker != null && blocker != LinuxCaptureBlocker.unknown) {
       return linuxCaptureBlockerText(strings, blocker);
     }

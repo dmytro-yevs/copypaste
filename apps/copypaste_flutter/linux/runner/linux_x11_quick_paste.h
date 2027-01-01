@@ -41,6 +41,12 @@ class LinuxX11QuickPaste {
   std::string window_class(const std::string& window) const;
   bool restore_and_paste(const std::string& window) const;
 
+  // Calls `left` once when the focus moves from `window` to another window
+  // that is not one of its dialogs.
+  void watch_focus_loss(unsigned long window, std::function<void()> left);
+  // Whether the process shows a window while the focus is elsewhere.
+  bool shows_unfocused(int pid) const;
+
   // XTEST input merges with held keys, and a grabbed shortcut keeps the
   // keyboard grabbed until its key is released. Callers send input only once
   // no modifier and no registered shortcut key is down.

@@ -5,7 +5,7 @@ use std::io::{Read, Write};
 use std::os::fd::{AsRawFd, BorrowedFd};
 use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
 use std::sync::{mpsc, Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -22,11 +22,12 @@ use x11rb::rust_connection::RustConnection;
 use x11rb::wrapper::ConnectionExt as _;
 
 use super::linux_capture_status::{
-    bridge_blocker, wayland_blocker, x11_blocker, BridgeProbe, CaptureBlocker, SessionFacts,
-    X11Failure,
+    bridge_blocker, wayland_blocker, x11_blocker, BridgeProbe, CaptureBlocker, Desktop,
+    SessionFacts, X11Failure,
 };
 use super::{
-    Capture, CapturePolicy, ChangeSignal, ClipboardSource, SourcePolicyEvidence, WriteOptions,
+    Capture, CapturePolicy, ChangeSignal, ClipboardHealth, ClipboardSource, SourcePolicyEvidence,
+    WriteOptions,
 };
 use copypaste_ipc::{CapabilityGuarantee, CapabilityState, CapabilityStatus, PlatformCapability};
 
@@ -37,7 +38,19 @@ mod wayland;
 const KDE_PASSWORD_MANAGER_HINT: &str = "x-kde-passwordManagerHint";
 const MAX_TARGETS: usize = 1024;
 const TRANSFER_TIMEOUT: Duration = Duration::from_secs(2);
-const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
+/// A second read is the last one, and its owner may just need the time, for
+/// example to encode the same image for another reader.
+const SECOND_TRANSFER_TIMEOUT: Duration = Duration::from_secs(6);
+/// How long a large value of the first read may take to start in the second.
+const LATE_START_TIMEOUT: Duration = Duration::from_secs(1);
+/// The most one read can take while its owner keeps answering.
+const TRANSFER_LIMIT: Duration = Duration::from_secs(15);
+/// How long a write of our own lets a running read finish, so that the copy
+/// being read is not lost. Clients give up on a request after 5 s.
+const OWN_WRITE_WAIT: Duration = Duration::from_secs(2);
+const REQUEST_TIMEOUT: Duration = Duration::from_secs(16);
+/// How long a start waits to learn whether the X11 display works.
+const X11_SETUP_TIMEOUT: Duration = Duration::from_secs(2);
 const XFIXES_SELECTION_VERSION: (u32, u32) = (2, 0);
 const ADAPTER_REPROBE_INTERVAL: Duration = Duration::from_secs(5);
 
@@ -115,11 +128,23 @@ struct SelectionPrivacy {
     suppressed_owner: Option<u32>,
     tainted_cache: bool,
     manager_restore: bool,
+    /// The revision that is read a second time, or was.
+    reread: Option<u64>,
+    /// The target and requestor of the first read's value, which can still
+    /// arrive for the second one.
+    awaited: Option<(Atom, u32)>,
+    /// The windows that receive values, one read after another. An owner may
+    /// still be answering an earlier read, even after it lost the selection,
+    /// and GTK sends one large value at a time to a window.
+    requestors: [u32; 4],
+    /// How many reads have started.
+    reads: usize,
 }
 
 impl SelectionPrivacy {
     fn observe(&mut self, owner: u32, departed: bool, manager: Option<bool>) -> bool {
         self.revision = self.revision.wrapping_add(1);
+        self.awaited = None;
         let previous = self.owner.replace(owner).unwrap_or(0);
         if owner == 0 {
             self.manager_restore = false;
@@ -188,7 +213,7 @@ pub(super) struct X11Clipboard {
     worker: Option<JoinHandle<()>>,
     staging: super::file_materialize::StagingArea,
     spill: super::spill::Spill,
-    rejected_too_large: u64,
+    rejected_too_large: Arc<AtomicU64>,
 }
 
 /// The pending-change bit. Setting it wakes the capture loop.
@@ -276,9 +301,22 @@ impl X11Clipboard {
         let thread_available = Arc::clone(&available);
         let failure = Arc::new(AtomicU8::new(0));
         let thread_failure = Arc::clone(&failure);
+        let (starting, started) = mpsc::channel();
         let worker = thread::Builder::new()
             .name("copypaste-x11-clipboard".into())
-            .spawn(move || worker(rx, read, thread_changed, thread_available, thread_failure))?;
+            .spawn(move || {
+                worker(
+                    rx,
+                    read,
+                    thread_changed,
+                    thread_available,
+                    thread_failure,
+                    starting,
+                )
+            })?;
+        // The first status must not report a display that is still opening as
+        // broken. The worker drops its end once setup succeeded or failed.
+        let _ = started.recv_timeout(X11_SETUP_TIMEOUT);
         Ok(Self {
             sender: Arc::new(Sender {
                 commands: tx,
@@ -290,10 +328,13 @@ impl X11Clipboard {
             worker: Some(worker),
             staging,
             spill: super::spill::Spill::new(data_dir),
-            rejected_too_large: 0,
+            rejected_too_large: Arc::default(),
         })
     }
     fn read(&mut self, settings: &copypaste_ipc::ConfigData) -> Option<Capture> {
+        self.start_read(settings)?()
+    }
+    fn start_read(&mut self, settings: &copypaste_ipc::ConfigData) -> Option<super::PendingRead> {
         if !self.changed.pending.swap(false, Ordering::AcqRel) && !settings.private_mode {
             return None;
         }
@@ -304,11 +345,15 @@ impl X11Clipboard {
                 reply: tx,
             })
             .ok()?;
-        rx.recv_timeout(REQUEST_TIMEOUT).ok().flatten()?.settle(
-            settings,
-            &self.spill,
-            &mut self.rejected_too_large,
-        )
+        let (settings, spill) = (settings.clone(), self.spill.clone());
+        let rejected_too_large = Arc::clone(&self.rejected_too_large);
+        Some(Box::new(move || {
+            let copied = rx.recv_timeout(REQUEST_TIMEOUT).ok().flatten()?;
+            let mut rejected = 0;
+            let capture = copied.settle(&settings, &spill, &mut rejected);
+            rejected_too_large.fetch_add(rejected, Ordering::Relaxed);
+            capture
+        }))
     }
     fn failure(&self) -> Option<X11Failure> {
         x11_failure(self.failure.load(Ordering::Acquire))
@@ -401,8 +446,14 @@ impl AdaptiveClipboard {
         } else if self
             .inactive_since
             .is_some_and(|since| since.elapsed() >= ADAPTER_REPROBE_INTERVAL)
-            && wayland::WaylandClipboard::probe_data_control()
         {
+            if !wayland::WaylandClipboard::probe_data_control() {
+                // GNOME has no other path, so ask the same bridge again.
+                if let LinuxClipboard::Gnome(source) | LinuxClipboard::Kwin(source) = &self.active {
+                    source.reconnect();
+                }
+                return;
+            }
             wayland::WaylandClipboard::new(&self.data_dir, Arc::clone(&self.signal))
                 .map(LinuxClipboard::Wayland)
         } else {
@@ -453,6 +504,15 @@ impl AdaptiveClipboard {
 }
 
 impl LinuxClipboard {
+    fn names_sources(&self) -> bool {
+        match self {
+            Self::X11(_) => true,
+            Self::Gnome(source) | Self::Kwin(source) => source.identifies_writers(),
+            Self::Wayland(_) => false,
+            Self::Adaptive(source) => source.active.names_sources(),
+        }
+    }
+
     fn pending_change(&mut self, source_attribution_required: bool) -> bool {
         match self {
             Self::X11(source) => source.changed(),
@@ -472,11 +532,13 @@ impl LinuxClipboard {
         source_attribution_required: bool,
     ) -> std::io::Result<Self> {
         let wayland = is_wayland_session();
+        let facts = SessionFacts::current(wayland);
         // The data-control worker verifies the protocol and seats off the
         // startup path. If it remains inactive, the adaptive wrapper probes
-        // an authenticated bridge on its bounded reconnect cadence.
-        let data_control = wayland;
-        let needs_bridge = wayland && source_attribution_required;
+        // an authenticated bridge on its bounded reconnect cadence. Mutter has
+        // no data-control, so a GNOME session starts with its bridge.
+        let data_control = wayland && facts.desktop != Desktop::Gnome;
+        let needs_bridge = wayland && (source_attribution_required || !data_control);
         let gnome = needs_bridge && gnome::GnomeClipboard::probe_gnome() == BridgeProbe::Ready;
         let kwin =
             needs_bridge && !gnome && gnome::GnomeClipboard::probe_kwin() == BridgeProbe::Ready;
@@ -508,7 +570,7 @@ impl LinuxClipboard {
             signal,
             source_attribution_required,
             retired_rejections: 0,
-            facts: SessionFacts::current(wayland),
+            facts,
             bridge: None,
             reported: None,
         })))
@@ -666,6 +728,16 @@ impl ClipboardSource for X11Clipboard {
     fn poll_with_policy(&mut self, policy: CapturePolicy<'_>) -> Option<Capture> {
         self.read(policy.settings)
     }
+    fn start_poll(
+        &mut self,
+        policy: CapturePolicy<'_>,
+    ) -> Result<Option<Capture>, super::PendingRead> {
+        match self.start_read(policy.settings) {
+            Some(read) if !policy.settings.private_mode => Err(read),
+            // Private mode asks the owner for nothing.
+            quick => Ok(quick.and_then(|read| read())),
+        }
+    }
     fn changed(&mut self) -> bool {
         self.changed.pending.load(Ordering::Acquire)
     }
@@ -711,7 +783,7 @@ impl ClipboardSource for X11Clipboard {
         "linux-x11-system-clipboard"
     }
     fn rejected_too_large_count(&self) -> u64 {
-        self.rejected_too_large
+        self.rejected_too_large.load(Ordering::Relaxed)
     }
 }
 
@@ -737,8 +809,18 @@ impl ClipboardSource for LinuxClipboard {
         clipboard_capabilities(
             self.is_available(),
             self.backend_name(),
-            matches!(self, Self::Wayland(_)),
+            !self.names_sources(),
         )
+    }
+    fn health(&self) -> ClipboardHealth {
+        ClipboardHealth {
+            available: self.is_available(),
+            names_sources: self.names_sources(),
+            blocker: match self {
+                Self::Adaptive(source) => source.blocker().map(CaptureBlocker::code),
+                _ => None,
+            },
+        }
     }
 
     fn poll(&mut self) -> Option<Capture> {
@@ -766,6 +848,19 @@ impl ClipboardSource for LinuxClipboard {
                 source.probe(policy.settings);
                 source.active.poll_with_policy(policy)
             }
+        }
+    }
+    fn start_poll(
+        &mut self,
+        policy: CapturePolicy<'_>,
+    ) -> Result<Option<Capture>, super::PendingRead> {
+        match self {
+            Self::X11(source) => source.start_poll(policy),
+            Self::Adaptive(source) => {
+                source.probe(policy.settings);
+                source.active.start_poll(policy)
+            }
+            _ => Ok(self.poll_with_policy(policy)),
         }
     }
     fn changed(&mut self) -> bool {
@@ -919,7 +1014,7 @@ fn clipboard_capabilities(
                 CapabilityState::Unsupported,
                 Some(backend),
                 CapabilityGuarantee::None,
-                Some("Data-control cannot authenticate the source application."),
+                Some("This session cannot authenticate the source application."),
             )
         } else {
             capability(
@@ -969,6 +1064,7 @@ fn worker(
     changed: Arc<ChangeFlag>,
     available: Arc<AtomicBool>,
     failure: Arc<AtomicU8>,
+    starting: mpsc::Sender<()>,
 ) {
     let availability = WorkerAvailability::new(available, failure, Arc::clone(&changed.signal));
     let Ok((connection, screen)) = x11rb::connect(None) else {
@@ -978,22 +1074,37 @@ fn worker(
         return;
     };
     let root = connection.setup().roots[screen].root;
-    let Ok(create) = connection.create_window(
-        0,
-        window,
-        root,
-        0,
-        0,
-        1,
-        1,
-        0,
-        WindowClass::INPUT_OUTPUT,
-        0,
-        &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
-    ) else {
-        return;
+    let create = |window| {
+        connection
+            .create_window(
+                0,
+                window,
+                root,
+                0,
+                0,
+                1,
+                1,
+                0,
+                WindowClass::INPUT_OUTPUT,
+                0,
+                &CreateWindowAux::new().event_mask(EventMask::PROPERTY_CHANGE),
+            )
+            .ok()?
+            .check()
+            .ok()
     };
-    if create.check().is_err() {
+    let mut privacy = SelectionPrivacy::default();
+    for requestor in &mut privacy.requestors {
+        let Ok(id) = connection.generate_id() else {
+            return;
+        };
+        *requestor = id;
+    }
+    if [window]
+        .into_iter()
+        .chain(privacy.requestors)
+        .any(|window| create(window).is_none())
+    {
         return;
     }
     let Ok(atoms) = Atoms::intern(&connection) else {
@@ -1024,8 +1135,8 @@ fn worker(
         return;
     }
     availability.mark_ready();
+    drop(starting);
     let mut owned = None;
-    let mut privacy = SelectionPrivacy::default();
     loop {
         while let Ok(request) = commands.try_recv() {
             if !command(
@@ -1099,6 +1210,8 @@ fn command(
             true
         }
         Command::Read { settings, reply } => {
+            let requestor = privacy.requestors[privacy.reads % privacy.requestors.len()];
+            privacy.reads = privacy.reads.wrapping_add(1);
             let mut transfer = Transfer {
                 c,
                 window,
@@ -1109,10 +1222,22 @@ fn command(
                 privacy,
                 changed,
                 stopped: false,
+                requestor,
+                revision: 0,
+                timeout: TRANSFER_TIMEOUT,
+                silent: None,
+                parts: false,
+                limit: Instant::now() + TRANSFER_LIMIT,
+                undelivered: None,
+                held: None,
             };
             let capture = transfer.read_clipboard(&settings);
+            if capture.is_none() {
+                transfer.read_again();
+            }
             let keep_running = !transfer.stopped;
             let _ = reply.send(capture);
+            transfer.write_held();
             keep_running
         }
     }
@@ -1176,7 +1301,25 @@ fn event(
         }
         Event::SelectionRequest(e) if e.selection == a.clipboard => serve(c, a, owned.as_ref(), e),
         Event::SelectionClear(e) if e.selection == a.clipboard => release_lost(c, window, a, owned),
+        Event::PropertyNotify(e) => discard_late_value(c, a, privacy, e),
         _ => {}
+    }
+}
+
+/// Delete a value of a read that ended early. ICCCM has its owner finish the
+/// transfer, and only a deleted property lets it go on.
+fn discard_late_value(
+    c: &RustConnection,
+    a: &Atoms,
+    privacy: &SelectionPrivacy,
+    event: x11rb::protocol::xproto::PropertyNotifyEvent,
+) {
+    if event.state == x11rb::protocol::xproto::Property::NEW_VALUE
+        && event.atom == a.property
+        && privacy.awaited.map(|(_, requestor)| requestor) != Some(event.window)
+    {
+        let _ = c.delete_property(event.window, event.atom);
+        let _ = c.flush();
     }
 }
 
@@ -1326,11 +1469,32 @@ struct Transfer<'a> {
     privacy: &'a mut SelectionPrivacy,
     changed: &'a ChangeFlag,
     stopped: bool,
+    requestor: u32,
+    /// The copy being read. A newer one ends the read.
+    revision: u64,
+    /// How long the owner may stay silent.
+    timeout: Duration,
+    /// When the silence is too long, once the owner has answered.
+    silent: Option<Instant>,
+    limit: Instant,
+    /// A value came in parts, so what follows is not a whole one.
+    parts: bool,
+    /// A requested value never arrived.
+    undelivered: Option<Atom>,
+    /// A write of our own that waits for this read, and until when.
+    held: Option<(Selection, mpsc::Sender<bool>, Instant)>,
 }
 
 impl Transfer<'_> {
     fn read_clipboard(&mut self, settings: &copypaste_ipc::ConfigData) -> Option<Copied> {
-        let deadline = Instant::now() + TRANSFER_TIMEOUT;
+        let again = self.privacy.reread == Some(self.privacy.revision);
+        let timeout = if again {
+            SECOND_TRANSFER_TIMEOUT
+        } else {
+            TRANSFER_TIMEOUT
+        };
+        self.timeout = timeout;
+        let deadline = Instant::now() + timeout;
         // Unknown X11 source identity cannot satisfy an explicit exclusion. This is
         // before TARGETS or any representation request, and private mode likewise
         // reads no clipboard data at all.
@@ -1356,6 +1520,7 @@ impl Transfer<'_> {
         }
         self.privacy.owner.get_or_insert(owner);
         let revision = self.privacy.revision;
+        self.revision = revision;
         if settings.private_mode {
             self.privacy.suppress_current();
             self.changed.store(false);
@@ -1373,8 +1538,7 @@ impl Transfer<'_> {
         }
         let targets = atoms(&self.read_target(self.atoms.targets, MAX_TARGETS * 4, deadline)?)?;
         let secret = if targets.contains(&self.atoms.kde_hint) {
-            self.read_target(self.atoms.kde_hint, 64, deadline)?
-                .eq_ignore_ascii_case(b"secret")
+            formats::marks_secret(&self.read_target(self.atoms.kde_hint, 64, deadline)?)
         } else {
             false
         };
@@ -1401,9 +1565,12 @@ impl Transfer<'_> {
             |name, cap| {
                 let target = self.atoms.native(name)?;
                 let fetched = self.fetch(target, cap, deadline);
-                // A stopped worker or a spent deadline fails every later form.
+                // A stopped worker, a newer copy or a spent deadline fails
+                // every later form.
                 let missing = matches!(fetched, formats::Fetched::Missing);
-                let abandoned = self.stopped || (missing && Instant::now() >= deadline);
+                let abandoned = self.stopped
+                    || self.replaced()
+                    || (missing && Instant::now() >= self.silent.unwrap_or(deadline));
                 (!abandoned).then_some(fetched)
             },
         )?;
@@ -1413,6 +1580,28 @@ impl Transfer<'_> {
             privacy,
             source,
         })
+    }
+
+    /// Mutter reads every new image too, and an owner such as xclip drops the
+    /// requests that arrive while it sends a large value to someone else.
+    fn read_again(&mut self) {
+        // The copy that replaced this one is read next.
+        let replaced = self.replaced() && self.privacy.owner != Some(0);
+        let Some(target) = self.undelivered.filter(|_| !self.stopped && !replaced) else {
+            return;
+        };
+        if self.held.is_none() && !self.replaced() && self.privacy.reread != Some(self.revision) {
+            self.privacy.reread = Some(self.revision);
+            self.privacy.awaited = (!self.parts).then_some((target, self.requestor));
+            self.changed.store(true);
+        } else {
+            tracing::warn!("a clipboard copy could not be read; it was not captured");
+        }
+    }
+
+    /// Whether a newer copy or private mode ended this read.
+    fn replaced(&self) -> bool {
+        self.privacy.revision != self.revision || self.privacy.suppressed_owner.is_some()
     }
 
     fn can_read_source(
@@ -1446,16 +1635,38 @@ impl Transfer<'_> {
         }
     }
     fn fetch(&mut self, target: Atom, cap: usize, deadline: Instant) -> formats::Fetched {
-        self.convert(target, cap, deadline)
-            .unwrap_or(formats::Fetched::Missing)
+        let fetched = self
+            .convert(target, cap, deadline)
+            .unwrap_or(formats::Fetched::Missing);
+        if matches!(fetched, formats::Fetched::Missing) {
+            self.undelivered = Some(target);
+        }
+        fetched
     }
     fn convert(&mut self, target: Atom, cap: usize, deadline: Instant) -> Option<formats::Fetched> {
+        // Owners answer in order. This one answered the targets of a second
+        // read, so the value of the first is here, or it dropped that request.
+        let awaited = self.privacy.awaited.filter(|(late, _)| *late == target);
+        if let Some((_, requestor)) = awaited {
+            self.privacy.awaited = None;
+            let own = std::mem::replace(&mut self.requestor, requestor);
+            if self.property_size(false)?.0 != 0 {
+                let late = self.receive(cap, deadline, LATE_START_TIMEOUT);
+                if late.is_some() || self.stopped || self.replaced() {
+                    return late;
+                }
+                // GTK 3 forgets a large value when it is busy for a second
+                // before it sees the transfer start. Ask for it again.
+                self.keep_waiting(self.timeout);
+            }
+            self.requestor = own;
+        }
         self.c
-            .delete_property(self.window, self.atoms.property)
+            .delete_property(self.requestor, self.atoms.property)
             .ok()?;
         self.c
             .convert_selection(
-                self.window,
+                self.requestor,
                 self.atoms.clipboard,
                 target,
                 self.atoms.property,
@@ -1466,41 +1677,64 @@ impl Transfer<'_> {
         loop {
             match self.next_event(deadline)? {
                 Event::SelectionNotify(e)
-                    if e.selection == self.atoms.clipboard && e.target == target =>
+                    if e.selection == self.atoms.clipboard
+                        && e.target == target
+                        && e.requestor == self.requestor =>
                 {
+                    self.keep_waiting(self.timeout);
                     if e.property == 0 {
                         return Some(formats::Fetched::Missing);
                     }
-                    let (type_, size) = self.property_size(false)?;
-                    if type_ == self.atoms.incr {
-                        return if size <= 4 {
-                            self.read_incr(cap, deadline)
-                        } else {
-                            None
-                        };
-                    }
-                    if size > cap {
-                        // The size alone settles it: the value stays unread.
-                        self.c
-                            .delete_property(self.window, self.atoms.property)
-                            .ok()?;
-                        return Some(formats::Fetched::TooLarge);
-                    }
-                    return self
-                        .read_property(false, cap, size)
-                        .map(formats::Fetched::Bytes);
+                    return self.receive(cap, deadline, self.timeout);
                 }
                 _ => {}
             }
         }
     }
+    /// The value its owner has placed on the property.
+    fn receive(
+        &mut self,
+        cap: usize,
+        deadline: Instant,
+        start: Duration,
+    ) -> Option<formats::Fetched> {
+        let (type_, size) = self.property_size(false)?;
+        if type_ == self.atoms.incr {
+            return if size <= 4 {
+                self.read_incr(cap, deadline, start)
+            } else {
+                None
+            };
+        }
+        if size > cap {
+            // The size alone settles it: the value stays unread.
+            self.c
+                .delete_property(self.requestor, self.atoms.property)
+                .ok()?;
+            return Some(formats::Fetched::TooLarge);
+        }
+        self.read_property(true, cap, size)
+            .map(formats::Fetched::Bytes)
+    }
     /// An INCR transfer. Its value is a lower bound of the size; past the
     /// cap the chunks are acknowledged unread, so the owner finishes and no
     /// stale chunk lands in a later read of the same property.
-    fn read_incr(&mut self, cap: usize, deadline: Instant) -> Option<formats::Fetched> {
+    fn read_incr(
+        &mut self,
+        cap: usize,
+        deadline: Instant,
+        start: Duration,
+    ) -> Option<formats::Fetched> {
         let announced = self
             .c
-            .get_property(false, self.window, self.atoms.property, AtomEnum::ANY, 0, 1)
+            .get_property(
+                false,
+                self.requestor,
+                self.atoms.property,
+                AtomEnum::ANY,
+                0,
+                1,
+            )
             .ok()?
             .reply()
             .ok()?
@@ -1508,21 +1742,28 @@ impl Transfer<'_> {
             .and_then(|mut values| values.next())
             .unwrap_or(0);
         let mut output = (usize::try_from(announced).unwrap_or(usize::MAX) <= cap).then(Vec::new);
+        self.parts = true;
+        self.keep_waiting(start);
         self.c
-            .delete_property(self.window, self.atoms.property)
+            .delete_property(self.requestor, self.atoms.property)
             .ok()?;
         self.c.flush().ok()?;
         loop {
             match self.next_event(deadline)? {
                 Event::PropertyNotify(e)
-                    if e.window == self.window
+                    if e.window == self.requestor
                         && e.atom == self.atoms.property
                         && e.state == x11rb::protocol::xproto::Property::NEW_VALUE =>
                 {
-                    let (_, bytes) = self.property_size(false)?;
+                    let (type_, bytes) = self.property_size(false)?;
+                    if type_ == 0 {
+                        // The event of a value that is already taken.
+                        continue;
+                    }
+                    self.keep_waiting(self.timeout);
                     if bytes == 0 {
                         self.c
-                            .delete_property(self.window, self.atoms.property)
+                            .delete_property(self.requestor, self.atoms.property)
                             .ok()?;
                         return Some(
                             output.map_or(formats::Fetched::TooLarge, formats::Fetched::Bytes),
@@ -1537,7 +1778,7 @@ impl Transfer<'_> {
                     } else {
                         output = None;
                         self.c
-                            .delete_property(self.window, self.atoms.property)
+                            .delete_property(self.requestor, self.atoms.property)
                             .ok()?;
                         self.c.flush().ok()?;
                     }
@@ -1546,12 +1787,16 @@ impl Transfer<'_> {
             }
         }
     }
+    /// The owner answered, so give it time for the next answer.
+    fn keep_waiting(&mut self, silence: Duration) {
+        self.silent = Some((Instant::now() + silence).min(self.limit));
+    }
     fn property_size(&self, delete: bool) -> Option<(Atom, usize)> {
         let reply = self
             .c
             .get_property(
                 delete,
-                self.window,
+                self.requestor,
                 self.atoms.property,
                 AtomEnum::ANY,
                 0,
@@ -1571,7 +1816,7 @@ impl Transfer<'_> {
             .c
             .get_property(
                 delete,
-                self.window,
+                self.requestor,
                 self.atoms.property,
                 AtomEnum::ANY,
                 0,
@@ -1581,6 +1826,20 @@ impl Transfer<'_> {
             .reply()
             .ok()?;
         (reply.bytes_after == 0 && reply.value.len() <= cap).then_some(reply.value)
+    }
+    /// Our own write takes the clipboard, which ends a read still running.
+    fn write_held(&mut self) {
+        if let Some((payload, reply, _)) = self.held.take() {
+            let ok = set_selection(
+                self.c,
+                self.window,
+                self.atoms,
+                self.owned,
+                payload,
+                self.changed,
+            );
+            let _ = reply.send(ok);
+        }
     }
     fn next_event(&mut self, deadline: Instant) -> Option<Event> {
         loop {
@@ -1603,6 +1862,12 @@ impl Transfer<'_> {
                                 event,
                                 self.changed,
                             );
+                            if self.replaced() {
+                                return None;
+                            }
+                        }
+                        Event::PropertyNotify(event) if event.window != self.requestor => {
+                            discard_late_value(self.c, self.atoms, self.privacy, event);
                         }
                         Event::SelectionClear(event) if event.selection == self.atoms.clipboard => {
                             release_lost(self.c, self.window, self.atoms, self.owned);
@@ -1623,26 +1888,34 @@ impl Transfer<'_> {
                         return None;
                     }
                     Command::Set { payload, reply } => {
-                        let ok = set_selection(
-                            self.c,
-                            self.window,
-                            self.atoms,
-                            self.owned,
-                            payload,
-                            self.changed,
-                        );
-                        let _ = reply.send(ok);
+                        self.write_held();
+                        self.held = Some((payload, reply, Instant::now() + OWN_WRITE_WAIT));
                     }
-                    Command::Read { reply, .. } => {
+                    Command::Read { settings, reply } => {
                         // The in-flight transaction owns the transfer property. A
                         // second poll is acknowledged without starting a nested
                         // selection conversion or retaining stale clipboard data.
                         let _ = reply.send(None);
                         self.changed.store(false);
+                        if settings.private_mode {
+                            // Capture paused: this read ends too.
+                            self.privacy.suppress_current();
+                            return None;
+                        }
                     }
                 }
             }
-            let remaining = deadline.checked_duration_since(Instant::now())?;
+            let now = Instant::now();
+            let mut until = self.silent.unwrap_or(deadline);
+            if let Some(held) = self.held.as_ref().map(|held| held.2) {
+                if held <= now {
+                    tracing::warn!("a write replaced a clipboard copy that was still being read");
+                    self.write_held();
+                    continue;
+                }
+                until = until.min(held);
+            }
+            let remaining = until.checked_duration_since(now)?;
             let timeout = Timespec::try_from(remaining).ok()?;
             let xfd = unsafe { BorrowedFd::borrow_raw(self.c.stream().as_raw_fd()) };
             let mut fds = [
@@ -1966,6 +2239,14 @@ mod tests {
         IncompleteIncr,
         Oversized,
         Stalled,
+        /// Drops every value request of a first read, as a busy xclip does.
+        Busy,
+        /// Sends one large value in parts, for longer than a silent owner gets.
+        SlowIncr,
+        /// Answers the first value request this late, and drops the others.
+        Late(Duration),
+        /// Announces the first value late and never sends it, as GTK 3 can.
+        Forgotten,
     }
 
     struct FixtureOwner {
@@ -2080,6 +2361,7 @@ mod tests {
                     .expect("fixture owner");
                 connection.flush().expect("flush fixture owner");
                 let _ = ready.send(owner);
+                let mut first = None;
                 while !worker_stop.load(Ordering::Acquire) {
                     loop {
                         match connection.poll_for_event() {
@@ -2087,7 +2369,9 @@ mod tests {
                                 if request.selection == atoms.clipboard =>
                             {
                                 worker_requests.fetch_add(1, AtomicOrdering::Relaxed);
-                                serve_fixture(&connection, &atoms, &payload, request);
+                                let first = *first.get_or_insert(request.requestor);
+                                let first = request.requestor == first;
+                                serve_fixture(&connection, &atoms, &payload, request, first);
                             }
                             Ok(Some(_)) => {}
                             Ok(None) => break,
@@ -2131,6 +2415,7 @@ mod tests {
         atoms: &Atoms,
         payload: &FixturePayload,
         request: x11rb::protocol::xproto::SelectionRequestEvent,
+        first_read: bool,
     ) {
         let property = if request.property == 0 {
             request.target
@@ -2153,7 +2438,11 @@ mod tests {
                     FixturePayload::Text(_)
                     | FixturePayload::IncompleteIncr
                     | FixturePayload::Oversized
-                    | FixturePayload::Stalled => targets.push(utf8),
+                    | FixturePayload::Stalled
+                    | FixturePayload::Busy
+                    | FixturePayload::SlowIncr
+                    | FixturePayload::Late(_)
+                    | FixturePayload::Forgotten => targets.push(utf8),
                 }
                 let delivered = connection.change_property32(
                     PropMode::REPLACE,
@@ -2166,11 +2455,28 @@ mod tests {
                 return;
             }
             _ if matches!(payload, FixturePayload::Stalled) => return,
+            _ if matches!(payload, FixturePayload::Busy) && first_read => return,
+            _ if matches!(payload, FixturePayload::Late(_)) && !first_read => return,
             target if target == atoms.kde_hint && matches!(payload, FixturePayload::Secret) => {
                 (target, b"secret".as_slice())
             }
             target if target == utf8 => match payload {
                 FixturePayload::Text(value) => (target, value.as_slice()),
+                FixturePayload::Busy => (target, b"second read".as_slice()),
+                FixturePayload::Late(delay) => {
+                    thread::sleep(*delay);
+                    (target, b"late answer".as_slice())
+                }
+                FixturePayload::Forgotten if first_read => {
+                    thread::sleep(TRANSFER_TIMEOUT + Duration::from_millis(500));
+                    let window = request.requestor;
+                    connection
+                        .change_property32(PropMode::REPLACE, window, property, atoms.incr, &[9])
+                        .expect("fixture transfer start");
+                    notify_fixture(connection, request, Some(property));
+                    return;
+                }
+                FixturePayload::Forgotten => (target, b"asked again".as_slice()),
                 FixturePayload::Secret => (target, b"ignored".as_slice()),
                 FixturePayload::IncompleteIncr => {
                     let delivered = connection.change_property32(
@@ -2181,6 +2487,21 @@ mod tests {
                         &[1],
                     );
                     notify_fixture(connection, request, delivered.is_ok().then_some(property));
+                    return;
+                }
+                FixturePayload::SlowIncr => {
+                    let window = request.requestor;
+                    connection
+                        .change_property32(PropMode::REPLACE, window, property, atoms.incr, &[5])
+                        .expect("fixture transfer start");
+                    notify_fixture(connection, request, Some(property));
+                    for part in [b"1".as_slice(), b"2", b"3", b"4", b"5", b""] {
+                        thread::sleep(Duration::from_millis(500));
+                        connection
+                            .change_property8(PropMode::REPLACE, window, property, target, part)
+                            .expect("fixture part");
+                        connection.flush().expect("flush fixture part");
+                    }
                     return;
                 }
                 FixturePayload::Oversized => {
@@ -2344,13 +2665,9 @@ mod tests {
     }
 
     fn wait_for_available(clipboard: &X11Clipboard) {
-        let deadline = Instant::now() + Duration::from_secs(2);
-        while !clipboard.is_available() && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(5));
-        }
         assert!(
             clipboard.is_available(),
-            "X11 adapter did not become available"
+            "a new X11 adapter already knows that its display works"
         );
     }
 
@@ -2697,6 +3014,145 @@ mod tests {
         );
         drop(clipboard);
         drop(excluded);
+    }
+
+    #[test]
+    fn live_x11_fixture_reads_a_copy_again_when_its_owner_was_busy() {
+        if std::env::var_os("COPYPASTE_X11_FIXTURE") != Some("1".into()) {
+            return;
+        }
+        let directory = tempfile::tempdir().expect("fixture data dir");
+        let _owner = FixtureOwner::start(FixturePayload::Busy);
+        let mut clipboard =
+            X11Clipboard::new(directory.path(), Default::default()).expect("X11 clipboard");
+        let capture = wait_for_capture(&mut clipboard, &copypaste_ipc::ConfigData::default());
+        assert_eq!(
+            capture.map(|capture| capture.content),
+            Some("second read".into())
+        );
+    }
+
+    #[test]
+    fn live_x11_fixture_takes_the_late_answer_of_a_slow_owner() {
+        if std::env::var_os("COPYPASTE_X11_FIXTURE") != Some("1".into()) {
+            return;
+        }
+        let directory = tempfile::tempdir().expect("fixture data dir");
+        let late = TRANSFER_TIMEOUT + Duration::from_millis(500);
+        let _owner = FixtureOwner::start(FixturePayload::Late(late));
+        let mut clipboard =
+            X11Clipboard::new(directory.path(), Default::default()).expect("X11 clipboard");
+        let capture = wait_for_capture(&mut clipboard, &copypaste_ipc::ConfigData::default());
+        assert_eq!(
+            capture.map(|capture| capture.content),
+            Some("late answer".into())
+        );
+    }
+
+    #[test]
+    fn live_x11_fixture_asks_again_for_a_value_its_owner_forgot() {
+        if std::env::var_os("COPYPASTE_X11_FIXTURE") != Some("1".into()) {
+            return;
+        }
+        let directory = tempfile::tempdir().expect("fixture data dir");
+        let _owner = FixtureOwner::start(FixturePayload::Forgotten);
+        let mut clipboard =
+            X11Clipboard::new(directory.path(), Default::default()).expect("X11 clipboard");
+        let capture = wait_for_capture(&mut clipboard, &copypaste_ipc::ConfigData::default());
+        assert_eq!(
+            capture.map(|capture| capture.content),
+            Some("asked again".into())
+        );
+    }
+
+    #[test]
+    fn live_x11_fixture_reads_a_large_value_while_it_keeps_arriving() {
+        if std::env::var_os("COPYPASTE_X11_FIXTURE") != Some("1".into()) {
+            return;
+        }
+        let directory = tempfile::tempdir().expect("fixture data dir");
+        let _owner = FixtureOwner::start(FixturePayload::SlowIncr);
+        let mut clipboard =
+            X11Clipboard::new(directory.path(), Default::default()).expect("X11 clipboard");
+        assert_eq!(
+            clipboard.poll().map(|capture| capture.content),
+            Some("12345".into())
+        );
+    }
+
+    #[test]
+    fn live_x11_fixture_leaves_a_stalled_copy_when_a_newer_one_replaces_it() {
+        if std::env::var_os("COPYPASTE_X11_FIXTURE") != Some("1".into()) {
+            return;
+        }
+        let directory = tempfile::tempdir().expect("fixture data dir");
+        let _stalled = FixtureOwner::start(FixturePayload::Stalled);
+        let mut clipboard =
+            X11Clipboard::new(directory.path(), Default::default()).expect("X11 clipboard");
+        let newer = thread::spawn(|| {
+            thread::sleep(Duration::from_millis(300));
+            FixtureOwner::start(FixturePayload::Text(b"newer".to_vec()))
+        });
+        let start = Instant::now();
+        let capture = wait_for_capture(&mut clipboard, &copypaste_ipc::ConfigData::default());
+        assert_eq!(capture.map(|capture| capture.content), Some("newer".into()));
+        assert!(
+            start.elapsed() < Duration::from_secs(1),
+            "the replaced copy was still waited for"
+        );
+        drop(newer.join().expect("newer owner"));
+    }
+
+    #[test]
+    fn live_x11_fixture_ends_a_stalled_read_for_a_write_or_private_mode() {
+        if std::env::var_os("COPYPASTE_X11_FIXTURE") != Some("1".into()) {
+            return;
+        }
+        let directory = tempfile::tempdir().expect("fixture data dir");
+        let settings = copypaste_ipc::ConfigData::default();
+        let private = copypaste_ipc::ConfigData {
+            private_mode: true,
+            ..Default::default()
+        };
+        let answering = FixturePayload::Late(Duration::from_millis(500));
+        for (payload, pause, read_copy) in [
+            (FixturePayload::Stalled, false, None),
+            (FixturePayload::Stalled, true, None),
+            (answering, false, Some("late answer")),
+        ] {
+            let owner = FixtureOwner::start(payload);
+            let mut clipboard =
+                X11Clipboard::new(directory.path(), Default::default()).expect("X11 clipboard");
+            let Err(read) = clipboard.start_poll(CapturePolicy::new(&settings)) else {
+                panic!("the owner was not asked");
+            };
+            let read = thread::spawn(read);
+            while owner.request_count() < 2 {
+                thread::sleep(Duration::from_millis(1));
+            }
+            let start = Instant::now();
+            if pause {
+                assert!(clipboard
+                    .poll_with_policy(CapturePolicy::new(&private))
+                    .is_none());
+            } else {
+                clipboard
+                    .set_contents("ours", WriteOptions::default())
+                    .expect("write during the read");
+            }
+            let copied = read.join().expect("read").map(|capture| capture.content);
+            assert_eq!(copied.as_deref(), read_copy);
+            let limit = if pause {
+                Duration::ZERO
+            } else {
+                OWN_WRITE_WAIT
+            };
+            assert!(
+                start.elapsed() < limit + Duration::from_secs(1),
+                "the stalled copy was still waited for"
+            );
+            assert!(!clipboard.changed(), "the ended copy is asked for again");
+        }
     }
 
     #[test]

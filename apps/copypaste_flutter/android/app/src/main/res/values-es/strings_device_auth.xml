@@ -2,4 +2,5 @@
 <resources>
     <string name="device_auth_title">Confirma tu identidad</string>
     <string name="device_auth_reason_unlock_secrets">Desbloquear recortes secretos</string>
+    <string name="device_auth_unavailable">No se pudo comprobar tu identidad. Usa tu PIN, patrón o contraseña, o reinicia el dispositivo.</string>
 </resources>

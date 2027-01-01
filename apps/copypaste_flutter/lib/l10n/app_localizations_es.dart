@@ -699,6 +699,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get platformCaptureStateRunning => 'Capturando';
 
   @override
+  String get platformCaptureStateHeld => 'Bloqueada';
+
+  @override
   String get platformCaptureStateStopped => 'Detenida';
 
   @override
@@ -709,6 +712,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => 'Pausar captura';
+
+  @override
+  String get platformCaptureActionShowCause =>
+      'Mostrar por qué la captura está bloqueada';
 
   @override
   String get platformCaptureActionResumeStopped =>
@@ -4257,7 +4264,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      'Instala y activa el paquete de sesión del complemento firmado y luego vuelve aquí.';
+      'Incluido con CopyPaste. Abre la configuración para activarlo y luego vuelve aquí.';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      'Activado. Cierra sesión y vuelve a entrar; luego abre CopyPaste de nuevo.';
 
   @override
   String get onboardingLinuxOpenSetup => 'Abrir configuración';
@@ -4312,7 +4323,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get onboardingLinuxSetupOpenFailed =>
-      'No se pudo abrir la configuración de la integración con el escritorio.';
+      'No se pudo configurar la integración con el escritorio.';
 
   @override
   String get onboardingLinuxKeyboardDenied =>
@@ -4836,11 +4847,11 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      'La captura necesita el complemento del escritorio. Abre la configuración para añadirlo.';
+      'La captura necesita el complemento del escritorio. Abre la configuración y, si la captura no empieza, cierra sesión y vuelve a entrar.';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      'El complemento del escritorio está desactualizado. Abre la configuración para actualizarlo.';
+      'El complemento del escritorio está desactualizado. Abre la configuración para actualizarlo; luego cierra sesión y vuelve a entrar.';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4861,6 +4872,18 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get sharedLinuxCaptureReconnecting =>
       'Se perdió la conexión con el portapapeles. Reconectando…';
+
+  @override
+  String get sharedLinuxCaptureBasic =>
+      'La captura básica está activa. Las copias se guardan sin su app de origen.';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      'La captura del portapapeles está en pausa por las exclusiones de apps de origen, porque este escritorio no indica las apps de origen. Quita las apps excluidas para reanudarla.';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'CopyPaste aún no es compatible con esta versión de GNOME, así que la captura del portapapeles y Quick Paste no funcionan aquí. Busca una actualización de CopyPaste.';
 
   @override
   String get sharedLinuxCaptureUnavailable =>

@@ -10,9 +10,9 @@ use tracing::{debug, info, warn};
 
 use super::channel::{NoiseChannel, SESSION_TIMEOUT};
 use super::{DialCandidateSource, Node, NodeError, SyncCycle};
-use crate::peers::Peer;
+use crate::peers::{CursorSession, Peer};
 use crate::protocol::{ProtocolError, MIN_PROTOCOL_VERSION};
-use crate::sync::{run_initiator, SyncCursor, SyncError, SyncOutcome, SyncSource};
+use crate::sync::{run_initiator, SyncError, SyncOutcome, SyncSource};
 use crate::transport::Session;
 
 impl Node {
@@ -68,6 +68,7 @@ impl Node {
         let mut session = None;
         let mut addr = None;
         let mut authenticated_error = None;
+        let mut dial_error = NodeError::Unreachable;
         for candidate in candidates {
             let connected = tokio::select! {
                 _ = cancel.cancelled() => return Err(NodeError::Cancelled),
@@ -82,6 +83,8 @@ impl Node {
                 Err(error) => {
                     if error.sync_issue().is_some() {
                         authenticated_error = Some(error);
+                    } else if error == NodeError::Handshake {
+                        dial_error = error;
                     }
                     if let (DialCandidateSource::Discovery, Some(addr)) =
                         (candidate.source, candidate.addr())
@@ -99,14 +102,14 @@ impl Node {
         }
         let (session, peer, addr) = match (session, addr) {
             (Some((session, peer)), Some(addr)) => (session, peer, addr),
-            _ => return Err(authenticated_error.unwrap_or(NodeError::Handshake)),
+            _ => return Err(authenticated_error.unwrap_or(dial_error)),
         };
         let active = self
             .begin_active_sync(&peer.pairing_id)
             .ok_or(NodeError::NoPeer)?;
 
-        let cursor = self.cursors().get(&peer.pairing_id);
-        let outcome = self.run_session(session, source, cursor, &active).await?;
+        let cursor = self.cursors().begin_session(&peer.pairing_id);
+        let outcome = self.run_session(session, source, &cursor, &active).await?;
         #[cfg(test)]
         cycle.wait_before_commit().await;
         if outcome.peer_device_id == source.device_id() {
@@ -119,7 +122,7 @@ impl Node {
         }
         let committed = cycle.commit(&cancel, || {
             self.commit_active_sync(&active, || {
-                self.record_cursor(&peer.pairing_id, &outcome);
+                self.cursors().record_session(&cursor, outcome.cursor);
                 self.record_authenticated_profile(&peer.pairing_id, outcome.peer_profile.as_ref());
                 self.relay.note_peer_relay(outcome.peer_relay.as_ref());
                 self.touch_peer(
@@ -155,7 +158,7 @@ impl Node {
         &self,
         session: Session,
         source: &S,
-        cursor: SyncCursor,
+        cursor: &CursorSession<'_>,
         active: &super::ActiveSync<'_>,
     ) -> Result<SyncOutcome, NodeError> {
         let listen_addr = self.session_listen_addr(session.local_addr());
@@ -167,7 +170,8 @@ impl Node {
             .on_transfer(move || activity.transferring(&pairing_id, token));
         let guarded_source = super::ActiveSyncSource {
             source,
-            state: std::sync::Arc::clone(&active.state),
+            active,
+            cursor: Some(cursor),
             relay: self.relay.shared_address(),
         };
         let active_cancel = active.cancelled();
@@ -180,8 +184,10 @@ impl Node {
                 self.initiate_group(&mut channel, source, &active.pairing_id, false)
                     .await?;
                 let outcome =
-                    run_initiator(&mut channel, &guarded_source, listen_addr.as_deref(), cursor).await.map_err(session_error)?;
-                channel.wait_for_close().await;
+                    run_initiator(&mut channel, &guarded_source, listen_addr.as_deref(), cursor.start()).await.map_err(session_error)?;
+                if !channel.wait_for_close().await {
+                    cursor.unconfirmed();
+                }
                 Ok::<_, NodeError>(outcome)
             }) => Some(outcome),
         };
@@ -278,8 +284,8 @@ pub(super) async fn resolve(addr: &str) -> Option<SocketAddr> {
 mod tests {
     use super::*;
     use crate::discovery::{DiscoveredPeer, Discovery};
-    use crate::peers::{Peer, PeerStore};
-    use crate::protocol::{MIN_PROTOCOL_VERSION, PROTOCOL_VERSION};
+    use crate::peers::{CursorStore, Peer, PeerStore, DEFAULT_CURSOR_FILE_NAME};
+    use crate::protocol::{ItemSummary, SyncItem, MIN_PROTOCOL_VERSION, PROTOCOL_VERSION};
     use crate::sync::testutil::{item, TestSource};
     use crate::transport::PairingToken;
     use std::sync::Arc;
@@ -579,6 +585,12 @@ mod tests {
             |_| {},
             shutdown_rx,
         ));
+        let read = crate::sync::SyncCursor {
+            since_ms: 5_000,
+            ..Default::default()
+        };
+        b.cursors()
+            .record_session(&b.cursors().begin_session("other"), read);
         let cycle = SyncCycle::new();
         let pause = cycle.pause_before_commit();
         let session_cycle = cycle.clone();
@@ -597,7 +609,12 @@ mod tests {
         cycle.set_enabled(false);
         pause.release();
         assert_eq!(session.await, Err(NodeError::Cancelled));
-        assert_eq!(b.cursors().get(&pairing_id), SyncCursor::default());
+        assert_eq!(b.cursors().get(&pairing_id).since_ms, 0);
+        assert_eq!(
+            b.cursors().get("other").relay_floor_ms,
+            Some(1_000),
+            "a payload stored by a broken session was not owed to the other peer"
+        );
         assert!(b.authenticated_profile(&pairing_id).is_none());
         assert_eq!(b.peers().get(&pairing_id).unwrap().last_seen_ms, 1);
 
@@ -611,5 +628,96 @@ mod tests {
         assert!(b.cursors().get(&pairing_id).since_ms > 0);
         let _ = shutdown_tx.send(true);
         listener_task.await.unwrap();
+    }
+
+    /// Fails its first store, and checks what an app started again by then
+    /// would owe the other peers.
+    struct FullDisk {
+        inner: TestSource,
+        full: std::sync::atomic::AtomicBool,
+        cursors: std::path::PathBuf,
+    }
+    impl SyncSource for FullDisk {
+        fn device_id(&self) -> String {
+            self.inner.device_id()
+        }
+        fn device_name(&self) -> String {
+            self.inner.device_name()
+        }
+        fn summaries(&self, since_ms: i64) -> Result<Vec<ItemSummary>, SyncError> {
+            self.inner.summaries(since_ms)
+        }
+        fn local_summaries(&self, ids: &[String]) -> Result<Vec<ItemSummary>, SyncError> {
+            self.inner.local_summaries(ids)
+        }
+        fn fetch(&self, ids: &[String]) -> Result<Vec<SyncItem>, SyncError> {
+            self.inner.fetch(ids)
+        }
+        fn apply(&self, item: SyncItem) -> Result<bool, SyncError> {
+            assert_eq!(
+                CursorStore::open(&self.cursors).get("other").relay_floor_ms,
+                Some(1_000),
+                "the app could die right after storing this"
+            );
+            if self.full.swap(false, std::sync::atomic::Ordering::SeqCst) {
+                return Err(SyncError::Source("the disk is full".into()));
+            }
+            self.inner.apply(item)
+        }
+    }
+
+    /// It closes in order, so the sender takes the clip for delivered. Older
+    /// builds do so as well, so the receiver has to ask again.
+    #[tokio::test]
+    async fn a_receiver_that_could_not_store_a_clip_gets_it_in_the_next_session() {
+        let a_dir = tempfile::tempdir().unwrap();
+        let b_dir = tempfile::tempdir().unwrap();
+        let token = PairingToken::generate();
+        let pairing_id = token.pairing_id();
+        let a = Arc::new(node(&a_dir));
+        let b = node(&b_dir);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let peer = Peer {
+            pairing_id: pairing_id.clone(),
+            device_id: None,
+            name: "a".into(),
+            psk: token.psk(),
+            last_addr: Some(listener.local_addr().unwrap()),
+            last_seen_ms: 1,
+            profile: None,
+            profile_observed_at_ms: 0,
+        };
+        a.peers().upsert(peer.clone()).unwrap();
+        b.peers().upsert(peer.clone()).unwrap();
+        // Both have read each other further than the clip b passes on.
+        let read = crate::sync::SyncCursor {
+            since_ms: 5_000,
+            ..Default::default()
+        };
+        for (node, id) in [(&*a, &*pairing_id), (&*a, "other"), (&b, &*pairing_id)] {
+            node.cursors()
+                .record_session(&node.cursors().begin_session(id), read);
+        }
+        b.cursors().note_applied("third", 1_000);
+        let source_a = Arc::new(FullDisk {
+            inner: TestSource::new("a", Vec::new()),
+            full: true.into(),
+            cursors: a_dir.path().join(DEFAULT_CURSOR_FILE_NAME),
+        });
+        let source_b = TestSource::new("b", vec![item("clip", 1_000, "payload", "c")]);
+        let (_shutdown, rx) = watch::channel(false);
+        tokio::spawn(crate::node::listen(
+            Arc::clone(&a),
+            listener,
+            Arc::clone(&source_a),
+            |_, _| {},
+            |_| {},
+            rx,
+        ));
+
+        b.sync_one(&peer, &source_b).await.unwrap();
+        assert!(source_a.inner.snapshot().is_empty());
+        b.sync_one(&peer, &source_b).await.unwrap();
+        assert_eq!(source_a.inner.snapshot().len(), 1);
     }
 }

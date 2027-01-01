@@ -699,6 +699,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get platformCaptureStateRunning => 'Capturando';
 
   @override
+  String get platformCaptureStateHeld => 'Bloqueada';
+
+  @override
   String get platformCaptureStateStopped => 'Parada';
 
   @override
@@ -709,6 +712,10 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get platformCaptureActionPause => 'Pausar captura';
+
+  @override
+  String get platformCaptureActionShowCause =>
+      'Mostrar por que a captura está bloqueada';
 
   @override
   String get platformCaptureActionResumeStopped => 'Retomar captura (parada)';
@@ -4254,7 +4261,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get onboardingLinuxCompanionInstall =>
-      'Instale e ative o pacote de sessão do complemento assinado e depois volte aqui.';
+      'Incluído no CopyPaste. Abra a configuração para ativá-lo e depois volte aqui.';
+
+  @override
+  String get onboardingLinuxCompanionNextLogin =>
+      'Ativado. Saia e entre novamente e depois abra o CopyPaste.';
 
   @override
   String get onboardingLinuxOpenSetup => 'Abrir configuração';
@@ -4309,7 +4320,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get onboardingLinuxSetupOpenFailed =>
-      'Não foi possível abrir a configuração da integração com a área de trabalho.';
+      'Não foi possível configurar a integração com a área de trabalho.';
 
   @override
   String get onboardingLinuxKeyboardDenied =>
@@ -4830,11 +4841,11 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get sharedLinuxCaptureCompanionRequired =>
-      'A captura precisa do complemento da área de trabalho. Abra a configuração para adicioná-lo.';
+      'A captura precisa do complemento da área de trabalho. Abra a configuração e, se a captura não começar, saia e entre novamente.';
 
   @override
   String get sharedLinuxCaptureCompanionOutdated =>
-      'O complemento da área de trabalho está desatualizado. Abra a configuração para atualizá-lo.';
+      'O complemento da área de trabalho está desatualizado. Abra a configuração para atualizá-lo e depois saia e entre novamente.';
 
   @override
   String get sharedLinuxCaptureNoSeat =>
@@ -4855,6 +4866,18 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get sharedLinuxCaptureReconnecting =>
       'A conexão com a área de transferência caiu. Reconectando…';
+
+  @override
+  String get sharedLinuxCaptureBasic =>
+      'A captura básica está ativa. As cópias são salvas sem o app de origem.';
+
+  @override
+  String get sharedLinuxCaptureExclusionsUnsupported =>
+      'A captura da área de transferência está pausada por causa dos apps ignorados, pois esta área de trabalho não informa os apps de origem. Remova os apps ignorados para retomá-la.';
+
+  @override
+  String get sharedLinuxCaptureGnomeUnsupported =>
+      'O CopyPaste ainda não é compatível com esta versão do GNOME, por isso a captura da área de transferência e o Quick Paste não funcionam aqui. Verifique se há uma atualização do CopyPaste.';
 
   @override
   String get sharedLinuxCaptureUnavailable =>

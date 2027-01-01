@@ -181,7 +181,8 @@ impl Node {
         };
         let source = ActiveSyncSource {
             source,
-            state: std::sync::Arc::clone(&active.state),
+            active: &active,
+            cursor: None,
             relay: None,
         };
         let cancel = active.cancelled();

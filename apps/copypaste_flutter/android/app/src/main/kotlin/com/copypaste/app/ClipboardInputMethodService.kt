@@ -43,6 +43,7 @@ class ClipboardInputMethodService : InputMethodService() {
     private val host = object : PanelHost {
         override fun inputConnection(): InputConnection? = currentInputConnection
         override fun switchBack() = this@ClipboardInputMethodService.switchBack()
+        override fun requestShow() = requestShowSelf(0)
         override fun startActivity(intent: Intent) = this@ClipboardInputMethodService.startActivity(intent)
         override fun setSecureWindow(secure: Boolean) {
             val window = window?.window ?: return
@@ -147,13 +148,7 @@ class ClipboardInputMethodService : InputMethodService() {
 
     /** Previous keyboard, or the system picker when there is none to return to. */
     private fun switchBack() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            if (switchToPreviousInputMethod()) return
-        } else {
-            val token = window?.window?.attributes?.token
-            @Suppress("DEPRECATION")
-            if (token != null && getSystemService(InputMethodManager::class.java)?.switchToLastInputMethod(token) == true) return
-        }
+        if (switchToPreviousInputMethod()) return
         getSystemService(InputMethodManager::class.java)?.showInputMethodPicker()
     }
 

@@ -52,7 +52,7 @@ struct SignedEpochs {
 
 /// How far back a replaced key sends local rows up again: the backend keeps
 /// rows for 24 hours, so older ones reach no device either way.
-const REUPLOAD_WINDOW_MS: i64 = 24 * 60 * 60 * 1000;
+pub(super) const REUPLOAD_WINDOW_MS: i64 = 24 * 60 * 60 * 1000;
 
 impl SpaceRound {
     pub(super) fn new(passphrase: Option<&SyncKey>) -> Self {

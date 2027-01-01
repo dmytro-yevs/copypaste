@@ -185,6 +185,9 @@ impl SourcePolicyEvidence {
     }
 }
 
+/// A read that another program still has to answer.
+pub type PendingRead = Box<dyn FnOnce() -> Option<Capture> + Send>;
+
 /// One captured clipboard change.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Capture {
@@ -264,10 +267,28 @@ impl Capture {
     }
 }
 
+/// What a clipboard can do now. A change of it changes the capture state.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ClipboardHealth {
+    pub available: bool,
+    pub names_sources: bool,
+    /// The stable code of the cause while capture is blocked.
+    pub blocker: Option<&'static str>,
+}
+
 /// The seam between the daemon and the system clipboard.
 ///
 /// `Send` so the poll loop can own one inside a spawned task.
 pub trait ClipboardSource: Send {
+    /// Read on every tick, so it must stay cheap.
+    fn health(&self) -> ClipboardHealth {
+        ClipboardHealth {
+            available: self.is_available(),
+            names_sources: true,
+            blocker: None,
+        }
+    }
+
     /// Optional event-driven wakeup for clipboard changes. The sequence or
     /// equivalent backend state remains authoritative after each wakeup.
     fn change_signal(&self) -> Option<std::sync::Arc<ChangeSignal>> {
@@ -291,6 +312,13 @@ pub trait ClipboardSource: Send {
 
     /// Apply privacy policy before extracting a clipboard representation.
     fn poll_with_policy(&mut self, policy: CapturePolicy<'_>) -> Option<Capture>;
+
+    /// [`Self::poll_with_policy`] that hands back a read which has to wait for
+    /// another program, so the caller waits without the clipboard guard. A
+    /// write or a poll in private mode ends that read.
+    fn start_poll(&mut self, policy: CapturePolicy<'_>) -> Result<Option<Capture>, PendingRead> {
+        Ok(self.poll_with_policy(policy))
+    }
 
     /// Whether [`ClipboardSource::poll`] has anything to report, without
     /// consuming it.

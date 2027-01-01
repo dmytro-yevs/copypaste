@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 #[cfg(test)]
 use super::plan::Plan;
-use super::{SummaryWorkspace, SyncChannel, SyncError, SyncSource};
+use super::{newer_forms, SummaryWorkspace, SyncChannel, SyncCursor, SyncError, SyncSource};
 use crate::protocol::{
     ItemSummary, SyncMessage, MAX_SUMMARIES_PER_MESSAGE, MAX_SUMMARY_PAGES_PER_SESSION,
 };
@@ -30,7 +30,7 @@ pub(super) fn watermark(
         if unresolved {
             blocked = blocked.min(key);
         } else {
-            reached = reached.max(key);
+            reached = reached.max(key.saturating_add(1));
         }
     }
     reached.min(blocked)
@@ -86,6 +86,7 @@ pub(super) async fn exchange_workspace<C: SyncChannel, S: SyncSource>(
         if !withheld.is_empty() {
             items.retain(|item| !withheld.contains(&item.item_id));
         }
+        source.hide_partial_forms(peer_device_id, &mut items);
         let blocking = workspace.may_block(&items);
         let (next, (result, items)) =
             super::workspace_call(workspace, blocking, move |workspace| {
@@ -96,15 +97,23 @@ pub(super) async fn exchange_workspace<C: SyncChannel, S: SyncSource>(
         workspace = next;
         result?;
         chan.send(SyncMessage::Summary { items, more }).await?;
-        let (peer_items, peer_more) = match peer_first {
+        let (mut peer_items, peer_more) = match peer_first {
             Some(page) => page,
             None => receive_page(chan).await?,
         };
+        source.hide_partial_forms(peer_device_id, &mut peer_items);
         // Capture local metadata before retaining this remote page. The
         // advertised table authorizes requests only; it can omit a local row
         // below the peer cursor even though that row must still win planning.
         let ids: Vec<_> = peer_items.iter().map(|item| item.item_id.clone()).collect();
-        let comparison = source.local_summaries(&ids)?;
+        let mut comparison = source.local_summaries(&ids)?;
+        // One its limits would delete compares as if it were held already.
+        comparison.extend(outside_retention(
+            source,
+            peer_device_id,
+            &comparison,
+            &peer_items,
+        )?);
         let blocking = workspace.may_block(&comparison);
         let (next, result) = super::workspace_call(workspace, blocking, move |workspace| {
             workspace.add_comparison(&comparison)
@@ -126,14 +135,43 @@ pub(super) async fn exchange_workspace<C: SyncChannel, S: SyncSource>(
     Err(SyncError::TooManySummaryPages)
 }
 
-pub(super) fn workspace_watermark(
+fn outside_retention<S: SyncSource>(
+    source: &S,
+    peer_device_id: &str,
+    mine: &[ItemSummary],
+    offered: &[ItemSummary],
+) -> Result<Vec<ItemSummary>, SyncError> {
+    let held: HashSet<&str> = mine
+        .iter()
+        .filter(|mine| !mine.deleted)
+        .map(|mine| mine.item_id.as_str())
+        .collect();
+    let mut clips: Vec<_> = offered
+        .iter()
+        .filter(|item| !item.deleted && !held.contains(item.item_id.as_str()))
+        .cloned()
+        .collect();
+    if !clips.is_empty() {
+        let outside = source.outside_retention(peer_device_id, &clips)?;
+        clips.retain(|clip| outside.contains(&clip.item_id));
+    }
+    Ok(clips)
+}
+
+/// Where the two next summaries start. The peer's: past the newest version
+/// dealt with, or one this device refused would be sent again in every session.
+/// Ours: at a clip the peer showed to have older forms than ours, whatever
+/// version won, unless this session offered it. Forms a policy hides, or that
+/// 0.1.8 cannot stamp, show nothing.
+pub(super) fn workspace_cursor(
     previous: i64,
     workspace: &mut dyn SummaryWorkspace,
     wanted: &HashMap<String, ItemSummary>,
     attempted: &HashSet<String>,
-) -> Result<i64, SyncError> {
+) -> Result<SyncCursor, SyncError> {
     let mut reached = previous;
     let mut blocked = i64::MAX;
+    let mut owed = None;
     let mut cursor = 0;
     loop {
         let page = workspace.remote_page(cursor, 256)?;
@@ -148,11 +186,22 @@ pub(super) fn workspace_watermark(
             if unresolved {
                 blocked = blocked.min(key);
             } else {
-                reached = reached.max(key);
+                reached = reached.max(key.saturating_add(1));
+            }
+            let mine = workspace.comparison(&summary.item_id)?;
+            if let Some(mine) = mine.filter(|mine| newer_forms(&summary, mine)) {
+                if summary.forms_at.is_some() && workspace.advertised(&summary.item_id)?.is_none() {
+                    let stamp = mine.created_at.min(summary.created_at);
+                    owed = Some(owed.map_or(stamp, |owed: i64| owed.min(stamp)));
+                }
             }
         }
     }
-    Ok(reached.min(blocked))
+    Ok(SyncCursor {
+        since_ms: reached.min(blocked),
+        relay_floor_ms: owed,
+        renew: false,
+    })
 }
 
 async fn receive_page<C: SyncChannel>(chan: &mut C) -> Result<(Vec<ItemSummary>, bool), SyncError> {
@@ -195,7 +244,7 @@ mod tests {
 
         assert_eq!(watermark(0, &remote, &plan, &HashSet::new()), 200);
         let attempted = HashSet::from(["b".to_string()]);
-        assert_eq!(watermark(0, &remote, &plan, &attempted), 300);
+        assert_eq!(watermark(0, &remote, &plan, &attempted), 301);
     }
 
     #[test]
@@ -226,7 +275,7 @@ mod tests {
         ];
         assert_eq!(
             watermark(0, &remote, &planned(&[], &["forged"]), &HashSet::new()),
-            900
+            901
         );
     }
 

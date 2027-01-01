@@ -233,6 +233,7 @@ mod tests {
                 crate::open_binary(&item.content_ciphertext, &key.item_key(), &item.id).unwrap();
             let incoming = crate::sync::RemoteVersion {
                 representations: &[],
+                forms_at: None,
                 item_id: &item.id,
                 content: "",
                 binary_content: Some(&descriptor),

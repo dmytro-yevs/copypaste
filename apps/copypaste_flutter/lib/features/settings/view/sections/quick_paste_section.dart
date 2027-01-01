@@ -147,14 +147,24 @@ class _QuickPasteView extends StatelessWidget {
                     content: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(context.l10n.settingsQuickPasteSetupMessage),
+                        Text(
+                          integration.awaitsNextLogin
+                              ? context.l10n.onboardingLinuxCompanionNextLogin
+                              : integration.companion ==
+                                    LinuxCompanionState.unsupported
+                              ? context.l10n.sharedLinuxCaptureGnomeUnsupported
+                              : context.l10n.settingsQuickPasteSetupMessage,
+                        ),
                         const Gap(AppSpacing.sm),
                         Wrap(
                           spacing: AppSpacing.sm,
                           runSpacing: AppSpacing.sm,
                           children: [
-                            if (integration.companion !=
-                                LinuxCompanionState.active)
+                            if (integration.companion ==
+                                    LinuxCompanionState.unavailable ||
+                                (integration.captureBlocker ==
+                                        LinuxCaptureBlocker.companionOutdated &&
+                                    !integration.awaitsNextLogin))
                               Button.secondary(
                                 key: const ValueKey('linux-companion-setup'),
                                 onPressed: controller.busy
@@ -167,7 +177,9 @@ class _QuickPasteView extends StatelessWidget {
                                 ),
                               ),
                             if (integration.remoteDesktop ==
-                                LinuxRemoteDesktopState.consentRequired)
+                                    LinuxRemoteDesktopState.consentRequired &&
+                                integration.companion !=
+                                    LinuxCompanionState.unsupported)
                               Button.secondary(
                                 key: const ValueKey(
                                   'linux-keyboard-permission',

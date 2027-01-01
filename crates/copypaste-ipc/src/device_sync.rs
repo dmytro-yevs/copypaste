@@ -170,6 +170,17 @@ impl DeviceSyncSettings {
             && devices.iter().all(|id| self.device(id).allows(kind))
     }
 
+    /// Whether every content kind may move between this device and every device
+    /// in `devices`.
+    #[must_use]
+    pub fn allows_every_kind(&self, devices: &[&str]) -> bool {
+        self.this_device == SyncContent::ALL
+            && devices.iter().all(|id| {
+                let policy = self.device(id);
+                policy.enabled && policy.content == SyncContent::ALL
+            })
+    }
+
     /// Whether automatic sync is paused everywhere or, for `device_id`, with
     /// that device. Manual sends ignore it.
     #[must_use]

@@ -2,4 +2,5 @@
 <resources>
     <string name="device_auth_title">본인 확인</string>
     <string name="device_auth_reason_unlock_secrets">비밀 클립 잠금 해제</string>
+    <string name="device_auth_unavailable">본인 확인을 할 수 없습니다. PIN, 패턴 또는 비밀번호를 사용하거나 기기를 다시 시작하세요.</string>
 </resources>

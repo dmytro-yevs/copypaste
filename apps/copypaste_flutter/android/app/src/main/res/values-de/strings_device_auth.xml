@@ -2,4 +2,5 @@
 <resources>
     <string name="device_auth_title">Identität bestätigen</string>
     <string name="device_auth_reason_unlock_secrets">Geheime Einträge entsperren</string>
+    <string name="device_auth_unavailable">Deine Identität konnte nicht geprüft werden. Verwende PIN, Muster oder Passwort oder starte das Gerät neu.</string>
 </resources>

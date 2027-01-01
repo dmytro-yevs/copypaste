@@ -1,4 +1,6 @@
 import 'package:copypaste_flutter/app/shell/macos_window_header.dart';
+import 'package:copypaste_flutter/features/devices/devices.dart';
+import 'package:copypaste_flutter/features/onboarding/controller/devices_onboarding_pairing.dart';
 import 'package:copypaste_flutter/features/onboarding/controller/macos_onboarding_setup.dart';
 import 'package:copypaste_flutter/features/onboarding/controller/onboarding_controller.dart';
 import 'package:copypaste_flutter/features/onboarding/repository/onboarding_store.dart';
@@ -164,6 +166,57 @@ void main() {
     expect(events, ['finished']);
   });
 
+  testWidgets('a refused join is reported in the tour', (tester) async {
+    final devices = DevicesController(
+      gateway: _RefusingDevicesGateway(),
+      captureProtection: _CaptureProtection(),
+    );
+    addTearDown(devices.dispose);
+    await _pumpDevicesStep(
+      tester,
+      [],
+      pairing: DevicesOnboardingPairing(devices),
+      devices: devices,
+    );
+    await tester.ensureVisible(find.byKey(_pairDevice));
+    await tester.tap(find.byKey(_pairDevice));
+    await tester.pumpAndSettle();
+
+    await devices.joinFromProtectedInput(code: 'A1B2C3D4', address: '');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Pairing failed'), findsOneWidget);
+    expect(find.text(devices.errorMessage!), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey<String>('submit-pairing-code')),
+      findsOneWidget,
+    );
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle(const Duration(seconds: 30));
+  });
+
+  testWidgets('the pairing decision opens in view', (tester) async {
+    final devices = DevicesController(
+      gateway: _ConfirmingDevicesGateway(),
+      captureProtection: _CaptureProtection(),
+    );
+    addTearDown(devices.dispose);
+    await _pumpDevicesStep(
+      tester,
+      [],
+      pairing: DevicesOnboardingPairing(devices),
+      devices: devices,
+    );
+    await tester.ensureVisible(find.byKey(_pairDevice));
+    await tester.tap(find.byKey(_pairDevice));
+    await tester.pumpAndSettle();
+
+    await devices.joinFromProtectedInput(code: 'A1B2C3D4', address: 'a:1');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Confirm').hitTestable(), findsOneWidget);
+  });
+
   testWidgets('Setup teaches the Quick Paste shortcut', (tester) async {
     final controller = macosOnboarding(
       store: MemoryOnboardingStore(),
@@ -279,7 +332,8 @@ void main() {
 Future<OnboardingController> _pumpDevicesStep(
   WidgetTester tester,
   List<String> events, {
-  FakeOnboardingPairing? pairing,
+  OnboardingPairing? pairing,
+  DevicesController? devices,
 }) async {
   final controller = macosOnboarding(
     store: MemoryOnboardingStore(),
@@ -295,11 +349,60 @@ Future<OnboardingController> _pumpDevicesStep(
         controller: controller,
         onFinished: () async => events.add('finished'),
         onPairingHandOff: () => events.add('handOff'),
+        devices: devices,
       ),
     ),
   );
   expect(find.text('Your devices'), findsOneWidget);
   return controller;
+}
+
+class _RefusingDevicesGateway extends Fake implements DevicesGateway {
+  @override
+  Stream<void> get changes => const Stream<void>.empty();
+
+  @override
+  Future<DevicesPairingSession> joinFromProtectedInput({
+    required String code,
+    required String address,
+  }) async => throw StateError('refused');
+}
+
+class _ConfirmingDevicesGateway extends Fake implements DevicesGateway {
+  @override
+  Stream<void> get changes => const Stream<void>.empty();
+
+  @override
+  Future<DevicesPairingSession> joinFromProtectedInput({
+    required String code,
+    required String address,
+  }) async => _ConfirmingSession();
+}
+
+class _ConfirmingSession extends Fake implements DevicesPairingSession {
+  @override
+  PairingCeremony get ceremony => const PairingCeremony(
+    state: PairingState.awaitingConfirmation,
+    id: 'join',
+    peerName: 'Laptop',
+  );
+
+  @override
+  Stream<PairingCeremony> get updates => const Stream.empty();
+
+  @override
+  Future<String> revealSas() async => '104749';
+
+  @override
+  Future<void> cancel() async {}
+
+  @override
+  Future<void> dispose() async {}
+}
+
+class _CaptureProtection implements PairingCaptureProtection {
+  @override
+  Future<bool> setEnabled(bool enabled) async => true;
 }
 
 class _ScreenMacosSetupGateway implements MacosSetupGateway {

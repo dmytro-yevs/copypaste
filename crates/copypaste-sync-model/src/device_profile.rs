@@ -179,7 +179,14 @@ fn detected_os() -> (Option<String>, Option<String>) {
     DETECTED
         .get_or_init(|| {
             let os = os_info::get();
-            let name = os_type_name(os.os_type());
+            let name = match os.os_type() {
+                #[cfg(target_os = "linux")]
+                os_info::Type::Linux | os_info::Type::Unknown => {
+                    os_release().and_then(|release| os_release_value(&release, "NAME"))
+                }
+                _ => None,
+            }
+            .or_else(|| os_type_name(os.os_type()));
             let version = match os.version() {
                 os_info::Version::Unknown => None,
                 known => bounded_text(known.to_string(), 64),
@@ -243,9 +250,27 @@ fn native_metadata() -> NativeMetadata {
             model: std::fs::read_to_string("/sys/class/dmi/id/product_name")
                 .ok()
                 .and_then(|value| bounded_text(value, 128)),
+            os_version: os_release().and_then(|release| os_release_value(&release, "VERSION_ID")),
             ..NativeMetadata::default()
         })
         .clone()
+}
+
+#[cfg(target_os = "linux")]
+fn os_release() -> Option<String> {
+    ["/etc/os-release", "/usr/lib/os-release"]
+        .into_iter()
+        .find_map(|path| std::fs::read_to_string(path).ok())
+}
+
+/// A field as os-release(5) spells it. `os_info` calls a distribution it does
+/// not know "Linux", and turns "24.04" into "24.4.0".
+#[cfg(any(target_os = "linux", test))]
+fn os_release_value(release: &str, field: &str) -> Option<String> {
+    let value = release
+        .lines()
+        .find_map(|line| line.strip_prefix(field)?.strip_prefix('='))?;
+    bounded_text(value.trim().trim_matches(['"', '\'']).to_owned(), 64)
 }
 
 /// SMBIOS chassis values from DMTF's system enclosure contract. Missing or
@@ -423,6 +448,20 @@ mod tests {
         for value in ["", "unknown", "1", "2", "255", "256"] {
             assert_eq!(linux_chassis_class(value), DeviceClass::Unknown);
         }
+    }
+
+    #[test]
+    fn a_linux_distribution_keeps_its_own_name_and_version() {
+        let release = "PRETTY_NAME=\"TUXEDO OS 24.04\"\nNAME=\"TUXEDO OS\"\nVERSION_ID=\"24.04\"\n";
+        assert_eq!(
+            os_release_value(release, "NAME").as_deref(),
+            Some("TUXEDO OS")
+        );
+        assert_eq!(
+            os_release_value(release, "VERSION_ID").as_deref(),
+            Some("24.04")
+        );
+        assert_eq!(os_release_value("ID=arch\n", "VERSION_ID"), None);
     }
 
     #[test]

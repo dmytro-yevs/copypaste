@@ -7,7 +7,6 @@ import android.graphics.BitmapFactory
 import android.graphics.Bitmap
 import android.media.AudioManager
 import android.media.ToneGenerator
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import java.io.ByteArrayOutputStream
@@ -129,18 +128,16 @@ internal object AndroidCaptureFeedback {
 
     private fun notify(context: Context, preview: CaptureFeedbackPreview?) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    channelId,
-                    context.getString(R.string.capture_channel_name),
-                    NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply {
-                    description = context.getString(R.string.capture_channel_description)
-                    setSound(null, null)
-                },
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(
+                channelId,
+                context.getString(R.string.capture_channel_name),
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = context.getString(R.string.capture_channel_description)
+                setSound(null, null)
+            },
+        )
         val body = when {
             preview == null -> context.getString(R.string.capture_body_default)
             preview.image && preview.imageWidth != null && preview.imageHeight != null ->

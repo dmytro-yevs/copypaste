@@ -377,9 +377,10 @@ pub fn node_error_code(error: &NodeError) -> ErrorCode {
         NodeError::PairingBusy => ErrorCode::RateLimited,
         NodeError::NoPairing => ErrorCode::NotReady,
         NodeError::BadAddress => ErrorCode::PairingAddress,
-        NodeError::NoAddress | NodeError::Timeout | NodeError::ConnectionLost => {
-            ErrorCode::PeerUnreachable
-        }
+        NodeError::Unreachable
+        | NodeError::NoAddress
+        | NodeError::Timeout
+        | NodeError::ConnectionLost => ErrorCode::PeerUnreachable,
         NodeError::TooManyPairings => ErrorCode::PairingLimit,
         NodeError::Session
         | NodeError::PeerStore
@@ -432,7 +433,6 @@ mod tests {
             peer_listen_addr: None,
             peer_relay: None,
             cursor: SyncCursor::default(),
-            applied_floor: None,
         }
     }
 

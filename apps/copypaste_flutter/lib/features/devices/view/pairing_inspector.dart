@@ -36,6 +36,22 @@ class PairingInspector extends StatefulWidget {
   /// its natural height instead of scrolling above pinned actions.
   final bool fillsHeight;
 
+  /// Whether pairing that could not start shows its failure in place of its
+  /// content. Every other failure is left to a toast of the host.
+  static bool showsFailure(DevicesController controller) {
+    final mode = controller.pairingEntryMode;
+    if (mode == null ||
+        controller.pairing != null ||
+        controller.pairingInFlight) {
+      return false;
+    }
+    return switch (mode) {
+      PairingEntryMode.invite || PairingEntryMode.nearby => true,
+      PairingEntryMode.scanQr => controller.usesSystemScanner,
+      PairingEntryMode.enterCode => false,
+    };
+  }
+
   @override
   State<PairingInspector> createState() => _PairingInspectorState();
 }
@@ -51,6 +67,8 @@ class _PairingInspectorState extends State<PairingInspector> {
   String? _validationMessage;
   PairingCameraScanner? _scanner;
   PairingInvitation? _invitation;
+  final GlobalKey _actionsKey = GlobalKey();
+  bool _awaitingConfirmation = false;
 
   @override
   void initState() {
@@ -58,6 +76,7 @@ class _PairingInspectorState extends State<PairingInspector> {
     _codeFocusNode.addListener(_enterCodeCell);
     FocusManager.instance.addListener(_revealCodeCell);
     widget.controller.addListener(_releaseUnused);
+    widget.controller.addListener(_revealDecision);
     _invitation = widget.controller.invitation;
   }
 
@@ -66,7 +85,9 @@ class _PairingInspectorState extends State<PairingInspector> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_releaseUnused);
+      oldWidget.controller.removeListener(_revealDecision);
       widget.controller.addListener(_releaseUnused);
+      widget.controller.addListener(_revealDecision);
       _releaseUnused();
     }
   }
@@ -74,6 +95,7 @@ class _PairingInspectorState extends State<PairingInspector> {
   @override
   void dispose() {
     widget.controller.removeListener(_releaseUnused);
+    widget.controller.removeListener(_revealDecision);
     FocusManager.instance.removeListener(_revealCodeCell);
     _codeFocusNode.dispose();
     _addressController.dispose();
@@ -95,6 +117,24 @@ class _PairingInspectorState extends State<PairingInspector> {
       _evictInvitation();
       _invitation = widget.controller.invitation;
     }
+  }
+
+  /// Without pinned actions, the decision could open below the visible part
+  /// of the surface that scrolls around it.
+  void _revealDecision() {
+    final awaiting =
+        widget.controller.pairing?.state == PairingState.awaitingConfirmation;
+    if (awaiting == _awaitingConfirmation) return;
+    _awaitingConfirmation = awaiting;
+    if (!awaiting || widget.fillsHeight) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final actions = _actionsKey.currentContext;
+      if (actions == null) return;
+      Scrollable.ensureVisible(
+        actions,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
   }
 
   void _evictInvitation() {
@@ -181,7 +221,7 @@ class _PairingInspectorState extends State<PairingInspector> {
               body,
             if (_pairingActions(mode) case final actions?) ...[
               const Gap(AppSpacing.xl),
-              actions,
+              KeyedSubtree(key: _actionsKey, child: actions),
             ],
           ],
         ),

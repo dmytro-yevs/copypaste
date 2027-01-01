@@ -205,12 +205,12 @@ class ClipboardReadObserver:
         ):
             return
         body = message.get_body()
-        if body is None or body.get_type_string() != "(tsu)":
+        if body is None or body.get_type_string() != "(tsuh)":
             raise ObserverError("authenticated clipboard Read call has an invalid body signature")
         values = body.unpack()
         if (
             not isinstance(values, tuple)
-            or len(values) != 3
+            or len(values) != 4
             or isinstance(values[0], bool)
             or not isinstance(values[0], int)
             or not valid_mime(values[1])

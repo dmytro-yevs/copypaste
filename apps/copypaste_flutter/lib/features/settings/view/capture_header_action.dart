@@ -13,11 +13,18 @@ import '../models/settings_models.dart';
 
 /// Capture status cell: one control that pauses or resumes capture, showing
 /// the state glyph and word while the header has room and the action glyph
-/// in every stage.
+/// in every stage. While something holds capture back, it opens the cause.
 class CaptureHeaderAction extends StatelessWidget {
-  const CaptureHeaderAction({super.key, required this.controller});
+  const CaptureHeaderAction({
+    super.key,
+    required this.controller,
+    required this.onShowCause,
+  });
 
   final SettingsController controller;
+
+  /// Opens the settings that say why capture is held.
+  final VoidCallback onShowCause;
 
   @override
   Widget build(BuildContext context) {
@@ -28,15 +35,19 @@ class CaptureHeaderAction extends StatelessWidget {
         final capture = controller.capture;
         final state = capture?.controlState ?? CaptureControlState.unavailable;
         final stopped = state == CaptureControlState.stopped;
-        final problemColor = stopped
+        final held = state == CaptureControlState.held;
+        final problemColor = stopped || held
             ? AppTheme.statusColor(context, AppStatusTone.error)
             : null;
-        final onPressed =
-            capture == null || !controller.canStart(SettingsOperation.capture)
+        final onPressed = held
+            ? onShowCause
+            : capture == null || !controller.canStart(SettingsOperation.capture)
             ? null
             : controller.toggleCapture;
         // The state word follows the action here, so the action leaves it out.
-        final actionLabel = stopped
+        final actionLabel = held
+            ? context.l10n.platformCaptureActionShowCause
+            : stopped
             ? context.l10n.platformCaptureActionResume
             : state.actionLabel;
         return AppTooltip(
@@ -74,6 +85,7 @@ class CaptureHeaderAction extends StatelessWidget {
                                       LucideIcons.circleDot,
                                     CaptureControlState.paused =>
                                       LucideIcons.circlePause,
+                                    CaptureControlState.held ||
                                     CaptureControlState.stopped =>
                                       LucideIcons.circleAlert,
                                     CaptureControlState.unavailable =>
@@ -89,11 +101,13 @@ class CaptureHeaderAction extends StatelessWidget {
                         ),
                       ),
                       // Without the state word the action glyph also reports
-                      // a stopped capture.
+                      // a stopped or held capture.
                       AppIconFrame(
                         child: Icon(
-                          stopped && !worded
+                          (stopped || held) && !worded
                               ? LucideIcons.circleAlert
+                              : held
+                              ? LucideIcons.chevronRight
                               : state.canResume
                               ? LucideIcons.play
                               : LucideIcons.pause,

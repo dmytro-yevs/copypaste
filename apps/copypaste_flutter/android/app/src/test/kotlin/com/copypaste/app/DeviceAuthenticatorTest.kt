@@ -2,10 +2,29 @@ package com.copypaste.app
 
 import android.app.Activity
 import android.app.KeyguardManager
+import android.content.Intent
 import android.hardware.biometrics.BiometricPrompt
-import android.security.keystore.KeyPermanentlyInvalidatedException
+import android.os.Looper
+import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.UserNotAuthenticatedException
+import java.io.InputStream
+import java.io.OutputStream
+import java.security.Key
+import java.security.KeyStoreException
+import java.security.KeyStoreSpi
+import java.security.Provider
+import java.security.ProviderException
+import java.security.SecureRandom
+import java.security.Security
+import java.security.UnrecoverableKeyException
+import java.security.cert.Certificate
+import java.security.spec.AlgorithmParameterSpec
+import java.util.Collections
+import java.util.Date
+import java.util.Enumeration
 import javax.crypto.Cipher
+import javax.crypto.KeyGeneratorSpi
+import javax.crypto.SecretKey
 import javax.crypto.spec.SecretKeySpec
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,18 +36,10 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 
 @RunWith(RobolectricTestRunner::class)
 class DeviceAuthenticatorTest {
-    @Test fun eachApiLevelUsesAPromptThatAcceptsTheScreenLockCredential() {
-        assertEquals(DeviceAuthenticator.Prompt.ConfirmCredential, DeviceAuthenticator.prompt(24))
-        // API 28 BiometricPrompt has no credential fallback.
-        assertEquals(DeviceAuthenticator.Prompt.ConfirmCredential, DeviceAuthenticator.prompt(28))
-        assertEquals(DeviceAuthenticator.Prompt.BiometricWithCredentialFallback, DeviceAuthenticator.prompt(29))
-        assertEquals(DeviceAuthenticator.Prompt.BiometricOrCredential, DeviceAuthenticator.prompt(30))
-        assertEquals(DeviceAuthenticator.Prompt.BiometricOrCredential, DeviceAuthenticator.prompt(36))
-    }
-
     @Test fun promptErrorsMapToLockoutUnavailableOrCancelled() {
         assertEquals(
             DeviceAuthenticator.Outcome.LockedOut,
@@ -44,8 +55,8 @@ class DeviceAuthenticatorTest {
         )
     }
 
-    @Config(sdk = [26])
-    @Test fun beforeBiometricPromptTheConfirmCredentialScreenDecides() {
+    @Config(sdk = [29])
+    @Test fun onAndroid10TheConfirmCredentialScreenDecides() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         val keyguard = shadowOf(activity.getSystemService(KeyguardManager::class.java))
         val authenticator = DeviceAuthenticator(activity, FakeKeys())
@@ -73,7 +84,7 @@ class DeviceAuthenticatorTest {
         assertNull(shadowOf(activity).nextStartedActivityForResult)
     }
 
-    @Config(sdk = [26])
+    @Config(sdk = [29])
     @Test fun aConfirmedCredentialCountsOnlyWhenTheKeyAgrees() {
         val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
         shadowOf(activity.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
@@ -85,22 +96,50 @@ class DeviceAuthenticatorTest {
             authenticator.onActivityResult(DeviceAuthenticator.CONFIRM_CREDENTIAL_REQUEST, Activity.RESULT_OK)
         }
 
-        // A forged RESULT_OK without a recent verification is refused.
+        // RESULT_OK without a recent verification, or without a working key store,
+        // is refused, and the user is told.
         confirm()
-        assertEquals(DeviceAuthenticator.Outcome.Cancelled, outcomes.last())
+        keys.broken = true
+        confirm()
+        assertEquals(List(2) { DeviceAuthenticator.Outcome.Unavailable }, outcomes)
+        assertEquals(2, ShadowToast.shownToastCount())
+        assertEquals(activity.getString(R.string.device_auth_unavailable), ShadowToast.getTextOfLatestToast())
+    }
 
-        // An invalidated key is recreated and the proof retried.
-        keys.authenticated = true
-        keys.invalidations = 1
-        confirm()
-        assertEquals(DeviceAuthenticator.Outcome.Success, outcomes.last())
-        assertEquals(1, keys.deletions)
+    /** Android 10 after the screen lock was removed and set again. */
+    @Config(sdk = [29])
+    @Test fun aKeyBrokenByAScreenLockChangeDoesNotStopTheNextVerification() {
+        val provider = BrokenKeyProvider()
+        Security.addProvider(provider)
+        try {
+            val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+            shadowOf(activity.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+            val authenticator = DeviceAuthenticator(activity)
+            val outcomes = mutableListOf<DeviceAuthenticator.Outcome>()
+            authenticator.authenticate("Unlock secret clips") { outcomes += it }
+            authenticator.onActivityResult(DeviceAuthenticator.CONFIRM_CREDENTIAL_REQUEST, Activity.RESULT_OK)
+            assertEquals(listOf(DeviceAuthenticator.Outcome.Success), outcomes)
+        } finally {
+            Security.removeProvider(provider.name)
+        }
+    }
 
-        // A key that stays invalid is recreated only once.
-        keys.invalidations = Int.MAX_VALUE
-        confirm()
-        assertEquals(DeviceAuthenticator.Outcome.Unavailable, outcomes.last())
-        assertEquals(2, keys.deletions)
+    @Config(sdk = [29])
+    @Test fun leavingTheConfirmCredentialScreenCancelsItOnce() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        shadowOf(activity.getSystemService(KeyguardManager::class.java)).setIsDeviceSecure(true)
+        val authenticator = DeviceAuthenticator(activity, FakeKeys())
+        val outcomes = mutableListOf<DeviceAuthenticator.Outcome>()
+        authenticator.authenticate("Unlock secret clips") { outcomes += it }
+
+        activity.sendBroadcast(Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(listOf(DeviceAuthenticator.Outcome.Cancelled), outcomes)
+        assertFalse(authenticator.busy)
+
+        // A result that arrives after leaving unlocks nothing.
+        authenticator.onActivityResult(DeviceAuthenticator.CONFIRM_CREDENTIAL_REQUEST, Activity.RESULT_OK)
+        assertEquals(1, outcomes.size)
     }
 
     @Test fun aBiometricSuccessCountsOnlyWithTheHandedCipher() {
@@ -120,19 +159,55 @@ class DeviceAuthenticatorTest {
     }
 
     /** Software stand-in for AndroidKeyStore, which Robolectric lacks. */
-    private class FakeKeys(var authenticated: Boolean = true, var invalidations: Int = 0) : VerificationKeys {
-        var deletions = 0
-
+    private class FakeKeys(var authenticated: Boolean = true, var broken: Boolean = false) : VerificationKeys {
         override fun cipher(perUse: Boolean): Cipher {
-            if (invalidations > 0) throw KeyPermanentlyInvalidatedException()
+            if (broken) throw ProviderException()
             if (!perUse && !authenticated) throw UserNotAuthenticatedException()
             return Cipher.getInstance("AES/GCM/NoPadding")
                 .apply { init(Cipher.ENCRYPT_MODE, SecretKeySpec(ByteArray(16), "AES")) }
         }
+    }
 
-        override fun delete(perUse: Boolean) {
-            deletions++
-            invalidations--
+    /** An AndroidKeyStore whose stored key can be neither read, deleted nor replaced. */
+    class BrokenKeyProvider : Provider("AndroidKeyStore", 1.0, "") {
+        init {
+            put("KeyStore.AndroidKeyStore", BrokenKeyStore::class.java.name)
+            put("KeyGenerator.AES", NewKeys::class.java.name)
         }
+    }
+
+    class NewKeys : KeyGeneratorSpi() {
+        private var alias = ""
+        override fun engineInit(params: AlgorithmParameterSpec, random: SecureRandom?) {
+            alias = (params as KeyGenParameterSpec).keystoreAlias
+        }
+        override fun engineInit(random: SecureRandom?) = Unit
+        override fun engineInit(keysize: Int, random: SecureRandom?) = Unit
+        override fun engineGenerateKey(): SecretKey =
+            if (alias == BROKEN_ALIAS) throw ProviderException() else SecretKeySpec(ByteArray(16), "AES")
+    }
+
+    class BrokenKeyStore : KeyStoreSpi() {
+        override fun engineGetKey(alias: String, password: CharArray?): Key? =
+            if (alias == BROKEN_ALIAS) throw UnrecoverableKeyException() else null
+        override fun engineDeleteEntry(alias: String) = throw KeyStoreException()
+        override fun engineAliases(): Enumeration<String> = Collections.enumeration(listOf(BROKEN_ALIAS))
+        override fun engineContainsAlias(alias: String) = alias == BROKEN_ALIAS
+        override fun engineIsKeyEntry(alias: String) = alias == BROKEN_ALIAS
+        override fun engineIsCertificateEntry(alias: String) = false
+        override fun engineSize() = 1
+        override fun engineGetCertificateChain(alias: String): Array<Certificate>? = null
+        override fun engineGetCertificate(alias: String): Certificate? = null
+        override fun engineGetCertificateAlias(cert: Certificate): String? = null
+        override fun engineGetCreationDate(alias: String): Date? = null
+        override fun engineSetKeyEntry(alias: String, key: Key, password: CharArray?, chain: Array<Certificate>?) = Unit
+        override fun engineSetKeyEntry(alias: String, key: ByteArray, chain: Array<Certificate>?) = Unit
+        override fun engineSetCertificateEntry(alias: String, cert: Certificate) = Unit
+        override fun engineStore(stream: OutputStream?, password: CharArray?) = Unit
+        override fun engineLoad(stream: InputStream?, password: CharArray?) = Unit
+    }
+
+    private companion object {
+        const val BROKEN_ALIAS = "device_auth_time_bound"
     }
 }

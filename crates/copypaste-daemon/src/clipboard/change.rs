@@ -153,6 +153,11 @@ impl ChangeTracker {
     /// change forever, and advancing without capturing is the intended
     /// "acknowledge and drop".
     pub(super) fn observe(&mut self, count: i64) -> Change {
+        self.observe_copies(count, 1)
+    }
+
+    /// [`Self::observe`] where one copy can move the count by up to `per_copy`.
+    pub(super) fn observe_copies(&mut self, count: i64, per_copy: i64) -> Change {
         // I-1: the comparison is the first thing the poll does, so an unchanged
         // clipboard costs one field read and zero allocations.
         if count == self.cursor {
@@ -181,7 +186,7 @@ impl ChangeTracker {
             let delta = count - self.cursor;
             if delta >= BURST_THRESHOLD {
                 // The current value survives; only the ones in between are lost.
-                (delta - 1) as u64
+                ((delta - 1) / per_copy) as u64
             } else {
                 0
             }
@@ -250,6 +255,21 @@ mod tests {
             },
             "a delta of 3 loses the two values in between"
         );
+    }
+
+    /// One Windows copy moves the count once per format it places or renders.
+    #[test]
+    fn one_copy_of_several_formats_is_not_a_burst() {
+        let mut t = ChangeTracker::new();
+        t.observe(10);
+        for (count, lost) in [(15, 0), (24, 0), (34, 1)] {
+            assert_eq!(
+                t.observe_copies(count, 9),
+                Change::Fresh {
+                    lost_intermediates: lost
+                }
+            );
+        }
     }
 
     /// I-4 — the delta is computed from the old cursor, and the cursor advances

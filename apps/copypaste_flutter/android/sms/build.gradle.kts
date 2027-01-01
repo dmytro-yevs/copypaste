@@ -27,7 +27,7 @@ android {
 
     defaultConfig {
         applicationId = "com.copypaste.app.sms"
-        minSdk = 24
+        minSdk = 29
         // Android 17 withholds standard OTP SMS for three hours from apps that
         // target API 37; the release check keeps this below 37.
         targetSdk = 36

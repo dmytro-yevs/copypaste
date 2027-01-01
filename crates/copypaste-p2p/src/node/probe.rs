@@ -338,11 +338,12 @@ impl Node {
             return Err(NodeError::NoAddress);
         }
         let probe_started = crate::now_ms();
-        let mut last_error = NodeError::Handshake;
+        let mut last_error = NodeError::Unreachable;
         for candidate in candidates {
+            let connected = AtomicBool::new(false);
             let result = timeout(
                 PROBE_TIMEOUT,
-                probe_session(self, &candidate.endpoint, &peer),
+                probe_session(self, &candidate.endpoint, &peer, &connected),
             )
             .await;
             if let Ok(Ok((latency_ms, profile, current))) = result {
@@ -366,7 +367,9 @@ impl Node {
             }
             last_error = match result {
                 Ok(Err(error)) => error,
-                Err(_) => NodeError::Timeout,
+                Err(_) if connected.load(Ordering::Relaxed) => NodeError::Timeout,
+                // An unanswered dial is no evidence about a session.
+                Err(_) => NodeError::Unreachable,
                 Ok(Ok(_)) => unreachable!("successful probe returned above"),
             };
         }
@@ -388,6 +391,19 @@ impl Node {
                 &peer.pairing_id,
                 AuthenticatedReachability::online(None, now),
             );
+        } else if self
+            .authenticated_reachability(&peer.pairing_id)
+            .is_some_and(|observation| {
+                observation.latency_ms.is_none() && observation.state_at(now) == ProbeState::Online
+            })
+        {
+            // The peer reached this device moments ago and never answered a
+            // dial, so its listener is blocked. Its presence expires on its own.
+            self.set_probe_retry(
+                &peer.pairing_id,
+                Some(now.saturating_add(PROBE_FAILURE_FRESH_MS)),
+            );
+            self.reachability_recorded.notify_one();
         } else {
             self.set_probe_retry(&peer.pairing_id, None);
             self.record_reachability(&peer.pairing_id, AuthenticatedReachability::offline(now));
@@ -421,8 +437,10 @@ async fn probe_session(
     node: &Node,
     endpoint: &crate::transport::Endpoint,
     peer: &Peer,
+    connected: &AtomicBool,
 ) -> Result<(u64, Option<crate::DeviceProfile>, Peer), NodeError> {
     let (session, current) = node.connect_peer(endpoint, peer).await?;
+    connected.store(true, Ordering::Relaxed);
     let mut channel = NoiseChannel::new(session);
     let nonce = random::<u64>();
     let profile = DeviceProfile::current();
@@ -842,7 +860,7 @@ mod tests {
         let token = PairingToken::generate();
         let trusted = peer(&token, Some(addr));
 
-        assert_eq!(node.probe_one(&trusted).await, Err(NodeError::Handshake));
+        assert_eq!(node.probe_one(&trusted).await, Err(NodeError::Unreachable));
         let observation = node
             .authenticated_reachability(&trusted.pairing_id)
             .unwrap();
@@ -851,6 +869,39 @@ mod tests {
             ProbeState::Offline
         );
         assert_eq!(observation.latency_ms, None);
+    }
+
+    /// A firewall on the peer blocks every dial while its own sessions arrive.
+    #[tokio::test]
+    async fn a_failed_dial_keeps_a_peer_that_just_connected_online() {
+        let dir = tempfile::tempdir().unwrap();
+        let node = node(&dir);
+        let closed = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let trusted = peer(
+            &PairingToken::generate(),
+            Some(closed.local_addr().unwrap()),
+        );
+        drop(closed);
+        node.peers().upsert(trusted.clone()).unwrap();
+        let state = || {
+            node.authenticated_reachability(&trusted.pairing_id)
+                .unwrap()
+                .state_at(crate::now_ms())
+        };
+
+        node.note_authenticated(&trusted.pairing_id);
+        // Presence recorded in the same millisecond would count as this dial's.
+        tokio::time::sleep(Duration::from_millis(5)).await;
+        assert!(node.probe_one(&trusted).await.is_err());
+        assert_eq!(state(), ProbeState::Online);
+        assert!(!node.claim_probe(&trusted.pairing_id, crate::now_ms()));
+
+        node.record_reachability(
+            &trusted.pairing_id,
+            AuthenticatedReachability::online(None, crate::now_ms() - PROBE_FRESH_MS - 1),
+        );
+        assert!(node.probe_one(&trusted).await.is_err());
+        assert_eq!(state(), ProbeState::Offline);
     }
 
     #[tokio::test]

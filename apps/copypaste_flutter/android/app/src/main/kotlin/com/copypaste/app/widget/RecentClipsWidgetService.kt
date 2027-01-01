@@ -7,7 +7,7 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 
 /**
- * Collection rows for the "Recent clips" widget on API 24–30, where
+ * Collection rows for the "Recent clips" widget on API 29–30, where
  * `RemoteCollectionItems` is unavailable. Rows come from the last refresh; a
  * factory created after the process restarted asks for one instead of
  * reading the store on the launcher's binder call.

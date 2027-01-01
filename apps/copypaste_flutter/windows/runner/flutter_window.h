@@ -77,6 +77,8 @@ struct QuickPasteTargetApi {
   decltype(&::SetForegroundWindow) set_foreground_window = &::SetForegroundWindow;
   decltype(&::SendInput) send_input = &::SendInput;
   decltype(&::GetAsyncKeyState) get_async_key_state = &::GetAsyncKeyState;
+  decltype(&::GetGUIThreadInfo) get_gui_thread_info = &::GetGUIThreadInfo;
+  decltype(&::Sleep) sleep = &::Sleep;
 };
 
 class QuickPasteTargetSession {
@@ -91,7 +93,9 @@ class QuickPasteTargetSession {
   std::optional<DWORD> target_pid() const {
     return target_ ? std::optional<DWORD>(target_->pid) : std::nullopt;
   }
-  bool internally_hiding() const { return internally_hiding_; }
+  // Flutter can activate the popup before it is shown. Hiding it then changes
+  // nothing, and it loses activation only when a paste activates the target.
+  bool internally_hiding() const { return internally_hiding_ || pasting_; }
 
  private:
   struct Target { HWND root; DWORD pid; DWORD tid; };
@@ -164,6 +168,7 @@ class FlutterWindow : public Win32Window {
   void BeginQuickPasteShutdown();
   void ShowMainWindow(bool open_settings);
   void NotifyMemoryPressure();
+  void OnNextFrame(std::function<void()> callback);
   // Foreground input for actions that bypass a Quick Paste presentation.
   bool HandleForegroundInputCall(
       const flutter::MethodCall<flutter::EncodableValue>& call,
@@ -177,6 +182,7 @@ class FlutterWindow : public Win32Window {
   std::string pending_pairing_uri_;
   bool is_quick_paste_context_;
   bool defer_initial_show_ = false;
+  std::function<void()> next_frame_callback_;
   bool quick_paste_inspector_visible_ = false;
   bool quick_paste_inspector_pinned_ = false;
   bool quick_paste_ready_ = false;

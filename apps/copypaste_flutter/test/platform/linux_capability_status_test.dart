@@ -70,11 +70,12 @@ void main() {
       LinuxCapabilityState state, {
       String? reason,
       bool clipboard = false,
+      LinuxCompanionState companion = LinuxCompanionState.unavailable,
     }) => LinuxIntegrationStatus(
       session: LinuxDesktopSession.wayland,
       globalShortcuts: false,
       remoteDesktop: LinuxRemoteDesktopState.unsupported,
-      companion: LinuxCompanionState.unavailable,
+      companion: companion,
       clipboard: clipboard,
       quickPaste: false,
       screenshotProtection: false,
@@ -86,6 +87,11 @@ void main() {
               ? LinuxCapabilityGuarantee.verified
               : LinuxCapabilityGuarantee.none,
           reason: reason,
+        ),
+        LinuxCapabilityKind.sourceAttribution: const LinuxCapabilityStatus(
+          state: LinuxCapabilityState.unsupported,
+          backend: 'linux-gnome-wayland-clipboard',
+          guarantee: LinuxCapabilityGuarantee.none,
         ),
       },
     );
@@ -108,6 +114,20 @@ void main() {
       ).captureBlocker,
       LinuxCaptureBlocker.exclusionsNeedCompanion,
     );
+    final paused = withCapture(
+      LinuxCapabilityState.needsCompanion,
+      clipboard: true,
+      companion: LinuxCompanionState.active,
+    );
+    expect(paused.captureBlocker, LinuxCaptureBlocker.exclusionsUnsupported);
+    expect(paused.basicCapture, isFalse);
+    final capturing = withCapture(
+      LinuxCapabilityState.available,
+      clipboard: true,
+      companion: LinuxCompanionState.disabled,
+    );
+    expect(capturing.basicCapture, isTrue);
+    expect(capturing.awaitsNextLogin, isFalse);
     expect(
       withCapture(
         LinuxCapabilityState.available,

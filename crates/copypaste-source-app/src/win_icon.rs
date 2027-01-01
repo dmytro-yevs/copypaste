@@ -80,6 +80,11 @@ mod tests {
     }
 
     #[test]
+    fn file_explorer_is_found_outside_system32() {
+        assert!(registry::executable("explorer.exe").is_some_and(|path| path.is_file()));
+    }
+
+    #[test]
     fn an_unknown_image_name_resolves_to_no_path_and_no_icon() {
         assert!(registry::executable("copypaste-no-such-app.exe").is_none());
         assert!(resolve("copypaste-no-such-app.exe").is_none());

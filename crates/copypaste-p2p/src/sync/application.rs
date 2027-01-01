@@ -2,31 +2,24 @@
 
 use std::collections::{HashMap, HashSet};
 
-use super::summary::summary_key;
 use super::{SyncChannel, SyncError, SyncSource, SyncStats};
 use crate::protocol::{ItemSummary, SyncMessage};
 
-pub(super) struct Applied {
-    pub(super) attempted: HashSet<String>,
-    pub(super) floor: Option<i64>,
-}
-
 /// Reads `Items` messages until `Done`, applying only versions promised by the
-/// peer's summary.
+/// peer's summary. Returns the ids it tried to apply.
 pub(super) async fn receive_items<C: SyncChannel, S: SyncSource>(
     chan: &mut C,
     source: &S,
     peer_device_id: &str,
     wanted: &HashMap<String, ItemSummary>,
     stats: &mut SyncStats,
-) -> Result<Applied, SyncError> {
+) -> Result<HashSet<String>, SyncError> {
     // The byte cap can force every requested item into its own `Items` message.
     // One extra frame lets an invalid item be dropped before `Done`; anything
     // beyond one frame per requested id plus that allowance cannot be useful.
     let mut budget = wanted.len().saturating_add(2);
     let mut applied: HashSet<String> = HashSet::new();
     let mut received: HashSet<String> = HashSet::new();
-    let mut floor: Option<i64> = None;
 
     loop {
         if budget == 0 {
@@ -39,7 +32,6 @@ pub(super) async fn receive_items<C: SyncChannel, S: SyncSource>(
         match msg {
             SyncMessage::Items { items } => {
                 let mut batch = Vec::with_capacity(items.len());
-                let mut stamps = Vec::with_capacity(items.len());
                 for mut item in items {
                     let Some(promised) = wanted.get(&item.item_id) else {
                         tracing::warn!("peer sent an item that was not requested; dropping it");
@@ -48,7 +40,7 @@ pub(super) async fn receive_items<C: SyncChannel, S: SyncSource>(
                         continue;
                     };
                     received.insert(item.item_id.clone());
-                    if item.summary() != *promised {
+                    if !item.summary().same_version(promised) {
                         tracing::warn!(
                             "peer sent an item that does not match its summary; dropping it"
                         );
@@ -81,7 +73,7 @@ pub(super) async fn receive_items<C: SyncChannel, S: SyncSource>(
                         stats.skipped += 1;
                         continue;
                     }
-                    if !source.accepts_from(peer_device_id, &item) {
+                    if !source.accepts_from(peer_device_id, &mut item) {
                         stats.skipped += 1;
                         continue;
                     }
@@ -90,17 +82,14 @@ pub(super) async fn receive_items<C: SyncChannel, S: SyncSource>(
                         // delete is lost (manifest 05 rule T-4).
                         item.content.clear();
                     }
-                    stamps.push(summary_key(&item.summary()));
                     batch.push(item);
                 }
                 if batch.is_empty() {
                     continue;
                 }
-                let outcomes = source.apply_batch(batch)?;
-                for (stored, stamp) in outcomes.into_iter().zip(stamps) {
+                for stored in source.apply_batch(batch)? {
                     if stored {
                         stats.received += 1;
-                        floor = Some(floor.map_or(stamp, |low: i64| low.min(stamp)));
                     } else {
                         stats.skipped += 1;
                     }
@@ -111,10 +100,7 @@ pub(super) async fn receive_items<C: SyncChannel, S: SyncSource>(
                 // while valid versions in this round can still converge.
                 stats.skipped_unavailable += wanted.len().saturating_sub(applied.len());
                 stats.skipped += wanted.len().saturating_sub(received.len());
-                return Ok(Applied {
-                    attempted: applied,
-                    floor,
-                });
+                return Ok(applied);
             }
             other => {
                 return Err(SyncError::Unexpected {
@@ -196,7 +182,7 @@ mod tests {
             .unwrap();
 
         assert_eq!(stats.received, 3);
-        assert_eq!(applied.attempted.len(), 3);
+        assert_eq!(applied.len(), 3);
         assert_eq!(source.batch_calls.load(Ordering::SeqCst), 1);
         assert_eq!(source.last_batch_len.load(Ordering::SeqCst), 3);
         assert_eq!(source.apply_calls.load(Ordering::SeqCst), 0);

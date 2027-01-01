@@ -48,11 +48,17 @@ void main() {
       );
       addTearDown(controller.dispose);
       await controller.initialize();
+      var causeShown = 0;
       await tester.pumpWidget(
         ShadcnApp(
           theme: AppTheme.light,
           builder: AppTheme.builder,
-          home: Scaffold(child: CaptureHeaderAction(controller: controller)),
+          home: Scaffold(
+            child: CaptureHeaderAction(
+              controller: controller,
+              onShowCause: () => causeShown++,
+            ),
+          ),
         ),
       );
       expect(controller.capture!.controlState, CaptureControlState.stopped);
@@ -63,11 +69,29 @@ void main() {
       expect(controller.capture!.running, isTrue);
       expect(repository.capture.paused, isFalse);
       expect(find.bySemanticsLabel('Pause capture'), findsOneWidget);
+      // Resuming cannot help while something holds capture back.
+      repository.capture = const CaptureSettingsState(
+        running: true,
+        held: true,
+        paused: false,
+        epoch: 3,
+      );
+      await controller.retry();
+      await tester.pumpAndSettle();
+      expect(
+        find.bySemanticsLabel('Show why capture is blocked'),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Resume capture'), findsNothing);
+      await tester.tap(find.byKey(const ValueKey('capture-header-toggle')));
+      expect(causeShown, 1);
+      await controller.toggleCapture();
+      expect(repository.capture.paused, isTrue);
       // The settings switch can still explicitly disable an enabled, stopped service.
       repository.capture = const CaptureSettingsState(
         running: false,
         paused: false,
-        epoch: 3,
+        epoch: 5,
       );
       await controller.retry();
       expect(await controller.setCapturePaused(true), isTrue);

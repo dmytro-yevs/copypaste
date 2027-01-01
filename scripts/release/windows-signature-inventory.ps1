@@ -6,7 +6,8 @@ param(
 )
 
 # Lists every PE file under Root, whatever its extension, with its embedded
-# Authenticode signature. windows_signing_coverage.py decides what must be signed.
+# Authenticode signature and the DLLs it imports that Windows does not provide.
+# windows_signing_coverage.py decides what must be signed and shipped.
 $ErrorActionPreference = "Stop"
 Set-StrictMode -Version Latest
 
@@ -26,6 +27,32 @@ function Test-PortableExecutable([string]$Path) {
     }
 }
 
+# CI runners have the Visual C++ runtime in System32, so presence there is not enough.
+function Test-WindowsLibrary([string]$Name) {
+    if ($Name -match '^(api|ext)-ms-') { return $true }
+    $library = Join-Path ([Environment]::SystemDirectory) $Name
+    return (Test-Path -LiteralPath $library -PathType Leaf) -and
+        (Get-Item -LiteralPath $library).VersionInfo.ProductName -match 'Windows'
+}
+
+function Get-NonWindowsImport([string]$Path) {
+    $image = [Reflection.PortableExecutable.PEReader]::new([IO.File]::OpenRead($Path))
+    try {
+        $descriptor = $image.PEHeaders.PEHeader.ImportTableDirectory.RelativeVirtualAddress
+        while ($descriptor -ne 0) {
+            # IMAGE_IMPORT_DESCRIPTOR: 20 bytes, name address at offset 12, zero in the last one.
+            $address = $image.GetSectionData($descriptor + 12).GetReader().ReadInt32()
+            if ($address -eq 0) { break }
+            $text = $image.GetSectionData($address).GetReader()
+            $name = $text.ReadUTF8($text.IndexOf(0))
+            if (-not (Test-WindowsLibrary $name)) { $name }
+            $descriptor += 20
+        }
+    } finally {
+        $image.Dispose()
+    }
+}
+
 if (-not (Test-Path -LiteralPath $Root -PathType Container)) { throw "Inventory root is missing: $Root" }
 $base = (Resolve-Path -LiteralPath $Root).Path
 $files = [Collections.Generic.List[object]]::new()
@@ -41,6 +68,7 @@ foreach ($file in Get-ChildItem -LiteralPath $base -Recurse -File | Sort-Object 
         thumbprint = if ($null -ne $signer) { $signer.Thumbprint } else { $null }
         subject = if ($null -ne $signer) { $signer.Subject } else { $null }
         timestamped = $null -ne $signature.TimeStamperCertificate
+        imports = @(Get-NonWindowsImport $file.FullName)
     })
 }
 

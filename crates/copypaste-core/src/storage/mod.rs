@@ -104,6 +104,7 @@ pub use integration_view::{IntegrationKinds, IntegrationView};
 pub(crate) use merge_page::MergePageError;
 pub use model::{Ingest, NewItem, StoreError, StoredItem};
 pub use page::{ItemCursor, Page, PreviewPage};
+pub(crate) use representations::SealedForms;
 pub use representations::SealedRepresentation;
 pub use retention::{compute_content_hash, QuotaUsage, DEDUP_WINDOW_MS};
 pub use state::{

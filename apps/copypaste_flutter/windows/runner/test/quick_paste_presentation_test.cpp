@@ -218,6 +218,12 @@ UINT WINAPI Input(UINT count, LPINPUT records, int size) {
   }
   return accepted;
 }
+int focus_polls;
+BOOL WINAPI ThreadFocus(DWORD, PGUITHREADINFO info) {
+  info->hwndFocus = focus_polls > 0 ? nullptr : foreground;
+  return TRUE;
+}
+void WINAPI Wait(DWORD) { --focus_polls; }
 SHORT WINAPI KeyState(int key) { return held_keys.count(key) ? std::numeric_limits<SHORT>::min() : SHORT{0}; }
 BOOL WINAPI RevealPosition(HWND window, HWND after, int x, int y, int width, int height, UINT flags) {
   EXPECT_EQ(window, popup);
@@ -277,7 +283,8 @@ TEST_F(QuickPasteReveal, ActivationFailurePreservesErrorForCallerCleanup) {
 }
 class QuickPasteTarget : public testing::Test {
  protected:
-  QuickPasteTargetApi api{CurrentForeground, Root, Owner, OwnPid, Alive, Visible, TargetHide, ActivateTarget, Input, KeyState};
+  QuickPasteTargetApi api{CurrentForeground, Root, Owner, OwnPid, Alive, Visible, TargetHide, ActivateTarget, Input, KeyState,
+                          ThreadFocus, Wait};
   QuickPasteTargetSession owner{api};
   void SetUp() override {
     calls.clear(); fail_at.clear(); position_count = 0; during_presentation = nullptr;
@@ -289,7 +296,7 @@ class QuickPasteTarget : public testing::Test {
     held_keys.clear(); submitted_inputs.clear(); simulated_modifiers.clear();
     input_batches.clear(); accepted_v_down = 0;
     input_calls = activation_calls = hide_calls = 0;
-    during_activation = nullptr; active_session = &owner;
+    during_activation = nullptr; active_session = &owner; focus_polls = 0;
   }
 };
 TEST_F(QuickPasteTarget, DismissThenOwnOrNilOpeningCannotReuseExternalTarget) {
@@ -383,6 +390,21 @@ TEST_F(QuickPasteTarget, CurrentForegroundSkipsActivationAndInputIsConsumedOnce)
   EXPECT_EQ(submitted_inputs[1].ki.wVk, 'V');
   EXPECT_EQ(submitted_inputs[2].ki.dwFlags, static_cast<DWORD>(KEYEVENTF_KEYUP));
   EXPECT_EQ(submitted_inputs[3].ki.dwFlags, static_cast<DWORD>(KEYEVENTF_KEYUP));
+}
+TEST_F(QuickPasteTarget, PasteFromAPopupActivatedBeforeItIsShownReachesTheTarget) {
+  const auto id = owner.Begin(target_a, popup);
+  visible = false;
+  // Hiding an invisible window does not deactivate it, activating the target does.
+  during_activation = [&] { if (!owner.internally_hiding()) owner.Invalidate(); };
+  EXPECT_TRUE(owner.Paste(id, popup));
+  EXPECT_EQ(input_calls, 1);
+}
+TEST_F(QuickPasteTarget, PasteWaitsForTheKeyboardFocusOfTheActivatedTarget) {
+  const auto id = owner.Begin(target_a, popup);
+  focus_polls = 3;
+  EXPECT_TRUE(owner.Paste(id, popup));
+  EXPECT_LT(focus_polls, 0);
+  EXPECT_EQ(input_calls, 1);
 }
 TEST_F(QuickPasteTarget, HeldActivationModifiersCannotChangePasteChordAndAreRestored) {
   const std::vector<std::set<int>> combinations{

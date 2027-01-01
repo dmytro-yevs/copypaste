@@ -8,6 +8,7 @@ import 'package:copypaste_flutter/app/theme/app_tokens.dart';
 import 'package:copypaste_flutter/features/devices/devices.dart';
 import 'package:copypaste_flutter/features/devices/device_label.dart';
 import 'package:copypaste_flutter/features/settings/controller/settings_controller.dart';
+import 'package:copypaste_flutter/features/settings/controller/settled_sync_status.dart';
 import 'package:copypaste_flutter/features/settings/models/settings_models.dart';
 import 'package:copypaste_flutter/features/settings/models/sync_status.dart';
 import 'package:copypaste_flutter/features/settings/view/sync_header_action.dart';
@@ -103,6 +104,69 @@ void main() {
     }, variant: TargetPlatformVariant.only(layout.platform));
   }
 
+  testWidgets('a reconnect does not flash its passing states in the header', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(1200, 720));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final repository = FakeSettingsRepository();
+    final controller = _controller(repository);
+    final navigation = AppNavigationController();
+    addTearDown(controller.dispose);
+    addTearDown(navigation.dispose);
+    await controller.initialize();
+    navigation.selectDestination(AppDestination.settings);
+    await tester.pumpWidget(_app(controller, navigation: navigation));
+    var revision = 10;
+    Future<void> report(DeviceConnectionState connection, SyncPhase phase) {
+      repository.syncChanges.add(
+        SyncStatus(
+          revision: ++revision,
+          phase: phase,
+          peers: [
+            PeerSyncStatus(
+              id: 'phone',
+              name: 'Phone',
+              phase: phase,
+              connection: connection,
+            ),
+          ],
+        ),
+      );
+      return tester.pump(const Duration(milliseconds: 80));
+    }
+
+    double width() => tester
+        .getSize(find.byKey(const ValueKey<String>('sync-header-open')))
+        .width;
+    await report(DeviceConnectionState.offline, SyncPhase.waiting);
+    await tester.pump();
+    final offline = width();
+    expect(find.text('Devices offline'), findsOneWidget);
+
+    for (var burst = 0; burst < 5; burst++) {
+      await report(DeviceConnectionState.unknown, SyncPhase.waiting);
+      await report(DeviceConnectionState.online, SyncPhase.syncing);
+      await report(DeviceConnectionState.online, SyncPhase.synced);
+      expect(find.text('Devices offline'), findsOneWidget);
+      expect(width(), offline);
+    }
+    await tester.pump(SettledSyncStatus.settleAfter);
+    expect(find.text('Up to date'), findsOneWidget);
+
+    // States that keep changing do not hold back the current one forever.
+    final step = SettledSyncStatus.settleAfter ~/ 2;
+    for (var at = Duration.zero; at < SettledSyncStatus.showAfter; at += step) {
+      await report(
+        DeviceConnectionState.online,
+        at.inSeconds.isEven ? SyncPhase.syncing : SyncPhase.waiting,
+      );
+      await tester.pump(step);
+    }
+    expect(find.text('Up to date'), findsNothing);
+    await tester.pump(SettledSyncStatus.showAfter);
+  });
+
   testWidgets('header reflects backend sync phases and rejects stale updates', (
     tester,
   ) async {
@@ -136,6 +200,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      await tester.pump(SettledSyncStatus.settleAfter);
       final buttonContext = tester.element(
         find.byKey(const ValueKey<String>('sync-header-open')),
       );

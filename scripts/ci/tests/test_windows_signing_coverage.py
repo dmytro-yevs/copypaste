@@ -13,12 +13,12 @@ THUMBPRINT = "AB" * 20
 
 def signed(path, thumbprint=THUMBPRINT, status="Valid", timestamped=True):
     return {"path": path, "signed": True, "status": status, "thumbprint": thumbprint,
-            "subject": "CN=CopyPaste", "timestamped": timestamped}
+            "subject": "CN=CopyPaste", "timestamped": timestamped, "imports": []}
 
 
-def unsigned(path):
+def unsigned(path, *imports):
     return {"path": path, "signed": False, "status": "NotSigned", "thumbprint": None,
-            "subject": None, "timestamped": False}
+            "subject": None, "timestamped": False, "imports": list(imports)}
 
 
 class WindowsSigningCoverageTest(unittest.TestCase):
@@ -28,15 +28,16 @@ class WindowsSigningCoverageTest(unittest.TestCase):
 
     def release(self, *extra):
         return {"files": [signed(name) for name in self.own] + [
-            unsigned("flutter_windows.dll"), unsigned("window_manager_plugin.dll"), *extra]}
+            unsigned("flutter_windows.dll"), unsigned("window_manager_plugin.dll"),
+            *(unsigned(name) for name in self.manifest["module_host_libraries"]), *extra]}
 
     def test_external_release_signs_own_binaries_and_reports_upstream_ones(self):
         errors, rows = coverage.evaluate(self.manifest, "application", self.release(), "external",
                                          THUMBPRINT, require_complete=True)
         self.assertEqual(errors, [])
         upstream = {row["path"]: row["signer"] for row in rows if row["kind"] == "upstream"}
-        self.assertEqual(upstream, {"flutter_windows.dll": "unsigned",
-                                    "window_manager_plugin.dll": "unsigned"})
+        self.assertEqual(upstream["flutter_windows.dll"], "unsigned")
+        self.assertEqual(upstream["window_manager_plugin.dll"], "unsigned")
         self.assertIn("Smart App Control", coverage.render("application", "external", errors, rows))
 
     def test_own_binary_without_the_release_signature_fails(self):
@@ -56,6 +57,18 @@ class WindowsSigningCoverageTest(unittest.TestCase):
                                       require_complete=True)
         self.assertTrue(any("tools/helper.exe" in error and "does not classify" in error for error in errors))
         self.assertTrue(any(error.startswith("copypaste-daemon.exe is missing") for error in errors))
+
+    def test_import_that_neither_windows_nor_the_release_provides_fails(self):
+        plugin = unsigned("camera_plugin.dll", "MSVCP140.dll", "absent.dll")
+        inventory = self.release(plugin, unsigned("dartjni.dll", "jvm.dll", "VCRUNTIME140.dll"))
+        errors, _ = coverage.evaluate(self.manifest, "application", inventory, "external", THUMBPRINT)
+        self.assertEqual(errors, ["camera_plugin.dll imports absent.dll, "
+                                  "which neither Windows nor the release provides"])
+        # A debug build imports the debug name of the runtime that the release needs.
+        debug = {"files": [unsigned("CopyPaste.exe", "VCRUNTIME140_1D.dll")]}
+        errors, _ = coverage.evaluate(self.manifest, "application", debug, "unsigned")
+        self.assertEqual(len(errors), 1)
+        self.assertIn("imports vcruntime140_1.dll", errors[0])
 
     def test_self_signed_release_certificate_needs_explicit_permission(self):
         inventory = {"files": [signed("bin/module.dll", status="UnknownError"),

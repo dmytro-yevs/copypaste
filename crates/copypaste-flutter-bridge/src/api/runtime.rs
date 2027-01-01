@@ -72,6 +72,8 @@ pub struct CaptureState {
     pub runtime_watch: bool,
     pub sync_status: RuntimeSyncStatus,
     pub running: bool,
+    /// The loop runs, but no copy is kept, as `StatusData::held_capture` says.
+    pub held: bool,
     pub paused: bool,
     pub private_mode_epoch: u64,
     pub settings_health: Option<RuntimeSettingsHealth>,
@@ -162,12 +164,14 @@ pub async fn capture_state() -> Result<CaptureState, RuntimeError> {
 }
 
 pub(crate) fn runtime_capture_state(status: copypaste_ipc::StatusData) -> CaptureState {
+    let held = status.held_capture().is_some();
     CaptureState {
         capture_watch: status.capture_watch,
         capture_revision: status.capture_revision,
         runtime_watch: status.runtime_watch,
         sync_status: runtime_sync_status(status.sync_status),
         running: status.capture_running,
+        held,
         paused: status.private_mode,
         private_mode_epoch: status.private_mode_epoch,
         settings_health: status.settings_health.map(runtime_settings_health),
@@ -189,6 +193,7 @@ pub async fn set_capture_paused(paused: bool) -> Result<CaptureState, RuntimeErr
         runtime_watch: false,
         sync_status: runtime_sync_status(copypaste_ipc::SyncStatus::default()),
         running: false,
+        held: false,
         paused: applied.private_mode,
         private_mode_epoch: applied.private_mode_epoch,
         settings_health: None,

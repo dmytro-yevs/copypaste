@@ -8,8 +8,8 @@
 //! AAD = "copypaste/v2/cloud-row-aead|3|<len>:<parent id>|<created_at>|<len>:<origin>"
 //! ```
 //!
-//! The AAD binds the forms to one clip and version stamp; the sealed header
-//! names the clip's content hash, so they attach only to that exact version.
+//! The AAD binds the forms to one version; the header names the content they
+//! attach to. 0.1.8 writes and reads only a whole set of that very version.
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -57,6 +57,13 @@ pub struct ParentVersion<'a> {
 struct Header {
     content_hash: String,
     representations: Vec<Entry>,
+    /// See [`copypaste_sync::LocalItem::forms_at`]. Absent for the version's
+    /// own stamp.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    forms_at: Option<i64>,
+    /// Some forms are missing, so `forms_at` is not known.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    partial: bool,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -64,11 +71,16 @@ struct Header {
 struct Entry {
     content_type: String,
     len: usize,
+    /// The version stamp of the copy the form was captured with. Absent for
+    /// this version's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    captured_at: Option<i64>,
 }
 
 impl Header {
-    /// One to [`copypaste_ipc::MAX_REPRESENTATIONS`] non-empty forms, each
-    /// type once, within [`copypaste_ipc::MAX_REPRESENTATION_BYTES`] together.
+    /// Up to [`copypaste_ipc::MAX_REPRESENTATIONS`] non-empty forms, each type
+    /// once, within [`copypaste_ipc::MAX_REPRESENTATION_BYTES`] together. None
+    /// at all only as the statement that a copy had none.
     fn is_bounded(&self) -> bool {
         let types_bounded = self.representations.iter().enumerate().all(|(at, entry)| {
             (1..=MAX_CONTENT_TYPE_CHARS).contains(&entry.content_type.len())
@@ -90,7 +102,8 @@ impl Header {
                 .content_hash
                 .bytes()
                 .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
-            && (1..=copypaste_ipc::MAX_REPRESENTATIONS).contains(&self.representations.len())
+            && self.representations.len() <= copypaste_ipc::MAX_REPRESENTATIONS
+            && (!self.partial || !self.representations.is_empty())
             && types_bounded
             && total.is_some_and(|total| total <= copypaste_ipc::MAX_REPRESENTATION_BYTES)
     }
@@ -128,7 +141,8 @@ fn aad(parent: ParentVersion<'_>) -> Vec<u8> {
 }
 
 /// Seal `representations` for the version `parent` whose payload hashes to
-/// `content_hash`. Returns `(nonce_b64, ciphertext_b64)`.
+/// `content_hash`, known completely as of `forms_at`. Returns
+/// `(nonce_b64, ciphertext_b64)`.
 ///
 /// # Errors
 ///
@@ -138,10 +152,12 @@ pub fn seal_representations(
     parent: ParentVersion<'_>,
     content_hash: &str,
     representations: &[LocalRepresentation],
+    forms_at: Option<i64>,
     key: &SyncKey,
 ) -> Result<(String, String), CloudCryptoError> {
     const UNBOUNDED: CloudCryptoError =
         CloudCryptoError::Internal("the clip's other forms are outside their bounds");
+    let unlike_version = |stamp: i64| (stamp != parent.created_at).then_some(stamp);
     let header = Header {
         content_hash: content_hash.to_owned(),
         representations: representations
@@ -149,8 +165,11 @@ pub fn seal_representations(
             .map(|rep| Entry {
                 content_type: rep.content_type.clone(),
                 len: rep.bytes.len(),
+                captured_at: unlike_version(rep.captured_at),
             })
             .collect(),
+        forms_at: forms_at.and_then(unlike_version),
+        partial: forms_at.is_none(),
     };
     if !header.is_bounded() {
         return Err(UNBOUNDED);
@@ -171,7 +190,7 @@ pub fn seal_representations(
 }
 
 /// Open a companion row sealed by [`seal_representations`] for `parent`.
-/// Returns the parent's content hash and its other forms.
+/// Returns the parent's content hash, its other forms and their `forms_at`.
 ///
 /// # Errors
 ///
@@ -183,7 +202,7 @@ pub fn open_representations(
     nonce_b64: &str,
     key: &SyncKey,
     parent: ParentVersion<'_>,
-) -> Result<(String, Vec<LocalRepresentation>), CloudCryptoError> {
+) -> Result<(String, Vec<LocalRepresentation>, Option<i64>), CloudCryptoError> {
     let framed = open(ciphertext_b64, nonce_b64, key, &aad(parent))?;
     let length = framed
         .first_chunk::<LENGTH_BYTES>()
@@ -209,10 +228,12 @@ pub fn open_representations(
             LocalRepresentation {
                 content_type: entry.content_type,
                 bytes,
+                captured_at: entry.captured_at.unwrap_or(parent.created_at),
             }
         })
         .collect();
-    Ok((header.content_hash, representations))
+    let forms_at = (!header.partial).then(|| header.forms_at.unwrap_or(parent.created_at));
+    Ok((header.content_hash, representations, forms_at))
 }
 
 #[cfg(test)]
@@ -225,6 +246,7 @@ mod tests {
         LocalRepresentation {
             content_type: "text/html".into(),
             bytes: Zeroizing::new(bytes.to_vec()),
+            captured_at: 900,
         }
     }
 
@@ -234,6 +256,27 @@ mod tests {
             created_at,
             origin_device_id: "device-a",
         }
+    }
+
+    /// 0.1.8 reads no other header field, and writes none.
+    #[test]
+    fn a_whole_set_of_its_own_version_is_sealed_as_released_clients_read_it() {
+        let hash = content_hash(b"Hello");
+        let reps = [html(b"<b>Hello</b>")];
+        let (nonce, ciphertext) =
+            seal_representations(parent(ITEM, 900), &hash, &reps, Some(900), &key()).unwrap();
+
+        let framed = open(&ciphertext, &nonce, &key(), &aad(parent(ITEM, 900))).unwrap();
+        let header = format!(
+            r#"{{"content_hash":"{hash}","representations":[{{"content_type":"text/html","len":12}}]}}"#
+        );
+        assert_eq!(
+            &framed[LENGTH_BYTES..LENGTH_BYTES + header.len()],
+            header.as_bytes()
+        );
+        let (_, opened, forms_at) =
+            open_representations(&ciphertext, &nonce, &key(), parent(ITEM, 900)).unwrap();
+        assert_eq!((opened.as_slice(), forms_at), (&reps[..], Some(900)));
     }
 
     /// The forms open for the version they were sealed for and for no other
@@ -246,15 +289,16 @@ mod tests {
             LocalRepresentation {
                 content_type: "image/png".into(),
                 bytes: Zeroizing::new(vec![0x89, b'P', b'N', b'G']),
+                captured_at: 800,
             },
         ];
         let (nonce, ciphertext) =
-            seal_representations(parent(ITEM, 1_000), &hash, &reps, &key()).unwrap();
+            seal_representations(parent(ITEM, 1_000), &hash, &reps, Some(900), &key()).unwrap();
 
-        let (opened_hash, opened) =
+        let (opened_hash, opened, forms_at) =
             open_representations(&ciphertext, &nonce, &key(), parent(ITEM, 1_000)).unwrap();
         assert_eq!(opened_hash, hash);
-        assert_eq!(opened, reps);
+        assert_eq!((opened.as_slice(), forms_at), (&reps[..], Some(900)));
 
         for other in [
             parent("another-item", 1_000),

@@ -12,7 +12,7 @@ use super::model::{
     is_constraint_violation, item_columns, item_columns_preview_ci, row_to_item, Ingest,
     ItemColumns, NewItem, StoreError, StoredItem,
 };
-use super::representations::SealedRepresentation;
+use super::representations::{SealedForms, SealedRepresentation};
 use super::retention::{bump_in_tx, find_in_bucket, live_count, newest_live_with_representation};
 use super::search::{delete_fts_row_in_tx, insert_fts_in_tx};
 use super::store::Store;
@@ -31,13 +31,13 @@ pub(crate) type RepresentationSeal<'a, E> =
 fn replace_representations<E: From<StoreError>>(
     seal: Option<RepresentationSeal<'_, E>>,
     tx: &rusqlite::Connection,
-    id: &str,
+    row: &StoredItem,
 ) -> Result<(), E> {
     let Some(seal) = seal else {
         return Ok(());
     };
-    let sealed = seal(id)?;
-    super::representations::replace_in_tx(tx, id, &sealed).map_err(E::from)
+    let forms = SealedForms::captured(seal(&row.id)?, row.created_at);
+    super::representations::replace_in_tx(tx, &row.id, &forms).map_err(E::from)
 }
 
 fn run_after<E: From<StoreError>>(
@@ -366,6 +366,7 @@ impl Store {
                 &tx,
                 existing,
                 item.created_at,
+                representations.is_some(),
                 &item.app_bundle_id,
                 &item.app_name,
                 &source_icon_id,
@@ -375,7 +376,7 @@ impl Store {
                 .map_err(StoreError::from)?;
             super::source_icons::release_unused(&tx, source_icon_id.as_deref())
                 .map_err(StoreError::from)?;
-            replace_representations(representations, &tx, &bumped.id)?;
+            replace_representations(representations, &tx, &bumped)?;
             if duplicate_payload == DuplicatePayload::Load {
                 load_payload(&tx, &mut bumped).map_err(StoreError::from)?;
             }
@@ -387,9 +388,16 @@ impl Store {
         }
 
         let (nonce, content_ciphertext) = seal()?;
-        let extras = match representations {
-            Some(seal) => seal(&id)?,
-            None => Vec::new(),
+        // A new clip without extras has none to retire anywhere, and says
+        // nothing of them.
+        let sealed = representations
+            .map(|seal| seal(&id))
+            .transpose()?
+            .unwrap_or_default();
+        let forms = if sealed.is_empty() {
+            SealedForms::default()
+        } else {
+            SealedForms::captured(sealed, item.created_at)
         };
         let fts_rowid = match search_text {
             Some(text) => {
@@ -420,13 +428,14 @@ impl Store {
                 &item.payload_metadata,
                 fts_rowid,
                 &source_icon_id,
-                super::representations::sealed_len(&extras),
+                forms.view().sealed_len(),
             ],
         );
 
         let (created_at, pin_updated_at) = match insert {
             Ok(_) => {
-                super::representations::insert_in_tx(&tx, &id, &extras).map_err(E::from)?;
+                super::representations::replace_rows_in_tx(&tx, &id, &forms.view())
+                    .map_err(E::from)?;
                 (item.created_at, 0)
             }
             Err(e) if is_constraint_violation(&e) => {
@@ -447,6 +456,7 @@ impl Store {
                         &tx,
                         existing,
                         item.created_at,
+                        representations.is_some(),
                         &item.app_bundle_id,
                         &item.app_name,
                         &source_icon_id,
@@ -456,7 +466,7 @@ impl Store {
                         .map_err(StoreError::from)?;
                     refresh_privacy(&tx, &mut bumped, privacy, credentials, search_text)
                         .map_err(StoreError::from)?;
-                    replace_representations(representations, &tx, &bumped.id)?;
+                    replace_representations(representations, &tx, &bumped)?;
                     if duplicate_payload == DuplicatePayload::Load {
                         load_payload(&tx, &mut bumped).map_err(StoreError::from)?;
                     }
@@ -479,8 +489,11 @@ impl Store {
                 .map_err(StoreError::from)?;
                 match revived {
                     Some(stamps) => {
-                        super::representations::replace_in_tx(&tx, &id, &extras)
-                            .map_err(E::from)?;
+                        if representations.is_some() {
+                            let forms = SealedForms::captured(forms.forms, stamps.0);
+                            super::representations::replace_in_tx(&tx, &id, &forms)
+                                .map_err(E::from)?;
+                        }
                         stamps
                     }
                     None => return Err(StoreError::from(e).into()),

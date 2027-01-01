@@ -2,4 +2,5 @@
 <resources>
     <string name="device_auth_title">验证你的身份</string>
     <string name="device_auth_reason_unlock_secrets">解锁机密剪贴项</string>
+    <string name="device_auth_unavailable">无法验证您的身份。请使用 PIN 码、图案或密码，或重启设备。</string>
 </resources>

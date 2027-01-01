@@ -9,7 +9,6 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.service.quicksettings.TileService
 import androidx.core.app.NotificationCompat
@@ -159,15 +158,13 @@ internal object SmsCodeConsent {
     private fun notify(context: Context, open: Intent) {
         if (!AndroidCaptureState.notificationGranted(context)) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    channelId,
-                    context.getString(R.string.sms_code_channel_name),
-                    NotificationManager.IMPORTANCE_HIGH,
-                ).apply { description = context.getString(R.string.sms_code_channel_description) },
-            )
-        }
+        manager.createNotificationChannel(
+            NotificationChannel(
+                channelId,
+                context.getString(R.string.sms_code_channel_name),
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply { description = context.getString(R.string.sms_code_channel_description) },
+        )
         val pending = PendingIntent.getActivity(
             context, notificationId, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )

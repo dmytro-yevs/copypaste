@@ -1,8 +1,8 @@
 {
   "uuid": "copypaste-quick-paste@copypaste.app",
   "name": "CopyPaste Quick Paste",
-  "description": "Restores the focused window for CopyPaste Quick Paste on GNOME Wayland.",
-  "shell-version": ["46", "47"],
+  "description": "Shares clipboard changes with the CopyPaste app and restores the focused window for Quick Paste on GNOME Wayland.",
+  "shell-version": ["46", "47", "48", "49", "50", "51"],
   "url": "https://github.com/dmytro-yevs/copypaste",
-  "version": 1
+  "version": 3
 }

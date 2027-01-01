@@ -10,7 +10,7 @@ use tokio::sync::watch;
 
 use crate::peers::{Peer, PeerStore};
 use crate::sync::testutil::{item, TestSource};
-use crate::sync::SyncSource;
+use crate::sync::{SyncCursor, SyncSource};
 use crate::transport::PairingToken;
 use crate::{Node, PairingPhase, RelayStatus};
 
@@ -167,9 +167,14 @@ async fn paired_devices_without_a_lan_address_sync_both_ways_over_a_punched_path
     assert_ne!(direct.peer_addr(), relay.addr, "not spliced by the relay");
     drop(direct);
 
+    let cursors = a.node.cursors();
+    let id = token.pairing_id();
+    cursors.record_session(&cursors.begin_session(&id), SyncCursor::default());
+    cursors.note_local(1);
     let outcome = a.node.sync_one(&a.peer(), a.source.as_ref()).await.unwrap();
 
     assert_eq!((outcome.stats.sent, outcome.stats.received), (1, 1));
+    assert_eq!(cursors.get(&id).relay_floor_ms, None, "a clean close");
     assert!(a.source.get("from-b").is_some());
     assert!(b.source.get("from-a").is_some());
     a.stop().await;

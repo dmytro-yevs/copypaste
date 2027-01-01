@@ -15,7 +15,7 @@ use super::connection::write_tx;
 use super::model::{
     is_constraint_violation, item_columns, row_to_item, ItemColumns, StoreError, StoredItem,
 };
-use super::representations::SealedRepresentation;
+use super::representations::SealedForms;
 use super::search::{delete_fts_row_in_tx, insert_fts_in_tx};
 use super::store::Store;
 
@@ -36,6 +36,12 @@ pub struct Version {
     pub pin_updated_at: i64,
     /// Empty means "captured on this device" — see [`origin_or`].
     pub origin_device_id: String,
+    /// See [`copypaste_sync_model::protocol::SyncItem::forms_at`].
+    pub forms_at: Option<i64>,
+    /// See [`copypaste_sync_model::protocol::ItemSummary::picture_form`].
+    pub picture_form: bool,
+    /// See [`copypaste_sync_model::protocol::ItemSummary::forms_tag`].
+    pub forms_tag: i64,
 }
 
 /// One version arriving from another device, already sealed under the local key.
@@ -104,8 +110,20 @@ const LIBRARY_CLASS_FILTER: &str = "kind_class IN (1, 2) AND ";
 
 const _: () = assert!(copypaste_sync_model::ORGANIZATION_KINDS == 3);
 
+/// What [`Version`] says of the forms of each row of `table`,
+/// last in [`row_to_version`]. Kept off `version_columns!`, so the bounded scans still read their index
+/// alone and only the rows they return are looked up.
+fn forms_of(table: &str) -> String {
+    format!(
+        "(SELECT f.captured_at FROM clip_form_sets f WHERE f.item_id = {table}.id) AS forms_at, \
+         COALESCE((SELECT f.tag FROM clip_form_sets f WHERE f.item_id = {table}.id), 0) AS forms_tag, \
+         EXISTS (SELECT 1 FROM clip_representations r WHERE r.item_id = {table}.id \
+             AND r.content_type >= 'image/' AND r.content_type < 'image0') AS picture_form"
+    )
+}
+
 fn summary_query(predicate: &str) -> String {
-    format!("SELECT {} FROM clipboard_items WHERE {predicate} UNION ALL SELECT {ORGANIZATION_VERSION_COLUMNS} FROM organization_records WHERE {predicate}", version_columns!())
+    format!("SELECT {}, {} FROM clipboard_items WHERE {predicate} UNION ALL SELECT {ORGANIZATION_VERSION_COLUMNS}, NULL AS forms_at, 0 AS forms_tag, 0 AS picture_form FROM organization_records WHERE {predicate}", version_columns!(), forms_of("clipboard_items"))
 }
 
 /// Bound each indexed stream before merging metadata. Range reads over the
@@ -135,6 +153,9 @@ fn row_to_version(row: &rusqlite::Row<'_>) -> rusqlite::Result<Version> {
         pinned: row.get(5)?,
         pin_order: row.get(6)?,
         pin_updated_at: row.get(7)?,
+        forms_at: row.get(8)?,
+        forms_tag: row.get(9)?,
+        picture_form: row.get(10)?,
     })
 }
 
@@ -202,9 +223,10 @@ impl Store {
     pub fn summaries(&self, limit: i64) -> Result<Vec<Version>, StoreError> {
         let conn = self.conn()?;
         let sql = format!(
-            "{} SELECT {} FROM bounded_versions ORDER BY change_stamp DESC, id DESC",
+            "{} SELECT {}, {} FROM bounded_versions ORDER BY change_stamp DESC, id DESC",
             version_ctes(false, true),
-            version_columns!()
+            version_columns!(),
+            forms_of("bounded_versions")
         );
         let mut stmt = conn.prepare_cached(&sql)?;
         let rows = stmt.query_map(
@@ -232,9 +254,10 @@ impl Store {
     ) -> Result<Vec<Version>, StoreError> {
         let conn = self.conn()?;
         let sql = format!(
-            "{} SELECT {} FROM bounded_versions ORDER BY change_stamp ASC, id ASC",
+            "{} SELECT {}, {} FROM bounded_versions ORDER BY change_stamp ASC, id ASC",
             version_ctes(true, false),
-            version_columns!()
+            version_columns!(),
+            forms_of("bounded_versions")
         );
         let mut stmt = conn.prepare_cached(&sql)?;
         let rows = stmt.query_map(params![since_ms, after_id, limit], row_to_version)?;
@@ -257,7 +280,7 @@ impl Store {
         }
         let conn = self.conn()?;
         let sql = format!(
-            "{} SELECT {} FROM bounded_versions ORDER BY change_stamp ASC, id ASC",
+            "{} SELECT {}, {} FROM bounded_versions ORDER BY change_stamp ASC, id ASC",
             version_ctes_classes(
                 true,
                 false,
@@ -267,7 +290,8 @@ impl Store {
                     LIBRARY_CLASS_FILTER
                 }
             ),
-            version_columns!()
+            version_columns!(),
+            forms_of("bounded_versions")
         );
         let mut stmt = conn.prepare_cached(&sql)?;
         let rows = stmt.query_map(params![since_ms, after_id, limit], row_to_version)?;
@@ -512,21 +536,20 @@ impl Store {
     /// replaces the local one wholesale, including an explicit `NULL` order on
     /// unpin, because OR-merging pin state leaves replicas permanently apart.
     pub fn upsert(&self, incoming: &IncomingItem<'_>) -> Result<bool, StoreError> {
-        self.upsert_with_representations(incoming, &[])
+        self.upsert_with_forms(incoming, &SealedForms::default())
     }
 
-    /// [`Store::upsert`] carrying the version's sealed extras, which replace
-    /// whatever the row had.
-    pub(crate) fn upsert_with_representations(
+    /// [`Store::upsert`] carrying what is known of the version's extras.
+    pub(crate) fn upsert_with_forms(
         &self,
         incoming: &IncomingItem<'_>,
-        representations: &[SealedRepresentation],
+        forms: &SealedForms,
     ) -> Result<bool, StoreError> {
         let mut conn = self.conn()?;
         let tx = write_tx(&mut conn)?;
         // A refusal must leave nothing behind, and the `fts` delete has already
         // run by then: dropping the transaction unwritten is the rollback.
-        if !upsert_with_representations_in_tx(&tx, incoming, representations)? {
+        if !upsert_with_forms_in_tx(&tx, incoming, forms)? {
             return Ok(false);
         }
         tx.commit()?;
@@ -550,12 +573,14 @@ fn locally_expired(tx: &rusqlite::Connection, id: &str) -> Result<bool, StoreErr
 /// The body of one upsert, inside a caller-owned transaction or savepoint.
 ///
 /// `Ok(false)` is the dedup-index refusal, and the caller must discard this
-/// row's writes: the `fts` delete has already run by then. The version's
-/// extras replace the row's.
-pub(super) fn upsert_with_representations_in_tx(
+/// row's writes: the `fts` delete has already run by then.
+///
+/// The version's extras are joined with those of a row that holds the same
+/// content: a newer version can carry older ones, or know of none.
+pub(super) fn upsert_with_forms_in_tx(
     tx: &rusqlite::Connection,
     incoming: &IncomingItem<'_>,
-    representations: &[SealedRepresentation],
+    forms: &SealedForms,
 ) -> Result<bool, StoreError> {
     if incoming.content_type == super::organization::CONTENT_TYPE {
         return super::organization::upsert_in_tx(tx, incoming);
@@ -570,6 +595,18 @@ pub(super) fn upsert_with_representations_in_tx(
     {
         return Ok(true);
     }
+    let held = if incoming.deleted {
+        None
+    } else {
+        super::representations::of_content_in_tx(
+            tx,
+            incoming.id,
+            incoming.content_hash,
+            incoming.content_type,
+        )?
+    }
+    .unwrap_or_default();
+    let forms = super::representations::join(forms, &held);
     // Before the write below clears `fts_rowid`, and rolled back with it if
     // the dedup index refuses the version.
     delete_fts_row_in_tx(tx, incoming.id)?;
@@ -690,14 +727,14 @@ pub(super) fn upsert_with_representations_in_tx(
                 fts_rowid,
                 source_icon_id,
                 incoming.content_ciphertext.map_or(0, |bytes| bytes.len() as i64)
-                    + super::representations::sealed_len(representations),
+                    + forms.sealed_len(),
             ],
         );
 
     match written {
         Ok(_) => {
             if !incoming.deleted {
-                super::representations::replace_rows_in_tx(tx, incoming.id, representations)?;
+                super::representations::replace_rows_in_tx(tx, incoming.id, &forms)?;
             }
             super::organization::apply_pin_projection(tx, incoming.id)?;
             super::expiry::after_received(tx, incoming)?;

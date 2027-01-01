@@ -3,7 +3,6 @@ package com.copypaste.app
 import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import org.junit.Assert.*
 import org.junit.Test
@@ -15,7 +14,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [24, 26, 36])
+@Config(sdk = [29, 36])
 class BackgroundActivityNotificationTest {
     private val manager: NotificationManager
         get() = RuntimeEnvironment.getApplication().getSystemService(NotificationManager::class.java)
@@ -56,12 +55,10 @@ class BackgroundActivityNotificationTest {
             MainActivity::class.java.name,
             shadowOf(notification.contentIntent).savedIntent.component?.className,
         )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = manager.getNotificationChannel(notification.channelId)
-            assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
-            assertNull(channel.sound)
-            assertFalse(channel.shouldVibrate())
-        }
+        val channel = manager.getNotificationChannel(notification.channelId)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+        assertNull(channel.sound)
+        assertFalse(channel.shouldVibrate())
     }
 
     @Test fun startingBackgroundWorkDoesNotReplaceOptionalClipboardFeedback() {

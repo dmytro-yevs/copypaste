@@ -12,16 +12,16 @@ use super::session::MAX_MESSAGE_BYTES;
 #[derive(Debug, thiserror::Error)]
 pub enum TransportError {
     /// The Noise handshake did not complete: wrong pairing token, a peer not
-    /// speaking this protocol, a stall past
-    /// [`HANDSHAKE_TIMEOUT`](super::HANDSHAKE_TIMEOUT), or a hang-up
-    /// mid-handshake — **deliberately indistinguishable**, because saying
+    /// speaking this protocol, or a hang-up mid-handshake (and, accepting, a
+    /// stall) — **deliberately indistinguishable**, because saying
     /// which would tell an attacker probing the port whether a guessed token
     /// was structurally accepted (the oracle shape port manifest 02 I-15
     /// exists to prevent). Drop the connection.
     #[error("secure handshake failed")]
     Handshake,
 
-    /// The underlying socket failed. The cause is a `#[source]`, never
+    /// The underlying socket failed, or a dialled peer never answered within
+    /// [`HANDSHAKE_TIMEOUT`](super::HANDSHAKE_TIMEOUT). The cause is a `#[source]`, never
     /// interpolated: this type must not be able to render a path, and an
     /// `io::Error` reaching here in a future refactor could hold one.
     #[error("network connection failed")]
@@ -55,6 +55,13 @@ pub enum TransportError {
     /// is a secret.
     #[error("pairing code is not valid")]
     InvalidCode,
+}
+
+impl TransportError {
+    /// The dial's deadline passed without an answer.
+    pub(super) fn timed_out() -> Self {
+        Self::Io(std::io::ErrorKind::TimedOut.into())
+    }
 }
 
 #[cfg(test)]

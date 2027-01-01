@@ -339,7 +339,11 @@ mod tests {
         assert_eq!(stats.uploaded, 1);
         assert_eq!(sync.auth.refreshes.load(Ordering::SeqCst), 1);
         let tokens = sync.rest.tokens.lock().unwrap();
-        assert_eq!(tokens.as_slice(), ["token-1", "token-refreshed"]);
+        // The listing, its retry, and the upload.
+        assert_eq!(
+            tokens.as_slice(),
+            ["token-1", "token-refreshed", "token-refreshed"]
+        );
     }
 
     #[tokio::test]

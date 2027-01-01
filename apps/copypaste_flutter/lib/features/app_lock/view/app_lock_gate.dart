@@ -1,7 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart';
 
+import '../../../app/theme/app_theme.dart';
+import '../../../app/theme/app_tokens.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/state_view.dart';
 import '../controller/app_lock_controller.dart';
@@ -23,6 +27,17 @@ class AppLockGate extends StatelessWidget {
   /// For small windows such as Quick Paste.
   final bool compact;
 
+  /// The surface the hidden content would paint, so the theme's text stays
+  /// readable on it. Quick Paste keeps its window shape.
+  BoxDecoration _background(BuildContext context) => compact
+      ? BoxDecoration(
+          color: AppTheme.quickPasteSurface(context),
+          borderRadius: defaultTargetPlatform == TargetPlatform.windows
+              ? null
+              : const BorderRadius.all(Radius.circular(AppRadius.lg)),
+        )
+      : BoxDecoration(color: AppTheme.windowSurface(context));
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
@@ -40,6 +55,13 @@ class AppLockGate extends StatelessWidget {
               child: child,
             ),
           ),
+          if (controller.hidesContent)
+            AnnotatedRegion<SystemUiOverlayStyle>(
+              value: Theme.of(context).brightness == Brightness.dark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark,
+              child: DecoratedBox(decoration: _background(context)),
+            ),
           if (controller.locked)
             StateView.empty(
               key: const ValueKey<String>('app-lock'),

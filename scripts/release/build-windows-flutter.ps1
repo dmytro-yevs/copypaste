@@ -45,6 +45,14 @@ function Get-ApplicationBinaries {
         Sort-Object FullName -CaseSensitive)
 }
 
+# Microsoft's runtime DLLs keep their own publicly trusted signature.
+function Get-LocallySignedBinaries {
+    return @(Get-ApplicationBinaries | Where-Object {
+        $signer = (Get-AuthenticodeSignature -LiteralPath $_.FullName).SignerCertificate
+        $null -eq $signer -or $signer.Subject -notmatch 'O=Microsoft Corporation'
+    })
+}
+
 function Get-ProjectBinaries {
     $binaries = Get-ApplicationBinaries
     return @($projectBinaries | ForEach-Object {
@@ -127,7 +135,7 @@ function Build-Application {
     if ($LASTEXITCODE -ne 0) { throw "Windows signing state is invalid" }
     if ($Signing -eq "Local") {
         # Signing asserts the same signer, chain, and timestamp policy as verification.
-        Get-ApplicationBinaries | ForEach-Object { & $signScript -Operation Sign -File $_.FullName }
+        Get-LocallySignedBinaries | ForEach-Object { & $signScript -Operation Sign -File $_.FullName }
     } else {
         Remove-Item -LiteralPath $signingRoot -Recurse -Force -ErrorAction SilentlyContinue
         $staging = Join-Path $signingRoot "unsigned-application"
@@ -138,7 +146,7 @@ function Build-Application {
 
 function Build-Installer {
     if ($Signing -eq "Local") {
-        Get-ApplicationBinaries | ForEach-Object { & $signScript -Operation Verify -File $_.FullName }
+        Get-LocallySignedBinaries | ForEach-Object { & $signScript -Operation Verify -File $_.FullName }
     } else {
         $staging = Join-Path $signingRoot "unsigned-application"
         $destinations = @{}
@@ -166,7 +174,8 @@ function Build-Installer {
     if ($Signing -eq "Local") { & $signScript -Operation Sign -File $package }
 }
 
-# Fails when a shipped PE file is unclassified or an own binary lacks the release signature.
+# Fails when a shipped PE file is unclassified, imports a DLL that users will not have,
+# or is an own binary without the release signature.
 function Assert-SigningCoverage([string]$Set, [string]$Directory) {
     $inventory = Join-Path $coverageRoot "$Set.json"
     & (Join-Path $PSScriptRoot "windows-signature-inventory.ps1") -Root $Directory -Output $inventory

@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "module_host_libraries": ["msvcp140.dll", "msvcp140_1.dll", "vcruntime140.dll", "vcruntime140_1.dll"],
   "sets": {
     "application": {
       "own": [
@@ -11,10 +12,14 @@
       ],
       "upstream": [
         {"path": "flutter_windows.dll", "source": "Flutter engine, prebuilt by Google"},
+        {"path": "msvcp140.dll", "source": "Visual C++ runtime, prebuilt by Microsoft"},
+        {"path": "msvcp140_1.dll", "source": "Visual C++ runtime, prebuilt by Microsoft"},
+        {"path": "vcruntime140.dll", "source": "Visual C++ runtime, prebuilt by Microsoft"},
+        {"path": "vcruntime140_1.dll", "source": "Visual C++ runtime, prebuilt by Microsoft"},
         {"path": "*_plugin.dll", "source": "Flutter plugin built from its third-party source"},
         {"path": "cnativeapi.dll", "source": "cnativeapi plugin built from its third-party source"},
         {"path": "flutter_local_notifications_windows.dll", "source": "flutter_local_notifications_windows plugin built from its third-party source"},
-        {"path": "dartjni.dll", "source": "jni plugin built from its third-party source when the build host has a JDK"}
+        {"path": "dartjni.dll", "source": "jni plugin built from its third-party source when the build host has a JDK", "optional_imports": ["jvm.dll"]}
       ]
     },
     "installer": {

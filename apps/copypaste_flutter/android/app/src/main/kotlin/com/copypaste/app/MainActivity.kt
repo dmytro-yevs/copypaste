@@ -350,7 +350,9 @@ class MainActivity : FlutterActivity() {
                 }
             }
         historyFilesChannel = HistoryFilesChannel(this, flutterEngine.dartExecutor.binaryMessenger)
-        deviceAuthChannel = DeviceAuthChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        deviceAuthChannel = DeviceAuthChannel(this, flutterEngine.dartExecutor.binaryMessenger) {
+            flutterEngine.lifecycleChannel.appIsPaused()
+        }
         quickAccessChannel = QuickAccessChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         installedAppsChannel = InstalledAppsChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         systemAccentChannel = SystemAccentChannel(this, flutterEngine.dartExecutor.binaryMessenger)
@@ -723,7 +725,6 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun clipboardGeneration(): Long? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return null
         val host = foregroundCaptureHost ?: return null
         var generation: Long? = null
         AndroidClipboardReader.readCaptureMetadata(host) {
@@ -766,6 +767,14 @@ class MainActivity : FlutterActivity() {
         foregroundCaptureHost = AndroidClipboardReader.acquireForeground(foregroundCaptureHost)
         AndroidClipboardReader.captureForeground(this, foregroundCaptureHost)
     }
+
+    override fun onStop() {
+        deviceAuthChannel?.onStop()
+        super.onStop()
+    }
+
+    /** Hiding behind our own credential screen must not lock the app the owner is opening. */
+    override fun shouldDispatchAppLifecycleState(): Boolean = deviceAuthChannel?.promptCoversActivity != true
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (historyFilesChannel?.onActivityResult(requestCode, resultCode, data) == true) return

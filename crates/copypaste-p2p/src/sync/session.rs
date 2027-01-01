@@ -17,11 +17,13 @@
 //!
 use super::application::receive_items;
 use super::plan::plan_workspace;
-use super::summary::{exchange_workspace, workspace_watermark};
+use super::summary::{exchange_workspace, summary_key, workspace_cursor};
 use super::transfer::{receive_request, serve_items};
-use super::{SyncChannel, SyncCursor, SyncError, SyncOutcome, SyncSource, SyncStats};
+use super::{
+    SyncChannel, SyncCursor, SyncError, SyncOutcome, SyncSource, SyncStats, EXCHANGE_REVISION,
+};
 use crate::now_ms;
-use crate::protocol::{SyncMessage, VersionRange};
+use crate::protocol::{ItemSummary, SyncMessage, VersionRange};
 /// Runs the initiating half of a session to completion.
 pub async fn run_initiator<C: SyncChannel, S: SyncSource>(
     chan: &mut C,
@@ -39,7 +41,7 @@ pub async fn run_initiator<C: SyncChannel, S: SyncSource>(
         chan,
         source,
         &peer.0,
-        cursor.advertise_from(peer.4),
+        cursor.advertise_to(peer.4, peer.7),
         crate::DeviceProfile::accepted_organization_kinds(peer.2.as_ref()),
         source.summary_workspace()?,
         true,
@@ -47,17 +49,22 @@ pub async fn run_initiator<C: SyncChannel, S: SyncSource>(
     .await?;
 
     let (workspace, wanted, mut stats) = prepare_plan(workspace, SyncStats::default()).await?;
-
-    chan.send(SyncMessage::Request {
-        item_ids: wanted.keys().cloned().collect(),
-    })
-    .await?;
+    request(chan, source, &wanted).await?;
     let applied = receive_items(chan, source, &peer.0, &wanted, &mut stats).await?;
 
-    let requested = receive_request(chan).await?;
+    let (requested, _) = receive_request(chan).await?;
     let (workspace, advertised, requested) = prepare_requested(workspace, requested).await?;
-    serve_items(chan, source, &advertised, requested, peer.5, &mut stats).await?;
-    let since_ms = finish_watermark(workspace, cursor.since_ms, wanted, applied.attempted).await?;
+    serve_items(
+        chan,
+        source,
+        &peer.0,
+        &advertised,
+        requested,
+        peer.5,
+        &mut stats,
+    )
+    .await?;
+    let cursor = finish_cursor(workspace, cursor.since_ms, wanted, applied).await?;
 
     Ok(SyncOutcome {
         stats,
@@ -66,11 +73,7 @@ pub async fn run_initiator<C: SyncChannel, S: SyncSource>(
         peer_profile: peer.2,
         peer_listen_addr: peer.3,
         peer_relay: peer.6,
-        cursor: SyncCursor {
-            since_ms,
-            relay_floor_ms: None,
-        },
-        applied_floor: applied.floor,
+        cursor,
     })
 }
 
@@ -111,7 +114,7 @@ pub async fn run_responder_from_first<C: SyncChannel, S: SyncSource>(
         chan,
         source,
         &peer.0,
-        cursor.advertise_from(peer.4),
+        cursor.advertise_to(peer.4, peer.7),
         crate::DeviceProfile::accepted_organization_kinds(peer.2.as_ref()),
         source.summary_workspace()?,
         false,
@@ -120,17 +123,23 @@ pub async fn run_responder_from_first<C: SyncChannel, S: SyncSource>(
 
     let mut stats = SyncStats::default();
 
-    let requested = receive_request(chan).await?;
+    let (requested, _) = receive_request(chan).await?;
     let (workspace, advertised, requested) = prepare_requested(workspace, requested).await?;
-    serve_items(chan, source, &advertised, requested, peer.5, &mut stats).await?;
+    serve_items(
+        chan,
+        source,
+        &peer.0,
+        &advertised,
+        requested,
+        peer.5,
+        &mut stats,
+    )
+    .await?;
 
     let (workspace, wanted, mut stats) = prepare_plan(workspace, stats).await?;
-    chan.send(SyncMessage::Request {
-        item_ids: wanted.keys().cloned().collect(),
-    })
-    .await?;
+    request(chan, source, &wanted).await?;
     let applied = receive_items(chan, source, &peer.0, &wanted, &mut stats).await?;
-    let since_ms = finish_watermark(workspace, cursor.since_ms, wanted, applied.attempted).await?;
+    let cursor = finish_cursor(workspace, cursor.since_ms, wanted, applied).await?;
 
     Ok(SyncOutcome {
         stats,
@@ -139,15 +148,11 @@ pub async fn run_responder_from_first<C: SyncChannel, S: SyncSource>(
         peer_profile: peer.2,
         peer_listen_addr: peer.3,
         peer_relay: peer.6,
-        cursor: SyncCursor {
-            since_ms,
-            relay_floor_ms: None,
-        },
-        applied_floor: applied.floor,
+        cursor,
     })
 }
 
-type Wanted = std::collections::HashMap<String, crate::protocol::ItemSummary>;
+type Wanted = std::collections::HashMap<String, ItemSummary>;
 type Workspace = Box<dyn super::SummaryWorkspace>;
 
 async fn prepare_plan(
@@ -164,6 +169,29 @@ async fn prepare_plan(
     Ok((workspace, result?, stats))
 }
 
+/// Newest first, so a limit that fills up on the way keeps the newest.
+async fn request<C: SyncChannel, S: SyncSource>(
+    chan: &mut C,
+    source: &S,
+    wanted: &Wanted,
+) -> Result<(), SyncError> {
+    // A tombstone is stored without the pin state it is listed with.
+    let listed_from = |item: &ItemSummary| match item.deleted {
+        true => item.created_at,
+        false => summary_key(item),
+    };
+    if let Some(from_ms) = wanted.values().map(listed_from).min() {
+        source.expecting(from_ms);
+    }
+    let mut items: Vec<_> = wanted.values().collect();
+    items.sort_unstable_by_key(|item| std::cmp::Reverse(item.created_at));
+    chan.send(SyncMessage::Request {
+        item_ids: items.into_iter().map(|item| item.item_id.clone()).collect(),
+        max_protocol_version: None,
+    })
+    .await
+}
+
 async fn prepare_requested(
     workspace: Workspace,
     requested: Vec<String>,
@@ -178,15 +206,15 @@ async fn prepare_requested(
     Ok((workspace, result?, requested))
 }
 
-async fn finish_watermark(
+async fn finish_cursor(
     workspace: Workspace,
     previous: i64,
     wanted: Wanted,
     attempted: std::collections::HashSet<String>,
-) -> Result<i64, SyncError> {
+) -> Result<SyncCursor, SyncError> {
     let blocking = workspace.may_block(&[]);
     let (_, result) = super::workspace_call(workspace, blocking, move |workspace| {
-        workspace_watermark(previous, workspace, &wanted, &attempted)
+        workspace_cursor(previous, workspace, &wanted, &attempted)
     })
     .await?;
     result
@@ -215,12 +243,13 @@ fn local_hello<S: SyncSource>(source: &S, listen_addr: Option<&str>, since_ms: i
         listen_addr: listen_addr.map(str::to_owned),
         since_ms,
         relay: source.relay_offer(),
+        exchange_revision: EXCHANGE_REVISION,
     }
 }
 
 /// The sixth field is the negotiated protocol version: the newest one both
 /// halves speak, and what anything after the hello exchange may branch on.
-/// The last is the relay the peer offers.
+/// The last two are the relay the peer offers and its exchange revision.
 type PeerHello = (
     String,
     String,
@@ -229,6 +258,7 @@ type PeerHello = (
     i64,
     u32,
     Option<crate::relay::RelayConfig>,
+    u32,
 );
 
 /// Reads the peer's hello and fails closed on anything unexpected. The version
@@ -255,6 +285,7 @@ fn parse_hello<S: SyncSource>(msg: SyncMessage, source: &S) -> Result<PeerHello,
             listen_addr,
             since_ms,
             relay,
+            exchange_revision,
         } => {
             let version = VersionRange::SUPPORTED.negotiate(VersionRange::from_wire(
                 protocol_version,
@@ -276,6 +307,7 @@ fn parse_hello<S: SyncSource>(msg: SyncMessage, source: &S) -> Result<PeerHello,
                 version,
                 // An address this device would refuse to use is not offered.
                 relay.and_then(|relay| crate::relay::RelayConfig::parse(&relay).ok()),
+                exchange_revision,
             ))
         }
         other => Err(SyncError::Unexpected {
@@ -289,10 +321,9 @@ fn parse_hello<S: SyncSource>(msg: SyncMessage, source: &S) -> Result<PeerHello,
 mod tests {
     use super::*;
     use crate::protocol::{
-        content_hash, plaintext_content_hash, ItemSummary, ProtocolError, SyncItem,
-        MAX_CONTENT_BYTES, MAX_ITEMS_PER_MESSAGE, MAX_ITEM_BYTES_PER_MESSAGE,
-        MAX_REQUEST_IDS_PER_MESSAGE, MAX_SUMMARIES_PER_MESSAGE, MAX_SUMMARY_PAGES_PER_SESSION,
-        PROTOCOL_VERSION,
+        content_hash, plaintext_content_hash, ProtocolError, SyncItem, MAX_CONTENT_BYTES,
+        MAX_ITEMS_PER_MESSAGE, MAX_ITEM_BYTES_PER_MESSAGE, MAX_REQUEST_IDS_PER_MESSAGE,
+        MAX_SUMMARIES_PER_MESSAGE, MAX_SUMMARY_PAGES_PER_SESSION, PROTOCOL_VERSION,
     };
     use crate::sync::testutil::{
         item, session, session_with, tombstone, try_session, try_session_with_listen_addresses,
@@ -303,6 +334,7 @@ mod tests {
     const CONVERGED: SyncCursor = SyncCursor {
         since_ms: 5_000,
         relay_floor_ms: None,
+        renew: false,
     };
 
     #[tokio::test]
@@ -357,6 +389,7 @@ mod tests {
         let relaying = SyncCursor {
             since_ms: 5_000,
             relay_floor_ms: Some(900),
+            renew: false,
         };
         session_with(&b, &c, relaying, CONVERGED).await;
         assert!(
@@ -395,7 +428,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn a_converged_round_advertises_only_the_boundary_entry() {
+    async fn a_converged_round_advertises_nothing() {
         let history: Vec<_> = (0..200)
             .map(|n| item(&format!("i{n:04}"), 1_000 + n as i64, "same", "dev-a"))
             .collect();
@@ -404,9 +437,9 @@ mod tests {
 
         let (oa, ob) = session(&a, &b).await;
 
-        assert_eq!(oa.cursor.since_ms, 1_199);
-        assert_eq!(a.summaries(oa.cursor.since_ms).unwrap().len(), 1);
-        assert_eq!(b.summaries(ob.cursor.since_ms).unwrap().len(), 1);
+        assert_eq!(oa.cursor.since_ms, 1_200);
+        assert!(a.summaries(oa.cursor.since_ms).unwrap().is_empty());
+        assert!(b.summaries(ob.cursor.since_ms).unwrap().is_empty());
     }
 
     #[tokio::test]
@@ -437,7 +470,43 @@ mod tests {
         };
         assert_eq!(ids(&a), ["a-image", "a-text"]);
         assert_eq!(ids(&b), ["a-text", "b-image"]);
-        assert_eq!(oa.cursor.since_ms, 300);
+        assert_eq!(oa.cursor.since_ms, 301);
+    }
+
+    /// A version the receiver refuses, here for its kind, is sent once and not
+    /// in every session until something newer is copied.
+    #[tokio::test]
+    async fn a_refused_version_is_not_asked_for_again() {
+        let a = TestSource::new("dev-a", vec![item("words", 100, "a", "dev-a")]);
+        let b = TestSource::new("dev-b", Vec::new());
+        b.block("dev-a", "text");
+
+        let (oa, ob) = session(&a, &b).await;
+        assert_eq!((oa.stats.sent, ob.stats.received), (1, 0));
+
+        let (oa, _) = session_with(&a, &b, oa.cursor, ob.cursor).await;
+        assert_eq!(oa.stats.sent, 0);
+    }
+
+    /// A delete that lost took the forms of `b` with it, and `a` offers only
+    /// what is newer than the cursor `b` has for it.
+    #[tokio::test]
+    async fn a_peer_with_older_forms_is_owed_ours() {
+        let with_forms = |at: i64, forms_at: i64| SyncItem {
+            forms_at: Some(forms_at),
+            ..item("clip", at, "same", "dev-a")
+        };
+        let a = TestSource::new("dev-a", vec![with_forms(100, 100)]);
+        let b = TestSource::new("dev-b", vec![with_forms(200, 50)]);
+        let read = SyncCursor {
+            since_ms: 150,
+            ..Default::default()
+        };
+
+        let (oa, ob) = session_with(&a, &b, SyncCursor::default(), read).await;
+
+        assert_eq!(oa.cursor.relay_floor_ms, Some(100));
+        assert_eq!(ob.cursor.relay_floor_ms, None);
     }
 
     #[tokio::test]
@@ -492,8 +561,8 @@ mod tests {
             )],
         );
         let (first_i, first_r) = session(&initiator, &responder).await;
-        assert_eq!(first_i.cursor.since_ms, 100);
-        assert_eq!(first_r.cursor.since_ms, 400);
+        assert_eq!(first_i.cursor.since_ms, 101);
+        assert_eq!(first_r.cursor.since_ms, 401);
 
         let (second_i, second_r) =
             session_with(&initiator, &responder, first_i.cursor, first_r.cursor).await;
@@ -508,6 +577,7 @@ mod tests {
 
         let responder_cursor = SyncCursor {
             relay_floor_ms: Some(300),
+            renew: false,
             ..second_r.cursor
         };
 
@@ -848,6 +918,7 @@ mod tests {
                 listen_addr: None,
                 since_ms: 0,
                 relay: None,
+                exchange_revision: 0,
             },
             SyncMessage::Summary {
                 items: vec![],
@@ -855,6 +926,7 @@ mod tests {
             },
             SyncMessage::Request {
                 item_ids: vec!["rich".into()],
+                max_protocol_version: None,
             },
             SyncMessage::Done,
         ]);
@@ -894,6 +966,7 @@ mod tests {
                 listen_addr: None,
                 since_ms: 0,
                 relay: None,
+                exchange_revision: 0,
             },
             SyncMessage::Summary {
                 items: vec![promised],
@@ -901,7 +974,10 @@ mod tests {
             },
             SyncMessage::Items { items: vec![lying] },
             SyncMessage::Done,
-            SyncMessage::Request { item_ids: vec![] },
+            SyncMessage::Request {
+                item_ids: vec![],
+                max_protocol_version: None,
+            },
         ]);
 
         let outcome = run_initiator(&mut chan, &a, None, SyncCursor::default())
@@ -933,6 +1009,7 @@ mod tests {
                 listen_addr: None,
                 since_ms: 0,
                 relay: None,
+                exchange_revision: 0,
             },
             SyncMessage::Summary {
                 items: vec![promised],
@@ -942,7 +1019,10 @@ mod tests {
                 items: vec![forged],
             },
             SyncMessage::Done,
-            SyncMessage::Request { item_ids: vec![] },
+            SyncMessage::Request {
+                item_ids: vec![],
+                max_protocol_version: None,
+            },
         ]);
 
         let outcome = run_initiator(&mut chan, &a, None, SyncCursor::default())
@@ -972,6 +1052,7 @@ mod tests {
                 listen_addr: None,
                 since_ms: 0,
                 relay: None,
+                exchange_revision: 0,
             },
             SyncMessage::Summary {
                 items: vec![grave.summary()],
@@ -979,7 +1060,10 @@ mod tests {
             },
             SyncMessage::Items { items: vec![grave] },
             SyncMessage::Done,
-            SyncMessage::Request { item_ids: vec![] },
+            SyncMessage::Request {
+                item_ids: vec![],
+                max_protocol_version: None,
+            },
         ]);
 
         let outcome = run_initiator(&mut chan, &a, None, SyncCursor::default())
@@ -1002,6 +1086,7 @@ mod tests {
                 listen_addr: None,
                 since_ms: 0,
                 relay: None,
+                exchange_revision: 0,
             },
             SyncMessage::Summary {
                 items: vec![],
@@ -1030,6 +1115,7 @@ mod tests {
             listen_addr: None,
             since_ms: 0,
             relay: None,
+            exchange_revision: 0,
         }];
         script.extend(
             (0..=MAX_SUMMARY_PAGES_PER_SESSION).map(|_| SyncMessage::Summary {
@@ -1057,6 +1143,7 @@ mod tests {
             listen_addr: None,
             since_ms: 0,
             relay: None,
+            exchange_revision: 0,
         };
 
         let mut chan = ScriptChannel::new(vec![stale.clone()]);
@@ -1087,6 +1174,7 @@ mod tests {
             listen_addr: None,
             since_ms: 0,
             relay: None,
+            exchange_revision: 0,
         };
         assert_eq!(parse_hello(newer, &a).unwrap().5, PROTOCOL_VERSION);
     }
@@ -1103,6 +1191,7 @@ mod tests {
             listen_addr: None,
             since_ms: 0,
             relay: None,
+            exchange_revision: 0,
         }]);
         assert_eq!(
             run_initiator(&mut chan, &a, None, SyncCursor::default()).await,
@@ -1172,6 +1261,7 @@ mod tests {
             .into_iter()
             .map(|id| SyncItem {
                 representations: Vec::new(),
+                forms_at: None,
                 item_id: id.into(),
                 content: String::new(),
                 binary_content: bytes.clone(),

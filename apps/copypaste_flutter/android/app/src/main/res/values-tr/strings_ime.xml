@@ -44,6 +44,7 @@
     <string name="ime_copied">Kopyalandı</string>
     <string name="ime_copy_failed">Klip kopyalanamadı</string>
     <string name="ime_insert_failed">Buraya eklenemiyor</string>
+    <string name="ime_field_gone">Öğe eklenmedi. Metin alanına dönüp öğeye tekrar dokunun.</string>
     <string name="ime_insert_too_large">Buraya eklemek için çok büyük</string>
     <string name="ime_paste_via_clipboard">Pano üzerinden yapıştır</string>
     <string name="ime_image_not_accepted">Bu alan görsel kabul etmiyor</string>

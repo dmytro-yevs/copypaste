@@ -36,6 +36,11 @@ constexpr UINT_PTR kCaretMoveTimer = 2;
 constexpr UINT kCaretMoveRetryMilliseconds = 25;
 constexpr int kCaretMoveAttempts = 40;
 constexpr int64_t kMaxCaretMove = 2000;
+// A paste waits up to 200 ms for the target's keyboard focus, then briefly
+// more: Notepad drops a chord that arrives as its text control gets focus.
+constexpr DWORD kFocusPollMilliseconds = 2;
+constexpr int kFocusPollAttempts = 100;
+constexpr DWORD kFocusSettleMilliseconds = 30;
 constexpr LPARAM kFieldPlain = 0;
 constexpr LPARAM kFieldPassword = 1;
 constexpr LPARAM kFieldUnknown = 2;
@@ -336,7 +341,7 @@ bool FlutterWindow::OnCreate() {
               result->Success(flutter::EncodableValue(false));
               return;
             }
-            flutter_controller_->engine()->SetNextFrameCallback([this, id] {
+            OnNextFrame([this, id] {
               if (quick_paste_session_.id() != id) return;
               if (!RevealQuickPaste(GetHandle(), quick_paste_pending_foreground_,
                                     QuickPastePresentationApi{})) {
@@ -465,7 +470,7 @@ bool FlutterWindow::OnCreate() {
     UpdateQuickPasteWindowCorners();
   }
 
-  flutter_controller_->engine()->SetNextFrameCallback([&]() {
+  OnNextFrame([this] {
     if (!is_quick_paste_context_ && !defer_initial_show_) this->Show();
   });
 
@@ -539,6 +544,17 @@ bool FlutterWindow::OpenQuickPasteContext(const std::optional<RECT>& tray_anchor
   return shown;
 }
 
+// Registering again before the frame arrives leaves the engine an empty
+// callback to run, which ends the process, so a pending one is only replaced.
+void FlutterWindow::OnNextFrame(std::function<void()> callback) {
+  const bool pending = next_frame_callback_ != nullptr;
+  next_frame_callback_ = std::move(callback);
+  if (pending) return;
+  flutter_controller_->engine()->SetNextFrameCallback([this] {
+    std::exchange(next_frame_callback_, nullptr)();
+  });
+}
+
 void FlutterWindow::NotifyMemoryPressure() {
   // The Windows embedder does not forward OS memory pressure to the framework.
   static constexpr char kMessage[] = "{\"type\":\"memoryPressure\"}";
@@ -606,6 +622,16 @@ void QuickPasteTargetSession::Close(int64_t id, HWND popup) {
   Hide(popup);
 }
 
+static void WaitForKeyboardFocus(const QuickPasteTargetApi& api) {
+  for (int attempt = 0; attempt < kFocusPollAttempts; ++attempt) {
+    GUITHREADINFO info{};
+    info.cbSize = sizeof(info);
+    if (api.get_gui_thread_info(0, &info) && info.hwndFocus) break;
+    api.sleep(kFocusPollMilliseconds);
+  }
+  api.sleep(kFocusSettleMilliseconds);
+}
+
 bool QuickPasteTargetSession::Paste(int64_t requested_id, HWND popup) {
   if (requested_id <= 0 || requested_id != id_ || pasting_ || !target_ || !Valid(*target_)) return false;
   const Target target = *target_;
@@ -620,6 +646,7 @@ bool QuickPasteTargetSession::Paste(int64_t requested_id, HWND popup) {
   if (!current()) return fail();
   if (api_.get_ancestor(api_.get_foreground_window(), GA_ROOT) != target.root &&
       !api_.set_foreground_window(target.root)) return fail();
+  WaitForKeyboardFocus(api_);
   const auto sent = SendNeutralPaste(api_, [&] {
     if (!current() || api_.get_ancestor(api_.get_foreground_window(), GA_ROOT) != target.root ||
         requested_id != id_) return false;
