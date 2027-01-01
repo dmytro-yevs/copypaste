@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:copypaste_flutter/features/history/controller/history_controller.dart';
 import 'package:copypaste_flutter/features/history/controller/history_spoiler_controller.dart';
 import 'package:copypaste_flutter/features/history/models/history_models.dart';
+import 'package:copypaste_flutter/features/history/repository/history_file_importer.dart';
+import 'package:copypaste_flutter/features/history/repository/history_file_transfer.dart';
 import 'package:copypaste_flutter/features/history/repository/history_repository.dart';
 import 'package:copypaste_flutter/platform/security/device_authenticator.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -44,6 +47,33 @@ void main() {
     expect(authenticator.prompts, 2);
     expect(repository.copies, ['plain', 'secret', 'secret', 'secret']);
   });
+
+  test('a received image is fetched before it is copied, and the reason is '
+      'shown when its device is away', () async {
+    final repository = _Repository();
+    addTearDown(repository.events.close);
+    final folder = await Directory.systemTemp.createTemp('copypaste-test-');
+    addTearDown(() => folder.delete(recursive: true));
+    final controller = HistoryController(
+      repository,
+      authenticator: _Authenticator(),
+      fileTransfer: HistoryFileTransfer(
+        repository,
+        temporaryDirectory: () async => folder,
+      ),
+    );
+    addTearDown(controller.dispose);
+    await controller.initialize();
+
+    repository.sourceAway = true;
+    expect(await controller.transfers.copyClip('image'), isFalse);
+    expect(controller.errors.message, 'The source device is unavailable.');
+    expect(repository.copies, isEmpty);
+
+    repository.sourceAway = false;
+    expect(await controller.transfers.copyClip('image'), isTrue);
+    expect(repository.copies, ['image']);
+  });
 }
 
 class _Authenticator implements DeviceAuthenticator {
@@ -66,6 +96,8 @@ class _Repository extends Fake
   final events = StreamController<HistoryRuntimeEvent>.broadcast();
   final copies = <String>[];
   int unlocks = 0;
+  bool sourceAway = false;
+  bool fetched = false;
   HistorySpoilerState state = const HistorySpoilerState(0, {}, locked: true);
 
   static final _clips = [
@@ -83,6 +115,17 @@ class _Repository extends Fake
       createdAt: DateTime.utc(2026),
       pinned: false,
       secret: true,
+    ),
+    HistoryClip(
+      id: 'image',
+      contentType: 'file',
+      preview: 'Clipboard image.png',
+      createdAt: DateTime.utc(2026),
+      pinned: false,
+      file: const HistoryFileDetails(
+        name: 'Clipboard image.png',
+        mimeType: 'image/png',
+      ),
     ),
   ];
 
@@ -104,7 +147,25 @@ class _Repository extends Fake
       _clips.firstWhere((clip) => clip.id == id);
 
   @override
-  Future<void> copy(String id) async => copies.add(id);
+  Future<void> copy(String id) async {
+    if (id == 'image' && !fetched) {
+      throw const HistoryFileOperationException(
+        'Download this file before copying it.',
+      );
+    }
+    copies.add(id);
+  }
+
+  @override
+  Future<void> saveFile(String id, String destinationPath) async {
+    if (sourceAway) {
+      throw const HistoryFileOperationException(
+        'The source device is unavailable.',
+      );
+    }
+    await File(destinationPath).writeAsBytes(const [1, 2, 3]);
+    fetched = true;
+  }
 
   @override
   Future<HistorySpoilerState> readSpoilers() async => state;

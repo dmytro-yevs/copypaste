@@ -108,7 +108,8 @@ pub async fn listen<S, F, P>(
     let mut sessions = tokio::task::JoinSet::new();
     let handshakes = HandshakeSlots::default();
     let monitor = Arc::clone(&node).monitor_reachability(on_probe.clone(), shutdown.clone());
-    tokio::pin!(monitor);
+    let appearances = node.follow_appearances(on_probe.clone());
+    tokio::pin!(monitor, appearances);
     // Sessions that reach this device through the relay join the same path
     // as LAN connections. Presence lives exactly as long as the listener.
     let (relayed_tx, mut relayed) = mpsc::channel::<Conn>(4);
@@ -128,6 +129,7 @@ pub async fn listen<S, F, P>(
             biased;
             _ = shutdown.changed() => break,
             _ = &mut monitor => break,
+            () = &mut appearances => break,
             Some(_) = sessions.join_next() => {}
             Some(conn) = relayed.recv() => {
                 let Ok(permit) = Arc::clone(&node.sessions).try_acquire_owned() else {
@@ -349,6 +351,9 @@ async fn serve_peer<S, F, P>(
                     // The inbound source port belongs to this probe, not to
                     // the peer listener. Preserve the authenticated endpoint.
                     node.touch_peer(&peer, None, None, None);
+                    if node.unreachable(&pairing_id) {
+                        node.note_returned(&pairing_id);
+                    }
                     on_probe(node.record_reachability(
                         &pairing_id,
                         AuthenticatedReachability::online(None, crate::now_ms()),

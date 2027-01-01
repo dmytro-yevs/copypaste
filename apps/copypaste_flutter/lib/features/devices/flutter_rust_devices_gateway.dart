@@ -16,11 +16,14 @@ import 'devices_gateway.dart';
 /// Production [DevicesGateway] backed by the generated Rust API.
 ///
 /// [changes] contains only backend runtime invalidations for externally
-/// observed peer changes. Local mutations do not synthesize a change event:
-/// their caller awaits the operation and performs one authoritative refresh.
+/// observed peer changes. An event that carries the sync status reports no more
+/// than presence and goes to [presenceChanges]. Local mutations do not
+/// synthesize a change event: their caller awaits the operation and performs one
+/// authoritative refresh.
 class FlutterRustDevicesGateway
     implements
         DevicesGateway,
+        DevicePresenceGateway,
         DisposableDevicesGateway,
         NearbyPairingGateway,
         SpaceGateway {
@@ -29,6 +32,8 @@ class FlutterRustDevicesGateway
 
   final GeneratedDevicesApi _api;
   final StreamController<void> _changes = StreamController<void>.broadcast();
+  final StreamController<void> _presenceChanges =
+      StreamController<void>.broadcast();
   StreamSubscription<frb.RuntimeEvent>? _runtimeWatch;
   Future<void>? _startingRuntimeWatch;
   BigInt? _runtimeWatchId;
@@ -41,10 +46,16 @@ class FlutterRustDevicesGateway
   }
 
   @override
+  Stream<void> get presenceChanges {
+    _startRuntimeWatch();
+    return _presenceChanges.stream;
+  }
+
+  @override
   Future<DevicesSnapshot> load() async {
     final thisDevice = await _api.thisDeviceName();
-    final peers = await _api.listPeers();
-    final discovered = await _api.listDiscoveredDevices();
+    final peers = await _peers();
+    final discovered = await _discovered();
     final space = switch (_api) {
       final GeneratedSpaceApi api => await api.spaceStatus(),
       _ => null,
@@ -61,27 +72,45 @@ class FlutterRustDevicesGateway
               waitingPeerIds: space.waitingPairingIds.toSet(),
             ),
       sync: deviceSyncPreferencesOf(sync),
-      peers: peers
-          .map(
-            (peer) => DevicePeer(
-              id: peer.pairingId,
-              deviceId: peer.deviceId,
-              name: peer.name,
-              lastSeen: _fromEpochMilliseconds(peer.lastSeenMs),
-              online: peer.online,
-              details: _deviceDetails(peer.details),
-              admittedBy: switch (peer.admittedBy) {
-                final admitted? => DeviceAdmission(
-                  admission: admitted.admission.toInt(),
-                  by: admitted.by,
-                ),
-                null => null,
-              },
-              removesWith: peer.removesWith,
+      peers: peers,
+      discovered: discovered,
+    );
+  }
+
+  @override
+  Future<DevicesSnapshot> loadPresence(DevicesSnapshot current) async =>
+      DevicesSnapshot(
+        thisDevice: current.thisDevice,
+        space: current.space,
+        sync: current.sync,
+        peers: await _peers(),
+        discovered: await _discovered(),
+      );
+
+  Future<List<DevicePeer>> _peers() async => (await _api.listPeers())
+      .map(
+        (peer) => DevicePeer(
+          id: peer.pairingId,
+          deviceId: peer.deviceId,
+          name: peer.name,
+          lastSeen: _fromEpochMilliseconds(peer.lastSeenMs),
+          online: peer.online,
+          details: _deviceDetails(peer.details),
+          admittedBy: switch (peer.admittedBy) {
+            final admitted? => DeviceAdmission(
+              admission: admitted.admission.toInt(),
+              by: admitted.by,
             ),
-          )
-          .toList(growable: false),
-      discovered: discovered
+            null => null,
+          },
+          removesWith: peer.removesWith,
+        ),
+      )
+      .toList(growable: false);
+
+  /// The runtime measures presence for a minute after each read.
+  Future<List<DiscoveredDevice>> _discovered() async =>
+      (await _api.listDiscoveredDevices())
           .map(
             (device) => DiscoveredDevice(
               id: device.discoveryId,
@@ -92,9 +121,7 @@ class FlutterRustDevicesGateway
               details: _deviceDetails(device.details),
             ),
           )
-          .toList(growable: false),
-    );
-  }
+          .toList(growable: false);
 
   @override
   Future<void> rescan() async {
@@ -249,10 +276,12 @@ class FlutterRustDevicesGateway
       await _api.cancelRuntimeWatch(watchId: watchId);
     }
     await _changes.close();
+    await _presenceChanges.close();
   }
 
-  void _emitExternalPeerChange() {
-    if (!_changes.isClosed) _changes.add(null);
+  void _emitExternalPeerChange(frb.RuntimeEvent event) {
+    final changes = event.syncStatus == null ? _changes : _presenceChanges;
+    if (!changes.isClosed) changes.add(null);
   }
 
   void _startRuntimeWatch() {
@@ -268,7 +297,7 @@ class FlutterRustDevicesGateway
         (event) {
           if (event.kind == RuntimeEventKind.peers ||
               event.kind == RuntimeEventKind.ready) {
-            _emitExternalPeerChange();
+            _emitExternalPeerChange(event);
           }
         },
         onError: (Object error, StackTrace stackTrace) {
@@ -288,7 +317,7 @@ class FlutterRustDevicesGateway
         .listen(
           (event) {
             if (event.kind == RuntimeEventKind.peers) {
-              _emitExternalPeerChange();
+              _emitExternalPeerChange(event);
             }
           },
           onError: (Object error, StackTrace stackTrace) {

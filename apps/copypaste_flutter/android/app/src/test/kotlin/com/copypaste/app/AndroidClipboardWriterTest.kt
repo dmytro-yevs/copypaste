@@ -59,6 +59,22 @@ class AndroidClipboardWriterTest {
         assertTrue(File(context.cacheDir, "clipboard").listFiles().orEmpty().none { it.isDirectory })
     }
 
+    @Test fun keptCopiesStayReadableAfterTheRuntimeDeletesItsOwn() {
+        val context = RuntimeEnvironment.getApplication()
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        val kept = File(context.filesDir, "file-copy-1").apply { mkdirs() }
+        val files = listOf("a", "b").map { folder ->
+            File(kept, "$folder/note.txt").apply { parentFile!!.mkdirs(); writeText(folder) }
+        }
+        assertTrue(AndroidClipboardWriter.writeFiles(context, files.map { it.absolutePath }, "note.txt", "text/plain"))
+        kept.deleteRecursively()
+        val clip = clipboard.primaryClip!!
+        val contents = (0 until clip.itemCount).map { index ->
+            context.contentResolver.openInputStream(clip.getItemAt(index).uri)!!.use { it.readBytes().decodeToString() }
+        }
+        assertEquals(listOf("a", "b"), contents)
+    }
+
     private object FailingReceiptStore : ClipboardOwnerReceiptStore {
         override fun read(context: Context): String? = null
         override fun write(context: Context, receipt: String?): Boolean = false

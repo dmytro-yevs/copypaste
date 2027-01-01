@@ -3,13 +3,12 @@
 //! `clipboard` uses `unsafe` for NSPasteboard through `objc2`, so this crate
 //! cannot forbid it globally.
 
+mod allocator;
 mod capture;
 mod cli;
 mod clipboard;
 mod erase;
 mod host;
-#[cfg(target_os = "macos")]
-mod macos_allocator;
 #[cfg(target_os = "macos")]
 mod macos_workspace;
 mod meta;
@@ -51,8 +50,7 @@ pub use crate::state::AppState;
 pub const DAEMON_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn main() -> anyhow::Result<()> {
-    #[cfg(target_os = "macos")]
-    macos_allocator::configure_before_runtime()?;
+    allocator::configure_before_runtime()?;
     // The app that starts this daemon names its endpoint through the
     // environment, and so do isolated instances.
     copypaste_ipc::paths::honour_environment();
@@ -76,13 +74,19 @@ fn main() -> anyhow::Result<()> {
     #[cfg(not(target_os = "macos"))]
     let result = run_with_bounded_shutdown(run());
     // The runtime is gone, but a blocking closure it started may still hold the
-    // store. Returning runs the SQLCipher and OpenSSL exit handlers, which free
-    // memory such a closure would then read. The runtime log is closed by now;
-    // the app keeps the daemon's stderr in its startup log.
+    // store: let its write finish and the database close. The runtime log is
+    // closed by now; the app keeps the daemon's stderr in its startup log.
     if !Store::wait_for_all_closed(STORE_CLOSE_BUDGET) {
         eprintln!("the history database was still in use when the daemon exited");
     }
-    result
+    // What returning `result` would print and exit with.
+    shutdown::leave(match result {
+        Ok(()) => 0,
+        Err(error) => {
+            eprintln!("Error: {error:?}");
+            1
+        }
+    })
 }
 
 /// How long exit waits for blocking work to finish with the store. Admitted

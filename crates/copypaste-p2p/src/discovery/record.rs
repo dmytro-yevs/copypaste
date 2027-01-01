@@ -91,7 +91,10 @@ pub(super) fn build_service_info(
     );
 
     let txt = advertisement_attributes(device_name, pairing_ids, identity_tag)?;
-    let info = ServiceInfo::new(SERVICE_TYPE, &instance, &hostname, (), port, txt)?;
+    // In a fixed order: mDNS takes reordered text for a different record.
+    let mut txt: Vec<_> = txt.into_iter().collect();
+    txt.sort_unstable();
+    let info = ServiceInfo::new(SERVICE_TYPE, &instance, &hostname, (), port, &txt[..])?;
     Ok(info.enable_addr_auto())
 }
 
@@ -353,7 +356,7 @@ fn best_addr(addrs: &[IpAddr]) -> Option<IpAddr> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::discovery::names::{instance_of, MAX_PAIRING_ID_LEN};
+    use crate::discovery::names::MAX_PAIRING_ID_LEN;
     use crate::transport::{PairingToken, TOKEN_LEN};
     use std::net::Ipv4Addr;
 
@@ -395,17 +398,28 @@ mod tests {
     }
 
     #[test]
+    fn republishing_keeps_the_text_order() {
+        let order = || -> Vec<String> {
+            build_service_info("node", "node", &[], 47_700, None)
+                .expect("the record builds")
+                .get_properties()
+                .iter()
+                .map(|property| property.key().to_string())
+                .collect()
+        };
+        let first = order();
+        assert!((0..8).all(|_| order() == first));
+    }
+
+    #[test]
     fn txt_round_trip_survives_a_renamed_instance() {
         let ids = vec!["pair-one".to_string()];
-        // What `republish` does after a conflict rename: instance differs from
+        // What a conflict rename leaves on the wire: the instance differs from
         // the display name, but the display name still round-trips.
         let info = build_service_info("Laptop (2)", "Laptop", &ids, 47_654, None).unwrap();
         let parsed = parse_advertisement(&attrs(&info), "fallback").unwrap();
         assert_eq!(parsed.name, "Laptop");
-        assert_eq!(
-            instance_of(info.get_fullname()).as_deref(),
-            Some("Laptop (2)")
-        );
+        assert_eq!(info.get_fullname(), format!("Laptop (2).{SERVICE_TYPE}"));
     }
 
     #[test]

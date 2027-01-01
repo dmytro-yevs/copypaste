@@ -42,6 +42,7 @@ use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
+use tokio::sync::broadcast::error::RecvError;
 #[cfg(test)]
 use tokio::sync::oneshot;
 use tokio::sync::Semaphore;
@@ -653,6 +654,9 @@ pub struct Node {
     profiles: RwLock<HashMap<String, AuthenticatedDeviceProfile>>,
     reachability: RwLock<HashMap<String, AuthenticatedReachability>>,
     reachability_recorded: tokio::sync::Notify,
+    /// Peers that became reachable again and still need a session.
+    returned: Mutex<HashSet<String>>,
+    returned_recorded: tokio::sync::Notify,
     probe_flights: Mutex<HashSet<String>>,
     callers: Mutex<HashSet<String>>,
     /// Earliest renewal for a peer whose last probe authenticated but was not
@@ -718,6 +722,8 @@ impl Node {
             profiles: RwLock::new(HashMap::new()),
             reachability: RwLock::new(HashMap::new()),
             reachability_recorded: tokio::sync::Notify::new(),
+            returned: Mutex::new(HashSet::new()),
+            returned_recorded: tokio::sync::Notify::new(),
             probe_flights: Mutex::new(HashSet::new()),
             callers: Mutex::new(HashSet::new()),
             probe_retry_at: Mutex::new(HashMap::new()),
@@ -954,7 +960,12 @@ impl Node {
 
     /// Whether someone looked at the device list within the last minute.
     fn devices_watched(&self) -> bool {
-        crate::now_ms() < self.browse_until_ms.load(Ordering::Relaxed)
+        !self.devices_watched_for(crate::now_ms()).is_zero()
+    }
+
+    fn devices_watched_for(&self, now_ms: i64) -> Duration {
+        let until_ms = self.browse_until_ms.load(Ordering::Relaxed);
+        Duration::from_millis(u64::try_from(until_ms.saturating_sub(now_ms)).unwrap_or(0))
     }
 
     /// Whether this peer has opened a sync session to this device since the
@@ -1283,9 +1294,10 @@ impl Node {
         {
             return false;
         }
+        // Compared as shown: an expired Online reads as Unknown until now.
         let changed = reachability
             .get(pairing_id)
-            .is_none_or(|old| old.state != observation.state);
+            .is_none_or(|old| old.state_at(observation.observed_at_ms) != observation.state);
         reachability.insert(pairing_id.to_string(), observation);
         drop(reachability);
         self.reachability_recorded.notify_one();
@@ -1293,6 +1305,72 @@ impl Node {
             self.sync_activity.connection_changed();
         }
         changed
+    }
+
+    /// Whether the last attempt to reach this peer failed and nothing has
+    /// proved it present since.
+    fn unreachable(&self, pairing_id: &str) -> bool {
+        match self
+            .authenticated_reachability(pairing_id)
+            .map(|observation| observation.state_at(crate::now_ms()))
+        {
+            Some(ProbeState::Online) => false,
+            Some(ProbeState::Offline) => true,
+            Some(ProbeState::Unknown) | None => self.sync_activity.waiting(pairing_id),
+        }
+    }
+
+    fn note_returned(&self, pairing_id: &str) {
+        self.returned
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .insert(pairing_id.to_owned());
+        self.returned_recorded.notify_one();
+    }
+
+    /// Resolves with the peers that became reachable since the last call.
+    pub async fn returned_peers(&self) -> HashSet<String> {
+        loop {
+            self.returned_recorded.notified().await;
+            let returned = std::mem::take(
+                &mut *self
+                    .returned
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner()),
+            );
+            if !returned.is_empty() {
+                return returned;
+            }
+        }
+    }
+
+    /// Notices an unreachable peer whose mDNS record comes back while nobody
+    /// watches the devices, so no probe runs. `on_change` tells whoever does
+    /// watch them about any record that came or left. Never resolves.
+    async fn follow_appearances(&self, on_change: impl Fn(bool)) {
+        let Some(discovery) = self.discovery.as_ref() else {
+            return std::future::pending().await;
+        };
+        let mut changed = discovery.subscribe_changed();
+        loop {
+            let id = match changed.recv().await {
+                Ok(id) => id,
+                Err(RecvError::Lagged(_)) => continue,
+                Err(RecvError::Closed) => return std::future::pending().await,
+            };
+            if self.devices_watched() {
+                on_change(true);
+            }
+            for peer in self.peers.list() {
+                if self.unreachable(&peer.pairing_id)
+                    && self
+                        .find(&peer.pairing_id)
+                        .is_some_and(|found| found.discovery_id == id)
+                {
+                    self.note_returned(&peer.pairing_id);
+                }
+            }
+        }
     }
 
     /// Re-advertise after the set of pairings changed.
@@ -1402,6 +1480,14 @@ impl Node {
             discovery.set_listener_port(addr.port());
         }
         self.republish();
+    }
+
+    /// The peer port is closed: discovery must not start again with it, or the
+    /// next port would look like another device with the same name.
+    pub fn note_listener_closed(&self) {
+        if let Some(discovery) = &self.discovery {
+            discovery.set_listener_port(0);
+        }
     }
 
     /// Forget a peer. `Ok(false)` when there was no such pairing.
@@ -1696,6 +1782,108 @@ mod tests {
         node.browse_until_ms.store(0, Ordering::Relaxed);
         node.reconcile_discovery();
         assert!(!browsing(&node));
+    }
+
+    /// No probe runs while nobody watches the devices, so the record that a
+    /// returning device announces is what names it.
+    #[tokio::test]
+    async fn only_an_unreachable_peer_returns_with_its_mdns_record() {
+        let (node, _dir, _listener) = node_with_discovery();
+        let peer = |name: &str| Peer {
+            pairing_id: crate::PairingToken::generate().pairing_id(),
+            device_id: None,
+            name: name.into(),
+            psk: [name.len() as u8; crate::transport::TOKEN_LEN],
+            last_addr: None,
+            last_seen_ms: 0,
+            profile: None,
+            profile_observed_at_ms: 0,
+        };
+        let (away, near) = (peer("away"), peer("nearby"));
+        for peer in [&away, &near] {
+            node.peers().upsert(peer.clone()).unwrap();
+        }
+        // The last session failed, long enough ago for its presence to expire.
+        node.sync_activity
+            .begin(&away.pairing_id)
+            .finish(None, None);
+        node.sync_activity
+            .begin(&near.pairing_id)
+            .finish(Some(&crate::sync::SyncStats::default()), None);
+        let resolved = |peer: &Peer| DiscoveredPeer {
+            group_identity: None,
+            discovery_id: peer.name.clone(),
+            pairing_ids: vec![peer.pairing_id.clone()],
+            name: peer.name.clone(),
+            profile: None,
+            addr: "192.0.2.7:47654".parse().unwrap(),
+            last_seen_ms: crate::now_ms(),
+        };
+        let returned = async {
+            tokio::select! {
+                () = node.follow_appearances(|_| panic!("nobody watches")) => unreachable!(),
+                returned = node.returned_peers() => returned,
+            }
+        };
+        let announce = async {
+            tokio::task::yield_now().await;
+            for peer in [&near, &away] {
+                node.discovery().unwrap().observe_for_test(resolved(peer));
+            }
+        };
+        let (returned, ()) = tokio::join!(returned, announce);
+        assert_eq!(returned, HashSet::from([away.pairing_id.clone()]));
+    }
+
+    /// With no paired device nothing is probed, so only these two events keep
+    /// the nearby list current.
+    #[tokio::test]
+    async fn a_shown_device_list_follows_devices_that_come_and_leave_and_keeps_its_watch() {
+        let (node, _dir, _listener) = node_with_discovery();
+        let node = Arc::new(node);
+        let (shown, mut events) = tokio::sync::mpsc::unbounded_channel();
+        let (_stop, shutdown) = tokio::sync::watch::channel(false);
+        let monitor = Arc::clone(&node).monitor_reachability(
+            {
+                let shown = shown.clone();
+                move |_| shown.send("still shown?").unwrap()
+            },
+            shutdown,
+        );
+        let appearances = node.follow_appearances(move |_| shown.send("changed").unwrap());
+        let read = async {
+            assert!(node.seen().is_empty());
+            tokio::task::yield_now().await;
+            node.discovery().unwrap().observe_for_test(DiscoveredPeer {
+                group_identity: None,
+                discovery_id: "nearby".into(),
+                pairing_ids: Vec::new(),
+                name: "nearby".into(),
+                profile: None,
+                addr: "192.0.2.7:47654".parse().unwrap(),
+                last_seen_ms: crate::now_ms(),
+            });
+            assert_eq!(events.recv().await, Some("changed"));
+            node.discovery().unwrap().remove_for_test("nearby");
+            assert_eq!(events.recv().await, Some("changed"));
+            let seen = node.seen();
+            assert!(seen.iter().all(|peer| peer.discovery_id != "nearby"));
+
+            node.browse_until_ms
+                .store(crate::now_ms() + 50, Ordering::Relaxed);
+            node.reachability_recorded.notify_one();
+            // A real device on this network can come or leave meanwhile.
+            while events.recv().await != Some("still shown?") {}
+            assert!(!node.devices_watched());
+            // Hidden now: nobody reads the list again, and nobody is asked.
+            let asked = tokio::time::timeout(Duration::from_millis(1_500), events.recv());
+            assert!(asked.await.is_err());
+        };
+        tokio::select! {
+            () = monitor => unreachable!(),
+            () = appearances => unreachable!(),
+            () = read => {}
+        }
     }
 
     #[test]

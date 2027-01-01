@@ -815,9 +815,14 @@ impl<N: PeerFiles> RemoteMember<'_, N> {
                     } else {
                         let _ = crate::sync::blocking(|| partial.checkpoint());
                     }
+                    // A source error is already written for the user.
+                    let reason = match error {
+                        SyncError::Source(reason) => reason,
+                        error => error.to_string(),
+                    };
                     return Err(write_error
                         .map(file_transfer::destination_error)
-                        .unwrap_or_else(|| FileTransferError::Remote(error.to_string())));
+                        .unwrap_or(FileTransferError::Remote(reason)));
                 }
             }
         };

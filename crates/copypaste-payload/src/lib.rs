@@ -26,10 +26,6 @@ pub struct FileMetadata {
     /// system clipboard together. Never stored or synchronized.
     #[serde(skip)]
     pub more_references: Vec<String>,
-    /// The offers of `more_references`, filled when those files go once the
-    /// clipboard is written, so that a writer takes its own copies.
-    #[serde(skip)]
-    pub more_transfers: Vec<FileTransfer>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -287,21 +283,7 @@ impl FileMetadata {
             source_reference,
             transfer: None,
             more_references: Vec::new(),
-            more_transfers: Vec::new(),
         })
-    }
-
-    /// The other file at `index` as a file of its own, when a writer must take
-    /// its own copy of it.
-    #[must_use]
-    pub fn offered_member(&self, index: usize) -> Option<Self> {
-        let reference = self.more_references.get(index)?;
-        let transfer = self.more_transfers.get(index)?;
-        let filename = std::path::Path::new(reference).file_name()?.to_str()?;
-        let mut member =
-            Self::with_source_reference(filename, self.mime_type.clone(), reference.clone())?;
-        member.transfer = Some(transfer.clone());
-        Some(member)
     }
 
     /// Parse metadata received from an authenticated transport. `Deserialize`

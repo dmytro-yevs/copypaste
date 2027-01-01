@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:copypaste_flutter/features/devices/device_presentation.dart';
+import 'package:copypaste_flutter/features/devices/devices_controller.dart';
 import 'package:copypaste_flutter/features/devices/devices_gateway.dart';
 import 'package:copypaste_flutter/features/devices/flutter_rust_devices_gateway.dart';
 import 'package:copypaste_flutter/generated/api/devices.dart' as frb;
@@ -258,6 +259,75 @@ void main() {
     expect(api.cancelWatchIds, [BigInt.one]);
   });
 
+  test(
+    'a renewed presence reads peers only, and nothing while hidden',
+    () async {
+      final controller = DevicesController(
+        gateway: gateway,
+        captureProtection: _NoCaptureProtection(),
+      );
+      addTearDown(controller.dispose);
+      Future<void> event({required bool presence}) async {
+        api.reads.clear();
+        api.emitWatch(
+          presence
+              ? _presenceEvent
+              : frb.RuntimeEvent(
+                  kind: frb.RuntimeEventKind.peers,
+                  itemCount: BigInt.zero,
+                  captured: false,
+                  runtimeWatch: false,
+                ),
+        );
+        await pumpEventQueue();
+      }
+
+      await controller.start();
+      api.peerName = 'Renamed';
+      await event(presence: true);
+      expect(api.reads, ['peers', 'nearby']);
+      expect(controller.snapshot!.peers.single.name, 'Renamed');
+      expect(controller.snapshot!.thisDevice.name, 'Desktop');
+
+      await event(presence: false);
+      expect(api.reads, ['this device', 'peers', 'nearby', 'policies']);
+
+      controller.setPresentationActive(false);
+      await event(presence: true);
+      expect(api.reads, isEmpty, reason: 'reading keeps the probes running');
+      controller.setPresentationActive(true);
+      await pumpEventQueue();
+      expect(api.reads, hasLength(4));
+    },
+  );
+
+  test(
+    'without paired devices only the shown list reads nearby ones again',
+    () async {
+      api.paired = false;
+      final controller = DevicesController(
+        gateway: gateway,
+        captureProtection: _NoCaptureProtection(),
+      );
+      addTearDown(controller.dispose);
+      Future<void> appeared() async {
+        api.reads.clear();
+        api.emitWatch(_presenceEvent);
+        await pumpEventQueue();
+      }
+
+      await controller.start();
+      await appeared();
+      expect(api.reads, isEmpty);
+
+      controller.setListShown(true);
+      await pumpEventQueue();
+      expect(api.reads, contains('nearby'), reason: 'it changed meanwhile');
+      await appeared();
+      expect(api.reads, ['peers', 'nearby']);
+    },
+  );
+
   test('cancels only the watch allocated for this gateway', () async {
     final otherGateway = FlutterRustDevicesGateway(api: api);
     final firstSubscription = gateway.changes.listen((_) {});
@@ -274,7 +344,30 @@ void main() {
   });
 }
 
+final _presenceEvent = frb.RuntimeEvent(
+  kind: frb.RuntimeEventKind.peers,
+  itemCount: BigInt.zero,
+  captured: false,
+  runtimeWatch: false,
+  syncStatus: frb.RuntimeSyncStatus(
+    revision: BigInt.one,
+    phase: frb.SyncPhase.synced,
+    peers: const [],
+    log: const [],
+    diagnosticsAvailable: true,
+    relay: frb.RelayConnectionState.off,
+  ),
+);
+
+class _NoCaptureProtection implements PairingCaptureProtection {
+  @override
+  Future<bool> setEnabled(bool enabled) async => true;
+}
+
 class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
+  final List<String> reads = [];
+  String peerName = 'Phone';
+  bool paired = true;
   final List<String> revokedIds = [];
   final List<String> unpairedIds = [];
   final List<String> cancelCeremonyIds = [];
@@ -292,29 +385,36 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
   frb.DevicePlatform thisDevicePlatform = frb.DevicePlatform.macos;
 
   @override
-  Future<List<frb.DiscoveredDevice>> listDiscoveredDevices() async => [
-    frb.DiscoveredDevice(
-      discoveryId: 'discovery-id',
-      name: 'Nearby',
-      address: '192.0.2.20:47654',
-      paired: false,
-      lastSeenMs: 20,
-      details: _details(),
-    ),
-  ];
+  Future<List<frb.DiscoveredDevice>> listDiscoveredDevices() async {
+    reads.add('nearby');
+    return [
+      frb.DiscoveredDevice(
+        discoveryId: 'discovery-id',
+        name: 'Nearby',
+        address: '192.0.2.20:47654',
+        paired: false,
+        lastSeenMs: 20,
+        details: _details(),
+      ),
+    ];
+  }
 
   @override
-  Future<List<frb.Peer>> listPeers() async => [
-    frb.Peer(
-      pairingId: 'peer-id',
-      deviceId: 'phone-device',
-      name: 'Phone',
-      lastSeenMs: 10,
-      online: false,
-      details: _details(),
-      removesWith: const [],
-    ),
-  ];
+  Future<List<frb.Peer>> listPeers() async {
+    reads.add('peers');
+    if (!paired) return const [];
+    return [
+      frb.Peer(
+        pairingId: 'peer-id',
+        deviceId: 'phone-device',
+        name: peerName,
+        lastSeenMs: 10,
+        online: false,
+        details: _details(),
+        removesWith: const [],
+      ),
+    ];
+  }
 
   @override
   Future<frb.PairingCeremony> joinPairingCeremony({
@@ -387,13 +487,15 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
   );
 
   @override
-  Future<frb.DeviceSyncPreferences> deviceSyncPreferences() async =>
-      const frb.DeviceSyncPreferences(
-        thisDevice: _noImages,
-        devices: [
-          frb.DeviceSyncEntry(deviceId: 'phone-device', policy: _noImages),
-        ],
-      );
+  Future<frb.DeviceSyncPreferences> deviceSyncPreferences() async {
+    reads.add('policies');
+    return const frb.DeviceSyncPreferences(
+      thisDevice: _noImages,
+      devices: [
+        frb.DeviceSyncEntry(deviceId: 'phone-device', policy: _noImages),
+      ],
+    );
+  }
 
   @override
   Future<frb.DeviceSyncPreferences> setThisDeviceSync({
@@ -465,13 +567,16 @@ class _FakeGeneratedDevicesApi implements GeneratedDevicesApi {
       syncOutcomes;
 
   @override
-  Future<frb.ThisDevice> thisDeviceName() async => frb.ThisDevice(
-    deviceId: 'local-device-id',
-    name: 'Desktop',
-    appVersion: '1.2.3',
-    protocolVersion: 7,
-    details: _details(platform: thisDevicePlatform),
-  );
+  Future<frb.ThisDevice> thisDeviceName() async {
+    reads.add('this device');
+    return frb.ThisDevice(
+      deviceId: 'local-device-id',
+      name: 'Desktop',
+      appVersion: '1.2.3',
+      protocolVersion: 7,
+      details: _details(platform: thisDevicePlatform),
+    );
+  }
 
   @override
   Future<void> unpairDevice({required String pairingId}) async {

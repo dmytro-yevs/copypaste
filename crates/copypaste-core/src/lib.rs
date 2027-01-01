@@ -68,8 +68,8 @@ pub use storage::{
     HistoryCursor, HistoryDeviceFacet, HistoryFacets, HistoryPage, HistoryPreviewPage,
     HistoryPreviewRow, HistoryQuery, HistorySort, HistorySourceAppFacet, IncomingItem, Ingest,
     IntegrationKinds, IntegrationView, ItemCursor, NewItem, Page, PoolError, PreviewPage,
-    RestoreError, SealedRepresentation, SemanticMatches, SemanticWork, Store, StoreError,
-    StoredItem, Version,
+    RestoreError, SealedRepresentation, SemanticMatches, SemanticNext, SemanticWork, Store,
+    StoreError, StoredItem, Version,
 };
 pub use sync::{
     local_winner_stamp, AttachedForms, MergeError, OpenVersionError, RemoteVersion, StoreSource,

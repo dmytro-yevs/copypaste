@@ -21,6 +21,7 @@ use crate::transport::PskCandidate;
 pub struct PeerStore {
     pub(super) metadata_cache: std::sync::Mutex<Option<super::group::MembershipKeys>>,
     pub(super) group_changes: tokio::sync::watch::Sender<u64>,
+    pub(super) space_changes: tokio::sync::watch::Sender<()>,
     path: PathBuf,
     key: Zeroizing<[u8; 32]>,
     pub(super) state: RwLock<State>,
@@ -47,6 +48,7 @@ impl PeerStore {
         Ok(Self {
             metadata_cache: std::sync::Mutex::new(None),
             group_changes: tokio::sync::watch::channel(0).0,
+            space_changes: tokio::sync::watch::channel(()).0,
             path: path.to_path_buf(),
             key: Zeroizing::new(*key),
             state: RwLock::new(state),

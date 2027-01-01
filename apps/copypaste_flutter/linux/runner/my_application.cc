@@ -16,6 +16,7 @@
 #include "flutter/generated_plugin_registrant.h"
 #include "linux_host_channels.h"
 #include "linux_quick_paste_window.h"
+#include "linux_renderer.h"
 #include "linux_window_material.h"
 
 struct _MyApplication {
@@ -173,6 +174,7 @@ static void my_application_activate(GApplication* application) {
   const bool material = prepare_linux_window_material(window);
 
   g_autoptr(FlDartProject) project = fl_dart_project_new();
+  apply_linux_renderer(project);
   fl_dart_project_set_dart_entrypoint_arguments(project,
                                                 self->dart_entrypoint_arguments);
   FlView* view = fl_view_new(project);

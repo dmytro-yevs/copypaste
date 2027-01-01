@@ -8,11 +8,19 @@ use std::path::Path;
 pub struct OpenedItem {
     row: StoredItem,
     payload: ClipboardPayload,
+    image_as_file: bool,
 }
 
 impl OpenedItem {
     pub fn row(&self) -> &StoredItem {
         &self.row
+    }
+    /// Copy a large image as its file, for a clipboard that cannot hold it.
+    pub fn with_image_as_file(self) -> Self {
+        Self {
+            image_as_file: true,
+            ..self
+        }
     }
     pub fn into_item(self, origin: &ItemOrigin, local_device_id: &str) -> copypaste_ipc::Item {
         history_item::from_payload(&self.row, &self.payload, origin, local_device_id, false)
@@ -28,7 +36,11 @@ pub fn open(store: &Store, key: &ItemKey, id: &str) -> Result<OpenedItem, Histor
     if oversized_text(&payload) {
         return Err(HistoryError::ContentTooLarge);
     }
-    Ok(OpenedItem { row, payload })
+    Ok(OpenedItem {
+        row,
+        payload,
+        image_as_file: false,
+    })
 }
 
 pub fn oversized_text(payload: &ClipboardPayload) -> bool {
@@ -72,6 +84,12 @@ impl PreparedCopy {
     pub fn extras(&self) -> &[crate::Representation] {
         &self.extras
     }
+
+    /// Whether this is an image that history keeps as a file for its size.
+    pub fn is_large_image(&self) -> bool {
+        self.item.content_type == copypaste_ipc::content_type::FILE
+            && matches!(self.payload, ClipboardPayload::Image { .. })
+    }
 }
 
 pub fn prepare_copy(
@@ -80,7 +98,11 @@ pub fn prepare_copy(
     opened: OpenedItem,
     options: CopyOptions<'_>,
 ) -> Result<PreparedCopy, HistoryError> {
-    let OpenedItem { row, mut payload } = opened;
+    let OpenedItem {
+        row,
+        mut payload,
+        image_as_file,
+    } = opened;
     if options.plain_text && !matches!(payload, ClipboardPayload::Text(_)) {
         return Err(HistoryError::Unsupported);
     }
@@ -95,6 +117,11 @@ pub fn prepare_copy(
         if let ClipboardPayload::Text(text) = &mut payload {
             *text = crate::rich_text::plain_text(&row.content_type, text)?.into();
         }
+    } else if !options.allow_content_uri && !image_as_file {
+        // Android publishes the file itself under its image type.
+        if let Some(image) = crate::file_transfer::clipboard_image(store, key, &row, &payload)? {
+            payload = image;
+        }
     }
     let references = if crate::file_transfer::offer(&payload).is_some() {
         store
@@ -103,22 +130,14 @@ pub fn prepare_copy(
     } else {
         Vec::new()
     };
-    // Files whose original is gone come back from the copies history kept.
-    let kept_copies = references.iter().any(|(source, _, _)| {
-        !source.starts_with("content://") && !history_item::source_available(source)
-    }) && store
-        .file_copies(&row.id)
-        .map_err(crate::file_transfer::FileTransferError::from)?
-        .len()
-        == references.len();
-    let local_reference = !references.is_empty() && !kept_copies;
-    let staged =
-        if options.plain_text || crate::file_transfer::offer(&payload).is_none() || local_reference
-        {
-            None
-        } else {
-            crate::file_transfer::prepare_copy(store, key, &row, options.max_file_size_bytes)?
-        };
+    let local_reference = !references.is_empty();
+    let staged = if options.plain_text || crate::file_transfer::offer(&payload).is_none() {
+        None
+    } else if local_reference {
+        crate::file_transfer::kept_copies(store, key, &row, &payload)?
+    } else {
+        crate::file_transfer::prepare_copy(store, key, &row, options.max_file_size_bytes)?
+    };
     if let ClipboardPayload::File {
         metadata: Some(metadata),
         bytes,
@@ -133,7 +152,7 @@ pub fn prepare_copy(
         if !available {
             metadata.source_reference = None;
         }
-        if local_reference {
+        if local_reference && staged.is_none() {
             if !available {
                 return Err(crate::file_transfer::FileTransferError::SourceMissing.into());
             }
@@ -165,6 +184,8 @@ pub fn prepare_copy(
     };
     let content_type = if options.plain_text {
         copypaste_ipc::content_type::TEXT.to_owned()
+    } else if let ClipboardPayload::Image { content_type, .. } = &payload {
+        content_type.clone()
     } else {
         row.content_type.clone()
     };

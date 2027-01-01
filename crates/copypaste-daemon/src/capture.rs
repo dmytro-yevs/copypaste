@@ -230,6 +230,9 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
                 if let Ok(outcome) = &outcome {
                     storage_retry.observe(outcome);
                 }
+                if matches!(outcome, Ok(CaptureOutcome::Stored)) {
+                    crate::allocator::release_after_burst();
+                }
                 match outcome {
                     Ok(
                         CaptureOutcome::NoCapture
@@ -2083,6 +2086,31 @@ mod tests {
             app_name: Some("Synthetic owner".into()),
             source_policy: crate::clipboard::SourcePolicyEvidence::Legacy,
         }
+    }
+
+    #[test]
+    fn a_start_leaves_a_copied_file_where_it_is_in_history() {
+        let _serial = TEST_PERSIST_SERIAL
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("report.txt");
+        std::fs::write(&path, b"report").unwrap();
+        let (state, _dir) = crate::testutil::test_state_with_clipboard(
+            "restart-held-file",
+            Box::new(QueuedCapture {
+                values: VecDeque::from([deferred_file(&path), deferred_file(&path)]),
+                polls: Arc::default(),
+            }),
+        );
+        tick(&state, &mut None);
+        let copied = state.store().newest_live_key().unwrap().unwrap();
+        persist_held(&state);
+        state.host().note_held(None);
+
+        tick_with(&state, &mut None, true);
+
+        assert_eq!(state.store().newest_live_key().unwrap(), Some(copied));
     }
 
     #[test]

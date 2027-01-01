@@ -3,6 +3,7 @@
 use crate::{Runtime, RuntimeError};
 use copypaste_p2p::{node::SyncCycle, Peer};
 use copypaste_sync::peer_driver::{PeerRound, PeerSyncHost};
+use std::collections::HashSet;
 use std::future::Future;
 use std::sync::{atomic::Ordering, Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -174,6 +175,7 @@ impl Runtime {
             for task in session.handles() {
                 let _ = task.await;
             }
+            self.p2p.node().note_listener_closed();
         }
     }
 
@@ -242,13 +244,7 @@ impl Runtime {
                     session.note_received_change();
                 }
             },
-            move |sync_status_changed: bool| {
-                if sync_status_changed {
-                    probe.note_sync_status_changed();
-                } else {
-                    probe.note_peers_changed();
-                }
-            },
+            move |_| probe.note_presence_observed(),
             shutdown,
         );
         tokio::select! {
@@ -268,6 +264,7 @@ impl Runtime {
         let mut pairing = self.p2p.node().subscribe_pairing_changes();
         let mut sync = self.p2p.node().subscribe_sync_changes();
         let mut group = self.p2p.peers().subscribe_group_changes();
+        let mut space = self.p2p.peers().subscribe_space_changes();
         let runtime = Arc::clone(self);
         async move {
             loop {
@@ -277,6 +274,10 @@ impl Runtime {
                         if changed.is_err() { return; }
                         runtime.modules.wake_sync();
                         runtime.p2p.wake();
+                        runtime.note_peers_changed();
+                    },
+                    changed = space.changed() => {
+                        if changed.is_err() { return; }
                         runtime.note_peers_changed();
                     },
                     changed = sync.changed() => {
@@ -317,6 +318,7 @@ impl Runtime {
                 Arc::new(RuntimePeerHost(Arc::clone(self))),
                 shutdown,
                 permit,
+                None,
             )
             .await;
     }
@@ -343,6 +345,9 @@ impl PeerSyncHost for RuntimePeerHost {
     fn can_dial(&self, peer: &Peer) -> bool {
         let node = self.0.p2p.node();
         !node.sync_deferred(&peer.pairing_id) && node.reachable(peer)
+    }
+    async fn returned(&self) -> HashSet<String> {
+        self.0.p2p.node().returned_peers().await
     }
     fn reconcile_discovery(&self) {
         self.0.p2p.node().reconcile_discovery();
@@ -458,6 +463,47 @@ mod tests {
         tx.send(true).unwrap();
         task.await.unwrap();
         drop((first_stream, second_stream, next_stream));
+    }
+
+    /// The app reads all device state again only for an event without a status,
+    /// so a probe must always carry one, and the presence it renewed with it.
+    #[tokio::test]
+    async fn every_probe_publishes_the_sync_status_and_a_policy_change_does_not() {
+        let (state, _dir) = fixture();
+        let mut events = state.subscribe_events();
+        for _ in 0..2 {
+            state.note_presence_observed();
+            let event = events.try_recv().unwrap();
+            assert_eq!(event.event, EventKind::Peers);
+            assert!(event.sync_status.is_some());
+        }
+        state.note_sync_status_changed();
+        assert!(events.try_recv().is_err(), "the revision was published");
+
+        let pause = copypaste_ipc::ConfigPatch {
+            device_sync: Some(copypaste_ipc::device_sync::DeviceSyncSettings {
+                paused: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let switch_off = copypaste_ipc::ConfigPatch {
+            sync_enabled: Some(false),
+            ..Default::default()
+        };
+        for patch in [pause, switch_off] {
+            assert!(
+                state
+                    .request(1, copypaste_ipc::Method::SetConfig { patch })
+                    .await
+                    .ok
+            );
+            let mut reload = false;
+            while let Ok(event) = events.try_recv() {
+                reload |= event.event == EventKind::Peers && event.sync_status.is_none();
+            }
+            assert!(reload, "watchers were not told to read devices again");
+        }
     }
 
     /// A round with no peers must not touch the cadence: doubling on "there was

@@ -14,12 +14,13 @@
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicU16, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, RwLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
-use mdns_sd::{DaemonEvent, ServiceDaemon, ServiceEvent};
+use mdns_sd::{DaemonEvent, ServiceDaemon, ServiceEvent, ServiceInfo};
+use tokio::sync::broadcast;
 use tracing::{debug, warn};
 
-use super::names::{instance_of, sanitise_instance};
+use super::names::sanitise_instance;
 use super::record::{build_service_info, peer_from_resolved, resolved_endpoints};
 use super::table::{now_ms, DiscoveredPeer, PeerTable};
 use super::DiscoveryError;
@@ -29,6 +30,15 @@ use crate::SERVICE_TYPE;
 /// How long teardown waits for the mDNS daemon to acknowledge. Bounded so
 /// `shutdown` can never wedge the caller on a stuck daemon thread.
 const TEARDOWN_TIMEOUT: Duration = Duration::from_millis(500);
+
+/// Longest the mDNS daemon probes for our records: about one second per probe
+/// (RFC 6762 section 8.1), one more after a lost tie-break (section 8.2), and a
+/// second probe after a rename.
+const PROBING_WINDOW: Duration = Duration::from_secs(3);
+
+/// Arrivals and departures kept for a slow reader; the oldest are dropped
+/// beyond it.
+const MAX_CHANGED: usize = 32;
 
 /// Advertises this device and tracks the peers it hears from.
 ///
@@ -45,15 +55,15 @@ pub struct Discovery {
 }
 
 /// State the background threads and the public API share.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 struct Shared {
     table: Mutex<PeerTable>,
-    /// Instance name and fullname we currently advertise, if registration went
-    /// through: needed to re-register on `republish`, unregister on teardown,
-    /// and filter our own advertisement out of browse results. mDNS resolves
-    /// name conflicts by renaming, so it is not necessarily what we asked for;
-    /// the monitor thread keeps it current.
+    /// Ids of services that entered or left the table.
+    changed: broadcast::Sender<String>,
+    /// What we advertise, if registration went through.
     registration: Mutex<Option<Registration>>,
+    /// When the daemon last got a record or an address to probe for.
+    probed_at: Mutex<Option<Instant>>,
     /// The port this device listens on, and its own addresses — together, the
     /// endpoint an advertisement of ours would resolve to. See [`is_own_endpoint`].
     port: AtomicU16,
@@ -67,12 +77,60 @@ impl Shared {
             ..Self::default()
         }
     }
+
+    fn note_probing(&self) {
+        *lock(&self.probed_at) = Some(Instant::now());
+    }
+
+    fn probing(&self) -> bool {
+        lock(&self.probed_at).is_some_and(|at| at.elapsed() < PROBING_WINDOW)
+    }
+
+    fn observe(&self, fullname: &str, peer: DiscoveredPeer, endpoints: Vec<SocketAddr>, now: i64) {
+        let id = peer.discovery_id.clone();
+        if lock(&self.table).observe_endpoints(fullname, peer, endpoints, now) {
+            let _ = self.changed.send(id);
+        }
+    }
+
+    fn remove(&self, fullname: &str) {
+        let removed = lock(&self.table).remove_service(fullname);
+        if let Some(peer) = removed {
+            let _ = self.changed.send(peer.discovery_id);
+        }
+    }
+}
+
+impl Default for Shared {
+    fn default() -> Self {
+        Self {
+            table: Mutex::default(),
+            changed: broadcast::channel(MAX_CHANGED).0,
+            registration: Mutex::default(),
+            probed_at: Mutex::default(),
+            port: AtomicU16::default(),
+            own_addrs: LocalAddrs::default(),
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
 struct Registration {
-    instance: String,
-    fullname: String,
+    /// The fullname we asked for. The daemon keeps the record under it, so
+    /// updates and the goodbye must use it even after a rename.
+    registered: String,
+    /// The fullname on the wire: mDNS resolves name conflicts by renaming. The
+    /// monitor thread keeps it current, to filter our own record out.
+    advertised: String,
+}
+
+impl Registration {
+    fn new(fullname: &str) -> Self {
+        Self {
+            registered: fullname.to_string(),
+            advertised: fullname.to_string(),
+        }
+    }
 }
 
 impl Discovery {
@@ -110,33 +168,16 @@ impl Discovery {
         if let Some(running) = daemon.as_ref() {
             return self.readvertise(running, pairing_ids);
         }
-        let device_name = self.device_name();
-        let port = self.port.load(Ordering::Acquire);
         // Validate and encode before touching the network, so bad input is a
         // clean error rather than a half-started daemon.
-        let identity = self
-            .group_identity
-            .read()
-            .unwrap_or_else(|error| error.into_inner())
-            .clone();
-        let info = build_service_info(
-            &device_name,
-            &device_name,
-            pairing_ids,
-            port,
-            identity.as_deref(),
-        )?;
-        let registration = Registration {
-            instance: sanitise_instance(&device_name).ok_or(DiscoveryError::InvalidDeviceName)?,
-            fullname: info.get_fullname().to_string(),
-        };
+        let info = self.service_info(pairing_ids)?;
+        let registration = Registration::new(info.get_fullname());
 
         let shared = Arc::clone(&self.shared);
 
-        // `ServiceDaemon::new` only binds a loopback signalling socket; the
-        // multicast sockets are opened later on the daemon thread, so a host
-        // that forbids multicast fails through `DaemonEvent::Error` rather than
-        // here. Either way we degrade.
+        // `ServiceDaemon::new` fails only when neither the IPv4 nor the IPv6
+        // mDNS socket binds; a host that forbids multicast fails later, through
+        // `DaemonEvent::Error`. Either way we degrade.
         let started = match ServiceDaemon::new() {
             Ok(started) => started,
             Err(e) => {
@@ -146,7 +187,10 @@ impl Discovery {
         };
 
         match started.register(info) {
-            Ok(()) => *lock(&shared.registration) = Some(registration),
+            Ok(()) => {
+                *lock(&shared.registration) = Some(registration);
+                shared.note_probing();
+            }
             Err(e) => debug!(reason = %e, "mdns registration refused; not advertising"),
         }
 
@@ -204,6 +248,10 @@ impl Discovery {
     pub fn peers(&self) -> Vec<DiscoveredPeer> {
         lock(&self.shared.table).snapshot(now_ms())
     }
+    /// Reports the discovery id of each service that came or left.
+    pub(crate) fn subscribe_changed(&self) -> broadcast::Receiver<String> {
+        self.shared.changed.subscribe()
+    }
     pub(crate) fn set_group_identity(&self, identity: Option<String>) {
         *self
             .group_identity
@@ -235,7 +283,12 @@ impl Discovery {
         endpoints: Vec<SocketAddr>,
     ) {
         let fullname = format!("{}.local.", peer.discovery_id);
-        lock(&self.shared.table).observe_endpoints(&fullname, peer, endpoints, now_ms());
+        self.shared.observe(&fullname, peer, endpoints, now_ms());
+    }
+
+    #[cfg(test)]
+    pub(crate) fn remove_for_test(&self, discovery_id: &str) {
+        self.shared.remove(&format!("{discovery_id}.local."));
     }
 
     /// Update the advertised pairing ids after a new pairing.
@@ -244,17 +297,26 @@ impl Discovery {
         daemon: &ServiceDaemon,
         pairing_ids: &[String],
     ) -> Result<(), DiscoveryError> {
-        // Re-register under whatever instance name the daemon settled on, so a
-        // conflict-driven rename does not leave two advertisements behind.
-        let mut registration = lock(&self.shared.registration);
-        let instance = registration
-            .as_ref()
-            .map(|r| r.instance.clone())
-            .unwrap_or_else(|| self.device_name());
+        let mut info = self.service_info(pairing_ids)?;
+        // A record announced while an older one of ours is still being probed
+        // contradicts that probe, and the daemon renames us. Such an update
+        // joins the probe. Later the name is ours, and RFC 6762 section 8.4
+        // asks for an announcement only.
+        if self.shared.probing() {
+            self.shared.note_probing();
+        } else {
+            info.set_requires_probe(false);
+        }
+        let registration = Registration::new(info.get_fullname());
+        daemon.register(info)?;
+        lock(&self.shared.registration).get_or_insert(registration);
+        Ok(())
+    }
 
+    fn service_info(&self, pairing_ids: &[String]) -> Result<ServiceInfo, DiscoveryError> {
         let device_name = self.device_name();
-        let mut info = build_service_info(
-            &instance,
+        build_service_info(
+            &device_name,
             &device_name,
             pairing_ids,
             self.port.load(Ordering::Acquire),
@@ -262,15 +324,7 @@ impl Discovery {
                 .read()
                 .unwrap_or_else(|error| error.into_inner())
                 .as_deref(),
-        )?;
-        // The name is already ours; probing again would only conflict with our
-        // own records and rename us to "<name> (2)".
-        info.set_requires_probe(false);
-
-        let fullname = info.get_fullname().to_string();
-        daemon.register(info)?;
-        registration.replace(Registration { instance, fullname });
-        Ok(())
+        )
     }
 
     pub fn shutdown(self) {
@@ -283,7 +337,7 @@ impl Discovery {
         };
 
         if let Some(registration) = lock(&self.shared.registration).take() {
-            match daemon.unregister(&registration.fullname) {
+            match daemon.unregister(&registration.registered) {
                 // Bounded: a wedged daemon thread must not hold up the caller.
                 Ok(status) => drop(status.recv_timeout(TEARDOWN_TIMEOUT)),
                 Err(e) => debug!(reason = %e, "mdns unregister refused"),
@@ -353,15 +407,10 @@ fn browse_loop(shared: &Shared, events: impl IntoIterator<Item = ServiceEvent>) 
                 ) {
                     continue;
                 }
-                lock(&shared.table).observe_endpoints(
-                    &resolved.fullname,
-                    peer,
-                    resolved_endpoints(&resolved),
-                    now,
-                );
+                shared.observe(&resolved.fullname, peer, resolved_endpoints(&resolved), now);
             }
             ServiceEvent::ServiceRemoved(_, fullname) => {
-                lock(&shared.table).remove_service(&fullname);
+                shared.remove(&fullname);
             }
             _ => {}
         }
@@ -379,14 +428,12 @@ fn monitor_loop(shared: &Shared, events: impl IntoIterator<Item = DaemonEvent>) 
             DaemonEvent::NameChange(change) => {
                 let mut registration = lock(&shared.registration);
                 if let Some(current) = registration.as_mut() {
-                    if current.fullname == change.original {
-                        if let Some(instance) = instance_of(&change.new_name) {
-                            current.instance = instance;
-                            current.fullname = change.new_name;
-                        }
+                    if current.registered == change.original {
+                        current.advertised = change.new_name;
                     }
                 }
             }
+            DaemonEvent::IpAdd(_) => shared.note_probing(),
             _ => {}
         }
     }
@@ -395,7 +442,7 @@ fn monitor_loop(shared: &Shared, events: impl IntoIterator<Item = DaemonEvent>) 
 fn is_self(shared: &Shared, fullname: &str) -> bool {
     lock(&shared.registration)
         .as_ref()
-        .is_some_and(|r| r.fullname.eq_ignore_ascii_case(fullname))
+        .is_some_and(|r| r.advertised.eq_ignore_ascii_case(fullname))
 }
 
 /// A poisoned lock here means a background thread panicked while holding it.
@@ -408,7 +455,7 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mdns_sd::{ResolvedService, ServiceInfo};
+    use mdns_sd::ResolvedService;
     use std::net::{IpAddr, Ipv4Addr};
 
     /// A `ResolvedService` as the browse thread would receive one. Built from a
@@ -473,6 +520,23 @@ mod tests {
             Err(DiscoveryError::InvalidDeviceName)
         ));
         assert_eq!(discovery.device_name(), "Kitchen Mac");
+    }
+
+    /// The listener publishes its port just after discovery starts again. That
+    /// used to contradict the running probe, and the device renamed itself.
+    #[test]
+    fn a_new_port_during_the_first_probe_keeps_the_name() {
+        // The daemon defended only lower-case names against its own probes.
+        let name = format!("copypaste-probe-test-{}", std::process::id());
+        let discovery = Discovery::start(&name, &[], 47_701).unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        discovery.set_listener_port(47_702);
+        discovery.publish(&[]).unwrap();
+        std::thread::sleep(PROBING_WINDOW);
+
+        let registration = lock(&discovery.shared.registration).clone().unwrap();
+        assert_eq!(registration.advertised, registration.registered);
+        discovery.shutdown();
     }
 
     // -- browse loop, driven from a Vec: no network, no daemon ----------------
@@ -598,10 +662,7 @@ mod tests {
         let shared = Shared::default();
         let ids = vec!["pair-one".to_string()];
         let resolved = resolved_from("Laptop", &ids, "192.168.1.9", 47_654);
-        *lock(&shared.registration) = Some(Registration {
-            instance: "Laptop".to_string(),
-            fullname: resolved.fullname.clone(),
-        });
+        *lock(&shared.registration) = Some(Registration::new(&resolved.fullname));
 
         browse_loop(
             &shared,

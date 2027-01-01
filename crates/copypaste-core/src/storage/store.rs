@@ -86,6 +86,9 @@ impl Store {
         // Full legacy-file conversion is confined to opening a store, before
         // this runtime can issue rowid-based clear/undo boundaries.
         if exclusive {
+            if let Some(parent) = path.parent() {
+                crate::file_transfer::remove_abandoned_copies(parent);
+            }
             conn.execute("UPDATE file_operations SET phase='finished',record=json_set(record,'$.phase','interrupted','$.finished_at',?1,'$.error','The operation was interrupted by application shutdown. Try again.') WHERE phase='running'", [crate::now_ms()])?;
             if let Err(error) = super::space::prepare(&conn) {
                 tracing::warn!(%error, "deferred history space maintenance");
@@ -170,9 +173,8 @@ impl Store {
     /// Waits until every store in this process has closed its connections, or
     /// `timeout` passes, and returns whether they all closed.
     ///
-    /// For a process about to exit. SQLCipher and OpenSSL free their state in
-    /// exit handlers, so a store still working on another thread when they run
-    /// reads freed memory. A store closes when its last clone drops.
+    /// For a process about to exit, so that a write still running on another
+    /// thread finishes. A store closes when its last clone drops.
     pub fn wait_for_all_closed(timeout: Duration) -> bool {
         OPEN_POOLS.wait_until_closed(timeout)
     }

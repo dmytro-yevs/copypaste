@@ -39,6 +39,7 @@ use super::super::linux_capture_status::WaylandFailure;
 use super::super::spill::Spill;
 use super::super::{Capture, CapturePolicy, ChangeSignal, ClipboardSource, WriteOptions};
 use super::formats::{self, Fetched};
+use super::incr::{SEND_LIMIT, STALL_TIMEOUT};
 
 const MAX_MIMES: usize = 64;
 const MAX_MIME_BYTES: usize = 255;
@@ -48,7 +49,6 @@ const MAX_SERVED_BYTES: usize =
 const SECRET_HINT: &str = "x-kde-passwordManagerHint";
 const OWNER_MARKER: &str = "application/x-copypaste-owner-";
 const READ_TIMEOUT: Duration = Duration::from_secs(2);
-const WRITE_TIMEOUT: Duration = Duration::from_secs(2);
 const COMMAND_CAPACITY: usize = 128;
 const COMMAND_BUDGET: usize = 32;
 const MAX_WRITERS: usize = 8;
@@ -109,10 +109,24 @@ impl Served {
                 .iter()
                 .all(|(mime, _)| !mime.is_empty() && mime.len() <= MAX_MIME_BYTES)
             && self
+                .mimes
+                .iter()
+                .all(|(mime, form)| self.forms[*form].len() <= max_form_bytes(mime))
+            && self
                 .forms
                 .iter()
-                .all(|form| form.len() <= copypaste_ipc::MAX_CONTENT_BYTES)
-            && self.forms.iter().map(Vec::len).sum::<usize>() <= MAX_SERVED_BYTES
+                .map(|form| form.len().min(copypaste_ipc::MAX_CONTENT_BYTES))
+                .sum::<usize>()
+                <= MAX_SERVED_BYTES
+    }
+}
+
+/// An image can come back from history whole, whatever inline storage holds.
+fn max_form_bytes(mime: &str) -> usize {
+    if mime.starts_with("image/") {
+        copypaste_core::file_transfer::MAX_CLIPBOARD_VALUE_BYTES as usize
+    } else {
+        copypaste_ipc::MAX_CONTENT_BYTES
     }
 }
 
@@ -538,7 +552,7 @@ impl Worker {
             let Some(bytes) = values.get(&mime_type) else {
                 return;
             };
-            let _ = write_bounded(fd, bytes, WRITE_TIMEOUT, &worker_cancel);
+            let _ = write_bounded(fd, bytes, STALL_TIMEOUT, &worker_cancel);
         });
         self.writers.push(Writer { cancel, worker });
     }
@@ -1056,11 +1070,13 @@ impl Dispatch<ZwlrDataControlSourceV1, Payloads> for Worker {
     }
 }
 
-fn write_bounded(fd: OwnedFd, bytes: &[u8], timeout: Duration, cancel: &AtomicBool) -> bool {
+/// Write all of `bytes` to a reader that never pauses longer than `stall`.
+fn write_bounded(fd: OwnedFd, bytes: &[u8], stall: Duration, cancel: &AtomicBool) -> bool {
     if fcntl_setfl(&fd, OFlags::NONBLOCK).is_err() {
         return false;
     }
-    let deadline = Instant::now() + timeout;
+    let end = Instant::now() + SEND_LIMIT;
+    let mut deadline = Instant::now() + stall;
     let mut written = 0;
     while written < bytes.len() {
         if cancel.load(Ordering::Acquire) {
@@ -1068,7 +1084,10 @@ fn write_bounded(fd: OwnedFd, bytes: &[u8], timeout: Duration, cancel: &AtomicBo
         }
         match write(&fd, &bytes[written..]) {
             Ok(0) => return false,
-            Ok(count) => written += count,
+            Ok(count) => {
+                written += count;
+                deadline = (Instant::now() + stall).min(end);
+            }
             Err(Errno::AGAIN) => {
                 let Some(remaining) = deadline.checked_duration_since(Instant::now()) else {
                     return false;
@@ -1097,9 +1116,11 @@ mod tests {
     use wl_clipboard_rs::copy::{MimeSource, MimeType, Options, Source};
 
     #[test]
-    fn bounded_payload_validation_rejects_unbounded_writes() {
+    fn only_an_image_may_exceed_the_inline_limit() {
         let oversized = vec![0; copypaste_ipc::MAX_CONTENT_BYTES + 1];
-        assert!(!Served::new(vec![(vec!["text/plain;charset=utf-8"], oversized)], false).valid());
+        let served = |name| Served::new(vec![(vec![name], oversized.clone())], false);
+        assert!(!served("text/plain;charset=utf-8").valid());
+        assert!(served("image/png").valid());
     }
 
     #[test]

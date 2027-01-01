@@ -1459,6 +1459,11 @@ impl Runtime {
             self.modules.sync_enabled_changed(enabled);
             self.note_sync_status_changed();
         }
+        if transition.sync_enabled_changed().is_some()
+            || transition.config().device_sync != transition.before.device_sync
+        {
+            self.note_peers_changed();
+        }
         if transition
             .config()
             .device_sync

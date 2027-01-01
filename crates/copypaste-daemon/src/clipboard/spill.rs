@@ -17,10 +17,9 @@ use copypaste_core::file_transfer::FileTransfer;
 
 use super::Capture;
 
-/// The most a spilled value may hold in memory on its way to disk, whatever
-/// the file limit allows.
-const MAX_SPILL_BYTES: u64 = 512 * 1024 * 1024;
-const FOLDER: &str = "clipboard-files";
+use copypaste_core::file_transfer::{
+    CLIPBOARD_VALUES_FOLDER as FOLDER, MAX_CLIPBOARD_VALUE_BYTES as MAX_SPILL_BYTES,
+};
 const SETTLING: std::time::Duration = std::time::Duration::from_secs(60);
 
 #[derive(Clone)]

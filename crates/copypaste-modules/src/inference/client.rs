@@ -386,6 +386,8 @@ pub(crate) mod tests {
         launched: Arc<AtomicUsize>,
         stopped: Arc<AtomicUsize>,
         entered: mpsc::Sender<()>,
+        /// The worker fails for text that starts with this.
+        refuses: Option<&'static str>,
     }
 
     impl InferenceLauncher for FixtureLauncher {
@@ -395,6 +397,7 @@ pub(crate) mod tests {
             let client = TcpStream::connect(listener.local_addr()?)?;
             let (mut server, _) = listener.accept()?;
             let entered = self.entered.clone();
+            let refuses = self.refuses;
             let cancelled = Arc::new(AtomicBool::new(false));
             let gate = Arc::new((Mutex::new(()), Condvar::new()));
             let worker_cancelled = Arc::clone(&cancelled);
@@ -423,7 +426,8 @@ pub(crate) mod tests {
                         .arguments
                         .get("text")
                         .and_then(|value| value.as_str())
-                        == Some("error")
+                        .zip(refuses)
+                        .is_some_and(|(text, refused)| text.starts_with(refused))
                     {
                         Err("Inference failed.".into())
                     } else {
@@ -450,6 +454,19 @@ pub(crate) mod tests {
         }
     }
 
+    /// Swapping the launcher breaks or repairs the model of a running service.
+    pub(crate) fn launcher_refusing(
+        refuses: Option<&'static str>,
+        launched: &Arc<AtomicUsize>,
+    ) -> Arc<dyn InferenceLauncher> {
+        Arc::new(FixtureLauncher {
+            launched: Arc::clone(launched),
+            stopped: Arc::default(),
+            entered: mpsc::channel().0,
+            refuses,
+        })
+    }
+
     pub(crate) fn launcher_fixture() -> (
         Arc<dyn InferenceLauncher>,
         Arc<AtomicUsize>,
@@ -463,6 +480,7 @@ pub(crate) mod tests {
             launched: Arc::clone(&launched),
             stopped: Arc::clone(&stopped),
             entered,
+            refuses: Some("error"),
         });
         (launcher, launched, stopped, events)
     }

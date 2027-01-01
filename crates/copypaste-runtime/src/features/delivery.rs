@@ -177,28 +177,11 @@ impl Runtime {
         plain_text: bool,
         promote: bool,
     ) -> Result<ClipboardDelivery, HistoryError> {
-        let key = self.keyring.item_key();
-        let opened = history_actions::open(&self.store, &key, item_id)?;
-        let origin = self.meta.origin_of(opened.row());
-        let prepared = history_actions::prepare_copy(
-            &self.store,
-            &key,
-            opened,
-            CopyOptions {
-                origin: &origin,
-                local_device_id: self.meta.device_id(),
-                plain_text,
-                allow_content_uri: self.host.writes_content_uris(),
-                max_file_size_bytes: self.settings.get().max_file_size_bytes,
-            },
-        )?;
+        let prepared = self.prepare_item(self.open_item(item_id)?, plain_text)?;
         let secret = prepared.item.privacy.secret;
         let previous = self.changes.clipboard.current();
-        self.host.write_with_extras(
-            &prepared.item.id,
-            prepared.payload(),
-            &prepared.content_type,
-            prepared.extras(),
+        let prepared = self.write_prepared(
+            prepared,
             WriteOptions {
                 secret,
                 transient: !promote,
@@ -229,6 +212,61 @@ impl Runtime {
         })
     }
 
+    fn open_item(&self, item_id: &str) -> Result<history_actions::OpenedItem, HistoryError> {
+        history_actions::open(&self.store, &self.keyring.item_key(), item_id)
+    }
+
+    fn prepare_item(
+        &self,
+        opened: history_actions::OpenedItem,
+        plain_text: bool,
+    ) -> Result<history_actions::PreparedCopy, HistoryError> {
+        let origin = self.meta.origin_of(opened.row());
+        history_actions::prepare_copy(
+            &self.store,
+            &self.keyring.item_key(),
+            opened,
+            CopyOptions {
+                origin: &origin,
+                local_device_id: self.meta.device_id(),
+                plain_text,
+                allow_content_uri: self.host.writes_content_uris(),
+                max_file_size_bytes: self.settings.get().max_file_size_bytes,
+            },
+        )
+    }
+
+    /// Write a prepared clip. A large image this clipboard cannot hold is
+    /// offered as its file instead. Returns what was written.
+    fn write_prepared(
+        &self,
+        prepared: history_actions::PreparedCopy,
+        options: WriteOptions,
+    ) -> Result<history_actions::PreparedCopy, HistoryError> {
+        let write = |prepared: &history_actions::PreparedCopy| {
+            self.host.write_with_extras(
+                &prepared.item.id,
+                prepared.payload(),
+                &prepared.content_type,
+                prepared.extras(),
+                options,
+            )
+        };
+        let Err(error) = write(&prepared) else {
+            return Ok(prepared);
+        };
+        if !prepared.is_large_image() {
+            return Err(error.into());
+        }
+        let item_id = prepared.item.id.clone();
+        // The image leaves memory before its file is written out.
+        drop(prepared);
+        let opened = self.open_item(&item_id)?.with_image_as_file();
+        let prepared = self.prepare_item(opened, false)?;
+        write(&prepared)?;
+        Ok(prepared)
+    }
+
     /// Put the newest live clip back on an empty clipboard when the setting
     /// asks for it. A secret or do-not-record newest clip is left alone rather
     /// than replaced by an older one. Returns whether a clip was written.
@@ -246,23 +284,10 @@ impl Runtime {
             Ok(Some(privacy)) if !privacy.secret && !privacy.transient => {}
             _ => return false,
         }
-        let key = self.keyring.item_key();
-        let Ok(opened) = history_actions::open(&self.store, &key, &item_id) else {
-            return false;
-        };
-        let origin = self.meta.origin_of(opened.row());
-        let Ok(prepared) = history_actions::prepare_copy(
-            &self.store,
-            &key,
-            opened,
-            CopyOptions {
-                origin: &origin,
-                local_device_id: self.meta.device_id(),
-                plain_text: false,
-                allow_content_uri: self.host.writes_content_uris(),
-                max_file_size_bytes: self.settings.get().max_file_size_bytes,
-            },
-        ) else {
+        let prepared = self
+            .open_item(&item_id)
+            .and_then(|opened| self.prepare_item(opened, false));
+        let Ok(prepared) = prepared else {
             return false;
         };
         let privacy = prepared.item.privacy;
@@ -270,14 +295,7 @@ impl Runtime {
             return false;
         }
         let written = self
-            .host
-            .write_with_extras(
-                &prepared.item.id,
-                prepared.payload(),
-                &prepared.content_type,
-                prepared.extras(),
-                WriteOptions::copy(false),
-            )
+            .write_prepared(prepared, WriteOptions::copy(false))
             .is_ok();
         if written {
             self.changes.clipboard.changed(Some(&item_id));
@@ -421,50 +439,39 @@ impl Runtime {
         let key = self.keyring.item_key();
         let restored = previous.as_deref().and_then(|item_id| {
             let opened = history_actions::open(&self.store, &key, item_id).ok()?;
-            let origin = self.meta.origin_of(opened.row());
-            history_actions::prepare_copy(
-                &self.store,
-                &key,
-                opened,
-                CopyOptions {
-                    origin: &origin,
-                    local_device_id: self.meta.device_id(),
-                    plain_text: false,
-                    allow_content_uri: self.host.writes_content_uris(),
-                    max_file_size_bytes: self.settings.get().max_file_size_bytes,
-                },
-            )
-            .ok()
+            self.prepare_item(opened, false).ok()
         });
-        let written = match &restored {
-            Some(prepared) => self.host.write_with_extras(
-                &prepared.item.id,
-                prepared.payload(),
-                &prepared.content_type,
-                prepared.extras(),
-                WriteOptions {
-                    secret: prepared.item.privacy.secret,
-                    transient: true,
-                },
-            ),
-            None => self.host.write(
-                "",
-                &ClipboardPayload::Text(String::new().into()),
-                content_type::TEXT,
-                WriteOptions {
-                    secret: false,
-                    transient: true,
-                },
-            ),
+        let transient = |secret| WriteOptions {
+            secret,
+            transient: true,
         };
-        if let Err(error) = written {
-            tracing::warn!(?error, "the clipboard could not be restored");
-            return false;
+        let written = match restored {
+            Some(prepared) => {
+                let secret = prepared.item.privacy.secret;
+                self.write_prepared(prepared, transient(secret)).map(Some)
+            }
+            None => self
+                .host
+                .write(
+                    "",
+                    &ClipboardPayload::Text(String::new().into()),
+                    content_type::TEXT,
+                    transient(false),
+                )
+                .map(|()| None)
+                .map_err(HistoryError::from),
+        };
+        match written {
+            Ok(restored) => {
+                let item = restored.as_ref().map(|prepared| prepared.item.id.as_str());
+                self.changes.clipboard.changed(item);
+                true
+            }
+            Err(error) => {
+                tracing::warn!(?error, "the clipboard could not be restored");
+                false
+            }
         }
-        self.changes
-            .clipboard
-            .changed(restored.as_ref().map(|prepared| prepared.item.id.as_str()));
-        true
     }
 
     /// Clear the clipboard after `after_ms` unless it changes first. Takes the
@@ -641,6 +648,48 @@ mod tests {
         .into_item();
         runtime.note_capture(item.created_at, &item.id);
         item.id
+    }
+
+    #[test]
+    fn a_large_image_the_clipboard_cannot_hold_is_offered_as_its_file() {
+        struct NoImages(crate::tests::RecordingClipboard);
+        impl crate::host::ClipboardWriter for NoImages {
+            fn write(
+                &self,
+                payload: &ClipboardPayload,
+                content_type: &str,
+                options: WriteOptions,
+            ) -> Result<(), ClipboardWriteError> {
+                if matches!(payload, ClipboardPayload::Image { .. }) {
+                    return Err(ClipboardWriteError::Failed);
+                }
+                self.0.write(payload, content_type, options)
+            }
+        }
+        let clipboard = Arc::new(NoImages(Default::default()));
+        let (runtime, dir) = crate::tests::fixture_with(clipboard.clone());
+        let folder = dir
+            .path()
+            .join(copypaste_core::file_transfer::CLIPBOARD_VALUES_FOLDER)
+            .join("value");
+        std::fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("Clipboard image.png");
+        std::fs::write(&path, b"a large image").unwrap();
+        let path = path.to_str().unwrap();
+        let row = copypaste_core::file_reference::import(
+            &runtime.store,
+            &runtime.keyring,
+            path,
+            "Clipboard image.png",
+            content_type::IMAGE_PNG,
+            &runtime.settings.config(),
+            None,
+        )
+        .unwrap();
+
+        runtime.deliver_item(&row.id, false, true).unwrap();
+
+        assert_eq!(*clipboard.0 .0.lock().unwrap(), [format!("file:{path}")]);
     }
 
     #[test]

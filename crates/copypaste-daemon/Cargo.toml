@@ -52,6 +52,8 @@ tempfile.workspace = true
 # the shipped behaviour did the opposite. One package, no transitive
 # dependencies. See ADR-0024.
 typed-path = "0.12"
+# `_exit`, which leaves without running exit handlers; std has no such call.
+libc.workspace = true
 
 # flock(2) around the socket-bind critical section (CopyPaste-ah1m), and the
 # `*at` syscalls the file-drop staging directory is built from. A maintained

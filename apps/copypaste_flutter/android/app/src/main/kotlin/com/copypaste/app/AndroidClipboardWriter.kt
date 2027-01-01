@@ -119,15 +119,24 @@ internal object AndroidClipboardWriter {
     /** Publishes [paths] as one clip in order; [filename] and [mimeType] describe the first. */
     fun writeFiles(context: Context, paths: List<String>, filename: String, mimeType: String, secret: Boolean = false): Boolean {
         // Clipboard grants make the original URI readable by the receiving app.
-        // Publishing a reference must never open or copy the file body.
-        return runCatching {
+        // Publishing a reference must never open or copy the file body, except
+        // of a kept copy: the runtime deletes that file after this call.
+        var staged: File? = null
+        val written = runCatching {
             val uris = paths.mapIndexed { index, path ->
                 if (path.startsWith("content://")) {
                     Uri.parse(path).also { require(!it.authority.isNullOrBlank()) }
                 } else {
-                    val file = File(path)
+                    var file = File(path)
                     require(file.isFile)
-                    FileProvider.getUriForFile(context, "${context.packageName}.clipboard", file, if (index == 0) filename else file.name)
+                    val name = if (index == 0) filename else file.name
+                    if (file.startsWith(context.dataDir) && !isPublished(context, file)) {
+                        val folder = staged?.parentFile ?: stagedFile(context, "").parentFile!!
+                        val copy = File(folder, "$index-${safeFileName(name, maxBytes = 250, fallback = "copypaste")}")
+                        staged = copy
+                        file = file.copyTo(copy)
+                    }
+                    FileProvider.getUriForFile(context, "${context.packageName}.clipboard", file, name)
                 }
             }
             val types = listOf(mimeType) + uris.drop(1).map { uri ->
@@ -135,9 +144,15 @@ internal object AndroidClipboardWriter {
             }
             val clip = ClipData(ClipDescription(label, types.distinct().toTypedArray()), ClipData.Item(uris.first()))
             uris.drop(1).forEach { uri -> clip.addItem(ClipData.Item(uri)) }
-            write(context, clip, SharedPreferencesClipboardOwnerReceiptStore, secret = secret)
+            write(context, clip, SharedPreferencesClipboardOwnerReceiptStore, staged, secret)
         }.getOrDefault(false)
+        if (!written) staged?.parentFile?.deleteRecursively()
+        return written
     }
+
+    /** Whether the clipboard's file provider serves [file] where it is. */
+    private fun isPublished(context: Context, file: File): Boolean =
+        file.startsWith(File(context.cacheDir, "clipboard")) || file.startsWith(File(context.filesDir, "copypaste-downloads"))
 
     fun isOwned(
         context: Context,

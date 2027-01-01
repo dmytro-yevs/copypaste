@@ -5,6 +5,7 @@ use crate::cadence::{
 use copypaste_core::sync::{RoundGate, RoundGuard};
 use copypaste_p2p::{node::SyncCycle, Peer};
 use std::{
+    collections::HashSet,
     future::Future,
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -41,8 +42,20 @@ pub trait PeerSyncHost: Send + Sync + 'static {
     fn peers(&self) -> Vec<Peer>;
     fn can_dial(&self, peer: &Peer) -> bool;
     fn reconcile_discovery(&self);
+    /// Resolves with the pairing ids of peers that became reachable again.
+    fn returned(&self) -> impl Future<Output = HashSet<String>> + Send {
+        std::future::pending()
+    }
     /// Publishes host-specific effects of one session.
     fn sync_peer(&self, peer: Peer, cycle: SyncCycle) -> impl Future<Output = PeerRound> + Send;
+}
+
+/// What ends the wait for the next round.
+enum Start {
+    Poll,
+    Wake,
+    /// Only these peers are due; the wait of the others goes on.
+    Returned(HashSet<String>),
 }
 
 pub struct PeerSyncDriver {
@@ -89,6 +102,7 @@ impl PeerSyncDriver {
     ) {
         let mut last_woken: Option<Instant> = None;
         let mut gap = WAKE_GAP;
+        let mut waiting_since = None;
         loop {
             if *shutdown.borrow() {
                 return;
@@ -101,12 +115,16 @@ impl PeerSyncDriver {
             } else {
                 Some(self.cadence.interval())
             };
-            let woke = tokio::select! {
+            let since = waiting_since.take().unwrap_or_else(Instant::now);
+            let start = tokio::select! {
                 biased;
                 _ = shutdown.changed() => return,
-                _ = self.wake.notified() => true,
-                _ = tokio::time::sleep(wait.unwrap_or_default()), if wait.is_some() => false,
+                _ = self.wake.notified() => Start::Wake,
+                peers = host.returned(), if wait.is_some() => Start::Returned(peers),
+                _ = tokio::time::sleep_until(since + wait.unwrap_or_default()),
+                    if wait.is_some() => Start::Poll,
             };
+            let woke = !matches!(start, Start::Poll);
             if !host.enabled() {
                 continue;
             }
@@ -136,26 +154,34 @@ impl PeerSyncDriver {
                 };
                 round
             };
+            if woke {
+                last_woken = Some(Instant::now());
+            }
+            if let Start::Returned(peers) = start {
+                waiting_since = Some(since);
+                self.run_round(Arc::clone(&host), shutdown.clone(), round, Some(&peers))
+                    .await;
+                continue;
+            }
             // The round about to start answers every wake so far.
             tokio::select! {
                 biased;
                 () = self.wake.notified() => {}
                 () = std::future::ready(()) => {}
             }
-            if woke {
-                last_woken = Some(Instant::now());
-            }
             host.reconcile_discovery();
-            self.run_round(Arc::clone(&host), shutdown.clone(), round)
+            self.run_round(Arc::clone(&host), shutdown.clone(), round, None)
                 .await;
         }
     }
     /// Own the round permit until every cancelled session has released its resources.
+    /// A round for `only` some peers leaves the backoff of the others alone.
     pub async fn run_round<H: PeerSyncHost>(
         &self,
         host: Arc<H>,
         mut shutdown: watch::Receiver<bool>,
         _round: RoundGuard,
+        only: Option<&HashSet<String>>,
     ) {
         if !host.enabled() || *shutdown.borrow() {
             return;
@@ -163,6 +189,7 @@ impl PeerSyncDriver {
         let peers = host
             .peers()
             .into_iter()
+            .filter(|peer| only.is_none_or(|only| only.contains(&peer.pairing_id)))
             .filter(|peer| host.can_dial(peer))
             .collect::<Vec<_>>();
         if peers.is_empty() {
@@ -204,7 +231,9 @@ impl PeerSyncDriver {
         } else {
             MAX_POLL_INTERVAL
         };
-        self.cadence.note_activity_with_ceiling(moved > 0, ceiling);
+        if only.is_none() || moved > 0 {
+            self.cadence.note_activity_with_ceiling(moved > 0, ceiling);
+        }
         if restart_at.is_some() {
             self.wake();
         }
@@ -320,6 +349,72 @@ mod tests {
                 must_poll: self.must_poll,
             }
         }
+    }
+
+    struct FlappingHost {
+        away: Notify,
+        dialled: std::sync::Mutex<Vec<String>>,
+    }
+    impl PeerSyncHost for FlappingHost {
+        fn enabled(&self) -> bool {
+            true
+        }
+        fn peers(&self) -> Vec<Peer> {
+            ["away", "near"]
+                .map(|id| Peer {
+                    pairing_id: id.into(),
+                    device_id: None,
+                    name: id.into(),
+                    psk: [0; 32],
+                    last_addr: None,
+                    last_seen_ms: 0,
+                    profile: None,
+                    profile_observed_at_ms: 0,
+                })
+                .into()
+        }
+        fn can_dial(&self, _: &Peer) -> bool {
+            true
+        }
+        async fn returned(&self) -> HashSet<String> {
+            self.away.notified().await;
+            HashSet::from(["away".into()])
+        }
+        fn reconcile_discovery(&self) {}
+        async fn sync_peer(&self, peer: Peer, _: SyncCycle) -> PeerRound {
+            self.dialled.lock().unwrap().push(peer.pairing_id.clone());
+            PeerRound::default()
+        }
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_returning_peer_is_synced_at_once_and_the_backoff_of_the_others_goes_on() {
+        let driver = PeerSyncDriver::new();
+        let host = Arc::new(FlappingHost {
+            away: Notify::new(),
+            dialled: std::sync::Mutex::default(),
+        });
+        let (stop, receiver) = watch::channel(false);
+        let task = tokio::spawn(Arc::clone(&driver).run(Arc::clone(&host), receiver));
+        // Rounds at 5, 15, 35, 75, 155 and 315 s, then every 300 s.
+        tokio::time::sleep(Duration::from_secs(400)).await;
+        host.dialled.lock().unwrap().clear();
+        host.away.notify_one();
+        tokio::time::sleep(Duration::from_millis(1)).await;
+        assert_eq!(*host.dialled.lock().unwrap(), ["away"]);
+        assert_eq!(driver.cadence.interval(), MAX_POLL_INTERVAL);
+
+        // Flapping every 30 s, it neither delays nor adds a full round.
+        for _ in 0..10 {
+            tokio::time::sleep(Duration::from_secs(30)).await;
+            host.away.notify_one();
+        }
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        let dialled = host.dialled.lock().unwrap().clone();
+        let count = |id: &str| dialled.iter().filter(|peer| *peer == id).count();
+        assert_eq!((count("near"), count("away")), (1, 12));
+        stop.send(true).unwrap();
+        task.await.unwrap();
     }
 
     async fn idle_rounds_in_an_hour(must_poll: bool, resting: bool) -> usize {

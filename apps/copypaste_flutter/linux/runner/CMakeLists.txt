@@ -12,6 +12,7 @@ add_executable(${BINARY_NAME}
   "linux_quick_paste_window.cc"
   "linux_restart_helper.cc"
   "linux_release_page.cc"
+  "linux_renderer.cc"
   "linux_xdg_startup.cc"
   "linux_x11_quick_paste.cc"
   "linux_window_material.cc"
