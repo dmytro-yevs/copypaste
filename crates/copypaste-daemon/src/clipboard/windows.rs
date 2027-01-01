@@ -10,10 +10,16 @@
 //! tests below drive the real Windows clipboard and are release-gate tests.
 
 use std::borrow::Cow;
+use std::ffi::c_void;
+use std::num::NonZeroU32;
+use std::ptr::NonNull;
+use std::time::{Duration, Instant};
 
 use clipboard_win::{raw, Clipboard};
 use copypaste_core::ClipboardWriteError;
 use tracing::{debug, warn};
+use windows_sys::Win32::Foundation::HWND;
+use windows_sys::Win32::UI::WindowsAndMessaging::{SendMessageTimeoutW, SMTO_NORMAL, WM_NULL};
 
 mod attribution;
 mod notifications;
@@ -36,6 +42,13 @@ use read::{Reading, Source};
 /// is the outcome the privacy contract ranks worst.
 const OPEN_ATTEMPTS: usize = 10;
 
+/// How often one poll asks a writer that has not rendered its copy.
+const WRITER_PROBES: usize = 5;
+/// How long each of them waits for the answer.
+const WRITER_PROBE_TIMEOUT_MS: u32 = 10;
+/// How long a copy whose writer never answers is retried.
+const WRITER_PATIENCE: Duration = Duration::from_secs(30);
+
 /// The largest sequence-number delta a one-format write of ours may claim as
 /// its own; each further format it places widens the claim by one.
 ///
@@ -55,6 +68,10 @@ pub struct WindowsClipboard {
     attribution: Attribution,
     sequence_unavailable_logged: bool,
     notifications: Option<notifications::ClipboardNotifications>,
+    /// The change whose writer does not answer, and since when.
+    unanswered: Option<(i64, Instant)>,
+    /// The change the last reported burst came after.
+    burst_reported_after: Option<i64>,
 }
 
 impl WindowsClipboard {
@@ -75,6 +92,8 @@ impl WindowsClipboard {
             attribution: Attribution::default(),
             sequence_unavailable_logged: false,
             notifications,
+            unanswered: None,
+            burst_reported_after: None,
         })
     }
 
@@ -100,6 +119,42 @@ impl WindowsClipboard {
                 }
                 None
             }
+        }
+    }
+
+    /// Open the clipboard once its data can be read without waiting for a
+    /// writer that does not answer. A read of a format that is not rendered
+    /// yet holds the clipboard until the writer renders it, for up to 30 s.
+    ///
+    /// The writer is asked before the clipboard is opened: .NET renders a copy
+    /// right after announcing it, and fails when it is open at that moment.
+    fn open_rendered(&mut self) -> Option<Clipboard> {
+        for _ in 0..WRITER_PROBES {
+            let answered = writer().filter(|(owner, _)| serves_messages(owner.as_ptr()));
+            let clipboard = open_clipboard()?;
+            let current = writer();
+            if current.is_none() || current == answered || self.formats.flushed() {
+                return Some(clipboard);
+            }
+        }
+        self.note_unanswered();
+        None
+    }
+
+    /// The copy stays pending, so the next poll asks its writer again, until
+    /// the writer has had [`WRITER_PATIENCE`].
+    fn note_unanswered(&mut self) {
+        let Some(count) = self.sequence_number() else {
+            return;
+        };
+        let since = match self.unanswered {
+            Some((change, since)) if change == count => since,
+            _ => Instant::now(),
+        };
+        self.unanswered = Some((count, since));
+        if since.elapsed() >= WRITER_PATIENCE {
+            self.tracker.observe_copies(count, changes_per_copy());
+            warn!("the application did not provide its clipboard copy; it was not captured");
         }
     }
 
@@ -235,6 +290,47 @@ impl WindowsClipboard {
     }
 }
 
+/// The most one copy moves the sequence number: once when it empties the
+/// clipboard, and once for each format when it is placed and when rendered.
+fn changes_per_copy() -> i64 {
+    1 + 2 * i64::from(format_count())
+}
+
+fn format_count() -> i32 {
+    // SAFETY: a plain query of the clipboard format count.
+    unsafe { windows_sys::Win32::System::DataExchange::CountClipboardFormats() }
+}
+
+fn open_clipboard() -> Option<Clipboard> {
+    let clipboard = Clipboard::new_attempts(OPEN_ATTEMPTS).ok();
+    if clipboard.is_none() {
+        debug!("the clipboard could not be opened; the change is retried");
+    }
+    clipboard
+}
+
+/// The window that renders the current copy, and the copy's number. Without a
+/// window nothing is left to render.
+fn writer() -> Option<(NonNull<c_void>, Option<NonZeroU32>)> {
+    raw::get_owner().map(|owner| (owner, raw::seq_num()))
+}
+
+/// Whether the thread that would render the copy handles messages now.
+fn serves_messages(window: HWND) -> bool {
+    // SAFETY: WM_NULL carries no pointers, and the result is not wanted.
+    unsafe {
+        SendMessageTimeoutW(
+            window,
+            WM_NULL,
+            0,
+            0,
+            SMTO_NORMAL,
+            WRITER_PROBE_TIMEOUT_MS,
+            std::ptr::null_mut(),
+        ) != 0
+    }
+}
+
 /// One clipboard format of a write, prepared before the clipboard is opened
 /// so that no decode or transcode holds it.
 enum Outgoing<'a> {
@@ -352,8 +448,7 @@ fn mark(options: WriteOptions) -> clipboard_win::SysResult<()> {
 impl ClipboardSource for WindowsClipboard {
     /// Counting formats needs no clipboard ownership and reads no data.
     fn is_empty(&self) -> Option<bool> {
-        // SAFETY: a plain query of the clipboard format count.
-        Some(unsafe { windows_sys::Win32::System::DataExchange::CountClipboardFormats() } == 0)
+        Some(format_count() == 0)
     }
 
     fn change_signal(&self) -> Option<std::sync::Arc<super::ChangeSignal>> {
@@ -377,22 +472,26 @@ impl ClipboardSource for WindowsClipboard {
         // Everything below reads from the clipboard, so it must be open first.
         // The cursor has deliberately not moved yet: a clipboard we could not
         // open is a change we have not seen.
-        let Ok(clipboard) = Clipboard::new_attempts(OPEN_ATTEMPTS) else {
-            debug!(
-                change_count = count,
-                "the clipboard could not be opened; the change is retried"
-            );
-            return None;
+        let clipboard = if policy.settings.private_mode {
+            open_clipboard()?
+        } else {
+            self.open_rendered()?
         };
+        // Nobody else can change the clipboard while it is open.
+        let count = self.sequence_number()?;
 
-        match self.tracker.observe(count) {
+        let checkpoint = self.tracker.checkpoint();
+        match self.tracker.observe_copies(count, changes_per_copy()) {
             Change::Unchanged => return None,
             Change::SelfWrite => {
                 debug!(change_count = count, "suppressed our own clipboard write");
                 return None;
             }
             Change::Fresh { lost_intermediates } => {
-                if lost_intermediates > 0 {
+                // A copy that is read again is still behind the same change.
+                let after = Some(checkpoint.0);
+                if lost_intermediates > 0 && self.burst_reported_after != after {
+                    self.burst_reported_after = after;
                     // §3.1/§3.2: telemetry only. The clipboard keeps no
                     // history, so the intermediates are gone — but the
                     // surviving value is captured below, never replaced by a
@@ -448,6 +547,14 @@ impl ClipboardSource for WindowsClipboard {
             Reading::Forms(forms) => self.assembled(count, policy, privacy, forms)?,
             Reading::TooLarge { bytes, cap } => {
                 self.reject_too_large(bytes, cap);
+                return None;
+            }
+            Reading::Unrendered => {
+                // A writer can answer and still be too busy to render.
+                if writer().is_some() {
+                    self.tracker.reoffer(count, checkpoint);
+                    self.note_unanswered();
+                }
                 return None;
             }
             Reading::Nothing => return None,
@@ -566,10 +673,12 @@ impl ClipboardSource for WindowsClipboard {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Mutex, MutexGuard};
 
     use clipboard_win::formats;
     use image::{DynamicImage, ImageBuffer, ImageFormat, Rgb};
+    use windows_sys::Win32::System::DataExchange::SetClipboardData;
 
     use super::*;
     use crate::clipboard::MAX_CAPTURE_BYTES;
@@ -695,6 +804,7 @@ mod tests {
 
     #[tokio::test(flavor = "current_thread")]
     #[ignore = "drives the real Windows clipboard"]
+    #[allow(clippy::await_holding_lock)] // one current-thread test owns the clipboard
     async fn clipboard_notification_wakes_and_sequence_captures_change() {
         let _lock = serialised();
         let mut clipboard = WindowsClipboard::new().unwrap();
@@ -718,6 +828,79 @@ mod tests {
             "copypaste notification test"
         );
         assert!(clipboard.poll().is_none());
+    }
+
+    #[test]
+    #[ignore = "drives the real Windows clipboard"]
+    fn a_copy_is_read_only_while_its_writer_can_render_it() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DefWindowProcW, DispatchMessageW, GetMessageW, SetWindowLongPtrW,
+            GWLP_WNDPROC, HWND_MESSAGE, WM_RENDERFORMAT,
+        };
+        unsafe extern "system" fn render(window: HWND, message: u32, w: usize, l: isize) -> isize {
+            static REFUSED: AtomicBool = AtomicBool::new(false);
+            if message == WM_RENDERFORMAT && !REFUSED.swap(true, Ordering::Relaxed) {
+                return 0;
+            }
+            if message == WM_RENDERFORMAT {
+                raw::set_without_clear(w as u32, &utf16("rendered on request")).unwrap();
+                return 0;
+            }
+            DefWindowProcW(window, message, w, l)
+        }
+        let _lock = serialised();
+        let mut clipboard = WindowsClipboard::new().unwrap();
+        write_text("seed");
+        clipboard.poll();
+        for lost in ["one", "two", "three"] {
+            write_text(lost);
+        }
+        let (copied, wait_copied) = std::sync::mpsc::channel();
+        let (serve, wait_serve) = std::sync::mpsc::channel::<()>();
+        std::thread::spawn(move || unsafe {
+            let (none, class) = (std::ptr::null_mut(), utf16("STATIC"));
+            let class = class.as_ptr().cast();
+            let window = CreateWindowExW(
+                0,
+                class,
+                none as _,
+                0,
+                0,
+                0,
+                0,
+                0,
+                HWND_MESSAGE,
+                none,
+                none,
+                none as _,
+            );
+            SetWindowLongPtrW(window, GWLP_WNDPROC, render as *const () as isize);
+            raw::open_for(window).unwrap();
+            raw::empty().unwrap();
+            // No data: the format is rendered when it is asked for.
+            SetClipboardData(formats::CF_UNICODETEXT, none);
+            raw::close().unwrap();
+            copied.send(()).unwrap();
+            let _ = wait_serve.recv();
+            let mut message = std::mem::zeroed();
+            while GetMessageW(&mut message, none, 0, 0) > 0 {
+                DispatchMessageW(&message);
+            }
+        });
+        wait_copied.recv().unwrap();
+        let started = Instant::now();
+        assert!(clipboard.poll().is_none());
+        assert!(
+            started.elapsed() < Duration::from_secs(5),
+            "the read waited"
+        );
+        assert!(clipboard.retry_required(), "the copy was given up");
+        serve.send(()).unwrap();
+        let (_, log) = copypaste_runtime_log::test_support::capture(|| {
+            assert!(clipboard.poll().is_none(), "the first request is refused");
+            assert_eq!(clipboard.poll().unwrap().content, "rendered on request");
+        });
+        assert_eq!(log.matches("clipboard burst").count(), 1, "{log}");
     }
 
     /// T-21, T-4, I-1, I-2. Also the first question of all: does the sequence

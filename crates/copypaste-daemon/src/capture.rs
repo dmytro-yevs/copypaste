@@ -206,12 +206,12 @@ pub async fn run(state: Arc<AppState>, mut shutdown: watch::Receiver<bool>) -> a
                 // the handoff below rather than held across it.
                 let source_attribution_required =
                     !state.settings().get().excluded_app_bundle_ids.is_empty();
-                let (changed, available) = {
+                let (changed, health) = {
                     let pending = pending.lock().unwrap_or_else(|e| e.into_inner()).is_some();
                     let mut clipboard = state.clipboard();
-                    (pending || clipboard.changed_with_requirements(source_attribution_required), clipboard.is_available())
+                    (pending || clipboard.changed_with_requirements(source_attribution_required), clipboard.health())
                 };
-                state.observe_clipboard_availability(available);
+                state.observe_clipboard(health);
                 if !changed {
                     retry = change_signal.is_some() && state.clipboard().retry_required();
                     continue;
@@ -379,32 +379,100 @@ fn drain_pending(state: &AppState, slot: &Mutex<Option<PendingCapture>>) -> Capt
 fn tick(state: &AppState, slot: &mut Option<PendingCapture>) -> CaptureOutcome {
     tick_with(state, slot, false)
 }
+/// One poll of the clipboard, and the state it was started in.
+struct Polled {
+    capture: Option<crate::clipboard::Capture>,
+    rejected_before: u64,
+    generation: Option<i64>,
+    privacy_epoch: u64,
+}
+struct WaitingRead<'a> {
+    read: crate::clipboard::PendingRead,
+    started: Polled,
+    in_progress: crate::host::ReadInProgress<'a>,
+}
+
 fn tick_with(state: &AppState, slot: &mut Option<PendingCapture>, startup: bool) -> CaptureOutcome {
+    let mut polled = None;
+    loop {
+        let mut waiting = None;
+        let outcome = tick_step(state, slot, startup, polled.take(), &mut waiting);
+        let Some(waiting) = waiting else {
+            return outcome;
+        };
+        if state.is_draining() {
+            state.host().end_reading();
+        }
+        // No lock is held here: a write of our own, a settings change and a
+        // status request must not wait for another program.
+        let capture = (waiting.read)();
+        drop(waiting.in_progress);
+        polled = Some(Polled {
+            capture,
+            ..waiting.started
+        });
+    }
+}
+
+/// One step of a tick under the settings authority. A read that has to wait
+/// is left in `waiting`; its result comes back as `polled`.
+fn tick_step<'a>(
+    state: &'a AppState,
+    slot: &mut Option<PendingCapture>,
+    startup: bool,
+    polled: Option<Polled>,
+    waiting: &mut Option<WaitingRead<'a>>,
+) -> CaptureOutcome {
     state
         .settings()
         .with_capture_authority(|settings, privacy_epoch| {
             if slot.is_none() {
                 // Drop the clipboard guard before storage and publication. The
-                // settings authority remains held for this entire attempt.
-                let (capture, refused, generation) = {
+                // settings authority remains held for this entire step.
+                let (polled, refused) = {
                     let mut clipboard = state.clipboard();
-                    let before = clipboard.rejected_too_large_count();
-                    let capture =
-                        clipboard.poll_with_policy(crate::clipboard::CapturePolicy::new(&settings));
-                    (
-                        capture,
-                        clipboard.rejected_too_large_count() > before,
-                        clipboard.generation(),
-                    )
+                    let polled = match polled {
+                        Some(polled) => polled,
+                        None => {
+                            let rejected_before = clipboard.rejected_too_large_count();
+                            let poll = clipboard
+                                .start_poll(crate::clipboard::CapturePolicy::new(&settings));
+                            let mut started = Polled {
+                                capture: None,
+                                rejected_before,
+                                generation: clipboard.generation(),
+                                privacy_epoch,
+                            };
+                            match poll {
+                                Ok(capture) => started.capture = capture,
+                                Err(read) => {
+                                    *waiting = Some(WaitingRead {
+                                        read,
+                                        started,
+                                        in_progress: state.host().note_reading(),
+                                    });
+                                    return CaptureOutcome::NoCapture;
+                                }
+                            }
+                            started
+                        }
+                    };
+                    let refused = clipboard.rejected_too_large_count() > polled.rejected_before;
+                    (polled, refused)
                 };
                 if refused {
                     // Subscribers read the grown counter from the status and
                     // tell the user the copy was not saved.
                     state.note_capture_state_changed();
                 }
-                let Some(capture) = capture else {
+                let generation = polled.generation;
+                let Some(capture) = polled.capture else {
                     return CaptureOutcome::NoCapture;
                 };
+                if polled.privacy_epoch != privacy_epoch {
+                    discard_spilled(state, &capture);
+                    return CaptureOutcome::PolicyCancelled;
+                }
                 // Accept only the source reference and metadata; no file body is read.
                 if !crate::clipboard::CapturePolicy::new(&settings).allows_materialized(&capture) {
                     discard_spilled(state, &capture);
@@ -533,9 +601,7 @@ fn persist_pending(
     };
     match ingested {
         Ok(Ingested::Stored(item)) => {
-            state
-                .host()
-                .note_held(Held::of_stored(pending.generation, &item));
+            state.host().note_held(held(pending, &item));
             if pending.capture.content_type == copypaste_ipc::content_type::FILE {
                 debug!("file capture stored");
             } else {
@@ -559,9 +625,7 @@ fn persist_pending(
             } else {
                 debug!(id = %item.id, "capture deduplicated against a recent item");
             }
-            state
-                .host()
-                .note_held(Held::of_stored(pending.generation, &item));
+            state.host().note_held(held(pending, &item));
             announce_capture(state, item.created_at, &item.id);
             state.finish_capture(&item.id, &plan);
             sweep_spilled(state, &item.id, &pending.capture, &settings);
@@ -586,6 +650,13 @@ fn persist_pending(
             CaptureOutcome::Failed(error)
         }
     }
+}
+
+/// What the clipboard holds once `pending` is stored as `item`. A value kept
+/// as a file is known by its capture, not by the clip's file offer.
+fn held(pending: &PendingCapture, item: &copypaste_core::StoredItem) -> Option<Held> {
+    Held::of_stored(pending.generation, item)
+        .or_else(|| Held::of_capture(pending.generation, &pending.capture))
 }
 
 /// Clears a capture that will not be stored.
@@ -622,7 +693,12 @@ fn sweep_spilled(
     else {
         return;
     };
-    Spill::seal(state.store(), state.keyring(), id, path, settings);
+    let offer = capture
+        .file_metadata
+        .as_ref()
+        .and_then(|metadata| metadata.transfer.as_ref());
+    let sha256 = offer.map(|offer| offer.sha256.as_str());
+    Spill::seal(state.store(), state.keyring(), id, path, sha256, settings);
     Spill::sweep(data_dir, state.store());
 }
 
@@ -1917,6 +1993,49 @@ mod tests {
     }
 
     #[test]
+    fn a_large_value_seen_again_stays_one_clip_and_leaves_no_file() {
+        let _serial = TEST_PERSIST_SERIAL
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        let dir = tempfile::tempdir().unwrap();
+        let settings = copypaste_ipc::ConfigData::default();
+        let spill = crate::clipboard::spill::Spill::new(dir.path());
+        let large = |bytes: &[u8]| {
+            spill
+                .store(copypaste_ipc::content_type::IMAGE_PNG, bytes, &settings)
+                .unwrap()
+        };
+        // The copy, its source closing, a restart and another image.
+        let values = [&b"image A"[..], b"image A", b"image A", b"image B"].map(large);
+        let (state, dir) = crate::testutil::reopen_with(
+            dir,
+            "large-again",
+            Box::new(QueuedCapture {
+                values: values.into(),
+                polls: Arc::default(),
+            }),
+        );
+        let newest = || state.store().newest_live_key().unwrap().unwrap();
+
+        tick(&state, &mut None);
+        let copied = newest();
+        tick(&state, &mut None);
+        let closed = newest();
+        assert_eq!(closed.0, copied.0);
+        assert!(closed.1 > copied.1, "a recopy moves the clip up");
+
+        persist_held(&state);
+        state.host().note_held(None);
+        tick_with(&state, &mut None, true);
+        assert_eq!(newest(), closed, "a start is not a copy");
+        tick(&state, &mut None);
+        assert_eq!(state.store().count().unwrap(), 2);
+
+        let kept = std::fs::read_dir(dir.path().join("clipboard-files")).unwrap();
+        assert_eq!(kept.count(), 0, "every value is in encrypted history");
+    }
+
+    #[test]
     fn pending_busy_retains_payload_evidence_and_timestamp_without_repolling() {
         let polls = Arc::new(AtomicUsize::new(0));
         let (state, _dir) = crate::testutil::test_state_with_clipboard(
@@ -2320,6 +2439,97 @@ mod tests {
             assert!(response_rx.recv().unwrap().ok);
             setter.join().unwrap();
             assert_eq!(state.store().count().unwrap(), 1);
+        }
+    }
+
+    #[test]
+    fn nothing_waits_while_another_program_is_asked_for_its_copy() {
+        use crate::clipboard::{Capture, CapturePolicy, ClipboardSource, PendingRead};
+        use copypaste_runtime::RuntimeHost as _;
+        /// Its reads end only when they are replaced or passed over.
+        struct SilentOwner {
+            started: std::sync::mpsc::Sender<()>,
+            read: Option<std::sync::mpsc::Sender<()>>,
+        }
+        impl ClipboardSource for SilentOwner {
+            fn poll(&mut self) -> Option<Capture> {
+                unreachable!("the capture loop starts its polls")
+            }
+            fn poll_with_policy(&mut self, policy: CapturePolicy<'_>) -> Option<Capture> {
+                assert!(policy.settings.private_mode);
+                self.read = None;
+                None
+            }
+            fn start_poll(&mut self, _: CapturePolicy<'_>) -> Result<Option<Capture>, PendingRead> {
+                let (read, ended) = std::sync::mpsc::channel();
+                self.read = Some(read);
+                self.started.send(()).unwrap();
+                let read: PendingRead = Box::new(move || {
+                    let _ = ended.recv_timeout(Duration::from_secs(5));
+                    None
+                });
+                Err(read)
+            }
+            fn set_contents(
+                &mut self,
+                _: &str,
+                _: crate::clipboard::WriteOptions,
+            ) -> anyhow::Result<()> {
+                self.read = None;
+                Ok(())
+            }
+            fn backend_name(&self) -> &'static str {
+                "silent-owner"
+            }
+        }
+        let write = |state: &AppState, received| {
+            let text = copypaste_core::ClipboardPayload::Text("ours".to_owned().into());
+            let kind = copypaste_ipc::content_type::TEXT;
+            if received {
+                state.host().write_received("id", &text, kind, false)
+            } else {
+                let options = crate::clipboard::WriteOptions::copy(false);
+                state.host().write("id", &text, kind, options)
+            }
+        };
+        let request = |state: &AppState, method| {
+            assert!(crate::server::dispatch::dispatch_store(state, 1, method).ok);
+        };
+        let set = |patch| Method::SetConfig { patch };
+        type Action<'a> = Box<dyn Fn(&AppState) + 'a>;
+        let goes_on: Action<'_> = Box::new(|state| {
+            request(state, Method::Status);
+            request(
+                state,
+                set(copypaste_ipc::ConfigPatch {
+                    history_limit: Some(900),
+                    ..Default::default()
+                }),
+            );
+            let unread = Err(copypaste_core::ClipboardWriteError::Unchanged);
+            assert_eq!(write(state, true), unread, "the copy is not read yet");
+            assert!(state.host().reads_newer_copy());
+            write(state, false).unwrap();
+        });
+        let pauses: Action<'_> =
+            Box::new(|state| request(state, Method::SetPrivateMode { enabled: true }));
+        let stops: Action<'_> = Box::new(AppState::request_shutdown);
+        for (name, action) in [("write", goes_on), ("pause", pauses), ("shutdown", stops)] {
+            let (started, reading) = std::sync::mpsc::channel();
+            let source = SilentOwner {
+                started,
+                read: None,
+            };
+            let (state, _dir) =
+                crate::testutil::test_state_with_clipboard("silent-owner", Box::new(source));
+            let worker = Arc::clone(&state);
+            let capture = std::thread::spawn(move || tick(&worker, &mut None));
+            reading.recv().unwrap();
+            let asked = std::time::Instant::now();
+            action(&state);
+            let outcome = capture.join().unwrap();
+            assert!(asked.elapsed() < Duration::from_secs(2), "{name} waited");
+            assert!(matches!(outcome, CaptureOutcome::NoCapture));
         }
     }
 

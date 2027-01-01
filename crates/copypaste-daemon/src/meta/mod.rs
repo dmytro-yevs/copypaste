@@ -50,6 +50,7 @@ mod tests {
             source.as_ref(),
             copypaste_p2p::protocol::SyncItem {
                 representations: Vec::new(),
+                forms_at: None,
                 item_id: "theirs".into(),
                 content: "from the phone".into(),
                 binary_content: Vec::new(),

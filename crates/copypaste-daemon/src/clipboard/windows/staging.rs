@@ -86,18 +86,18 @@ impl StagingArea {
         Ok(area)
     }
 
-    /// [`StagingArea::materialize`], followed by the other files of a direct
-    /// reference. Staged bytes are always one file.
+    /// [`StagingArea::materialize`] for every file of a clip.
     pub(super) fn materialize_all(
         &self,
         bytes: &[u8],
         metadata: &FileMetadata,
     ) -> io::Result<Vec<PathBuf>> {
         let mut paths = vec![self.materialize(bytes, metadata)?];
-        if bytes.is_empty() && metadata.transfer.is_none() && metadata.source_reference.is_some() {
-            for reference in &metadata.more_references {
-                paths.push(direct(reference)?);
-            }
+        for (index, reference) in metadata.more_references.iter().enumerate() {
+            paths.push(match metadata.offered_member(index) {
+                Some(member) => self.materialize(&[], &member)?,
+                None => direct(reference)?,
+            });
         }
         Ok(paths)
     }

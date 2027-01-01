@@ -13,7 +13,7 @@ use copypaste_p2p::peers::PeerStore;
 use copypaste_runtime::{Meta, Runtime, RuntimeParts, Settings};
 use tokio::sync::{watch, OwnedRwLockReadGuard, RwLock};
 
-use crate::clipboard::ClipboardSource;
+use crate::clipboard::{ClipboardHealth, ClipboardSource};
 use crate::host::{DaemonHost, SharedClipboard};
 
 /// Everything the daemon shares between the capture loop and the IPC server.
@@ -33,7 +33,8 @@ pub struct AppState {
     admissions: Arc<RwLock<()>>,
     host: Arc<DaemonHost>,
     ready: AtomicBool,
-    observed_clipboard_available: AtomicBool,
+    /// The clipboard health clients were last told about.
+    observed_clipboard: Mutex<ClipboardHealth>,
 }
 
 /// The daemon reads the shared runtime's history, settings and peers in place.
@@ -59,7 +60,7 @@ pub struct Opened {
 
 impl AppState {
     pub fn open(opened: Opened) -> anyhow::Result<Self> {
-        let clipboard_available = opened.clipboard.is_available();
+        let observed_clipboard = Mutex::new(opened.clipboard.health());
         let clipboard: SharedClipboard = Arc::new(Mutex::new(opened.clipboard));
         let host = Arc::new(DaemonHost::new(
             Arc::clone(&clipboard),
@@ -91,7 +92,7 @@ impl AppState {
             admissions: Arc::new(RwLock::new(())),
             host,
             ready: AtomicBool::new(false),
-            observed_clipboard_available: AtomicBool::new(clipboard_available),
+            observed_clipboard,
         })
     }
 
@@ -104,7 +105,7 @@ impl AppState {
     }
 
     pub fn is_draining(&self) -> bool {
-        self.draining.load(Ordering::Acquire)
+        self.draining.load(Ordering::SeqCst)
     }
 
     pub async fn admit_request(&self) -> Option<OwnedRwLockReadGuard<()>> {
@@ -127,8 +128,10 @@ impl AppState {
     ///
     /// Every task finishes the unit of work it is in before observing this, so
     /// a capture already past the clipboard read still reaches the database.
+    /// A read that waits for another program ends here.
     pub fn request_shutdown(&self) {
-        self.draining.store(true, Ordering::Release);
+        self.draining.store(true, Ordering::SeqCst);
+        self.host.end_reading();
         self.runtime.shutdown();
         // Fails only if every receiver has been dropped, which means the tasks
         // this would have stopped are already gone.
@@ -164,19 +167,27 @@ impl AppState {
         self.ready.store(ready, Ordering::Release);
     }
 
-    pub fn observe_clipboard_availability(&self, available: bool) {
-        if self
-            .observed_clipboard_available
-            .swap(available, Ordering::AcqRel)
-            != available
-        {
-            if available {
+    /// Publish the capture state when the clipboard changed what it can do,
+    /// not only when it came or went.
+    pub fn observe_clipboard(&self, current: ClipboardHealth) {
+        let previous = std::mem::replace(
+            &mut *self
+                .observed_clipboard
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner()),
+            current,
+        );
+        if previous == current {
+            return;
+        }
+        if previous.available != current.available {
+            if current.available {
                 tracing::info!("the clipboard is available again");
             } else {
                 tracing::warn!("the clipboard is unavailable; capture is waiting");
             }
-            self.note_capture_state_changed();
         }
+        self.note_capture_state_changed();
     }
 }
 
@@ -203,10 +214,9 @@ mod tests {
     }
 
     #[test]
-    fn clipboard_availability_changes_are_published_once() {
-        use crate::clipboard::{Capture, CapturePolicy, ClipboardSource};
-        use std::sync::atomic::AtomicBool;
-        struct Source(Arc<AtomicBool>);
+    fn clipboard_health_changes_are_published_once() {
+        use crate::clipboard::{Capture, CapturePolicy};
+        struct Source;
         impl ClipboardSource for Source {
             fn poll(&mut self) -> Option<Capture> {
                 None
@@ -224,23 +234,27 @@ mod tests {
             fn backend_name(&self) -> &'static str {
                 "availability-test"
             }
-            fn is_available(&self) -> bool {
-                self.0.load(Ordering::Acquire)
-            }
         }
-        let available = Arc::new(AtomicBool::new(true));
-        let (state, _dir) = crate::testutil::test_state_with_clipboard(
-            "capture-availability",
-            Box::new(Source(Arc::clone(&available))),
-        );
+        let (state, _dir) =
+            crate::testutil::test_state_with_clipboard("capture-availability", Box::new(Source));
         let mut events = state.subscribe_runtime_events();
-        available.store(false, Ordering::Release);
-        state.observe_clipboard_availability(false);
-        let status = events.try_recv().unwrap().capture.unwrap();
-        assert!(!status.clipboard_available);
-        assert_eq!(status.capture_revision, 1);
-        state.observe_clipboard_availability(false);
-        assert!(events.try_recv().is_err());
+        // A companion that names no source apps is as available as one that does.
+        let anonymous = ClipboardHealth {
+            names_sources: false,
+            ..state.clipboard().health()
+        };
+        let blocked = ClipboardHealth {
+            available: false,
+            blocker: Some("linux-companion-required"),
+            ..anonymous
+        };
+        for (revision, health) in [(1, anonymous), (2, blocked)] {
+            state.observe_clipboard(health);
+            let status = events.try_recv().unwrap().capture.unwrap();
+            assert_eq!(status.capture_revision, revision);
+            state.observe_clipboard(health);
+            assert!(events.try_recv().is_err());
+        }
     }
 
     #[test]

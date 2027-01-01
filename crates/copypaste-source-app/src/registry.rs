@@ -80,9 +80,12 @@ pub fn executable(image_name: &str) -> Option<PathBuf> {
     if let Some(path) = lookup(APP_PATHS, image_name) {
         return Some(path);
     }
-    let root = std::env::var("SystemRoot").ok()?;
-    let path = PathBuf::from(root).join("System32").join(image_name);
-    path.is_file().then_some(path)
+    let root = PathBuf::from(std::env::var_os("SystemRoot")?);
+    // File Explorer and Registry Editor sit beside System32.
+    [root.join("System32"), root]
+        .into_iter()
+        .map(|folder| folder.join(image_name))
+        .find(|path| path.is_file())
 }
 
 /// Per-user keys are shared between the 32- and 64-bit views, so they are

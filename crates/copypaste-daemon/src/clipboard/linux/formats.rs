@@ -76,6 +76,12 @@ pub(super) fn named_forms(forms: &[(&str, &[u8])]) -> Option<Vec<Form>> {
     Some(named)
 }
 
+/// Whether a password-manager hint marks its copy as secret. An empty one does
+/// too: GTK 4 offers the hint but cannot send it, as its name is no MIME type.
+pub(super) fn marks_secret(hint: &[u8]) -> bool {
+    hint.is_empty() || hint.eq_ignore_ascii_case(b"secret")
+}
+
 /// What reading one native form returned.
 pub(super) enum Fetched {
     Bytes(Vec<u8>),
@@ -236,6 +242,12 @@ pub(super) fn uri_list(paths: &[std::path::PathBuf]) -> Option<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_unreadable_password_manager_hint_still_marks_a_secret() {
+        assert!(marks_secret(b"secret") && marks_secret(b""));
+        assert!(!marks_secret(b"public"));
+    }
 
     fn bytes(value: &[u8]) -> Option<Fetched> {
         Some(Fetched::Bytes(value.to_vec()))

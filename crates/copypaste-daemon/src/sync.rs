@@ -19,6 +19,7 @@ mod tests {
         let cloud = state.source().without_version_hook();
         let remote = |stamp| RemoteVersion {
             representations: &[],
+            forms_at: None,
             item_id: "remote-text",
             content: "received text",
             binary_content: None,

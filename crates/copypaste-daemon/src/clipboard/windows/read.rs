@@ -78,9 +78,19 @@ pub(super) struct RegisteredFormats {
     gif: Option<u32>,
     jpeg: Option<u32>,
     tiff: Option<u32>,
+    ole: Option<u32>,
 }
 
 impl RegisteredFormats {
+    /// Whether an OLE writer has rendered its whole copy. OLE keeps the window
+    /// that renders it in this format, and zero after `OleFlushClipboard`.
+    pub(super) fn flushed(&self) -> bool {
+        let mut window = [0u8; size_of::<usize>()];
+        self.ole
+            .filter(|format| raw::is_format_avail(*format))
+            .is_some_and(|format| raw::get(format, &mut window).is_ok() && window == [0; _])
+    }
+
     pub(super) fn privacy(&self) -> copypaste_ipc::ClipboardPrivacy {
         if [self.excluded, self.concealed, self.transient, self.history]
             .iter()
@@ -121,6 +131,7 @@ impl RegisteredFormats {
             gif: register("GIF"),
             jpeg: register("JFIF"),
             tiff: register("TIFF"),
+            ole: register("DataObject"),
         }
     }
 
@@ -206,6 +217,8 @@ pub(super) enum Reading {
         bytes: u64,
         cap: u64,
     },
+    /// Everything was offered and nothing could be read.
+    Unrendered,
     Nothing,
 }
 
@@ -264,6 +277,12 @@ pub(super) fn representations(
     drop(clipboard);
     if copies.is_empty() {
         return Reading::Nothing;
+    }
+    if copies
+        .iter()
+        .all(|(_, copy)| matches!(copy, Copied::Failed))
+    {
+        return Reading::Unrendered;
     }
     Reading::Forms(convert(policy, copies))
 }
@@ -732,7 +751,7 @@ mod dib_tests {
 
 fn file(policy: CapturePolicy<'_>, clipboard: Clipboard) -> Reading {
     let Some(bytes) = preflight(formats::CF_HDROP) else {
-        return Reading::Nothing;
+        return Reading::Unrendered;
     };
     let cap = file_allocation_limit(policy);
     if bytes > cap {

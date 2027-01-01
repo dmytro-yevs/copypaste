@@ -129,7 +129,7 @@ enum Expected {
     #[cfg(target_os = "macos")]
     Requirement(String),
     #[cfg(windows)]
-    Signer(Vec<u8>),
+    Signer(windows::Signer),
     Path(Vec<PathBuf>),
     Nobody,
 }
@@ -388,6 +388,8 @@ mod windows {
     use std::path::{Path, PathBuf};
 
     use copypaste_ipc::transport::Stream;
+    use windows_sys::Win32::Foundation::{CERT_E_UNTRUSTEDROOT, TRUST_E_NOSIGNATURE};
+    use windows_sys::Win32::Security::Cryptography::CERT_TRUST_IS_UNTRUSTED_ROOT;
     use windows_sys::Win32::Security::WinTrust::{
         WTHelperGetProvCertFromChain, WTHelperGetProvSignerFromChain,
         WTHelperProvDataFromStateData, WinVerifyTrust, WINTRUST_ACTION_GENERIC_VERIFY_V2,
@@ -402,8 +404,14 @@ mod windows {
 
     use super::{app_paths, is_app_path, Expected};
 
-    /// `TRUST_E_NOSIGNATURE`: the file carries no Authenticode signature.
-    const TRUST_E_NOSIGNATURE: i32 = 0x800B_0100_u32 as i32;
+    /// The signer of an intact file. Releases are self-signed, and without a
+    /// trusted root anyone can create the same subject, so only the whole
+    /// certificate names such a signer.
+    #[derive(Debug, PartialEq, Eq)]
+    pub(super) enum Signer {
+        TrustedSubject(Vec<u8>),
+        UntrustedCertificate(Vec<u8>),
+    }
 
     /// An open handle to the client process, so its pid cannot be reused
     /// between accept and verification.
@@ -422,8 +430,8 @@ mod windows {
             return false;
         };
         match super::expected() {
-            Expected::Signer(subject) => {
-                signer_subject(&image).is_ok_and(|theirs| theirs == *subject)
+            Expected::Signer(own) => {
+                signer(&image).is_ok_and(|theirs| theirs == *own)
                     && std::fs::canonicalize(&image)
                         .is_ok_and(|image| app_paths(false).contains(&image))
             }
@@ -436,8 +444,8 @@ mod windows {
         let Ok(own) = std::env::current_exe() else {
             return Expected::Nobody;
         };
-        match signer_subject(&own) {
-            Ok(subject) => Expected::Signer(subject),
+        match signer(&own) {
+            Ok(signer) => Expected::Signer(signer),
             Err(TRUST_E_NOSIGNATURE) => Expected::Path(app_paths(true)),
             Err(_) => Expected::Nobody,
         }
@@ -458,9 +466,9 @@ mod windows {
         (ok != 0).then(|| PathBuf::from(OsString::from_wide(&buffer[..len as usize])))
     }
 
-    /// The DER subject of the certificate that signed `path`, once
-    /// `WinVerifyTrust` accepts its signature; the `HRESULT` otherwise.
-    fn signer_subject(path: &Path) -> Result<Vec<u8>, i32> {
+    /// Who signed `path`, once `WinVerifyTrust` finds nothing wrong with its
+    /// signature except possibly an untrusted root; the `HRESULT` otherwise.
+    pub(super) fn signer(path: &Path) -> Result<Signer, i32> {
         let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
         let mut file = WINTRUST_FILE_INFO {
             cbStruct: std::mem::size_of::<WINTRUST_FILE_INFO>() as u32,
@@ -482,20 +490,22 @@ mod windows {
         // state opened by VERIFY is closed below on every path.
         let status =
             unsafe { WinVerifyTrust(std::ptr::null_mut(), &mut action, (&raw mut data).cast()) };
-        let subject = (status == 0).then(|| leaf_subject(&data)).flatten();
+        let signer = matches!(status, 0 | CERT_E_UNTRUSTEDROOT)
+            .then(|| leaf_signer(&data, status == 0))
+            .flatten();
         data.dwStateAction = WTD_STATEACTION_CLOSE;
         // SAFETY: as above.
         unsafe { WinVerifyTrust(std::ptr::null_mut(), &mut action, (&raw mut data).cast()) };
-        match (status, subject) {
-            (0, Some(subject)) => Ok(subject),
+        match (status, signer) {
+            (_, Some(signer)) => Ok(signer),
             (0, None) => Err(-1),
-            (status, _) => Err(status),
+            (status, None) => Err(status),
         }
     }
 
-    fn leaf_subject(data: &WINTRUST_DATA) -> Option<Vec<u8>> {
-        // SAFETY: every pointer comes from the provider state of a successful
-        // verification that is still open, and each is null-checked.
+    fn leaf_signer(data: &WINTRUST_DATA, trusted: bool) -> Option<Signer> {
+        // SAFETY: every pointer comes from the provider state of a verification
+        // that is still open, and each is null-checked.
         unsafe {
             let provider = WTHelperProvDataFromStateData(data.hWVTStateData);
             if provider.is_null() {
@@ -506,15 +516,35 @@ mod windows {
                 return None;
             }
             let cert = WTHelperGetProvCertFromChain(signer, 0);
-            if cert.is_null() || (*cert).pCert.is_null() || (*(*cert).pCert).pCertInfo.is_null() {
+            if cert.is_null() || (*cert).pCert.is_null() {
                 return None;
             }
-            let subject = (*(*(*cert).pCert).pCertInfo).Subject;
-            if subject.pbData.is_null() {
+            let cert = &*(*cert).pCert;
+            if !trusted {
+                // The status names one problem; the chain lists all of them.
+                let chain = (*signer).pChainContext;
+                if chain.is_null()
+                    || (*chain).TrustStatus.dwErrorStatus != CERT_TRUST_IS_UNTRUSTED_ROOT
+                {
+                    return None;
+                }
+                return bytes(cert.pbCertEncoded, cert.cbCertEncoded)
+                    .map(Signer::UntrustedCertificate);
+            }
+            if cert.pCertInfo.is_null() {
                 return None;
             }
-            Some(std::slice::from_raw_parts(subject.pbData, subject.cbData as usize).to_vec())
+            let subject = (*cert.pCertInfo).Subject;
+            bytes(subject.pbData, subject.cbData).map(Signer::TrustedSubject)
         }
+    }
+
+    /// # Safety
+    /// A non-null `data` must be readable for `len` bytes.
+    unsafe fn bytes(data: *const u8, len: u32) -> Option<Vec<u8>> {
+        // SAFETY: guaranteed by the caller.
+        (!data.is_null())
+            .then(|| unsafe { std::slice::from_raw_parts(data, len as usize) }.to_vec())
     }
 }
 
@@ -634,6 +664,61 @@ mod tests {
             },
         };
         assert!(!peer.caller(&unhide).await.is_app);
+    }
+
+    /// Releases are self-signed, so Windows trusts their signature but not
+    /// their root. Only an intact file with the same certificate is a match.
+    #[cfg(windows)]
+    #[test]
+    fn a_self_signed_file_is_identified_by_its_certificate() {
+        // The keys live in memory: no certificate store is touched.
+        const SIGN: &str = r#"
+            $ErrorActionPreference = 'Stop'
+            function New-Signer {
+                $key = [Security.Cryptography.RSA]::Create(2048)
+                $request = [Security.Cryptography.X509Certificates.CertificateRequest]::new(
+                    'CN=CopyPaste Test', $key, 'SHA256', [Security.Cryptography.RSASignaturePadding]::Pkcs1)
+                $usage = [Security.Cryptography.OidCollection]::new()
+                [void]$usage.Add([Security.Cryptography.Oid]::new('1.3.6.1.5.5.7.3.3'))
+                $request.CertificateExtensions.Add(
+                    [Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension]::new($usage, $false))
+                $now = [DateTimeOffset]::UtcNow
+                $pfx = $request.CreateSelfSigned($now.AddDays(-1), $now.AddDays(1)).Export('Pfx')
+                [Security.Cryptography.X509Certificates.X509Certificate2]::new($pfx)
+            }
+            function Set-Signer($Signer, $Names) {
+                foreach ($name in $Names) {
+                    $file = Join-Path $env:SIGN_DIR $name
+                    Copy-Item "$env:SystemRoot\System32\where.exe" $file
+                    [void](Set-AuthenticodeSignature $file $Signer -HashAlgorithm SHA256)
+                }
+            }
+            Set-Signer (New-Signer) 'daemon.exe', 'app.exe', 'tampered.exe'
+            Set-Signer (New-Signer) 'other.exe'
+        "#;
+        let dir = tempfile::tempdir().unwrap();
+        let output = std::process::Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command", SIGN])
+            .env("SIGN_DIR", dir.path())
+            // PowerShell 7 exports module paths that Windows PowerShell cannot load.
+            .env_remove("PSModulePath")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let tampered = dir.path().join("tampered.exe");
+        let mut image = std::fs::read(&tampered).unwrap();
+        image[0x1000] ^= 1;
+        std::fs::write(&tampered, image).unwrap();
+
+        let signer = |name: &str| windows::signer(&dir.path().join(name));
+        let own = signer("daemon.exe").expect("an untrusted root still names the signer");
+        assert!(matches!(own, windows::Signer::UntrustedCertificate(_)));
+        assert_eq!(signer("app.exe").as_ref(), Ok(&own));
+        assert_ne!(signer("other.exe").expect("another signer"), own);
+        assert_eq!(
+            signer("tampered.exe"),
+            Err(windows_sys::Win32::Foundation::TRUST_E_BAD_DIGEST)
+        );
     }
 
     /// The audit token names running code that a requirement can be checked

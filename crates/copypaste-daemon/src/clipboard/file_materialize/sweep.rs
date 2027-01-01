@@ -437,6 +437,7 @@ mod tests {
             mime_type: "application/octet-stream".to_string(),
             source_reference: None,
             more_references: Vec::new(),
+            more_transfers: Vec::new(),
         }
     }
 
